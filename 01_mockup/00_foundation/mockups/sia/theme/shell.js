@@ -2,7 +2,7 @@
    each application passes its own name, navigation and screens to Shell.mount(). */
 (function () {
   'use strict';
-  const VERSION = '0.3.0';
+  const VERSION = '0.4.0';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = (q, el = document) => el.querySelector(q);
 
@@ -21,7 +21,7 @@
   /* One status vocabulary for both applications: EXPERIENCE.md#status-vocabulary */
   const STATUS = {
     'Not started': ['', '○'], 'Draft': ['warn', '✎'], 'In progress': ['warn', '◐'], 'In review': ['info', '◔'],
-    'Validated': ['ok', '✓'], 'Approved': ['ok', '✓'], 'Completed': ['ok', '✓'], 'Active': ['ok', '●'], 'Inactive': ['', '○'],
+    'Validated': ['ok', '✓'], 'Approved': ['ok', '✓'], 'Completed': ['ok', '✓'], 'Active': ['ok', '●'], 'Inactive': ['', '○'], 'Archived': ['', '▣'],
     'Rework': ['bad', '↺'], 'Needs regeneration': ['bad', '⟳'],
     'Pass': ['ok', '✓'], 'Conditional': ['warn', '◆'], 'Fail': ['bad', '✕'],
     'Go': ['ok', '✓'], 'No-go': ['bad', '✕'], 'Awaiting decision': ['info', '◔'],

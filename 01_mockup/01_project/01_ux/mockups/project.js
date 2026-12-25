@@ -45,6 +45,16 @@
     other: 'SIA can only suggest from the packs it holds.'
   };
 
+  /* The area on the server that is opened for projects. Sample folders for the picker; the product asks the server. */
+  const APP = { docs: {}, src: {}, sia: {} };
+  const AREA = 'D:\\Apps', TOP = AREA.split('\\');
+  const DISK = { 'D:': { Apps: { 'clinic-booking': APP, 'library-loans': APP, 'shop-orders': { docs: {}, src: {} } } } };
+  const inside = path => (path.toLowerCase() + '\\').startsWith(AREA.toLowerCase() + '\\');
+  const parts = path => path.trim().split('\\').filter(Boolean);
+  const at = seg => seg.reduce((n, x) => n && n[Object.keys(n).find(k => k.toLowerCase() === x.toLowerCase())], DISK);
+  /* The default repository folder: the title as a folder name */
+  const folderFor = p => { const n = p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || p.code.toLowerCase(); return n ? AREA + '\\' + n : ''; };
+
   const list = [
     { code: 'LLN', name: 'Library Loans', about: 'Members of a public library borrow, renew and return books, and staff see what is overdue.', customer: 'Northfield Library Service',
       primary: 'public', other: '', secondary: 'education', subs: ['Citizen services', 'Records'], moreSubs: '', regions: ['UK'], data: ['personal'], packs: ['GDPR', 'WCAG'], off: [],
@@ -79,12 +89,16 @@
   }
   function checkFolders(p, problem) {
     const full = s => /^([A-Za-z]:\\|\\\\|\/)\S/.test(s), r = [];
+    const platform = s => /\\PMSv2(\\|$)/i.test(s), outside = s => !inside(s);
     if (!full(p.repo)) r.push(['Blocking', 'Application repository: enter the full path, for example D:\\Apps\\library-loans.']);
-    else if (/\\PMSv2\b/i.test(p.repo)) r.push(['Blocking', 'Application repository: this is the folder of the platform. Choose the folder of the application.']);
+    else if (platform(p.repo)) r.push(['Blocking', 'Application repository: this is the folder of the platform. Choose the folder of the application.']);
+    else if (outside(p.repo)) r.push(['Blocking', `Application repository: choose a folder inside ${AREA}.`]);
     else if (list.some(x => x.code !== p.code && x.repo.toLowerCase() === p.repo.toLowerCase())) r.push(['Blocking', 'Application repository: another project already uses this folder.']);
-    else if (problem) r.push(['Blocking', 'Application repository: the SIA server cannot reach this folder. Check that it exists and that the server may read it.']);
-    else r.push(['Passed', 'Application repository: found. SIA may only read it.']);
+    else if (problem) r.push(['Blocking', 'Application repository: the SIA server cannot reach this folder. Check that the server may read it.']);
+    else r.push(['Passed', at(parts(p.repo)) ? 'Application repository: found. SIA may only read it.' : 'Application repository: not there yet. SIA creates it when you save.']);
     if (!full(p.out)) r.push(['Blocking', 'SIA output folder: enter the full path.']);
+    else if (platform(p.out)) r.push(['Blocking', 'SIA output folder: this is the folder of the platform. Choose another folder.']);
+    else if (outside(p.out)) r.push(['Blocking', `SIA output folder: choose a folder inside ${AREA}.`]);
     else if (p.out.toLowerCase() === p.repo.toLowerCase()) r.push(['Blocking', 'SIA output folder: choose a folder of its own, for example a sia folder inside the repository.']);
     else r.push(['Passed', 'SIA output folder: SIA can write here, and nowhere else.']);
     return r;
@@ -93,7 +107,7 @@
 
   window.ProjectScreens = function ({ common: shared, retry, noProject, asAdmin, render }) {
     const common = (st, what) => st === 'No permission' ? state({ title: 'This area is for project admins', text: 'Your role is team member. Ask a project admin to make the change or to give you access.', action: '<a class="btn" href="#/runs">Back to runs</a>' }) : shared(st, what);
-    const seen = st => noProject(st) ? list.filter(p => p.status !== 'Approved') : list;
+    const seen = st => (noProject(st) ? list.filter(p => p.status !== 'Approved') : [...list]).sort((a, b) => (a.status === 'Archived') - (b.status === 'Archived'));
 
     /* ---- List ---- */
     function listPage({ state: st }) {
@@ -151,10 +165,11 @@
       page.html = common(st, title);
       if (page.html) return page;
       if (key !== code || !isDirty()) { edit = structuredClone(saved); key = code; folders = null; setDirty(false); }
-      const p = edit, locked = p.status === 'In review', admin = asAdmin(st);
+      const p = edit, archived = p.status === 'Archived', locked = archived || p.status === 'In review', admin = asAdmin(st);
       if (!fresh) page.intro = `<span class="row">${badge(p.status)}<span>${p.code} ${p.rev}${p.approved ? ` · approved in ${p.approved}` : ''} · saved ${esc(p.saved)}</span></span>`;
       const need = missing(p);
-      const top = locked
+      if (!fresh && !locked) page.actions = '<button id="archive">Archive project</button>';
+      const top = archived ? `<div class="note info"><div><b>Archived on ${p.archived}.</b> Its records are kept. It is not in the project list and cannot be changed.</div><button id="restore">Restore project</button></div>` : locked
         ? (admin ? `<div class="note info"><div><b>Asha Nair, project admin, sent this project for approval on ${p.sent}.</b> Approving adds it to the project list.</div><button id="back">Send back</button><button id="approve" class="primary">Approve project</button></div>`
           : `<div class="note info"><div><b>Waiting for a platform admin since ${p.sent}.</b> The project cannot be changed until it is approved or you withdraw it.</div><button id="withdraw">Withdraw</button></div>`)
         : p.comment ? `<div class="note bad"><div><b>Sent back by Meera Shah, platform admin.</b> ${esc(p.comment)}</div></div>` : '';
@@ -175,14 +190,20 @@
           <fieldset class="plain"><legend>Where will it be used?</legend>${ticks('regions', REGIONS, p.regions)}</fieldset>
           <fieldset class="plain"><legend>Which sensitive data will it hold?</legend>${ticks('data', DATA, p.data)}</fieldset>
           <fieldset class="plain"><legend>Compliance packs</legend><p class="muted small" style="margin-bottom:8px">The rules of the chosen packs are added to the prompts. The packs are checklists, not legal advice.</p><div id="packs">${packsHtml()}</div></fieldset></section>
-        <section class="card"><h2>4. Folders</h2><p class="muted small" style="margin-bottom:12px">Entered once. These are folders on the computer where the SIA server runs.</p>
-          <div class="field"><label for="repo">Application repository</label><input id="repo" name="repo" class="mono" value="${esc(p.repo)}" aria-describedby="repoh"><span class="hint" id="repoh">Each application has its own repository, for example D:\\Apps\\library-loans.</span></div>
-          <div class="field"><label for="out">SIA output folder</label><input id="out" name="out" class="mono" value="${esc(p.out)}" aria-describedby="outh"><span class="hint" id="outh">SIA writes its documents here and nowhere else.</span></div>
-          <button type="button" id="check">Check folders</button><div id="fold" aria-live="polite" style="margin-top:12px">${foldersHtml()}</div></section></fieldset></form>
+        <section class="card"><h2>4. Folders</h2>
+          <div id="folders">${foldersForm()}</div></section></fieldset></form>
         ${fresh ? '' : `<section class="card"><h2>Configuration in force</h2><dl class="kv"><dt>Project profile</dt><dd>${p.rev}, saved ${esc(p.saved)}</dd><dt>Compliance packs</dt><dd>${p.packs.map(esc).join(', ') || 'None chosen'}</dd><dt>Models and routing</dt><dd>r0.2, platform</dd></dl><p class="muted small" style="margin-top:8px">A run records this when it starts, and warns when it has changed since.</p></section>`}
         ${locked ? '' : saveBar({ rev: p.rev, locked: p.rev === p.approved, because: 'it was approved' })}
         ${locked || p.status === 'Approved' ? '' : `<section class="card" id="sendbox">${sendHtml(need, fresh)}</section>`}`;
       return page;
+    }
+    function foldersForm() {
+      const p = edit;
+      const field = (id, label, hint) => `<div class="field"><label for="${id}">${label}</label><div class="path"><input id="${id}" name="${id}" class="mono" value="${esc(p[id])}" aria-describedby="${id}h"><button type="button" data-pick="${id}" aria-label="Choose folder: ${label}">Choose folder</button></div><span class="hint" id="${id}h">${hint}</span></div>`;
+      return `<p class="muted small" style="margin-bottom:12px">Chosen once for the whole team. These are folders on the server, inside ${esc(AREA)}. SIA fills in a default from the title.</p>
+        ${field('repo', 'Application repository', 'Each application has its own repository. SIA creates the folder if it does not exist.')}
+        ${field('out', 'SIA output folder', 'SIA writes its documents here and nowhere else. It creates the folder if it does not exist.')}
+        <button type="button" id="check">Check folders</button><div id="fold" aria-live="polite" style="margin-top:12px">${foldersHtml()}</div>`;
     }
     const foldersHtml = () => folders ? `<ul class="checks">${folders.map(([s, t]) => `<li>${badge(s)}<span>${esc(t)}</span></li>`).join('')}</ul>` : edit.checked ? `<ul class="checks"><li>${badge('Passed')}<span>Both folders were checked when the project was last saved.</span></li></ul>` : '<p class="muted small">Not checked yet.</p>';
     const sendHtml = (need, fresh) => `<h2>Send for approval</h2><p class="small" style="margin-bottom:12px">${need.length ? `Still needed: ${need.join(', ')}.` : isDirty() || fresh ? 'Everything is filled in. Save first, then send.' : 'Everything is filled in and saved. A platform admin approves the project.'}</p><button id="send" ${need.length || isDirty() || fresh ? 'disabled' : ''}>Send for approval</button>`;
@@ -201,6 +222,47 @@
         setDirty(true); domain(); send(); q('#primary').focus();
       };
       on('#use', use);
+
+      const paths = () => { edit.checked = false; folders = null; };
+      /* A new project gets default folders until the person chooses their own */
+      const own = id => { edit.own = { ...edit.own, [id]: true }; };
+      const defaults = () => {
+        if (!fresh) return;
+        const repo = edit.own?.repo ? edit.repo : folderFor(edit), out = edit.own?.out ? edit.out : repo && repo + '\\sia';
+        if (repo === edit.repo && out === edit.out) return;
+        paths(); edit.repo = repo; edit.out = out;
+        if (q('#repo').value !== repo) q('#repo').value = repo;
+        if (q('#out').value !== out) q('#out').value = out;
+        q('#fold').innerHTML = foldersHtml();
+      };
+      const check = () => { edit.repo = edit.repo.trim(); edit.out = edit.out.trim(); folders = checkFolders(edit, st === 'Folder problem'); edit.checked = folders.every(r => r[0] === 'Passed'); setDirty(true); q('#fold').innerHTML = foldersHtml(); send(); };
+      form.onclick = e => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.pick) pick(b.dataset.pick); else if (b.id === 'check') check();
+      };
+      /* The folders come from the computer that holds them, so the full path is known */
+      function pick(id) {
+        const label = id === 'repo' ? 'application repository' : 'SIA output folder';
+        /* Opens at the current folder, or at the nearest one above it that exists */
+        let seg = inside(edit[id].trim()) ? parts(edit[id]) : TOP;
+        while (!at(seg)) seg = seg.slice(0, -1);
+        dialog({ title: `Choose the ${label}`, confirm: 'Use this folder', body: '<div id="picker"></div>', onConfirm: () => {
+          edit[id] = seg.join('\\');
+          own(id); defaults();
+          paths(); setDirty(true); q('#folders').innerHTML = foldersForm(); send(); setTimeout(() => q(`[data-pick=${id}]`).focus());
+        } });
+        const d = document.getElementById('dlg'), box = d.querySelector('#picker'), ok = d.querySelector('[type=submit]');
+        if (st === 'Folder problem') { ok.disabled = true; box.innerHTML = '<div class="note bad" style="margin:0"><div><b>The folders could not be listed.</b> Try again later, or close this and enter the full path.</div></div>'; return; }
+        const show = move => {
+          const names = Object.keys(at(seg)).sort(), up = seg.length > TOP.length;
+          ok.disabled = !up;
+          box.innerHTML = `<p class="muted small">Folders on the server</p><p class="mono" id="here" tabindex="-1">${esc(seg.join('\\'))}</p>
+            <ul class="folders" aria-label="Folders">${up ? '<li><button type="button" class="quiet" data-up>Up one level</button></li>' : ''}${names.map(n => `<li><button type="button" class="quiet" data-open="${esc(n)}">${esc(n)}</button></li>`).join('')}</ul>${names.length ? '' : '<p class="muted small">No folders inside this one.</p>'}`;
+          if (move) box.querySelector('#here').focus();
+        };
+        box.onclick = e => { const b = e.target.closest('button'); if (!b) return; seg = 'up' in b.dataset ? seg.slice(0, -1) : [...seg, b.dataset.open]; show(true); };
+        show(false);
+      }
 
       form.onsubmit = e => e.preventDefault();
       form.oninput = e => {
@@ -223,11 +285,12 @@
             const names = [edit.primary, edit.secondary].filter(Boolean).flatMap(d => DOMAINS[d][1]);
             edit.subs = edit.subs.filter(s => names.includes(s)); domain();
           }
-          if (n === 'repo' || n === 'out') { edit.checked = false; folders = null; q('#fold').innerHTML = foldersHtml(); }
+          if (n === 'repo' || n === 'out') { paths(); own(n); }
+          if (n === 'name' || n === 'code' || n === 'repo') defaults();
+          if (n === 'repo' || n === 'out') q('#fold').innerHTML = foldersHtml();
         }
         f.removeAttribute('aria-invalid'); setDirty(true); send();
       };
-      on('#check', () => { edit.repo = edit.repo.trim(); edit.out = edit.out.trim(); folders = checkFolders(edit, st === 'Folder problem'); edit.checked = folders.every(r => r[0] === 'Passed'); setDirty(true); q('#fold').innerHTML = foldersHtml(); send(); });
 
       const wrong = (id, text) => { const i = q('#' + id), h = q(`#${id}h`); i.setAttribute('aria-invalid', 'true'); h.className = 'fail'; h.textContent = text; i.focus(); };
       v.querySelectorAll('[data-save]').forEach(b => { b.onclick = () => {
@@ -250,6 +313,8 @@
       const askSend = () => dialog({ title: `Send ${edit.name} for approval?`, confirm: 'Send for approval', body: '<p>A platform admin checks it. You cannot change it while it is in review, but you can withdraw it.</p>', onConfirm: () => { Object.assign(stored(), { status: 'In review', sent: today, comment: '' }); render(); toast(`${edit.name} sent for approval.`); } });
       on('#send', askSend);
       on('#withdraw', () => { stored().status = 'Draft'; render(); toast(`${edit.name} withdrawn. You can change it again.`); });
+      on('#archive', () => dialog({ title: `Archive ${stored().name}?`, confirm: 'Archive project', body: `<p>It leaves the project list of SIA and RAM, and its active run is deactivated. All records and files are kept. You can restore it later.</p>${isDirty() ? '<p>The changes on this page are not saved and will be lost.</p>' : ''}`, onConfirm: () => { const p = stored(); setDirty(false); Object.assign(p, { before: p.status, status: 'Archived', archived: `${today} by ${asAdmin(st) ? 'Meera Shah' : 'Asha Nair'}` }); render(); toast(`${p.name} archived.`); } }));
+      on('#restore', () => { const p = stored(); p.status = p.before; render(); toast(p.status === 'Approved' ? `${p.name} restored. It is in the project list again.` : `${p.name} restored as a draft.`); });
       on('#approve', () => dialog({ title: `Approve ${edit.name}?`, confirm: 'Approve project', body: `<p>It appears in the project list of SIA. RAM shows it after the first publish. ${edit.rev} is locked.</p>`, onConfirm: () => { Object.assign(stored(), { status: 'Approved', approved: edit.rev }); render(); toast(`${edit.name} approved. It is now in the project list.`); } }));
       on('#back', () => dialog({ title: `Send ${edit.name} back?`, confirm: 'Send back',
         body: '<div class="field"><label for="cm">What has to change?</label><textarea id="cm" name="cm" aria-describedby="cmh"></textarea><span class="hint" id="cmh">The project admin sees this on the project page.</span></div>',

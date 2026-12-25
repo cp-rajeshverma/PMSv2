@@ -94,6 +94,10 @@ input[type=checkbox], input[type=radio] { width: 16px; height: 16px; accent-colo
 .ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 0 var(--s4); margin-bottom: var(--s3); }
 .ticks label, .pick { display: flex; align-items: flex-start; gap: var(--s2); padding: 5px 0; }
 .ticks input, .pick input { flex: none; margin: 3px 0 0; }
+.path { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.path input { flex: 1 1 240px; }
+.folders { max-height: 260px; margin: var(--s2) 0 0; padding: 0; overflow: auto; list-style: none; border: 1px solid var(--line); border-radius: var(--r-md); }
+.folders button { width: 100%; justify-content: flex-start; text-align: left; border-radius: 0; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
 .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--r-md); overflow: hidden; }
 .seg button { border: 0; border-radius: 0; background: none; font-weight: 400; }

@@ -220,7 +220,14 @@
     return { crumbs: [s.label], title: s.label, html: (after ? gateNote() : '') + state({ title: 'Not designed yet', text: `This screen is designed in 01_mockup/${s.cap}. The frame, components and states around it are already settled here.`, action: act }) };
   }
 
-  const Projects = ProjectScreens({ common: (st, what) => noProject(st) ? '' : common(st, what), retry, noProject, asAdmin, render: () => app.render() });
+  const Projects = ProjectScreens({ common: (st, what) => noProject(st) ? '' : common(st, what), retry, noProject, asAdmin, render: () => { syncProject(); app.render(); } });
+  /* An archived project has no active run and leaves the selector, which then shows the first approved project */
+  function syncProject() {
+    runsOf[project] = runs;
+    Projects.list.filter(p => p.status === 'Archived').forEach(p => (runsOf[p.name] || []).forEach(r => { if (r.status === 'Active') r.status = 'Inactive'; }));
+    const approved = Projects.list.filter(p => p.status === 'Approved');
+    if (approved.length && !approved.some(p => p.name === project)) { project = approved[0].name; runs = runsOf[project] || []; }
+  }
   const app = Shell.mount({
     id: 'sia', name: 'SIA', longName: 'SDLC In Action', home: '#/runs', apps: [{ name: 'SIA' }, RAM], nav,
     projects: st => noProject(st) ? [] : Projects.list,

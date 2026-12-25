@@ -104,7 +104,10 @@ Made by Rajesh Verma on 25 December 2026.
 | An initiator can create any role inside their own company, but not a platform admin | [People and first access](EXPERIENCE.md#people-and-first-access) |
 | A project admin may continue with a caveat after a no-go | [Go or no-go](EXPERIENCE.md#go-or-no-go) |
 | Until company sign-in exists, a person is invited by email and signs in with a password | [People and first access](EXPERIENCE.md#people-and-first-access) |
-| Technology: HTML, CSS and JavaScript in the browser, Node.js on the server. The database is chosen later and is a lightweight one that can run both in the browser and beside the Node.js server | For `02_design/00_foundation/` |
+| Technology: HTML, CSS and JavaScript in the browser, Node.js on the server. Database: SQLite on the server, LowDB in the browser | For `02_design/00_foundation/` |
+| A change to an approved project needs no new approval, and a platform admin may approve their own project | [Project setup](../01_project/01_ux/EXPERIENCE.md#approval) |
+| A project is archived, never deleted | [Project setup](../01_project/01_ux/EXPERIENCE.md#archive) |
+| Project folders are on the server only, with a default from the title | [Project setup](../01_project/01_ux/EXPERIENCE.md#default-folders) |
 | Scripts of value stay on the server | [Artifacts and handoffs](#artifacts-and-handoffs) |
 
 ## Open questions

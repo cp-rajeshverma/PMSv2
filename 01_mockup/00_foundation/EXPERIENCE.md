@@ -132,7 +132,7 @@ One list for both applications. A screen does not invent another word.
 
 | Used on | Values |
 |---|---|
-| Project | Draft, In review, Approved |
+| Project | Draft, In review, Approved, Archived |
 | Run | Active, Inactive |
 | Chunk | Not started, Draft, In review, Validated, Rework, Needs regeneration |
 | Document | Draft, In review, Approved |

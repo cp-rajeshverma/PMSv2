@@ -2,7 +2,7 @@
 
 Every feature of the old SIA and SMD pages, sorted by capability, with the decision for each. It is the MVP scope.
 
-- **Status:** Approved by Rajesh Verma, 25 December 2026, with the naming, save, run, publish, no-go and access changes of the same day
+- **Status:** Approved by Rajesh Verma, 25 December 2026, with the naming, save, run, publish, no-go, access and project changes of the same day
 - **Names:** RAM (Review, Assurance & Monitoring) is the new name of SMD. SIA and RAM together are SIARAM
 - **Sources:** [SIA page reference](reference/ref-notes/SIA-Page-Component-Reference.md), [SMD dashboard reference](reference/ref-notes/SMD-Dashboard-Component-Reference.md) and the old PMS repository
 
@@ -88,13 +88,17 @@ Everything not marked "Later" is MVP.
 | PRJ-03 | Primary and secondary business domain | Change | Suggested from title and description, then confirmed |
 | PRJ-04 | Sub-domains, regions and sensitive data types | Keep | |
 | PRJ-05 | Compliance packs suggested from domain, region and data types | Keep | |
-| PRJ-06 | Folder setup | Change | Repository root and SIA output folder are entered once; no reconnecting after a reload |
+| PRJ-06 | Folder setup | Change | Repository root and SIA output folder are chosen once; no reconnecting after a reload |
 | PRJ-07 | Application in its own separate repository | New | For example `D:\PMS\<app-repo-name>` |
 | PRJ-08 | Project profile saved with "Save" or "Save as revision" | Change | Same rule as GEN-06 |
 | PRJ-09 | Configuration in force shown | Keep | |
 | PRJ-10 | More than one project | New | The old SIA was fixed to PMS |
 | PRJ-11 | Customer name on the project | New | Used by the usage log |
-| PRJ-12 | Project approval: draft, in review, approved | New | A platform admin approves. The project selector in SIA and RAM shows approved projects only |
+| PRJ-12 | Project approval: draft, in review, approved | New | A platform admin approves. The project selector in SIA and RAM shows approved projects only. A later change needs no new approval, and a platform admin may approve their own project |
+| PRJ-13 | Project code of three letters, suggested from the title | Keep | Every document id starts with it. Fixed after the first save |
+| PRJ-14 | Archive and restore a project | New | A project is never deleted. Its records stay |
+| PRJ-15 | "Choose folder" button for the repository and the output folder | Keep | Lists the folders of the server. A path can also be typed |
+| PRJ-16 | Default folders on the server, from the title | New | Inside one area set by the platform admin, for example `D:\Apps\<title>` with `sia` inside it |
 
 ## 02 run
 
@@ -314,6 +318,7 @@ SIA had no screens for these. The old SMD showed them as "Not started". The MVP 
 | DRP-03 | SMD refresh prompts and build scripts | RAM reads the records SIA publishes |
 | DRP-04 | PMS modules fixed in the configuration | Modules come from the project |
 | DRP-05 | Rule against using git from SIA | To be decided in the build stage |
+| DRP-06 | Project folders on a person's own computer | Folders are on the server only |
 
 ## Old library content to bring over
 
