@@ -50,6 +50,15 @@ Everything not marked "Later" is MVP.
 - **Build order** says when it is built. Capabilities with the same build order are built together.
 - `solution` and `build` are named that way because design and coding are already lane names.
 
+## SIA and RAM are separate applications
+
+- Each has its own files and can be deployed without the other.
+- The layout and theme are one reusable package. Each application carries its own copy, so neither loads files from the other.
+- SIA publishes its records in an agreed format (the contract). RAM reads only those, never SIA's code or internal data.
+- Each keeps working when the other is not running. RAM then shows the last published data with its date.
+- RAM never changes SIA's records. It keeps its own: scores, go/no-go confirmations and corrective actions.
+- A capability marked "Shared" has a separate SIA part and RAM part.
+
 ## Rules for every SIA stage
 
 | Id | Feature | Decision | Note |
@@ -65,7 +74,7 @@ Everything not marked "Later" is MVP.
 | GEN-09 | Rules of the chosen compliance packs are added to the prompt | Keep | |
 | GEN-10 | A changed input marks dependent chunks "Needs regeneration" | Change | The old version stopped at BRD; now it follows through every stage |
 | GEN-11 | Gate: previous chunk not validated, with "continue anyway" | Keep | |
-| GEN-12 | One shared layout for SIA and RAM: top bar, SIA/RAM switch, left navigation, breadcrumb, dark mode | Keep | |
+| GEN-12 | Same layout and theme in SIA and RAM: top bar, left navigation, breadcrumb, dark mode | Change | A reusable package used by two separate applications. The SIA/RAM switch is a link to the other application, hidden when its address is not set |
 
 ## 01 project
 
@@ -92,12 +101,11 @@ Everything not marked "Later" is MVP.
 | RUN-03 | Only one active run per project | Change | The old SIA allowed two |
 | RUN-04 | Run page with documents, chunk cards and recent events | Keep | |
 | RUN-05 | Records the configuration in force and warns when it changed | Keep | A plain "Save" counts as a change too |
-| RUN-06 | Link from a run to its view in RAM | Keep | |
+| RUN-06 | The active run is linked to RAM | Change | Happens when a run is activated. The run page has a link that opens it in RAM |
 | RUN-07 | Compare two runs | New | Mentioned as a reason for several runs, never built |
 | RUN-08 | Activate a run | New | The run that was active is deactivated |
 | RUN-09 | Deactivate a run | New | A project can have no active run |
 | RUN-10 | Delete a run | New | Only when it is not active, after a confirmation. Its activity and usage records stay |
-| RUN-11 | Link a run to a related run | New | For example, a run that continues an earlier one |
 
 ## 03 activity-log
 
@@ -148,7 +156,7 @@ Everything not marked "Later" is MVP.
 | DSH-05 | Done, Doing and Next board | Keep | |
 | DSH-06 | What changed since the last update | Keep | |
 | DSH-07 | Timeline of stages | Keep | Planned dates are added |
-| DSH-08 | Refresh-due banner with commands to copy | Drop | RAM reads SIA data directly |
+| DSH-08 | Refresh-due banner with commands to copy | Drop | RAM reads the records SIA publishes |
 | DSH-09 | Stage page: status, exit gate, steps, milestones, artifacts, decisions, quality, metrics | Keep | |
 | DSH-10 | SIA lane: runs, chunk strip, pending reviews by role, requirement packs, compliance packs | Change | SIA is now the source of official status, so it is no longer "not counted" |
 | DSH-11 | Trend chart | Keep | |
@@ -296,7 +304,7 @@ SIA had no screens for these. The old SMD showed them as "Not started". The MVP 
 |---|---|---|
 | DRP-01 | SIA as one file with built-in data | Replaced by a local server |
 | DRP-02 | Browser folder access, Chrome or Edge only | Replaced by a local server |
-| DRP-03 | SMD refresh prompts and build scripts | RAM reads live data |
+| DRP-03 | SMD refresh prompts and build scripts | RAM reads the records SIA publishes |
 | DRP-04 | PMS modules fixed in the configuration | Modules come from the project |
 | DRP-05 | Rule against using git from SIA | To be decided in the build stage |
 

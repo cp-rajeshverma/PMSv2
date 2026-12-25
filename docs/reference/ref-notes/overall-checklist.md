@@ -41,6 +41,10 @@
 - [ ] **Get consent before changing this checklist:** present new points for Yes/No, and add them only after a Yes.
 - [ ] **Support both model modes for every chunk:** manual (copy the prompt, paste the response) and API key, using the same chunk definition.
 - [ ] **Decide the fate of every old feature:** mark it keep, change or drop before its capability is built.
+- [ ] **Limit how far a lane runs ahead:** a lane (mockup, design, coding) stays at most two capabilities ahead of the next lane.
+- [ ] **Use only approved output:** a lane uses only approved output from the lane before it.
+- [ ] **Score once per revision:** one scored review per revision, with no repeat runs to raise a score.
+- [ ] **Keep SIA and RAM separate:** they are separate applications that share only a reusable layout and theme, and the agreed data format.
 
 ---
 
@@ -76,7 +80,7 @@
 - [ ] **Multiple runs per project:** Support `RUN-nnn` history per project.
 - [ ] **Single active run lock:** Enforce only one active run at a time (the old SIA allowed two); write all run-generated artifacts inside the active run directory.
 - [ ] **Configuration revision pinning:** Record `config_rev` (platform routing revision + project profile revision) in each run manifest and warn if config changes after the run started.
-- [ ] **Non-destructive revisioning:** Never silently overwrite saved drafts; write incremental revisions (`-r0.N`).
+- [ ] **Two ways to save:** "Save" (default) updates the current revision; "Save as revision" (optional) creates a new one (`-r0.N`). A validated or scored revision is locked, so the next save starts a new one.
 
 ---
 
