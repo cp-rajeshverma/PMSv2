@@ -1,0 +1,180 @@
+# AI-SDLC Platform (SIA + RAM) & BMAD Framework — Exhaustive Checklist
+
+> **Scope:** Consolidated checklist covering environment readiness, AI-SDLC design guardrails, SIA platform/project configuration, atomic stage execution, BMAD + `bmad-loop` + Party Mode synergy, API-First & TDD practices, RAM KPI observability, and the step-by-step POC execution roadmap.
+
+---
+
+## 1. Workspace, BMAD & `bmad-loop` Readiness
+
+- [ ] **Refresh BMAD shared scripts:** Run `bmad setup` to update stale `_bmad/scripts`.
+- **Not applicable: `gds` (Game Dev Studio).** Not in the current setup and not to be used until needed.
+- [ ] **Verify orchestrator package:** Confirm `bmad-loop` (`v0.13.2+`) is installed via `uv tool list` and `bmad-loop --version`.
+- [ ] **Initialize Git repository:** Run `git init` and create an initial baseline commit in the platform repo before running automated `bmad-loop` workflows.
+- [ ] **Install Windows multiplexer & shell prerequisites:** Ensure PowerShell 7+ (`pwsh`) and `psmux` are installed and available on `PATH` (verify via `bmad-loop mux`).
+- [ ] **Verify coding CLI hooks & versions:**
+  - [ ] Confirm `antigravity` (`agy >= 1.1.3`), `claude` (`>= 2.1.78` if used, for `StopFailure` hook support), and/or `gemini` (`>= 0.46`) are installed on `PATH`.
+  - [ ] Complete one-time interactive trust/authentication per CLI (`agy`, `claude`, `gemini`) so headless/spawned sessions do not hang on first-run dialogs.
+  - [ ] Re-run `bmad-loop init --cli claude` if Claude is installed/upgraded later so the `StopFailure` hook registers cleanly.
+- [ ] **Configure `.bmad-loop/policy.toml`:**
+  - [ ] Set `[adapter] name` to an installed CLI (`antigravity`, `gemini`, or `claude`).
+  - [ ] Optionally configure per-stage overrides (`[adapter.dev]`, `[adapter.review]`, `[adapter.triage]`, `[adapter.retro]`).
+  - [ ] Configure `[verify] commands` (e.g., unit/contract test commands) and `[scm]` isolation (`none` vs. `worktree`).
+- [ ] **Pass preflight:** Re-run `bmad-loop validate --project "<project-root>"` until zero `FAIL` lines remain.
+
+---
+
+## 2. Core AI-SDLC Philosophy & Anti-Big-Bang Guardrails
+
+- [ ] **Keep the platform and applications apart inside one repository:**
+  - [ ] Keep each application built with the platform in its own folder, `workspaces/<customer>/<application>/`, never mixed with platform files.
+  - [ ] Allow an application to live in its own separate repository, with access given to the platform.
+  - [ ] Treat `docs/ref-repo-pms` strictly as a read-only reference archive — never mix its PMS files into active platform artifacts.
+- [ ] **Enforce capability-level scoping:** One target repository (or bounded workspace) = one micro-application / business capability to avoid mono-repo context explosion.
+- [ ] **Separate cross-cutting concerns out of functional artifacts:** Keep cloud/AWS deployment, CI/CD pipelines, data migration/cutover strategies, and org-wide engineering standards in dedicated artifacts rather than repeating them inside every BRD/HLD.
+- [ ] **Separate human sign-off documents from AI execution substrates:**
+  - [ ] Human/ARB-facing artifacts: `BRD`, `Solution Design`, `HLD Part01 / Part01a`.
+  - [ ] Lean AI-agent execution artifacts: `Architecture Spine`, `API Design` contracts, `AGENTS.md`, and atomic story specs.
+- [ ] **Preserve role-owned independent artifacts:** Keep UX mockups, BRDs, Solution Designs, API contracts, and Test designs decoupled enough to be owned and signed off independently by Experience Designers, BAs/POs, Solution Architects, and QA.
+- [ ] **Avoid score-chasing loops:** Review for factual defects, coverage gaps, and acceptance criteria — fix Critical/High issues and move on instead of burning tokens chasing arbitrary numeric scores.
+- [ ] **Reset context across phase handoffs:** Start a fresh chat/session at every major role handoff (`Mary` → `Sally` → `Winston` → `Sofia` → `Amelia`/`bmad-loop`).
+- [ ] **Log token usage for every activity:** activity (type, subtype, text), when (date, from, to), model (provider, name, version), project (customer, application, use case), tokens consumed and cost.
+- [ ] **Get consent before changing this checklist:** present new points for Yes/No, and add them only after a Yes.
+- [ ] **Support both model modes for every chunk:** manual (copy the prompt, paste the response) and API key, using the same chunk definition.
+- [ ] **Decide the fate of every old feature:** mark it keep, change or drop before its capability is built.
+
+---
+
+## 3. SIA Configuration — Platform Admin vs. Project Setup
+
+### 3.1 Role Separation (UI Layout & Governance)
+- [ ] **Team Member view:** Work area only (Runs, Events, Stage Screens, Section Review).
+- [ ] **Project Admin view:** Work area + Project Setup & project-level overrides.
+- [ ] **Platform Admin view:** Work area + Project Setup + Platform Admin (Templates, Compliance Packs, LLM Models & Routing).
+
+### 3.2 Platform & Project Admin Features
+- [ ] **Manage Templates (`templates/`):**
+  - [ ] Organize standardized platform templates (`00-prompt`, `01-ux`, `02-brd`, `03-hld`, `04-standards`, `decisions`, `adr`, `open-items`, `gap-register`).
+  - [ ] Support project-level custom template overrides without mutating platform defaults.
+  - [ ] Provide a "Manage Template" admin screen (inspect structure, version/revision, add/override templates) restricted to Platform & Project Admins.
+- [ ] **Manage Compliance Pack Library:**
+  - [ ] Maintain a platform-level library of compliance/governance packs (e.g., TM Forum, TOGAF, SAFe, HIPAA, PCI DSS, GDPR, DPDP, ISO 27001, SOX, WCAG, AML/KYC, FERPA).
+  - [ ] Attach a certified PDF (or equivalent readable artifact) alongside each pack's structured rule checklist.
+  - [ ] Tag every rule with the target SDLC stage(s) and artifact type(s) where SIA injects it.
+  - [ ] Provide a "Manage Compliance Pack" admin screen restricted to Platform & Project Admins.
+- [ ] **Manage LLM Models & Routing Rules:**
+  - [ ] Define LLM model profiles at platform & project levels (provider, model ID, max prompt/context size, and environment variable name for credentials — **never store raw API keys**).
+  - [ ] Define deterministic routing rules (by prompt type, SDLC stage, chunk, prompt size) with ordered fallback and manual mode fallback.
+
+### 3.3 Project Initiation & Setup Page
+- [ ] **Idea Title:** Capture project/application title (used as project identity/naming anchor).
+- [ ] **Short Description:** Capture crisp, simple, clear objective statement of the application.
+- [ ] **Business Domain Suggestion:** Auto-suggest Primary & Secondary Business Domains (and sub-domains) from Title + Short Description, allowing user confirmation/override.
+- [ ] **Compliance & Region Mapping:** Select Region(s), Sensitive Data Types, and suggested/custom Compliance Packs.
+- [ ] **Paths Configuration:** Configure Target Application Repository Root and SIA Output Folder (with safe boundary enforcement).
+
+### 3.4 Multi-Run Execution Model
+- [ ] **Multiple runs per project:** Support `RUN-nnn` history per project.
+- [ ] **Single active run lock:** Enforce only one active run at a time (the old SIA allowed two); write all run-generated artifacts inside the active run directory.
+- [ ] **Configuration revision pinning:** Record `config_rev` (platform routing revision + project profile revision) in each run manifest and warn if config changes after the run started.
+- [ ] **Non-destructive revisioning:** Never silently overwrite saved drafts; write incremental revisions (`-r0.N`).
+
+---
+
+## 4. Atomic Stage Execution in SIA (No-BigBang Workflow)
+
+- [ ] **Predefined Micro-Capability Directory Structure:** Initialize/target consistent folders (`00-prompt/`, `01-ux/`, `02-brd/`, `03-hld/`, `04-standards/`, `contracts/`, `decisions/`, `_bmad-output/`).
+- [ ] **Stage 0 — Vision & Objective:**
+  - [ ] Interactive Vision Canvas inputs → structured Vision draft + Context pack.
+- [ ] **Stage 1 — Discovery & UX (Atomic):**
+  - [ ] Capture plain-language expectations per small feature/item → confirmed requirement packs.
+  - [ ] Author independent user journeys, screen specs, UX summaries, and HTML mockups (`SCR-*`, `UJ-*`) verified against requirement IDs.
+- [ ] **Stage 2 — Business Requirements (BRD, Atomic):**
+  - [ ] Generate/update module or capability BRD in small, independent chunks rather than one giant prompt.
+  - [ ] Run automated requirement/screen coverage checks per chunk.
+- [ ] **Stage 3 — Architecture & Solution Design (HLD, Atomic):**
+  - [ ] **`HLD-Part01-Architecture-and-Design`:** Overall architecture & design document where every section is non-functional by design and contextualized to the project.
+  - [ ] **`HLD-Part01a-Principles-Patterns-Decisions`:** Architecture & design principles, industry best practices, applicability assessment, and ADR register.
+  - [ ] **`HLD-Part02` (Functional):** Chunked by capability and individual function/use-case (`one function per run`) with BRD coverage verification.
+  - [ ] **`HLD-Part03` (Data Model):** Per-capability entity definitions and ownership rules.
+  - [ ] **Supporting Registers:** Maintain independent Decision Register, Open Items (`OI-*`), Gap Register, and Standards (`04-standards/`).
+- [ ] **Section Review & Role Sign-Off:**
+  - [ ] Allow independent validation or send-back per chunk on behalf of reviewer roles (Sponsor, PO, BA, Architect, UX, Dev Lead, DBA, QA).
+  - [ ] Block chunk sign-off if required coverage checks fail or regeneration is flagged.
+
+---
+
+## 5. BMAD Framework Synergy (Upstream Authoring + Downstream Delivery)
+
+### 5.1 Clear Agent Selection Rules
+- [ ] **Product & Delivery (`BMad Method`):**
+  - [ ] **Mary (Business Analyst):** Market/codebase research, Brief/PRFAQ, and capability-scoped **BRD**.
+  - [ ] **Sally (UX Designer):** Software product UI/UX (`System UX Design`, `Epic UX Design`, HTML mockups, `UX Audit`).
+  - [ ] **Winston (System Architect):** Technical architecture (`Solution Design`, `Architecture Spine`, `Epic Technical Design` per use-case, `API Design`, `Decision Record`).
+  - [ ] **John (Product Manager):** Full/epic PRDs when product-led discovery is needed.
+  - [ ] **Sofia (Product Owner):** Condensing approved Mockups + BRD + HLD directly into atomic ordered epics/stories (`SPEC` / `TICKETS`).
+  - [ ] **Amelia (Senior Software Engineer):** Interactive build (`Build`) for the first/riskiest vertical slice or tightly steered stories.
+  - [ ] **Murat (Test Architect):** `Test Design`, `Test Framework`, `ATDD` red-phase tests, `Traceability`, `NFR Evidence Audit`.
+- [ ] **Creative vs. Software UX Distinction:**
+  - [ ] Use **Sally** for all software UI/UX, screens, and mockups.
+  - [ ] Use **Clio** only for talks, essays, origin stories, presentation narratives, and non-software creative visuals (Clio calls in studio guests **Maya** and **Sophia** when needed; avoid legacy v6 CIS Maya/Sophia).
+
+### 5.2 Upstream Authoring with BMAD (HTML Mockups, BRD, HLD)
+- [ ] Register custom organizational templates (`BRD`, `HLD Part01`, `Part01a`, `Part02`, `Part03`) and compliance rules under `_bmad/custom/` via **BMad Customize**.
+- [ ] Author/audit HTML Mockups + UX specs with **Sally** (`System UX Design` → `Epic UX Design` / `UX Audit`).
+- [ ] Author capability-scoped BRDs with **Mary** (`Business Requirements Document (BRD)`).
+- [ ] Author overall architecture + per-use-case solution approaches with **Winston** (`Solution Design`, `Architecture Spine`, `Decision Record`, `Epic Technical Design`, `API Design`).
+
+### 5.3 Downstream Delivery Lifecycle (Entering with Existing Mockups, BRD & HLD)
+- [ ] **Do NOT re-run Discovery/PRD** when approved HTML Mockups + BRD + HLD are already supplied.
+- [ ] **Shard large docs:** Split any BRD/HLD >50 KB using **Shard** (`bmad-shard-pro`) so agents read only relevant slices.
+- [ ] **Maintain `AGENTS.md`:** Run **Project Context** (`bmad-project-context`) to keep repo structure, commands, and non-negotiable standards lean and automatic.
+- [ ] **Slice backlog via Sofia:** Feed Mockups + BRD + HLD into **Sofia** (`SPEC` / `TICKETS`) + `Sprint Planning` to generate atomic, traceable story specs (`sprint-status.yaml` or v7 ticket tree).
+- [ ] **API-First + TDD before implementation:**
+  - [ ] Lock OpenAPI / AsyncAPI contracts in `contracts/` before coding.
+  - [ ] Generate red-phase acceptance test scaffolds (`ATDD`) before writing implementation code.
+- [ ] **Right-sized build execution:**
+  - [ ] Build Story 1 (riskiest end-to-end vertical slice) interactively with **Amelia**.
+  - [ ] Run remaining well-bounded stories unattended in fresh sessions via `bmad-loop run`.
+- [ ] **Verify & Compound:** Run **Code Review** / **Review** (fix Critical/High defects), **Traceability**, and **Retrospective** at each epic boundary to update `AGENTS.md` and `_bmad/custom/`.
+
+---
+
+## 6. Party Mode Operating Rules (With & Without `bmad-loop`)
+
+- [ ] **Use Party Mode without `bmad-loop`** for interactive architectural/product trade-off debates (`session` mode by default; `subagent` mode only when personas need independent file research).
+- [ ] **Never invoke Party Mode inside an unattended `bmad-loop` story run.**
+- [ ] **Bookend `bmad-loop` with Party Mode when needed:**
+  - [ ] *Before `bmad-loop`:* Name 2–3 relevant personas (e.g., Winston, John, Murat), cap rounds (e.g., 3 rounds), lock the verdict into the story spec, then launch `bmad-loop run`.
+  - [ ] *On `bmad-loop` pause (`CRITICAL` escalation):* Inspect `bmad-loop status` → run `bmad-loop resolve` → run focused Party Mode (e.g., Winston + Amelia) to pick the cleanest fix → update frozen spec & `resolution.json` → resume `bmad-loop run`.
+
+---
+
+## 7. RAM (Review, Assurance & Monitoring, formerly SMD) & KPI Governance
+
+- [ ] **Define SIA → RAM telemetry contract:** Emit structured `run.yaml`, `events.log`, chunk status, and artifact front-matter (`origin`, `run`) so RAM stays decoupled and read-only.
+- [ ] **Stage Progress & Gate KPIs:** Track Done / Doing / Next, milestones, and gate evidence across all SDLC stages (Stages 0–8).
+- [ ] **End-to-End Traceability Matrix:** Link and verify coverage across `Screen (SCR)` → `Journey (UJ)` → `Requirement (FR/BR)` → `HLD` → `API Contract` → `Story (US)` → `Test`.
+- [ ] **Governance Feeds:** Surface Decisions/ADRs, Open Items, Gap findings, Risks, Change Requests, and Activity timeline in one view.
+- [ ] **Audience & Security Hygiene:** Enforce customer-facing sanitization rules (neutral terminology, strip internal token/AI-tooling telemetry sections before external sharing).
+- [ ] **Productivity & Reuse Metrics:** Track reuse benefits (with-reuse vs. without-reuse), defect/gap trends, and cycle throughput across runs.
+
+---
+
+## 8. Step-by-Step POC Execution Roadmap
+
+- [ ] **Phase 0 — Workspace Hygiene:** Refresh `_bmad/scripts` (`bmad setup`), initialize git, set up `psmux`/`pwsh`, configure `.bmad-loop/policy.toml`.
+- [ ] **Phase 1 — Distill & Scope:** Run **Ingest** on `docs/ref-repo-pms-conversation/PMS - POC & Observation.pdf` + `Notes on ai-sdlc taken on notebook.txt`; run **Create Brief** (or **Forge Idea**) to lock SIA + RAM POC v1 scope.
+- [ ] **Phase 2 — Requirements & UX:** Define platform PRD (**John**) and SIA/RAM UI flows & design specs (**Sally**, anchored on `sia/web/index.html` and `smd/web/PMS_SMD_Dashboard.html`).
+- [ ] **Phase 3 — Architecture & Test Strategy:** Design SIA backend/CLI/LLM/PDF/BMAD runner architecture & SIA↔RAM contracts (**Winston**); define contract & UI/API test framework (**Murat**).
+- [ ] **Phase 4 — Capability by capability:** take each one through UX → BRD → design and API → failing tests → code → visible in RAM, in this order:
+  - [ ] Project and run
+  - [ ] Vision
+  - [ ] Usage and RAM overview
+  - [ ] Configuration (templates, compliance packs with PDFs, LLM models and routing)
+  - [ ] Discovery and journeys
+  - [ ] Review
+  - [ ] BRD
+  - [ ] Design
+  - [ ] Remaining RAM screens
+  - [ ] SIA stages 4–8 (planning, build, testing, release, go-live)
+- [ ] **Phase 5 — Fresh Target App Validation (PMS Pilot):** Point the finished SIA + RAM platform at a **new application workspace** for one single PMS micro-capability and run the full atomic AI-SDLC end-to-end to prove reusability, zero context bloat, and live RAM KPIs.

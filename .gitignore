@@ -1,0 +1,12 @@
+# Old PMS repository and conversation: reference only, kept on disk
+docs/reference/ref-repo-pms/
+docs/reference/ref-repo-pms-conversation/
+
+# Personal settings and secrets
+_bmad/custom/*.user.toml
+.claude/settings.local.json
+.env
+.env.*
+
+node_modules/
+__pycache__/
