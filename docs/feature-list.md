@@ -2,7 +2,7 @@
 
 Every feature of the old SIA and SMD pages, sorted by capability, with the decision for each. It is the MVP scope.
 
-- **Status:** Approved by Rajesh Verma, 25 December 2026, with the naming, save and run changes of the same day
+- **Status:** Approved by Rajesh Verma, 25 December 2026, with the naming, save, run, publish, no-go and access changes of the same day
 - **Names:** RAM (Review, Assurance & Monitoring) is the new name of SMD. SIA and RAM together are SIARAM
 - **Sources:** [SIA page reference](reference/ref-notes/SIA-Page-Component-Reference.md), [SMD dashboard reference](reference/ref-notes/SMD-Dashboard-Component-Reference.md) and the old PMS repository
 
@@ -56,6 +56,7 @@ Everything not marked "Later" is MVP.
 - The layout and theme are one reusable package. Each application carries its own copy, so neither loads files from the other.
 - SIA publishes its records in an agreed format (the contract). RAM reads only those, never SIA's code or internal data.
 - Each keeps working when the other is not running. RAM then shows the last published data with its date.
+- SIA reads one thing from RAM: the published go/no-go decisions (GEN-14).
 - RAM never changes SIA's records. It keeps its own: scores, go/no-go confirmations and corrective actions.
 - A capability marked "Shared" has a separate SIA part and RAM part.
 
@@ -75,6 +76,8 @@ Everything not marked "Later" is MVP.
 | GEN-10 | A changed input marks dependent chunks "Needs regeneration" | Change | The old version stopped at BRD; now it follows through every stage |
 | GEN-11 | Gate: previous chunk not validated, with "continue anyway" | Keep | |
 | GEN-12 | Same layout and theme in SIA and RAM: top bar, left navigation, breadcrumb, dark mode | Change | A reusable package used by two separate applications. The SIA/RAM switch is a link to the other application, hidden when its address is not set |
+| GEN-13 | Colour themes: blue (default), teal, plum and slate, each in light and dark | New | Remembered separately in SIA and RAM |
+| GEN-14 | A no-go in RAM stops the next stage in SIA. SIA can continue with a caveat statement | New | Only a project admin can do so. The caveat is kept with person, role and date, and shown in RAM |
 
 ## 01 project
 
@@ -91,6 +94,7 @@ Everything not marked "Later" is MVP.
 | PRJ-09 | Configuration in force shown | Keep | |
 | PRJ-10 | More than one project | New | The old SIA was fixed to PMS |
 | PRJ-11 | Customer name on the project | New | Used by the usage log |
+| PRJ-12 | Project approval: draft, in review, approved | New | A platform admin approves. The project selector in SIA and RAM shows approved projects only |
 
 ## 02 run
 
@@ -101,11 +105,12 @@ Everything not marked "Later" is MVP.
 | RUN-03 | Only one active run per project | Change | The old SIA allowed two |
 | RUN-04 | Run page with documents, chunk cards and recent events | Keep | |
 | RUN-05 | Records the configuration in force and warns when it changed | Keep | A plain "Save" counts as a change too |
-| RUN-06 | The active run is linked to RAM | Change | Happens when a run is activated. The run page has a link that opens it in RAM |
+| RUN-06 | The active run is linked to RAM | Change | Happens when the run is published (RUN-11). The run page has a link that opens it in RAM |
 | RUN-07 | Compare two runs | New | Mentioned as a reason for several runs, never built |
 | RUN-08 | Activate a run | New | The run that was active is deactivated |
 | RUN-09 | Deactivate a run | New | A project can have no active run |
 | RUN-10 | Delete a run | New | Only when it is not active, after a confirmation. Its activity and usage records stay |
+| RUN-11 | Publish the active run to RAM | New | A person selects "Publish". Saving or activating does not publish |
 
 ## 03 activity-log
 
@@ -122,6 +127,8 @@ Everything not marked "Later" is MVP.
 | ACC-01 | Roles: team member, project admin, platform admin | Change | The server enforces them; the old version only hid menus |
 | ACC-02 | Reviewer roles: sponsor, product owner, business analyst, stakeholder, module SME, architects, dev lead, DBA | Keep | Experience designer and QA are added |
 | ACC-03 | Company sign-in | Later | |
+| ACC-04 | Initiator role: the company's primary contact, who can onboard any role and user before the company is onboarded | New | Any role except platform admin. A platform admin or project admin can make another user the initiator |
+| ACC-05 | Invitation by email, sign-in with a password | New | Until company sign-in (ACC-03) exists |
 
 ## 05 vision (stage 0)
 
