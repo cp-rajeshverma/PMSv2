@@ -99,12 +99,13 @@ Everything not marked "Later" is MVP.
 | PRJ-14 | Archive and restore a project | New | A project is never deleted. Its records stay |
 | PRJ-15 | "Choose folder" button for the repository and the output folder | Keep | Lists the folders of the server. A path can also be typed |
 | PRJ-16 | Default folders on the server, from the title | New | Inside one area set by the platform admin, for example `D:\Apps\<title>` with `sia` inside it |
+| PRJ-17 | Name of the compliance owner on the project | New | Optional. The person who answers for laws and standards; no account and no approval step |
 
 ## 02 run
 
 | Id | Feature | Decision | Note |
 |---|---|---|---|
-| RUN-01 | New run, started with a purpose | Keep | |
+| RUN-01 | New run, started with a purpose | Keep | Starts empty. RUN-01 and RUN-08 to RUN-11 need a project admin |
 | RUN-02 | List of runs with status, documents and chunks validated | Keep | |
 | RUN-03 | Only one active run per project | Change | The old SIA allowed two |
 | RUN-04 | Run page with documents, chunk cards and recent events | Keep | |
@@ -113,7 +114,7 @@ Everything not marked "Later" is MVP.
 | RUN-07 | Compare two runs | New | Mentioned as a reason for several runs, never built |
 | RUN-08 | Activate a run | New | The run that was active is deactivated |
 | RUN-09 | Deactivate a run | New | A project can have no active run |
-| RUN-10 | Delete a run | New | Only when it is not active, after a confirmation. Its activity and usage records stay |
+| RUN-10 | Delete a run | New | Only when it is not active and RAM does not show it, after a confirmation. Its activity and usage records stay |
 | RUN-11 | Publish the active run to RAM | New | A person selects "Publish". Saving or activating does not publish |
 
 ## 03 activity-log

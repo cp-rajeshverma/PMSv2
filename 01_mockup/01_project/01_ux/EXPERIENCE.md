@@ -13,7 +13,7 @@ sources:
 
 # Project setup UX
 
-How a project is created, described, approved and changed in SIA. It covers PRJ-01 to PRJ-16.
+How a project is created, described, approved and changed in SIA. It covers PRJ-01 to PRJ-17.
 
 The look and shared behaviour come from the [foundation](../../00_foundation/EXPERIENCE.md) and are not repeated here. This file wins over the mockup if they differ.
 
@@ -24,7 +24,7 @@ The look and shared behaviour come from the [foundation](../../00_foundation/EXP
 | Screen | Address | Purpose | Covers |
 |---|---|---|---|
 | Project list | `#/setup` | Every project with code, customer, domain, status and revision; "New project" | PRJ-10, PRJ-12 |
-| Project page | `#/setup/<code>` | One form for the whole project, its approval and the configuration in force | PRJ-01 to PRJ-09, PRJ-11 to PRJ-16 |
+| Project page | `#/setup/<code>` | One form for the whole project, its approval and the configuration in force | PRJ-01 to PRJ-09, PRJ-11 to PRJ-17 |
 | New project | `#/setup/new` | The same form, empty | PRJ-10 |
 | Project selector | Left navigation | Approved projects only | PRJ-12 |
 
@@ -42,6 +42,7 @@ RAM has no screen for this capability. It shows an approved project after its fi
 | | Sub-domains | Ticks that belong to the chosen domains, and a field for others |
 | 3. Regions, data and compliance | Regions, sensitive data | Any number. "None of these" clears the other data types |
 | | Compliance packs | See [Suggestions](#suggestions) |
+| | Compliance owner | Optional, up to 80 characters. A name and position, not an account. No approval step |
 | 4. Folders | Application repository, SIA output folder | A default from the title, or chosen or typed, then checked. See [Default folders](#default-folders) and [Folder check](#folder-check) |
 
 Only the title and code are needed to save, so an idea can be kept early.
@@ -157,8 +158,9 @@ Made by Rajesh Verma on 25 December 2026.
 | A project is archived, never deleted (PRJ-14) | [Archive](#archive) |
 | Both folders have a "Choose folder" button (PRJ-15) | [Choosing a folder](#choosing-a-folder) |
 | All folders are on the server. A person's own computer is not used, and a default folder is filled in (PRJ-16) | [Default folders](#default-folders) |
+| The project can name its compliance owner (PRJ-17) | [The form](#the-form) |
 | A project admin and a platform admin may archive and restore | [Archive](#archive) |
 
 ## Open questions
 
-They are kept in the [BRD](../02_brd/BRD.md#open-questions).
+None.

@@ -1,4 +1,4 @@
-/* SIA mockup: navigation, and the three screens that set the pattern for the rest. All data is invented. */
+/* SIA mockup: navigation, and the chunk page that sets the pattern for the stages. All data is invented. */
 (function () {
   'use strict';
   const { esc, badge, state, loading, toast, dialog, saveBar } = Shell;
@@ -7,22 +7,12 @@
   const SAMPLE = 'Library Loans';
   let project = SAMPLE;
   const asAdmin = st => st === 'As platform admin';
+  const asMember = st => st === 'As team member';
   const noProject = st => st === 'No approved project';
 
-  /* RAM shows what was published last, not what was saved last */
-  let published = { run: 'RUN-003', at: '24 Dec 2026, 18:30', since: 2 };
   /* A decision SIA reads from RAM, and the caveat a person writes to continue in spite of it */
   const NOGO = { stage: 2, by: 'Ravi Menon, product owner', on: '25 Dec 2026', why: 'Two confirmed requirements are not covered by the BRD.' };
   let caveat = null;
-
-  let runs = [
-    { id: 'RUN-003', purpose: 'BRD with one use case per chunk', status: 'Active', started: '18 Dec 2026', docs: 3, ok: 7, all: 11 },
-    { id: 'RUN-002', purpose: 'Second try with shorter journeys', status: 'Inactive', started: '9 Dec 2026', docs: 3, ok: 5, all: 7 },
-    { id: 'RUN-001', purpose: 'First attempt from the original idea', status: 'Inactive', started: '1 Dec 2026', docs: 1, ok: 2, all: 5 }
-  ];
-  /* Only the sample project has data. Any other approved project starts empty. */
-  const runsOf = { [SAMPLE]: runs };
-  const active = () => runs.find(r => r.status === 'Active');
 
   /* [address, label, folder of the capability that designs the screen] */
   const S = (n, name, items, status) => ({ label: `${n} ${name}`, mark: status, children: items.map(([href, label]) => ({ href, label })) });
@@ -46,99 +36,15 @@
   const items = list => list.map(([href, label]) => ({ href, label }));
   const nav = st => noProject(st) ? [{ label: 'Configuration', items: [...items(PROJECT), ...items(PLATFORM)] }] : [
     { label: 'Work', items: items(WORK).map(i => i.href === '#/review' && project === SAMPLE ? { ...i, count: 4, countLabel: 'reviews waiting' } : i) },
-    { label: active() ? `Stages · ${active().id}` : 'Stages · no active run', items: STAGES.map(([n, name, list, status]) => S(n, name, list, project === SAMPLE ? status : 'Not started')) },
-    { label: 'Configuration', items: [...items(PROJECT).map(i => asAdmin(st) && Projects.waiting() ? { ...i, count: Projects.waiting(), countLabel: 'projects waiting for approval' } : i), ...items(PLATFORM)] }
+    { label: Runs.active() ? `Stages · ${Runs.active().id}` : 'Stages · no active run', items: STAGES.map(([n, name, list, status]) => S(n, name, list, project === SAMPLE ? status : 'Not started')) },
+    ...asMember(st) ? [] : [{ label: 'Configuration', items: [...items(PROJECT).map(i => asAdmin(st) && Projects.waiting() ? { ...i, count: Projects.waiting(), countLabel: 'projects waiting for approval' } : i), ...items(PLATFORM)] }]
   ];
 
-  const denied = () => state({ title: 'This area is for platform admins', text: 'Your role is project admin. Ask a platform admin to make the change or to give you access.', action: '<a class="btn" href="#/runs">Back to runs</a>' });
+  const denied = () => state({ title: 'You cannot open this area', text: 'Your role in this project does not include it. Ask a project admin to give you access.', action: '<a class="btn" href="#/runs">Back to runs</a>' });
   const failed = what => `<div class="note bad" role="alert"><div><b>${esc(what)} could not be loaded.</b> The SIA server did not answer. Nothing you saved is lost.</div><button data-retry>Try again</button></div>`;
   const unapproved = () => state({ title: 'No approved project yet', text: 'A project appears in the project list once it is approved. Until then it can be opened in Project setup.', action: '<a class="btn primary" href="#/setup">Open project setup</a>' });
   const common = (st, what) => noProject(st) ? unapproved() : st === 'Loading' ? loading(what) : st === 'Error' ? failed(what) : st === 'No permission' ? denied() : '';
   const retry = v => { const b = v.querySelector('[data-retry]'); if (b) b.onclick = () => { document.getElementById('mock').value = 'Populated'; app.render(); }; };
-
-  /* ---- Runs ---- */
-  function runsPage({ state: st }) {
-    const page = { crumbs: ['Work', 'Runs'], title: 'Runs', intro: 'A run is one attempt at turning the idea into documents. A project has one active run at a time. RAM shows it once you publish it.', after: runsEvents };
-    page.html = common(st, 'Runs');
-    if (page.html) return page;
-    page.actions = '<button id="cmp" disabled>Compare</button><button class="primary" id="new">New run</button>';
-    if (st === 'Empty' || !runs.length) {
-      page.actions = '';
-      page.html = state({ title: 'No runs yet', text: 'Start a run and say what it is for. Its documents, reviews and activity are kept together.', action: '<button class="primary" id="new">New run</button>' });
-      return page;
-    }
-    const none = active() ? '' : '<div class="note warn"><div><b>No run is active.</b> You can read documents, but drafts can only be saved into an active run.</div></div>';
-    page.html = `${none}<div class="card"><div class="scroll"><table>
-      <thead><tr><th><span class="sr">Select to compare</span></th><th>Run</th><th>Purpose</th><th>Status</th><th>Started</th><th>Documents</th><th>Chunks validated</th><th><span class="sr">Actions</span></th></tr></thead>
-      <tbody>${runs.map(r => `<tr><td><input type="checkbox" data-pick="${r.id}" aria-label="Select ${r.id} to compare"></td>
-        <td><a href="#/runs/${r.id}"><b>${r.id}</b></a></td><td>${esc(r.purpose)}</td><td>${badge(r.status)}</td><td>${r.started}</td><td class="num">${r.docs}</td><td class="num">${r.ok} of ${r.all}</td>
-        <td class="act">${r.status === 'Active' ? `<button class="quiet" data-off="${r.id}">Deactivate</button>` : `<button class="quiet" data-on="${r.id}">Activate</button><button class="quiet danger" data-del="${r.id}">Delete</button>`}</td></tr>`).join('')}</tbody></table></div></div>
-      <p class="small muted">Select two runs to compare them. An active run must be deactivated before it can be deleted.</p>`;
-    return page;
-  }
-  function runsEvents(v) {
-    retry(v);
-    const again = text => { app.render(); toast(text); };
-    const add = v.querySelector('#new');
-    if (add) add.onclick = () => dialog({
-      title: 'New run', confirm: 'Start run',
-      body: `<div class="field"><label for="purpose">What is this run for?</label><input id="purpose" name="purpose" maxlength="200" aria-describedby="ph"><span class="hint" id="ph">One line. ${active() ? esc(active().id) + ' is active now and will be deactivated.' : ''}</span></div>`,
-      onConfirm: (f, d) => {
-        const purpose = f.get('purpose').trim();
-        if (!purpose) { const i = d.querySelector('#purpose'), h = d.querySelector('#ph'); i.setAttribute('aria-invalid', 'true'); h.className = 'fail'; h.textContent = 'Say what the run is for.'; i.focus(); return false; }
-        const id = 'RUN-' + String(1 + Math.max(0, ...runs.map(r => +r.id.slice(4)))).padStart(3, '0');
-        runs.forEach(r => { r.status = 'Inactive'; });
-        runs.unshift({ id, purpose, status: 'Active', started: '25 Dec 2026', docs: 0, ok: 0, all: 0 });
-        document.getElementById('mock').value = 'Populated';
-        again(`${id} started. Publish it to show it in RAM.`);
-      }
-    });
-    const picks = [...v.querySelectorAll('[data-pick]')], cmp = v.querySelector('#cmp');
-    picks.forEach(p => { p.onchange = () => { cmp.disabled = picks.filter(x => x.checked).length !== 2; }; });
-    if (cmp) cmp.onclick = () => toast('The comparison screen is designed in 02_run.');
-    v.querySelectorAll('[data-on]').forEach(b => { b.onclick = () => { runs.forEach(r => { r.status = r.id === b.dataset.on ? 'Active' : 'Inactive'; }); again(`${b.dataset.on} is active. Publish it to show it in RAM.`); }; });
-    v.querySelectorAll('[data-off]').forEach(b => { b.onclick = () => { runs.find(r => r.id === b.dataset.off).status = 'Inactive'; again(`${b.dataset.off} is no longer active.`); }; });
-    v.querySelectorAll('[data-del]').forEach(b => { b.onclick = () => dialog({
-      title: `Delete ${b.dataset.del}?`, confirm: 'Delete run', danger: true,
-      body: '<p>Its documents and reviews are deleted and cannot be brought back. Its activity and usage records stay.</p>',
-      onConfirm: () => { runs = runs.filter(r => r.id !== b.dataset.del); again(`${b.dataset.del} deleted.`); }
-    }); });
-  }
-
-  /* ---- One run ---- */
-  const DOCS = [
-    ['Vision', 'LLN-VISION-001', 'r0.4', [['A', '§1–§4', 'Validated'], ['B', '§5–§7', 'Validated'], ['C', '§8–§9', 'Validated'], ['D', '§10', 'Validated'], ['E', '§11–§16', 'Validated']], '#/vision'],
-    ['Journeys and screens', 'LLN-UXJ-LOANS', 'r0.2', [['UJ-01', 'Borrow a book', 'Validated'], ['UJ-02', 'Return a book', 'Validated']], '#/journeys'],
-    ['BRD', 'LLN-BRD-LOANS', 'r0.3', [['A', '§1–§6', 'In review'], ['B', '§7 Borrow a book', 'Draft'], ['C', '§7 Return a book', 'Needs regeneration'], ['D', '§8–§17', 'Not started']], '#/brd']
-  ];
-  function runPage({ params: [id], state: st }) {
-    const r = runs.find(x => x.id === id);
-    if (!r) return null;
-    const page = { crumbs: ['Work', ['Runs', '#/runs'], id], title: id, intro: esc(r.purpose), after: runEvents };
-    page.html = common(st, id);
-    if (page.html) return page;
-    const isOut = published.run === id;
-    if (r.status === 'Active') page.actions = `${RAM.url && isOut ? `<a class="btn" href="${RAM.url}#/runs/${id}">Open in RAM</a>` : ''}<button class="primary" id="publish">Publish</button>`;
-    if (st === 'Empty' || id !== 'RUN-003') { page.html = state({ title: 'No documents in this view', text: 'Documents appear here once the first draft is saved. The vision canvas is the first step.', action: '<a class="btn primary" href="#/vision">Open the vision canvas</a>' }); return page; }
-    page.html = `${st === 'No-go in RAM' ? gateNote() : ''}<div class="note warn"><div><b>The configuration changed after this run started.</b> New prompts use the latest one: project r0.3, models r0.2. Saved drafts keep what they were built with.</div></div>
-      <div class="card"><dl class="kv"><dt>Status</dt><dd>${badge(r.status)}</dd><dt>Started</dt><dd>${r.started}</dd><dt>Chunks validated</dt><dd class="num">${r.ok} of ${r.all}</dd><dt>Last published</dt><dd>${isOut ? `${published.at} · ${published.since ? `${published.since} change${published.since > 1 ? "s" : ""} since` : 'no changes since'}` : 'Not published yet'}</dd><dt>Configuration at start</dt><dd>project r0.2, models r0.2</dd></dl></div>
-      ${DOCS.map(([type, code, rev, chunks, href]) => `<section class="card"><h2>${type} <span class="tag mono">${code}</span> <span class="tag">${rev}</span></h2><div class="chunks">${chunks.map(([c, t, s]) => `<a class="chunk" href="${href}${href === '#/brd' ? '/B' : ''}"><b>${c}</b><span class="small muted">${t}</span>${badge(s)}</a>`).join('')}</div></section>`).join('')}
-      <section class="card"><h2>Recent activity</h2><ul class="list small"><li>25 Dec 2026, 10:12 · Asha Nair, business analyst · saved BRD chunk B in r0.3</li><li>24 Dec 2026, 17:40 · Ravi Menon, product owner · validated journey UJ-02</li></ul></section>`;
-    return page;
-  }
-
-  function runEvents(v) {
-    retry(v);
-    const b = v.querySelector('#publish');
-    if (b) b.onclick = () => {
-      const r = active();
-      dialog({
-        title: `Publish ${r.id}?`, confirm: 'Publish',
-        body: `<p>RAM will show this run as it is now: ${r.docs} documents, ${r.ok} of ${r.all} chunks validated. Drafts are included and marked as drafts.</p>`,
-        onConfirm: () => { published = { run: r.id, at: '25 Dec 2026, 10:30', since: 0 }; app.render(); toast(`${r.id} published.`); }
-      });
-    };
-  }
 
   /* ---- A no-go in RAM stops the stages after it, until someone continues with a caveat ---- */
   const gateNote = () => caveat
@@ -157,7 +63,7 @@
       onConfirm: (f, d) => {
         const text = f.get('cav').trim();
         if (!text) { const i = d.querySelector('#cav'), h = d.querySelector('#cavh'); i.setAttribute('aria-invalid', 'true'); h.className = 'fail'; h.textContent = 'Write the caveat before continuing.'; i.focus(); return false; }
-        caveat = /[.!?]$/.test(text) ? text : text + '.'; published.since++; app.render(); toast('Caveat recorded. Stage 3 is open.');
+        caveat = /[.!?]$/.test(text) ? text : text + '.'; Runs.touch(); app.render(); toast('Caveat recorded. Stage 3 is open.');
       }
     });
   }
@@ -177,7 +83,7 @@
       page.html = state({ title: 'Nothing to build from yet', text: 'This chunk needs at least one confirmed requirement for Loans. Confirm the expectations first.', action: '<a class="btn primary" href="#/expectations">Open expectations</a>' });
       return page;
     }
-    const blocked = !shown ? 'Read the answer before saving.' : block ? 'Fix 1 blocking problem before saving.' : '';
+    const blocked = !Runs.active() ? 'No run is active. A draft can only be saved into an active run.' : !shown ? 'Read the answer before saving.' : block ? 'Fix 1 blocking problem before saving.' : '';
     page.html = `
       <div class="note warn"><div><b>Chunk A is not validated yet.</b> It is in review. If it changes, this chunk may need to be built again.</div><button class="quiet" id="anyway">Continue anyway</button></div>
       <section class="card"><h2>1. Prompt</h2>
@@ -205,13 +111,14 @@
     });
     on('#again', () => { step = 'ready'; app.render(); toast('Your answers were added to the prompt.'); });
     v.querySelectorAll('[data-mode]').forEach(b => { b.onclick = () => { mode = b.dataset.mode; step = 'ready'; app.render(); document.querySelector(`[data-mode=${mode}]`).focus(); }; });
-    v.querySelectorAll('[data-save]').forEach(b => { b.onclick = () => { published.since++; toast(b.dataset.save === 'r0.3' ? 'Saved in r0.3. Not published yet.' : `Saved as ${b.dataset.save}. r0.3 is kept. Not published yet.`); }; });
+    v.querySelectorAll('[data-save]').forEach(b => { b.onclick = () => { Runs.touch(); toast(b.dataset.save === 'r0.3' ? 'Saved in r0.3. Not published yet.' : `Saved as ${b.dataset.save}. r0.3 is kept. Not published yet.`); }; });
   }
 
   /* ---- Screens designed later, by their own capability ---- */
   function laterPage({ path, state: st }) {
     const s = SCREENS[path];
     if (!s) return null;
+    if (asMember(st) && PLATFORM.some(i => i[0] === '#' + path)) return { crumbs: [s.label], title: s.label, html: denied() };
     const stage = STAGES.find(x => x[2].some(i => i[0] === '#' + path));
     if (stage && noProject(st)) return { crumbs: [s.label], title: s.label, html: unapproved() };
     const after = project === SAMPLE && st === 'No-go in RAM' && stage && stage[0] > NOGO.stage;
@@ -220,20 +127,21 @@
     return { crumbs: [s.label], title: s.label, html: (after ? gateNote() : '') + state({ title: 'Not designed yet', text: `This screen is designed in 01_mockup/${s.cap}. The frame, components and states around it are already settled here.`, action: act }) };
   }
 
-  const Projects = ProjectScreens({ common: (st, what) => noProject(st) ? '' : common(st, what), retry, noProject, asAdmin, render: () => { syncProject(); app.render(); } });
+  const Runs = RunScreens({ common, retry, asMember, ram: RAM, sample: SAMPLE, render: () => app.render(), gateNote: st => project === SAMPLE && st === 'No-go in RAM' ? gateNote() : '',
+    now: () => { const p = Projects.list.find(x => x.name === project); return { profile: `${p.rev}, saved ${p.saved.split(', ')[0]}`, packs: p.packs.join(', ') || 'None', models: 'r0.2' }; } });
+  const Projects = ProjectScreens({ common: (st, what) => noProject(st) ? '' : common(asMember(st) ? 'No permission' : st, what), retry, noProject, asAdmin, render: () => { syncProject(); app.render(); } });
   /* An archived project has no active run and leaves the selector, which then shows the first approved project */
   function syncProject() {
-    runsOf[project] = runs;
-    Projects.list.filter(p => p.status === 'Archived').forEach(p => (runsOf[p.name] || []).forEach(r => { if (r.status === 'Active') r.status = 'Inactive'; }));
+    Projects.list.filter(p => p.status === 'Archived').forEach(p => Runs.stop(p.name));
     const approved = Projects.list.filter(p => p.status === 'Approved');
-    if (approved.length && !approved.some(p => p.name === project)) { project = approved[0].name; runs = runsOf[project] || []; }
+    if (approved.length && !approved.some(p => p.name === project)) { project = approved[0].name; Runs.use(project); }
   }
   const app = Shell.mount({
     id: 'sia', name: 'SIA', longName: 'SDLC In Action', home: '#/runs', apps: [{ name: 'SIA' }, RAM], nav,
     projects: st => noProject(st) ? [] : Projects.list,
-    onProject: name => { runsOf[project] = runs; project = name; runs = runsOf[name] || []; },
-    user: st => asAdmin(st) ? { name: 'Meera Shah', role: 'Platform admin' } : { name: 'Asha Nair', role: 'Project admin' },
-    mockStates: ['Populated', 'Empty', 'Loading', 'Error', 'No permission', 'Blocking problem', 'Locked revision', 'No-go in RAM', 'No approved project', 'As platform admin', 'Folder problem', 'Save failed'],
-    routes: [...Projects.routes, [/^\/runs$/, runsPage], [/^\/runs\/(RUN-\d{3})$/, runPage], [/^\/brd\/B$/, chunkPage], [/^\/[\w-]+$/, laterPage]]
+    onProject: name => { project = name; Runs.use(name); },
+    user: st => asAdmin(st) ? { name: 'Meera Shah', role: 'Platform admin' } : asMember(st) ? { name: 'Tom Berg', role: 'Team member' } : { name: 'Asha Nair', role: 'Project admin' },
+    mockStates: ['Populated', 'Empty', 'Loading', 'Error', 'No permission', 'Blocking problem', 'Locked revision', 'No-go in RAM', 'No approved project', 'As team member', 'As platform admin', 'Folder problem', 'Save failed', 'Publish failed'],
+    routes: [...Projects.routes, ...Runs.routes, [/^\/brd\/B$/, chunkPage], [/^\/[\w-]+$/, laterPage]]
   });
 })();

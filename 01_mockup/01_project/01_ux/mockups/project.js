@@ -57,13 +57,13 @@
 
   const list = [
     { code: 'LLN', name: 'Library Loans', about: 'Members of a public library borrow, renew and return books, and staff see what is overdue.', customer: 'Northfield Library Service',
-      primary: 'public', other: '', secondary: 'education', subs: ['Citizen services', 'Records'], moreSubs: '', regions: ['UK'], data: ['personal'], packs: ['GDPR', 'WCAG'], off: [],
+      primary: 'public', other: '', secondary: 'education', subs: ['Citizen services', 'Records'], moreSubs: '', regions: ['UK'], data: ['personal'], packs: ['GDPR', 'WCAG'], off: [], owner: 'Priya Das, data protection officer',
       repo: 'D:\\Apps\\library-loans', out: 'D:\\Apps\\library-loans\\sia', checked: true, status: 'Approved', rev: 'r0.3', approved: 'r0.1', docs: 3, saved: '22 Dec 2026, Asha Nair' },
     { code: 'CBK', name: 'Clinic Booking', about: 'Patients book, move and cancel appointments at a clinic, and doctors see their day.', customer: 'Riverside Clinic',
-      primary: 'healthcare', other: '', secondary: '', subs: ['Clinical records'], moreSubs: '', regions: ['US'], data: ['personal', 'health'], packs: ['HIPAA', 'WCAG'], off: [],
+      primary: 'healthcare', other: '', secondary: '', subs: ['Clinical records'], moreSubs: '', regions: ['US'], data: ['personal', 'health'], packs: ['HIPAA', 'WCAG'], off: [], owner: '',
       repo: 'D:\\Apps\\clinic-booking', out: 'D:\\Apps\\clinic-booking\\sia', checked: true, status: 'In review', rev: 'r0.1', approved: '', docs: 0, saved: '24 Dec 2026, Asha Nair', sent: '24 Dec 2026' }
   ];
-  const blank = () => ({ code: '', name: '', about: '', customer: '', primary: '', other: '', secondary: '', subs: [], moreSubs: '', regions: [], data: [], packs: [], off: [], repo: '', out: '', checked: false, status: 'Draft', rev: 'r0.1', approved: '', docs: 0, saved: '' });
+  const blank = () => ({ code: '', name: '', about: '', customer: '', primary: '', other: '', secondary: '', subs: [], moreSubs: '', regions: [], data: [], packs: [], off: [], owner: '', repo: '', out: '', checked: false, status: 'Draft', rev: 'r0.1', approved: '', docs: 0, saved: '' });
   const today = '25 Dec 2026';
 
   /* ---- Rules ---- */
@@ -106,7 +106,7 @@
   const missing = p => [[p.about, 'a short description'], [p.customer, 'the customer'], [p.primary && (p.primary !== 'other' || p.other), 'the primary domain'], [p.regions.length, 'at least one region'], [p.data.length, 'the sensitive data types, or "None of these"'], [p.checked, 'a passed folder check']].filter(x => !x[0]).map(x => x[1]);
 
   window.ProjectScreens = function ({ common: shared, retry, noProject, asAdmin, render }) {
-    const common = (st, what) => st === 'No permission' ? state({ title: 'This area is for project admins', text: 'Your role is team member. Ask a project admin to make the change or to give you access.', action: '<a class="btn" href="#/runs">Back to runs</a>' }) : shared(st, what);
+    const common = (st, what) => ['No permission', 'As team member'].includes(st) ? state({ title: 'This area is for project admins', text: 'Your role is team member. Ask a project admin to make the change or to give you access.', action: '<a class="btn" href="#/runs">Back to runs</a>' }) : shared(st, what);
     const seen = st => (noProject(st) ? list.filter(p => p.status !== 'Approved') : [...list]).sort((a, b) => (a.status === 'Archived') - (b.status === 'Archived'));
 
     /* ---- List ---- */
@@ -189,10 +189,11 @@
         <section class="card"><h2>3. Regions, data and compliance</h2>
           <fieldset class="plain"><legend>Where will it be used?</legend>${ticks('regions', REGIONS, p.regions)}</fieldset>
           <fieldset class="plain"><legend>Which sensitive data will it hold?</legend>${ticks('data', DATA, p.data)}</fieldset>
-          <fieldset class="plain"><legend>Compliance packs</legend><p class="muted small" style="margin-bottom:8px">The rules of the chosen packs are added to the prompts. The packs are checklists, not legal advice.</p><div id="packs">${packsHtml()}</div></fieldset></section>
+          <fieldset class="plain"><legend>Compliance packs</legend><p class="muted small" style="margin-bottom:8px">The rules of the chosen packs are added to the prompts. The packs are checklists, not legal advice.</p><div id="packs">${packsHtml()}</div></fieldset>
+          <div class="field" style="margin-top:12px"><label for="owner">Compliance owner (optional)</label><input id="owner" name="owner" maxlength="80" value="${esc(p.owner)}" aria-describedby="ownerh"><span class="hint" id="ownerh">Name and position of the person who answers for the laws and standards. They do not need to sign in.</span></div></section>
         <section class="card"><h2>4. Folders</h2>
           <div id="folders">${foldersForm()}</div></section></fieldset></form>
-        ${fresh ? '' : `<section class="card"><h2>Configuration in force</h2><dl class="kv"><dt>Project profile</dt><dd>${p.rev}, saved ${esc(p.saved)}</dd><dt>Compliance packs</dt><dd>${p.packs.map(esc).join(', ') || 'None chosen'}</dd><dt>Models and routing</dt><dd>r0.2, platform</dd></dl><p class="muted small" style="margin-top:8px">A run records this when it starts, and warns when it has changed since.</p></section>`}
+        ${fresh ? '' : `<section class="card"><h2>Configuration in force</h2><dl class="kv"><dt>Project profile</dt><dd>${p.rev}, saved ${esc(p.saved)}</dd><dt>Compliance packs</dt><dd>${p.packs.map(esc).join(', ') || 'None chosen'}</dd><dt>Compliance owner</dt><dd>${esc(p.owner) || 'Not named'}</dd><dt>Models and routing</dt><dd>r0.2, platform</dd></dl><p class="muted small" style="margin-top:8px">A run records this when it starts, and warns when it has changed since.</p></section>`}
         ${locked ? '' : saveBar({ rev: p.rev, locked: p.rev === p.approved, because: 'it was approved' })}
         ${locked || p.status === 'Approved' ? '' : `<section class="card" id="sendbox">${sendHtml(need, fresh)}</section>`}`;
       return page;

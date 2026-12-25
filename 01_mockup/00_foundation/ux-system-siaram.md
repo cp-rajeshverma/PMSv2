@@ -69,12 +69,12 @@ Keyboard use, visible focus and readable contrast are built in. See [the accessi
 
 | Mockup | Designed screens | States in the bar at the bottom |
 |---|---|---|
-| [SIA](mockups/sia/index.html) | Runs, run page, one chunk page | Populated, empty, loading, error, no permission, blocking problem, locked revision, no-go in RAM, no approved project, as platform admin, folder problem, save failed |
+| [SIA](mockups/sia/index.html) | One chunk page. Project setup and runs come from their own capability | Populated, empty, loading, error, no permission, blocking problem, locked revision, no-go in RAM, no approved project, as team member, as platform admin, folder problem, save failed, publish failed |
 | [RAM](mockups/ram/index.html) | Overview, stage page with the gate | Populated, nothing published, loading, refresh failed, unreadable records, no-go with caveat, no approved project |
 
 - Open them directly in a browser; no server is needed. All data is invented.
 - Other menu entries open a page that names the capability folder where they will be designed.
-- Screens of a capability live in its own folder and open inside the SIA frame. The first is [project setup](../01_project/01_ux/EXPERIENCE.md).
+- Screens of a capability live in its own folder and open inside the SIA frame. So far: [project setup](../01_project/01_ux/EXPERIENCE.md) and [runs](../02_run/01_ux/EXPERIENCE.md).
 - The search box is shown but does nothing yet. The overview leaves the timeline, the list of changes, the module filter and the SIA card to `07_dashboard`.
 - To see one application without the other, empty the `url` near the top of its `app.js`.
 
@@ -104,10 +104,11 @@ Made by Rajesh Verma on 25 December 2026.
 | An initiator can create any role inside their own company, but not a platform admin | [People and first access](EXPERIENCE.md#people-and-first-access) |
 | A project admin may continue with a caveat after a no-go | [Go or no-go](EXPERIENCE.md#go-or-no-go) |
 | Until company sign-in exists, a person is invited by email and signs in with a password | [People and first access](EXPERIENCE.md#people-and-first-access) |
-| Technology: HTML, CSS and JavaScript in the browser, Node.js on the server. Database: SQLite on the server, LowDB in the browser | For `02_design/00_foundation/` |
+| Technology: HTML, CSS and JavaScript in the browser, Node.js on the server. Database: SQLite on the server for everything that counts. LowDB in the browser for settings and text that is typed but not saved | For `02_design/00_foundation/` |
 | A change to an approved project needs no new approval, and a platform admin may approve their own project | [Project setup](../01_project/01_ux/EXPERIENCE.md#approval) |
 | A project is archived, never deleted | [Project setup](../01_project/01_ux/EXPERIENCE.md#archive) |
 | Project folders are on the server only, with a default from the title | [Project setup](../01_project/01_ux/EXPERIENCE.md#default-folders) |
+| Only a project admin or platform admin starts, activates, publishes and deletes runs | [Runs](../02_run/01_ux/EXPERIENCE.md#who-can-do-what) |
 | Scripts of value stay on the server | [Artifacts and handoffs](#artifacts-and-handoffs) |
 
 ## Open questions

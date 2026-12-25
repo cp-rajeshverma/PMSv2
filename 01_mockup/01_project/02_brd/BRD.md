@@ -22,7 +22,7 @@ sources:
 - [Scope](#scope): in, out and later
 - [Current and future process](#current-and-future-process)
 - [Business requirements](#business-requirements): BR-PRJ-01 to BR-PRJ-15
-- [Business rules](#business-rules): RULE-PRJ-01 to RULE-PRJ-20, and the project statuses
+- [Business rules](#business-rules): RULE-PRJ-01 to RULE-PRJ-21, and the project statuses
 - [Information the business needs](#information-the-business-needs)
 - [Constraints and assumptions](#constraints-and-assumptions)
 - [Cost and benefit](#cost-and-benefit)
@@ -36,7 +36,7 @@ SIA runs the software lifecycle for an application. Before any work starts, it m
 
 This document says what the business needs. What people see is in the [project setup UX](../01_ux/EXPERIENCE.md). How it is built is decided in `02_design/01_project/`.
 
-Approved on 25 December 2026. One question is still [open](#open-questions).
+Approved on 25 December 2026. The name of the compliance owner was added the same day.
 
 ## Objectives
 
@@ -71,7 +71,7 @@ The person who answers for the laws, standards and contracts an application must
 | What they do not do | Approve the project (platform admin) or sign off documents (reviewers) |
 | When they are needed | Before the first project that holds personal, health, payment card or financial data of a real customer |
 
-They are not a role in SIA now and need no sign-in.
+They are not a role in SIA and need no sign-in. The project can record their name (RULE-PRJ-21).
 
 ## Scope
 
@@ -133,7 +133,7 @@ If something has to wait, the "Should" rows go first, BR-PRJ-05 before BR-PRJ-14
 
 ## Business rules
 
-Owner: the platform admin for rules 01 to 04, 11 and 14 to 20; the compliance owner for 05 to 08; the project admin for 09, 10, 12 and 13. Source: the feature list, the UX and the decisions of 25 December 2026.
+Owner: the platform admin for rules 01 to 04, 11 and 14 to 20; the compliance owner for 05 to 08 and 21; the project admin for 09, 10, 12 and 13. Source: the feature list, the UX and the decisions of 25 December 2026.
 
 **Identity**
 
@@ -148,6 +148,7 @@ Owner: the platform admin for rules 01 to 04, 11 and 14 to 20; the compliance ow
 - **RULE-PRJ-06 — When a pack is suggested:** the domain or a sensitive data type matches, and the region matches if the pack is bound to regions. Before a region is chosen, the pack is suggested with a request to check the region.
 - **RULE-PRJ-07 — A decision is kept:** a pack that a person removed is not preselected again. A saved pack that no longer matches stays until a person removes it.
 - **RULE-PRJ-08 — Packs are checklists:** they are not legal advice. Rules without a pack are named and go to the compliance owner.
+- **RULE-PRJ-21 — Compliance owner:** the project can name this person. The name is optional and adds no approval step.
 
 **Folders**
 
@@ -202,7 +203,7 @@ ISO 27001, TOGAF and SAFe can be chosen for every project and are never suggeste
 | Information | Needed for | Kept |
 |---|---|---|
 | Title, code, description, customer | Identity, prompts, usage and cost | With the project, in revisions |
-| Domains, sub-domains, regions, sensitive data, chosen and removed packs | Compliance rules in the prompts | With the project, in revisions |
+| Domains, sub-domains, regions, sensitive data, chosen and removed packs, compliance owner | Compliance rules in the prompts | With the project, in revisions |
 | The two folders | Reading and writing the application's files | With the project, in revisions |
 | Status, who approved which revision and when, comment when sent back | Approval | With the project, never overwritten |
 
@@ -229,7 +230,7 @@ The design, test and ticket columns are filled in by the next lanes.
 | BR-PRJ-03 | 01, 02, 03 | PRJ-01, PRJ-13 | [The form](../01_ux/EXPERIENCE.md#the-form) | | | |
 | BR-PRJ-04 | 14 | PRJ-11 | [The form](../01_ux/EXPERIENCE.md#the-form) | | | |
 | BR-PRJ-05 | 05 | PRJ-03, PRJ-04 | [Suggestions](../01_ux/EXPERIENCE.md#suggestions) | | | |
-| BR-PRJ-06 | 05, 06, 07, 08 | PRJ-04, PRJ-05 | [Suggestions](../01_ux/EXPERIENCE.md#suggestions) | | | |
+| BR-PRJ-06 | 05, 06, 07, 08, 21 | PRJ-04, PRJ-05, PRJ-17 | [Suggestions](../01_ux/EXPERIENCE.md#suggestions) | | | |
 | BR-PRJ-07 | 09, 11, 12 | PRJ-16 | [Default folders](../01_ux/EXPERIENCE.md#default-folders) | | | |
 | BR-PRJ-08 | 11, 12 | PRJ-06, PRJ-15 | [Choosing a folder](../01_ux/EXPERIENCE.md#choosing-a-folder) | | | |
 | BR-PRJ-09 | 12 | PRJ-06 | [Default folders](../01_ux/EXPERIENCE.md#default-folders) | | | |
@@ -242,9 +243,7 @@ The design, test and ticket columns are filled in by the next lanes.
 
 ## Open questions
 
-| No. | Question | Used for now | Owner | Blocks |
-|---|---|---|---|---|
-| 1 | Who is the [compliance owner](#the-compliance-owner), and should the project record the name? | Named for each customer, outside SIA | Rajesh Verma | The first project with real customer data |
+None.
 
 ## Approval
 

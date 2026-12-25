@@ -98,6 +98,9 @@ input[type=checkbox], input[type=radio] { width: 16px; height: 16px; accent-colo
 .path input { flex: 1 1 240px; }
 .folders { max-height: 260px; margin: var(--s2) 0 0; padding: 0; overflow: auto; list-style: none; border: 1px solid var(--line); border-radius: var(--r-md); }
 .folders button { width: 100%; justify-content: flex-start; text-align: left; border-radius: 0; }
+.diff { border-top: 1px solid var(--line); }
+.diff > summary { padding: var(--s3) 0; }
+.diff .two { padding-bottom: var(--s3); }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
 .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--r-md); overflow: hidden; }
 .seg button { border: 0; border-radius: 0; background: none; font-weight: 400; }
@@ -113,7 +116,7 @@ input[type=checkbox], input[type=radio] { width: 16px; height: 16px; accent-colo
 table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
 th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 th { color: var(--muted); font-size: var(--fs-label); font-weight: 600; white-space: nowrap; }
-tbody tr:last-child td { border-bottom: 0; }
+tbody tr:last-child > * { border-bottom: 0; }
 tbody tr:hover td { background: var(--bg); }
 td.act { white-space: nowrap; text-align: right; }
 td.act button { margin-block: -7px; }
