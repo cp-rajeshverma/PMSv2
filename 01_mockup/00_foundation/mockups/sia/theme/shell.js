@@ -2,7 +2,7 @@
    each application passes its own name, navigation and screens to Shell.mount(). */
 (function () {
   'use strict';
-  const VERSION = '0.2.0';
+  const VERSION = '0.3.0';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = (q, el = document) => el.querySelector(q);
 
@@ -57,13 +57,22 @@
 
   /* Save (default) and Save as revision (optional) */
   const next = rev => rev.replace(/\d+$/, n => +n + 1);
-  function saveBar({ rev, locked, blocked }) {
-    const why = blocked || (locked ? `${rev} is locked because it was validated or scored. Saving starts ${next(rev)}.` : `Save updates ${rev}. Save as revision keeps ${rev} and starts ${next(rev)}.`);
+  function saveBar({ rev, locked, blocked, because = 'it was validated or scored' }) {
+    const why = blocked || (locked ? `${rev} is locked because ${because}. Saving starts ${next(rev)}.` : `Save updates ${rev}. Save as revision keeps ${rev} and starts ${next(rev)}.`);
     const off = blocked ? 'disabled' : '';
     return `<div class="save" role="group" aria-label="Save"><div class="why" id="why">${esc(why)}</div>
       <button data-save="${locked ? next(rev) : rev}" aria-describedby="why" class="primary" ${off}>Save</button>
       <button data-save="${next(rev)}" aria-describedby="why" ${off}>Save as revision</button></div>`;
   }
+
+  /* Unsaved changes: a screen calls setDirty(true); leaving then asks first */
+  let dirty = false;
+  const setDirty = on => { dirty = on; }, isDirty = () => dirty;
+  function leave(go) {
+    if (!dirty) return go();
+    dialog({ title: 'Leave without saving?', confirm: 'Leave without saving', danger: true, body: '<p>Your changes on this page are not saved and will be lost.</p>', onConfirm: () => { dirty = false; go(); } });
+  }
+  addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
 
   function mount(cfg) {
     const root = document.documentElement;
@@ -94,7 +103,7 @@
         ${cfg.print ? `<button class="icon" id="printbtn" aria-label="Print status report" title="Print status report">${icon('print')}</button>` : ''}
         <button class="icon" id="palbtn" popovertarget="palette" aria-label="Choose colour theme" title="Choose colour theme">${icon('palette')}</button>
         <button class="icon" id="themebtn" aria-label="Switch light or dark" title="Switch light or dark">${icon('theme')}</button>
-        <div class="who">${esc(cfg.user.name)}<span>${esc(cfg.user.role)}</span></div>
+        <div class="who"></div>
       </header>
       <div class="palette" id="palette" popover><fieldset><legend>Colour theme</legend>${Object.entries(PALETTES).map(([id, name]) => `<label><input type="radio" name="palette" value="${id}" ${root.dataset.palette === id ? 'checked' : ''}><span class="swatch" style="background:var(--${id})"></span>${name}</label>`).join('')}</fieldset></div>
       <div class="shell"><nav class="side" id="side" aria-label="Main"></nav><main id="main"><nav class="crumb" aria-label="Breadcrumb"></nav><div id="view"></div>
@@ -126,17 +135,24 @@
     if (cfg.print) $('#printbtn').onclick = () => { location.hash = cfg.home; setTimeout(() => window.print(), 200); };
 
     const opened = new Set();
+    let project = '', shown = location.hash;
     function navHtml(path, st) {
       const on = h => h === '#' + path || (h !== '#/' && ('#' + path).startsWith(h + '/'));
       const link = i => `<li><a href="${esc(i.href)}" ${on(i.href) ? 'aria-current="page"' : ''}>${i.mark ? mark(i.mark) : ''}<span class="t">${esc(i.label)}</span>${i.count ? `<span class="count">${i.count}<span class="sr"> ${esc(i.countLabel)}</span></span>` : ''}</a></li>`;
       const approved = cfg.projects(st).filter(p => p.status === 'Approved');
-      const projects = `<div class="project"><label for="project">Project</label><select id="project" ${approved.length ? '' : 'disabled'}>${approved.map(p => `<option>${esc(p.name)}</option>`).join('') || '<option>No approved project</option>'}</select></div>`;
+      if (!approved.some(p => p.name === project)) project = approved[0]?.name || '';
+      const projects = `<div class="project"><label for="project">Project</label><select id="project" ${approved.length ? '' : 'disabled'}>${approved.map(p => `<option ${p.name === project ? 'selected' : ''}>${esc(p.name)}</option>`).join('') || '<option>No approved project</option>'}</select></div>`;
       return projects + cfg.nav(st).map((g, gi) => `${g.label ? `<div class="grp" id="g${gi}">${esc(g.label)}</div>` : ''}<ul ${g.label ? `aria-labelledby="g${gi}"` : ''}>${g.items.map(i => {
         if (!i.children) return link(i);
         const open = opened.has(i.label) || i.children.some(c => on(c.href));
         return `<li><button class="fold" aria-expanded="${open}" data-fold="${esc(i.label)}">${i.mark ? mark(i.mark) : ''}<span class="t">${esc(i.label)}</span><span class="chev">${icon('chev')}</span></button><ul ${open ? '' : 'hidden'}>${i.children.map(link).join('')}</ul></li>`;
       }).join('')}</ul>`).join('');
     }
+    $('#side').addEventListener('change', e => {
+      if (e.target.id !== 'project') return;
+      const to = e.target.value; e.target.value = project;
+      leave(() => { project = to; if (cfg.onProject) cfg.onProject(to); if (location.hash === cfg.home) render(true); else location.hash = cfg.home; });
+    });
     $('#side').addEventListener('click', e => {
       const f = e.target.closest('.fold');
       if (f) {
@@ -155,16 +171,22 @@
       $('.crumb').innerHTML = `<ol>${hit.crumbs.map(c => `<li>${Array.isArray(c) ? `<a href="${esc(c[1])}">${esc(c[0])}</a>` : esc(c)}</li>`).join('')}</ol>`;
       $('.crumb li:last-child')?.setAttribute('aria-current', 'page');
       $('#view').innerHTML = `<div class="head"><div><h1 tabindex="-1">${esc(hit.title)}</h1>${hit.intro ? `<p>${hit.intro}</p>` : ''}</div>${hit.actions ? `<div class="row noprint">${hit.actions}</div>` : ''}</div>${hit.html}`;
+      const user = cfg.user(st);
+      $('.who').innerHTML = `${esc(user.name)}<span>${esc(user.role)}</span>`;
       const top = $('#side').scrollTop; $('#side').innerHTML = navHtml(path, st); $('#side').scrollTop = top;
       document.title = `${hit.title} · ${cfg.name}`;
       if (hit.after) hit.after($('#view'));
       if (moveFocus) { scrollTo(0, 0); $('#view h1').focus({ preventScroll: true }); }
     }
-    addEventListener('hashchange', () => render(true));
+    addEventListener('hashchange', () => {
+      const to = location.hash;
+      if (dirty && to !== shown) { history.replaceState(null, '', shown || '#'); leave(() => { location.hash = to; }); return; }
+      shown = to; render(true);
+    });
     if (cfg.mockStates) $('#mock').onchange = () => render(false);
     render(false);
     return { render };
   }
 
-  window.Shell = { VERSION, mount, esc, badge, state, loading, toast, dialog, saveBar, next, STATUS };
+  window.Shell = { VERSION, mount, esc, badge, state, loading, toast, dialog, saveBar, setDirty, isDirty, next, STATUS };
 })();

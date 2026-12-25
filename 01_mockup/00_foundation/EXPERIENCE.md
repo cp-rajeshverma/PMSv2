@@ -168,7 +168,7 @@ Every input and draft in SIA ends with the save pair (GEN-06):
 | Case | Save (default) | Save as revision (optional) |
 |---|---|---|
 | Open revision r0.3 | Updates r0.3 | Keeps r0.3, starts r0.4 |
-| Locked revision r0.3 (validated or scored) | Starts r0.4 | Starts r0.4 |
+| Locked revision r0.3 (validated, scored or approved) | Starts r0.4 | Starts r0.4 |
 | Blocking problem | Off, with the reason beside it | Off |
 
 The line beside the buttons always says which revision will be written. Leaving a page with unsaved changes asks first.

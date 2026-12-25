@@ -4,8 +4,9 @@
   const { esc, badge, state, loading, toast, dialog, saveBar } = Shell;
   /* The address of RAM. Leave url empty and every link to RAM disappears. */
   const RAM = { name: 'RAM', url: '../ram/index.html' };
-  /* Only approved projects are offered in the project list */
-  const PROJECTS = [{ name: 'Library Loans', status: 'Approved' }, { name: 'Clinic Booking', status: 'In review' }];
+  const SAMPLE = 'Library Loans';
+  let project = SAMPLE;
+  const asAdmin = st => st === 'As platform admin';
   const noProject = st => st === 'No approved project';
 
   /* RAM shows what was published last, not what was saved last */
@@ -19,6 +20,8 @@
     { id: 'RUN-002', purpose: 'Second try with shorter journeys', status: 'Inactive', started: '9 Dec 2026', docs: 3, ok: 5, all: 7 },
     { id: 'RUN-001', purpose: 'First attempt from the original idea', status: 'Inactive', started: '1 Dec 2026', docs: 1, ok: 2, all: 5 }
   ];
+  /* Only the sample project has data. Any other approved project starts empty. */
+  const runsOf = { [SAMPLE]: runs };
   const active = () => runs.find(r => r.status === 'Active');
 
   /* [address, label, folder of the capability that designs the screen] */
@@ -42,9 +45,9 @@
 
   const items = list => list.map(([href, label]) => ({ href, label }));
   const nav = st => noProject(st) ? [{ label: 'Configuration', items: [...items(PROJECT), ...items(PLATFORM)] }] : [
-    { label: 'Work', items: items(WORK).map(i => i.href === '#/review' ? { ...i, count: 4, countLabel: 'reviews waiting' } : i) },
-    { label: active() ? `Stages · ${active().id}` : 'Stages · no active run', items: STAGES.map(s => S(...s)) },
-    { label: 'Configuration', items: [...items(PROJECT), ...items(PLATFORM)] }
+    { label: 'Work', items: items(WORK).map(i => i.href === '#/review' && project === SAMPLE ? { ...i, count: 4, countLabel: 'reviews waiting' } : i) },
+    { label: active() ? `Stages · ${active().id}` : 'Stages · no active run', items: STAGES.map(([n, name, list, status]) => S(n, name, list, project === SAMPLE ? status : 'Not started')) },
+    { label: 'Configuration', items: [...items(PROJECT).map(i => asAdmin(st) && Projects.waiting() ? { ...i, count: Projects.waiting(), countLabel: 'projects waiting for approval' } : i), ...items(PLATFORM)] }
   ];
 
   const denied = () => state({ title: 'This area is for platform admins', text: 'Your role is project admin. Ask a platform admin to make the change or to give you access.', action: '<a class="btn" href="#/runs">Back to runs</a>' });
@@ -211,16 +214,19 @@
     if (!s) return null;
     const stage = STAGES.find(x => x[2].some(i => i[0] === '#' + path));
     if (stage && noProject(st)) return { crumbs: [s.label], title: s.label, html: unapproved() };
-    const after = st === 'No-go in RAM' && stage && stage[0] > NOGO.stage;
+    const after = project === SAMPLE && st === 'No-go in RAM' && stage && stage[0] > NOGO.stage;
     if (after && !caveat) return { crumbs: [s.label], title: s.label, html: stopped(), after: caveatEvents };
-    const act = path === '/brd' ? '<a class="btn primary" href="#/brd/B">Open the sample chunk</a>' : '<a class="btn" href="#/runs">Back to runs</a>';
+    const act = path === '/brd' && project === SAMPLE ? '<a class="btn primary" href="#/brd/B">Open the sample chunk</a>' : '<a class="btn" href="#/runs">Back to runs</a>';
     return { crumbs: [s.label], title: s.label, html: (after ? gateNote() : '') + state({ title: 'Not designed yet', text: `This screen is designed in 01_mockup/${s.cap}. The frame, components and states around it are already settled here.`, action: act }) };
   }
 
+  const Projects = ProjectScreens({ common: (st, what) => noProject(st) ? '' : common(st, what), retry, noProject, asAdmin, render: () => app.render() });
   const app = Shell.mount({
     id: 'sia', name: 'SIA', longName: 'SDLC In Action', home: '#/runs', apps: [{ name: 'SIA' }, RAM], nav,
-    projects: st => noProject(st) ? [] : PROJECTS, user: { name: 'Asha Nair', role: 'Project admin' },
-    mockStates: ['Populated', 'Empty', 'Loading', 'Error', 'No permission', 'Blocking problem', 'Locked revision', 'No-go in RAM', 'No approved project'],
-    routes: [[/^\/runs$/, runsPage], [/^\/runs\/(RUN-\d{3})$/, runPage], [/^\/brd\/B$/, chunkPage], [/^\/[\w-]+$/, laterPage]]
+    projects: st => noProject(st) ? [] : Projects.list,
+    onProject: name => { runsOf[project] = runs; project = name; runs = runsOf[name] || []; },
+    user: st => asAdmin(st) ? { name: 'Meera Shah', role: 'Platform admin' } : { name: 'Asha Nair', role: 'Project admin' },
+    mockStates: ['Populated', 'Empty', 'Loading', 'Error', 'No permission', 'Blocking problem', 'Locked revision', 'No-go in RAM', 'No approved project', 'As platform admin', 'Folder problem', 'Save failed'],
+    routes: [...Projects.routes, [/^\/runs$/, runsPage], [/^\/runs\/(RUN-\d{3})$/, runPage], [/^\/brd\/B$/, chunkPage], [/^\/[\w-]+$/, laterPage]]
   });
 })();

@@ -123,7 +123,7 @@
 
   const app = Shell.mount({
     id: 'ram', name: 'RAM', longName: 'Review, Assurance & Monitoring', home: '#/', apps: [SIA, { name: 'RAM' }], nav, search: 'Search artifacts and decisions', print: true,
-    projects: st => noProject(st) ? [] : PROJECTS, user: { name: 'Ravi Menon', role: 'Product owner' },
+    projects: st => noProject(st) ? [] : PROJECTS, user: () => ({ name: 'Ravi Menon', role: 'Product owner' }),
     mockStates: ['Populated', 'Nothing published', 'Loading', 'Refresh failed', 'Unreadable records', 'No-go with caveat', 'No approved project'],
     routes: [[/^\/$/, overview], [/^\/stage\/(\d)$/, stagePage], [/^\/[\w-]+(?:\/[\w-]+)?$/, laterPage]]
   });

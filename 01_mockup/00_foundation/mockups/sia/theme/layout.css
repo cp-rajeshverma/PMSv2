@@ -78,7 +78,7 @@ button:hover, .btn:hover { border-color: var(--accent); color: var(--accent); }
 .quiet { border-color: transparent; background: none; color: var(--accent); }
 .quiet.danger { color: var(--bad); }
 .icon { width: 34px; padding: 0; border-color: transparent; background: none; color: var(--muted); }
-button:disabled, select:disabled { opacity: 1; background: var(--none-soft); border-color: var(--line); color: var(--none); cursor: not-allowed; filter: none; }
+button:disabled, select:disabled, input:disabled:not([type=checkbox], [type=radio]), textarea:disabled { opacity: 1; background: var(--none-soft); border-color: var(--line); color: var(--none); cursor: not-allowed; filter: none; }
 input:not([type=checkbox], [type=radio]), select, textarea { min-height: 34px; padding: 5px 9px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); color: var(--ink); font: inherit; }
 ::placeholder { color: var(--muted); opacity: 1; }
 textarea { width: 100%; min-height: 120px; resize: vertical; }
@@ -88,6 +88,12 @@ input[type=checkbox], input[type=radio] { width: 16px; height: 16px; accent-colo
 .field .hint { color: var(--muted); font-size: var(--fs-small); }
 .field .fail { color: var(--bad); font-size: var(--fs-small); font-weight: 600; }
 [aria-invalid=true] { border-color: var(--bad) !important; }
+.field input:not([type=checkbox], [type=radio]), .field select { width: 100%; }
+.plain { min-width: 0; margin: 0; padding: 0; border: 0; }
+.plain > legend { padding: 0 0 4px; font-weight: 600; }
+.ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 0 var(--s4); margin-bottom: var(--s3); }
+.ticks label, .pick { display: flex; align-items: flex-start; gap: var(--s2); padding: 5px 0; }
+.ticks input, .pick input { flex: none; margin: 3px 0 0; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
 .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--r-md); overflow: hidden; }
 .seg button { border: 0; border-radius: 0; background: none; font-weight: 400; }
@@ -118,6 +124,7 @@ td.act button { margin-block: -7px; }
 .badge.nodata { background: none; border: 1px dashed var(--line-strong); }
 .tag { padding: 0 6px; border: 1px solid var(--line); border-radius: var(--r-sm); color: var(--muted); font-size: var(--fs-label); white-space: nowrap; }
 
+.checks .badge { justify-self: start; }
 .note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); padding: 10px 14px; margin-bottom: var(--s4); border: 1px solid currentColor; border-radius: var(--r-md); background: var(--none-soft); color: var(--none); }
 .note > div { flex: 1 1 260px; color: var(--ink); }
 .note.warn { background: var(--warn-soft); color: var(--warn); }
@@ -186,6 +193,7 @@ dialog .row { justify-content: flex-end; margin-top: var(--s4); }
   button, .btn, select, input:not([type=checkbox], [type=radio]) { min-height: 44px; }
   .icon { width: 44px; }
   .palette label { min-height: 44px; }
+  .ticks label, .pick { min-height: 44px; padding: 11px 0; }
   .mock select { min-height: 32px; }
 }
 @media (max-width: 640px) {
