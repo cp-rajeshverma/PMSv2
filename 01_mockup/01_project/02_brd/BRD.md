@@ -1,0 +1,252 @@
+---
+title: "Project setup BRD"
+template: brd
+capability: 01_project
+status: final
+created: 2026-12-25
+updated: 2026-12-25
+sources:
+  - ../01_ux/EXPERIENCE.md
+  - ../../00_foundation/ux-system-siaram.md
+  - ../../../docs/feature-list.md
+  - ../../../docs/reference/ref-notes/SIA-Page-Component-Reference.md
+---
+
+# Project setup BRD
+
+## Table of Contents
+
+- [Summary](#summary): what changes and why
+- [Objectives](#objectives)
+- [Stakeholders](#stakeholders)
+- [Scope](#scope): in, out and later
+- [Current and future process](#current-and-future-process)
+- [Business requirements](#business-requirements): BR-PRJ-01 to BR-PRJ-15
+- [Business rules](#business-rules): RULE-PRJ-01 to RULE-PRJ-21, and the project statuses
+- [Information the business needs](#information-the-business-needs)
+- [Constraints and assumptions](#constraints-and-assumptions)
+- [Cost and benefit](#cost-and-benefit)
+- [Traceability](#traceability)
+- [Open questions](#open-questions)
+- [Approval](#approval)
+
+## Summary
+
+SIA runs the software lifecycle for an application. Before any work starts, it must know what the application is, which rules apply to it, where its files are and who agreed to it. The old SIA was fixed to one application, forgot its folders after every reload and had no approval. The new SIA lets a project admin describe any number of applications, and a platform admin approves each one before work starts.
+
+This document says what the business needs. What people see is in the [project setup UX](../01_ux/EXPERIENCE.md). How it is built is decided in `02_design/01_project/`.
+
+Approved on 25 December 2026. The name of the compliance owner was added the same day.
+
+## Objectives
+
+| No. | Objective | Measure |
+|---|---|---|
+| 1 | One platform serves many applications | At least two approved projects are worked on without affecting each other |
+| 2 | No work starts on an unapproved application | No run exists for a project that was never approved |
+| 3 | The right compliance rules are considered from the start | Every approved project has its regions and sensitive data recorded, and a person's decision on each suggested pack |
+| 4 | Folders are chosen once | A person does not choose a folder again after a reload or a new sign-in |
+| 5 | Setup is quick | A project admin can send a project for approval without entering a folder |
+
+## Stakeholders
+
+| Who | Interest | Part |
+|---|---|---|
+| Rajesh Verma | Owner of the MVP scope | Approves this document |
+| Project admin | Describes the project and keeps it correct | Owns the project's information |
+| Platform admin | Decides which applications the platform serves | Approves, sends back |
+| Team member | Works on an approved project | Uses the folders set for the project |
+| Compliance owner | The right rules are applied | Named for each customer. See [The compliance owner](#the-compliance-owner) |
+| Customer | Their application, data and cost are kept apart from others | Affected |
+
+### The compliance owner
+
+The person who answers for the laws, standards and contracts an application must follow. SIA suggests packs; it cannot know whether they are enough.
+
+| | |
+|---|---|
+| Who it usually is | The customer's data protection officer, compliance manager or information security manager. For an internal application, the same person in your own company |
+| What they do for a project | Confirm that the chosen packs fit; say what to do when a rule has no pack; answer questions of reviewers about a rule |
+| What they do for the platform | Say when a pack is out of date or a new one is needed |
+| What they do not do | Approve the project (platform admin) or sign off documents (reviewers) |
+| When they are needed | Before the first project that holds personal, health, payment card or financial data of a real customer |
+
+They are not a role in SIA and need no sign-in. The project can record their name (RULE-PRJ-21).
+
+## Scope
+
+| In | Out, and where it belongs |
+|---|---|
+| Creating, describing, changing, approving, archiving and restoring a project | Runs of a project: `02_run` |
+| Suggesting the business domain and compliance packs | Writing the packs and the domain list: `08_configuration` |
+| Choosing and checking the folders, on the server | Putting the application's code into the folder, version control and backups. Folders on a person's own computer |
+| Which statuses a project has, and who may change them | Roles, invitations and sign-in: `04_user-access` |
+| The customer's name on the project | A full customer record: `23_customer`, later |
+| Which projects RAM may show | RAM's own pages: `07_dashboard` |
+
+Deleting a project is not possible. Archiving takes its place.
+
+## Current and future process
+
+**Today, in the old SIA.** There is one application, fixed in a file. A person connects two folders in the browser again after every reload. Nobody approves the setup.
+
+```mermaid
+flowchart LR
+  A[Open the page] --> B[Connect two folders] --> C[Enter title, domain and packs] --> D[Start work]
+  D --> E[Reload] --> B
+```
+
+**After.** The setup is done once, and approval comes before the work.
+
+```mermaid
+flowchart LR
+  A[Project admin describes the application] --> B[SIA suggests domain and packs, the admin decides]
+  B --> C[Admin keeps or changes the default folders and checks them]
+  C --> D[Admin saves and sends for approval] --> E{Platform admin}
+  E -- approves --> F[Project can be selected, first run can start]
+  E -- sends back with a comment --> A
+```
+
+## Business requirements
+
+Priority: **Must** means the first run cannot start correctly without it. **Should** means the MVP includes it, but it can follow the first run.
+
+| Id | Requirement | Owner | Source | Priority | How it is verified |
+|---|---|---|---|---|---|
+| BR-PRJ-01 | **Many projects:** the platform holds any number of projects, and each stays separate from the others | Platform admin | PRJ-10 | Must | A change to one project leaves the information, runs and files of another unchanged |
+| BR-PRJ-02 | **Early idea:** a project can be kept with only a title and a code, and completed later | Project admin | PRJ-01, PRJ-02 | Must | A project with only a title and a code is saved as a draft and found again after signing in again |
+| BR-PRJ-03 | **Identity:** every project has a title and a code that nobody confuses with another | Project admin | PRJ-01, PRJ-13 | Must | A title or a code that is already used is refused, also when the other project is archived |
+| BR-PRJ-04 | **Customer:** usage and cost of a project can be reported for its customer | Project admin | PRJ-11 | Must | The usage of a project carries the customer's name |
+| BR-PRJ-05 | **Domain:** the project's business domain is suggested from its title and description, and a person decides | Project admin | PRJ-03, PRJ-04 | Should | A description with known words gives a suggestion with its reason. Nothing changes before a person accepts it |
+| BR-PRJ-06 | **Compliance:** the packs that may apply are suggested with reasons, and missing coverage is named | Compliance owner | PRJ-04, PRJ-05 | Must | For each row in [suggestion examples](#suggestion-examples) the expected packs are suggested |
+| BR-PRJ-07 | **Default folders:** a project gets its folders on the server without anyone entering them | Project admin | PRJ-16 | Must | A new project with only a title has both folders filled in, and they pass the check |
+| BR-PRJ-08 | **Choosing a folder:** a person can choose a folder from a list, or enter its path | Project admin | PRJ-06, PRJ-15 | Must | Both ways give the same folder. The list shows only folders of the server |
+| BR-PRJ-09 | **Chosen once:** a folder stays connected after a reload or a new sign-in | Project admin | PRJ-06 | Must | After signing out and in, work continues without choosing a folder |
+| BR-PRJ-10 | **Safe folders:** SIA never changes an application's files outside the agreed output folder | Project admin | PRJ-06, PRJ-07 | Must | After a full run, nothing outside the output folder has changed |
+| BR-PRJ-11 | **Approval:** only a project approved by a platform admin can be worked on | Platform admin | PRJ-12 | Must | A draft, a project in review and an archived project cannot be selected, and no run can start in them |
+| BR-PRJ-12 | **Sent back with a reason:** the project admin knows what to correct | Platform admin | PRJ-12 | Must | Sending back without a comment is refused. The comment reaches the project admin |
+| BR-PRJ-13 | **History:** earlier versions of the project's information are kept | Project admin | PRJ-08, PRJ-09 | Must | After a new revision, the previous one can still be read, and a run shows which one it started with |
+| BR-PRJ-14 | **Archive:** a finished or stopped project leaves daily work, and all its records stay | Project admin | PRJ-14 | Should | An archived project cannot be selected or changed. Its records can be read, and it can be restored |
+| BR-PRJ-15 | **Accountability:** it is always known who created, changed, approved, sent back, archived or restored a project | Platform admin | PRJ-12, ACT-01 | Must | Each of these actions has an entry with person, role and time |
+
+If something has to wait, the "Should" rows go first, BR-PRJ-05 before BR-PRJ-14.
+
+## Business rules
+
+Owner: the platform admin for rules 01 to 04, 11 and 14 to 20; the compliance owner for 05 to 08 and 21; the project admin for 09, 10, 12 and 13. Source: the feature list, the UX and the decisions of 25 December 2026.
+
+**Identity**
+
+- **RULE-PRJ-01 — Title:** up to 80 characters. No two projects share a title, whatever the capital letters.
+- **RULE-PRJ-02 — Code:** three letters, suggested from the title. No two projects share a code.
+- **RULE-PRJ-03 — Code is fixed:** the code does not change after the first save, because every document id starts with it.
+- **RULE-PRJ-04 — Description:** up to 500 characters.
+
+**Suggestions**
+
+- **RULE-PRJ-05 — A person decides:** SIA gives the reason for each suggestion. It never replaces a domain by itself. It preselects a suggested pack, and a person can remove it.
+- **RULE-PRJ-06 — When a pack is suggested:** the domain or a sensitive data type matches, and the region matches if the pack is bound to regions. Before a region is chosen, the pack is suggested with a request to check the region.
+- **RULE-PRJ-07 — A decision is kept:** a pack that a person removed is not preselected again. A saved pack that no longer matches stays until a person removes it.
+- **RULE-PRJ-08 — Packs are checklists:** they are not legal advice. Rules without a pack are named and go to the compliance owner.
+- **RULE-PRJ-21 — Compliance owner:** the project can name this person. The name is optional and adds no approval step.
+
+**Folders**
+
+- **RULE-PRJ-09 — Default folder:** the repository folder is the title written as a folder name, inside the area for projects. The output folder is `sia` inside it. Both can be changed.
+- **RULE-PRJ-10 — One repository each:** two projects never use the same repository, and no project uses the platform's own folder.
+- **RULE-PRJ-11 — Folders on the server:** only folders inside the area that the platform admin has opened can be listed or used.
+- **RULE-PRJ-12 — Folders of the server only:** the whole team uses the same folders on the server. Folders on a person's own computer are not used.
+- **RULE-PRJ-13 — Output folder:** it differs from the repository folder, but may be inside it. SIA only reads the repository and only writes in the output folder. The one exception: it creates either folder when it does not exist.
+
+**Approval and change**
+
+- **RULE-PRJ-14 — Complete before sending:** description, customer, primary domain, at least one region, the sensitive data (or "none") and a passed folder check.
+- **RULE-PRJ-15 — Locked while in review:** nobody changes the project until it is approved, sent back or withdrawn.
+- **RULE-PRJ-16 — Own project:** a platform admin may approve a project they created. The activity log shows it.
+- **RULE-PRJ-17 — Change after approval:** no new approval is needed. The approved revision is locked, so the change starts a new one. A run that started before the change shows a warning.
+- **RULE-PRJ-18 — Two ways to save:** "save" updates the current revision, "save as revision" starts a new one.
+
+**Archive**
+
+- **RULE-PRJ-19 — Who archives:** a project admin or a platform admin archives and restores. A project in review is withdrawn or decided first.
+- **RULE-PRJ-20 — What archiving does:** the active run is deactivated. The project leaves the selection in SIA and RAM. Records, files, title and code stay. A restored project returns to the status it had, and its run stays inactive until a person activates it.
+
+### Project statuses
+
+| From | Action | By | To |
+|---|---|---|---|
+| – | Create | Project admin | Draft |
+| Draft | Send for approval | Project admin | In review |
+| In review | Withdraw | Project admin | Draft |
+| In review | Send back with a comment | Platform admin | Draft |
+| In review | Approve | Platform admin | Approved |
+| Draft or Approved | Archive | Project admin or platform admin | Archived |
+| Archived | Restore | Project admin or platform admin | Draft or Approved, as before |
+
+A platform admin may also do everything a project admin does.
+
+### Suggestion examples
+
+| Domain | Region | Sensitive data | Packs suggested |
+|---|---|---|---|
+| Healthcare | United States | Health | HIPAA, WCAG |
+| Healthcare | India | Personal, health | DPDP, WCAG |
+| Retail | United Kingdom | Personal, payment cards | PCI DSS, GDPR, WCAG |
+| Banking | United States | Financial | SOX, AML and KYC, WCAG |
+| HR and payroll | Not chosen | Personal | GDPR and DPDP, both with "check the region" |
+| Manufacturing | India | None | None |
+
+ISO 27001, TOGAF and SAFe can be chosen for every project and are never suggested.
+
+## Information the business needs
+
+| Information | Needed for | Kept |
+|---|---|---|
+| Title, code, description, customer | Identity, prompts, usage and cost | With the project, in revisions |
+| Domains, sub-domains, regions, sensitive data, chosen and removed packs, compliance owner | Compliance rules in the prompts | With the project, in revisions |
+| The two folders | Reading and writing the application's files | With the project, in revisions |
+| Status, who approved which revision and when, comment when sent back | Approval | With the project, never overwritten |
+
+Personal data here is limited to names of people and to folder paths, which can contain a user name.
+
+## Constraints and assumptions
+
+- Technology: HTML, CSS and JavaScript in the browser and Node.js on the server. The database on the server is SQLite, and LowDB is used in the browser. Nothing in this document depends on them.
+- SIA and RAM are separate applications. RAM learns about a project only from what SIA publishes.
+- Information about a project, its runs and its reviews is kept on the SIA server and shared by the team.
+
+## Cost and benefit
+
+No business case exists and no cost has been estimated. The expected benefit is one platform for many applications instead of one copy for each, and compliance rules considered before the work starts.
+
+## Traceability
+
+The design, test and ticket columns are filled in by the next lanes.
+
+| Requirement | Rules | Feature | UX | Design | Test | Ticket |
+|---|---|---|---|---|---|---|
+| BR-PRJ-01 | 10 | PRJ-10 | [Screens](../01_ux/EXPERIENCE.md#screens) | | | |
+| BR-PRJ-02 | 01, 02, 04 | PRJ-01, PRJ-02 | [The form](../01_ux/EXPERIENCE.md#the-form) | | | |
+| BR-PRJ-03 | 01, 02, 03 | PRJ-01, PRJ-13 | [The form](../01_ux/EXPERIENCE.md#the-form) | | | |
+| BR-PRJ-04 | 14 | PRJ-11 | [The form](../01_ux/EXPERIENCE.md#the-form) | | | |
+| BR-PRJ-05 | 05 | PRJ-03, PRJ-04 | [Suggestions](../01_ux/EXPERIENCE.md#suggestions) | | | |
+| BR-PRJ-06 | 05, 06, 07, 08, 21 | PRJ-04, PRJ-05, PRJ-17 | [Suggestions](../01_ux/EXPERIENCE.md#suggestions) | | | |
+| BR-PRJ-07 | 09, 11, 12 | PRJ-16 | [Default folders](../01_ux/EXPERIENCE.md#default-folders) | | | |
+| BR-PRJ-08 | 11, 12 | PRJ-06, PRJ-15 | [Choosing a folder](../01_ux/EXPERIENCE.md#choosing-a-folder) | | | |
+| BR-PRJ-09 | 12 | PRJ-06 | [Default folders](../01_ux/EXPERIENCE.md#default-folders) | | | |
+| BR-PRJ-10 | 10, 11, 13 | PRJ-06, PRJ-07 | [Folder check](../01_ux/EXPERIENCE.md#folder-check) | | | |
+| BR-PRJ-11 | 14, 15, 16, 17 | PRJ-12 | [Approval](../01_ux/EXPERIENCE.md#approval) | | | |
+| BR-PRJ-12 | 15 | PRJ-12 | [Approval](../01_ux/EXPERIENCE.md#approval) | | | |
+| BR-PRJ-13 | 17, 18 | PRJ-08, PRJ-09 | [Approval](../01_ux/EXPERIENCE.md#approval) | | | |
+| BR-PRJ-14 | 19, 20 | PRJ-14 | [Archive](../01_ux/EXPERIENCE.md#archive) | | | |
+| BR-PRJ-15 | 16 | PRJ-12, ACT-01 | [Approval](../01_ux/EXPERIENCE.md#approval) | | | |
+
+## Open questions
+
+None.
+
+## Approval
+
+| Role | Name | Decision | Date |
+|---|---|---|---|
+| Owner of the MVP scope | Rajesh Verma | Approved | 25 Dec 2026 |
