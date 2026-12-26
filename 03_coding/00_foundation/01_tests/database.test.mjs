@@ -305,8 +305,18 @@ test('AD-4: when the database itself takes a change back, nothing more is writte
     } catch {}
   };
   assert.throws(() => database.housekeeping(silent), /taken back/);
-  for (const sql of ['COMMIT', 'ROLLBACK', 'PRAGMA foreign_keys = OFF']) {
+  for (const sql of ['COMMIT', 'ROLLBACK', 'PRAGMA foreign_keys = OFF', 'DROP TABLE project_thing']) {
     assert.throws(() => database.housekeeping((transaction) => transaction.run(sql)), /not allowed/, sql);
   }
   assert.deepEqual(names(database), ['one']);
+});
+
+test('a second statement in one text is refused, because SQLite would leave it out without a word', async (t) => {
+  const database = await place(t).open([THINGS]);
+  const two = "INSERT INTO project_thing (name) VALUES ('one'); INSERT INTO project_thing (name) VALUES ('two')";
+  assert.throws(() => database.housekeeping((transaction) => transaction.run(two)), /one statement/);
+  assert.throws(() => database.all('SELECT 1; SELECT 2'), /one statement/);
+  assert.deepEqual(names(database), []);
+  add(database, 'a; b');
+  assert.equal(database.all("SELECT name FROM project_thing WHERE name = 'a; b';\n").length, 1);
 });

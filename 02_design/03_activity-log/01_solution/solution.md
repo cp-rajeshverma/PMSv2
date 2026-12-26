@@ -4,7 +4,7 @@ template: solution-design
 capability: 03_activity-log
 status: final
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-27
 sources:
   - ../../../01_mockup/03_activity-log/02_brd/BRD.md
   - ../../../01_mockup/03_activity-log/01_ux/EXPERIENCE.md
@@ -112,12 +112,12 @@ Each module declares its actions once, at start:
 
 | Declared | Example |
 |---|---|
-| Action, area | `run_publish`, Runs |
-| Type and sentence for RAM, or nothing | Status change, "RUN-003 was published" |
+| Action, area | `run_publish`, Runs. An action that is possible in every stage has the area "stage", and each entry says which stage |
+| Type for RAM, or nothing | Status change. Each entry then brings the sentence, "RUN-003 was published" |
 | Fields that may appear under "What changed" | Status |
 | Whether a reason is needed | No |
 
-- `write` refuses an action, a field or a missing reason that does not fit. A module cannot invent a type for RAM in passing.
+- `write` refuses an action, a field or a missing reason that does not fit, and a sentence for RAM that is missing or was not declared. A module cannot invent a type for RAM in passing.
 - **A test goes through all declared actions** and fails when one has no test of its own. This is how the [list of recorded actions](../../../01_mockup/03_activity-log/02_brd/BRD.md#recorded-actions) stays complete (BR-ACT-01).
 - The foundation offers two ways to change data. `change` takes everything back when no entry was written. `housekeeping` needs none and may be used only for jobs, sessions and imports. The check command lists every use of it.
 
@@ -213,6 +213,13 @@ Made by Rajesh Verma on 26 December 2026.
 | Decision | Described in |
 |---|---|
 | RAM shows the commits of the branch that is checked out, without merges, the newest 5,000 | [Reading commits](#reading-commits) |
+
+On 27 December 2026, with the coding of the writing part:
+
+| Decision | Described in |
+|---|---|
+| An action that is possible in every stage is declared once, and each entry says which stage | [Writing](#writing) |
+| Only the type for RAM is declared. The sentence comes with each entry, because it names the item | [Writing](#writing) |
 
 ## Open questions
 
