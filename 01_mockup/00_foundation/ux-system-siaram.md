@@ -6,8 +6,6 @@ companions: [DESIGN.md, EXPERIENCE.md]
 sources:
   - ../../docs/feature-list.md
   - ../../README.md
-  - ../../docs/reference/ref-notes/SIA-Page-Component-Reference.md
-  - ../../docs/reference/ref-notes/SMD-Dashboard-Component-Reference.md
 status: final
 created: 2026-12-25
 updated: 2026-12-25
@@ -42,7 +40,7 @@ SIA and RAM are two web applications that can be deployed separately. They share
 
 ## Visual identity and tokens
 
-The look continues the old SIA and SMD pages, with one palette in place of two slightly different ones, light and dark modes, and four colour themes to choose from. Details are in [DESIGN.md](DESIGN.md#colors).
+SIA and RAM share one palette, with light and dark modes and four colour themes to choose from. Details are in [DESIGN.md](DESIGN.md#colors).
 
 ## Information architecture
 

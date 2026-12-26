@@ -51,6 +51,15 @@
   const board = (title, list) => `<section class="card"><h2>${title}</h2><ul class="list small">${list.map(([a, b]) => `<li><b>${a}</b><br><span class="muted">${b}</span></li>`).join('')}</ul></section>`;
   const kpi = (l, v, d, none) => `<div class="kpi"><div class="l">${l}</div><div class="v num ${none ? 'none' : ''}">${v}</div><div class="d">${d}</div></div>`;
 
+  /* Collected from the documents SIA published; the ones that block work soonest come first */
+  const QUESTIONS = [
+    ['How many books may one member borrow at the same time?', 'BRD for Loans', '5', 'Ravi Menon', 'BRD chunk B, 29 Dec 2026'],
+    ['Which branches have no network?', 'Vision', 'Two branches', 'No owner yet', 'Stage 3, 5 Jan 2027'],
+    ['Are loan records of former members deleted?', 'Journeys and screens', 'After one year', 'Priya Das', 'Data model, 12 Jan 2027']
+  ];
+  const questions = () => `<section class="card"><h2>Open questions <span class="tag">3 of 7</span></h2><div class="scroll"><table><thead><tr><th>Question</th><th>From</th><th>Used for now</th><th>Who answers</th><th>Blocks</th></tr></thead>
+    <tbody>${QUESTIONS.map(([q, from, now, who, blocks]) => `<tr><td>${esc(q)}</td><td>${esc(from)}</td><td>${esc(now)}</td><td>${who === 'No owner yet' ? `<b>${who}</b>` : esc(who)}</td><td>${esc(blocks)}</td></tr>`).join('')}</tbody></table></div><p class="small" style="margin-top:8px"><a href="#/gaps">All open questions</a></p></section>`;
+
   function overview({ state: st }) {
     const page = { crumbs: ['Library Loans', 'Overview'], title: 'Library Loans', intro: `Run RUN-003 · published by SIA on ${PUBLISHED}`, after: retry };
     page.html = common(st);
@@ -73,6 +82,7 @@
         ${kpi('Scores to refresh', '1', 'Its document changed')}
         ${kpi('Days to go-live', '95', 'Target 29 Mar 2027')}
       </div>
+      ${questions()}
       <div class="two">${board('Done', [['BRD chunk A drafted', '22 Dec 2026'], ['Discovery & UX signed off', '15 Dec 2026']])}${board('Doing', [['BRD for Loans', 'r0.3, 1 of 4 chunks in review'], ['Requirement pack', '2 items to confirm']])}${board('Next', [['Decide go or no-go for stage 2', 'Product owner, by 29 Dec 2026'], ['Start the architecture document', 'Architect, 5 Jan 2027']])}</div>`;
     return page;
   }

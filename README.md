@@ -3,7 +3,7 @@
 An AI-SDLC platform with two parts, together called **SIARAM**:
 
 - **SIA (SDLC In Action)** runs the software lifecycle for any application, one small chunk at a time.
-- **RAM (Review, Assurance & Monitoring)** shows progress, quality and KPIs from what SIA records. It was called SMD in the old repository.
+- **RAM (Review, Assurance & Monitoring)** shows progress, quality and KPIs from what SIA records.
 
 SIA and RAM are separate applications. Each has its own files and can be deployed on its own. They share a reusable layout and theme, and RAM reads only the records SIA publishes in an agreed format.
 

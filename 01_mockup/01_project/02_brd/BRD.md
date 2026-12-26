@@ -9,7 +9,6 @@ sources:
   - ../01_ux/EXPERIENCE.md
   - ../../00_foundation/ux-system-siaram.md
   - ../../../docs/feature-list.md
-  - ../../../docs/reference/ref-notes/SIA-Page-Component-Reference.md
 ---
 
 # Project setup BRD
@@ -20,7 +19,7 @@ sources:
 - [Objectives](#objectives)
 - [Stakeholders](#stakeholders)
 - [Scope](#scope): in, out and later
-- [Current and future process](#current-and-future-process)
+- [Problems and process](#problems-and-process)
 - [Business requirements](#business-requirements): BR-PRJ-01 to BR-PRJ-15
 - [Business rules](#business-rules): RULE-PRJ-01 to RULE-PRJ-21, and the project statuses
 - [Information the business needs](#information-the-business-needs)
@@ -32,7 +31,7 @@ sources:
 
 ## Summary
 
-SIA runs the software lifecycle for an application. Before any work starts, it must know what the application is, which rules apply to it, where its files are and who agreed to it. The old SIA was fixed to one application, forgot its folders after every reload and had no approval. The new SIA lets a project admin describe any number of applications, and a platform admin approves each one before work starts.
+SIA runs the software lifecycle for an application. Before any work starts, it must know what the application is, which rules apply to it, where its files are and who agreed to it. A project admin describes each application once, with suggestions from SIA. A platform admin approves it. Any number of applications can be set up side by side.
 
 This document says what the business needs. What people see is in the [project setup UX](../01_ux/EXPERIENCE.md). How it is built is decided in `02_design/01_project/`.
 
@@ -86,17 +85,17 @@ They are not a role in SIA and need no sign-in. The project can record their nam
 
 Deleting a project is not possible. Archiving takes its place.
 
-## Current and future process
+## Problems and process
 
-**Today, in the old SIA.** There is one application, fixed in a file. A person connects two folders in the browser again after every reload. Nobody approves the setup.
+| Problem | How sdlcpipe solves it |
+|---|---|
+| Work starts before anyone agreed what the application is | Work starts only after a platform admin approves the project |
+| Compliance rules are discovered late, when changes are expensive | The packs that may apply are suggested during setup, and missing coverage is named |
+| Everyone describes the application in their own words | One description, kept in revisions, is used in every prompt and document |
+| Files of different applications get mixed | Each application has its own repository, and SIA writes only in its output folder |
+| Setup is repeated by every person and in every session | Folders are filled in by default, set once and shared by the team |
 
-```mermaid
-flowchart LR
-  A[Open the page] --> B[Connect two folders] --> C[Enter title, domain and packs] --> D[Start work]
-  D --> E[Reload] --> B
-```
-
-**After.** The setup is done once, and approval comes before the work.
+The setup is done once, and approval comes before the work.
 
 ```mermaid
 flowchart LR

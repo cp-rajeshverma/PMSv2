@@ -5,8 +5,6 @@ status: final
 updated: 2026-12-25
 sources:
   - ../../docs/feature-list.md
-  - ../../docs/reference/ref-notes/SIA-Page-Component-Reference.md
-  - ../../docs/reference/ref-notes/SMD-Dashboard-Component-Reference.md
 colors:
   bg: '#f6f7f9'
   panel: '#ffffff'
@@ -119,7 +117,7 @@ The code form of these values is [theme/tokens.css](theme/tokens.css). If the tw
 
 SIA and RAM are work tools that people keep open all day. The look is quiet, so that status is the only thing that stands out.
 
-It continues the palette, type and card style of the old SIA and SMD pages. Those two pages had drifted apart by a few shades; they now share one set. SIA and RAM look the same on purpose. The name in the top bar and the icon in the browser tab tell a person which one is open.
+SIA and RAM look the same on purpose. The name in the top bar and the icon in the browser tab tell a person which one is open.
 
 ## Colors
 

@@ -4,7 +4,7 @@
   'use strict';
   const { esc, badge, state, toast, dialog, saveBar, setDirty, isDirty } = Shell;
 
-  /* From the old sia/admin/domains.yaml. Managed in 08_configuration later. "words" is sample data for the suggestion. */
+  /* Managed in 08_configuration later. "words" is sample data for the suggestion. */
   const DOMAINS = {
     healthcare: ['Healthcare', ['Clinical records', 'Claims and billing', 'Pharmacy', 'Telehealth', 'Medical devices', 'Public health'], 'clinic patient doctor hospital medical health pharmacy appointment'],
     education: ['Education', ['Admissions', 'Learning management', 'Student records', 'Examinations', 'Fees and finance'], 'student school course teacher exam college university learning'],

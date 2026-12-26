@@ -4,8 +4,6 @@ status: final
 updated: 2026-12-25
 sources:
   - ../../docs/feature-list.md
-  - ../../docs/reference/ref-notes/SIA-Page-Component-Reference.md
-  - ../../docs/reference/ref-notes/SMD-Dashboard-Component-Reference.md
 ---
 
 # SIARAM experience
@@ -107,6 +105,15 @@ Decisions and risks (DEC-04) are recorded in a dialog opened from any stage page
 - A platform admin approves a project.
 
 The screens are designed in `04_user-access`.
+
+### Open questions in one place
+
+Every document in SIA can have open questions: what is asked, who answers, the answer used for now and what it blocks (TRC-05).
+
+- A question is written once, in its document. SIA publishes it as a record of its own.
+- The RAM overview shows the ones that block work soonest, with their number, on one card (DSH-17). "All open questions" opens the full list in Reviews and gaps.
+- An answered question leaves the card with the next publish. It stays in the list with its answer.
+- A question without an owner or without what it blocks is shown as such. It is never hidden.
 
 ## Voice and Tone
 

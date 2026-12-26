@@ -8,7 +8,6 @@ sources:
   - ../../00_foundation/EXPERIENCE.md
   - ../../00_foundation/DESIGN.md
   - ../../../docs/feature-list.md
-  - ../../../docs/reference/ref-notes/SIA-Page-Component-Reference.md
 ---
 
 # Project setup UX

@@ -9,7 +9,6 @@ sources:
   - ../../00_foundation/DESIGN.md
   - ../../01_project/02_brd/BRD.md
   - ../../../docs/feature-list.md
-  - ../../../docs/reference/ref-notes/SIA-Page-Component-Reference.md
 ---
 
 # Run UX
@@ -46,7 +45,7 @@ Starting, activating and publishing change what the whole team or the readers of
 
 - A project has one active run or none. Starting or activating a run deactivates the other one. Nothing in it is lost.
 - A new run needs a purpose of up to 200 characters. It starts empty, with the configuration in force at that moment.
-- Numbers go up from RUN-001 in each project. The number of a deleted run is not used again, so an old record never points to another run.
+- Numbers go up from RUN-001 in each project. The number of a deleted run is not used again, so an earlier record never points to another run.
 - Drafts are saved into the active run only. Without an active run the save pair is off and says why.
 - Documents of an inactive run can be read, not changed.
 - When a project is archived, its active run is deactivated.
