@@ -1,0 +1,185 @@
+{
+  "data": [
+    {
+      "at": "2026-12-24T13:00:00Z",
+      "from": null,
+      "by": "Rajesh V",
+      "role": "Project admin",
+      "type": "status_change",
+      "text": "RUN-003 was published",
+      "reason": "",
+      "item": {
+        "kind": "run",
+        "code": "RUN-003",
+        "open": true
+      },
+      "recorded_in_ram": false
+    },
+    {
+      "at": "2026-12-24T12:52:00Z",
+      "from": null,
+      "by": "Tom Berg",
+      "role": "Dev lead",
+      "type": "commit",
+      "text": "Add the check for project codes",
+      "reason": "",
+      "item": {
+        "kind": "commit",
+        "code": "4b1d9e2",
+        "open": false
+      },
+      "recorded_in_ram": false
+    },
+    {
+      "at": "2026-12-24T12:10:00Z",
+      "from": null,
+      "by": "SIA",
+      "role": null,
+      "type": "status_change",
+      "text": "BRD chunk C went from Validated to Needs regeneration",
+      "reason": "Journey UJ-02 changed.",
+      "item": {
+        "kind": "document",
+        "code": "SIARAM-BRD-PROJECT",
+        "open": true
+      },
+      "recorded_in_ram": false
+    },
+    {
+      "at": "2026-12-24T12:10:00Z",
+      "from": null,
+      "by": "Ravi Menon",
+      "role": "Product owner",
+      "type": "review",
+      "text": "Journey UJ-02 was validated",
+      "reason": "",
+      "item": {
+        "kind": "document",
+        "code": "SIARAM-UXJ-PROJECT",
+        "open": true
+      },
+      "recorded_in_ram": false
+    },
+    {
+      "at": "2026-12-23T10:17:00Z",
+      "from": "2026-12-23T08:25:00Z",
+      "by": "Rajesh V",
+      "role": "Business analyst",
+      "type": "working_session",
+      "text": "BRD chunk A drafted and corrected",
+      "reason": "",
+      "item": {
+        "kind": "document",
+        "code": "SIARAM-BRD-PROJECT",
+        "open": true
+      },
+      "recorded_in_ram": false
+    },
+    {
+      "at": "2026-12-23T05:45:00Z",
+      "from": null,
+      "by": "Rajesh V",
+      "role": "Project admin",
+      "type": "decision",
+      "text": "A project code has three to six letters",
+      "reason": "",
+      "item": {
+        "kind": "decision",
+        "code": "DEC-014",
+        "open": true
+      },
+      "recorded_in_ram": false
+    },
+    {
+      "at": "2026-12-15T10:30:00Z",
+      "from": null,
+      "by": "Ravi Menon",
+      "role": "Product owner",
+      "type": "gate",
+      "text": "Go for stage 1, Discovery & UX",
+      "reason": "",
+      "item": {
+        "kind": "stage",
+        "code": "1",
+        "open": true
+      },
+      "recorded_in_ram": true
+    },
+    {
+      "at": "2026-12-15T09:40:00Z",
+      "from": null,
+      "by": "Rajesh V",
+      "role": "Project admin",
+      "type": "status_change",
+      "text": "Stage 1 went from In progress to Completed",
+      "reason": "",
+      "item": {
+        "kind": "stage",
+        "code": "1",
+        "open": true
+      },
+      "recorded_in_ram": false
+    },
+    {
+      "at": "2026-11-30T11:10:00Z",
+      "from": null,
+      "by": "Meera Shah",
+      "role": "Platform admin",
+      "type": "status_change",
+      "text": "The project went from In review to Approved",
+      "reason": "",
+      "item": {
+        "kind": "project",
+        "code": "SIARAM",
+        "open": false
+      },
+      "recorded_in_ram": false
+    }
+  ],
+  "page": 1,
+  "pages": 1,
+  "total": 9,
+  "hidden": 0,
+  "filters": {
+    "text": "",
+    "type": null,
+    "before": null
+  },
+  "choices": {
+    "types": [
+      {
+        "id": "commit",
+        "name": "Commit",
+        "count": 1
+      },
+      {
+        "id": "decision",
+        "name": "Decision",
+        "count": 1
+      },
+      {
+        "id": "status_change",
+        "name": "Status change",
+        "count": 4
+      },
+      {
+        "id": "working_session",
+        "name": "Working session",
+        "count": 1
+      },
+      {
+        "id": "review",
+        "name": "Review",
+        "count": 1
+      },
+      {
+        "id": "gate",
+        "name": "Gate",
+        "count": 1
+      }
+    ]
+  },
+  "published": {
+    "at": "2026-12-24T13:00:00Z"
+  }
+}

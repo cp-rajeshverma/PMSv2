@@ -1,0 +1,8 @@
+{
+  "code": "wrong_input",
+  "message": "Some filters are not filled in correctly.",
+  "fields": {
+    "before": "Enter a complete date."
+  },
+  "request": "req-3101"
+}

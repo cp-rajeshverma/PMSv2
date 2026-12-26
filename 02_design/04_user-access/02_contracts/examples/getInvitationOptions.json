@@ -1,0 +1,22 @@
+{
+  "data": {
+    "companies": [
+      {
+        "company": "softsmith",
+        "name": "SOFTSMITH",
+        "own": true
+      },
+      {
+        "company": "aismith",
+        "name": "AISMITH",
+        "own": false
+      }
+    ],
+    "projects": [
+      {
+        "project": "SDC",
+        "title": "Software Development Center"
+      }
+    ]
+  }
+}

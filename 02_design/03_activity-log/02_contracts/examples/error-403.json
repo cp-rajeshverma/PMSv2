@@ -1,0 +1,5 @@
+{
+  "code": "not_allowed",
+  "message": "Only a platform admin sees the activity of the whole platform.",
+  "request": "req-3102"
+}

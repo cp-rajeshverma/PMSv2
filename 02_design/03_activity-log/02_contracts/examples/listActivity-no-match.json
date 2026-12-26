@@ -1,0 +1,48 @@
+{
+  "data": [],
+  "page": 1,
+  "pages": 1,
+  "total": 0,
+  "hidden": 6,
+  "filters": {
+    "text": "nobody",
+    "area": null,
+    "run": null,
+    "configuration": false,
+    "before": null
+  },
+  "choices": {
+    "areas": [
+      {
+        "id": "stage_1",
+        "name": "1 Discovery & UX",
+        "count": 1
+      },
+      {
+        "id": "stage_2",
+        "name": "2 Business Requirements",
+        "count": 2
+      },
+      {
+        "id": "setup",
+        "name": "Project setup",
+        "count": 1
+      },
+      {
+        "id": "runs",
+        "name": "Runs",
+        "count": 2
+      }
+    ],
+    "runs": [
+      "RUN-003",
+      "RUN-002"
+    ]
+  },
+  "can": {
+    "whole_platform": {
+      "ok": false,
+      "why": "Only a platform admin sees the whole platform."
+    }
+  }
+}

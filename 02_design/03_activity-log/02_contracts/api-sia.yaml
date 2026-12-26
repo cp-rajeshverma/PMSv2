@@ -1,0 +1,113 @@
+openapi: 3.1.0
+info:
+  title: SIA, activity
+  version: 0.1.0
+  description: >-
+    Contract of the capability 03_activity-log in SIA. Only reading: entries are written by the services of SIA,
+    so there is no request that adds, changes or deletes one (RULE-ACT-03). Every route needs a signed-in person.
+    An example of every answer is in `examples/`. The history of a person's access is in the contract of 04_user-access.
+servers:
+  - url: /api/v1
+security:
+  - session: []
+paths:
+  /projects/{code}/activity:
+    get:
+      operationId: listActivity
+      summary: Entries of one project, newest first, 50 on a page
+      description: Entries about people are left out for a team member, also from the counts (RULE-ACT-14).
+      x-roles: [team_member, project_admin, platform_admin]
+      parameters:
+        - { name: code, in: path, required: true, schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' } }
+        - { $ref: '#/components/parameters/Text' }
+        - { $ref: '#/components/parameters/Area' }
+        - { $ref: '#/components/parameters/Run' }
+        - { $ref: '#/components/parameters/Configuration' }
+        - { $ref: '#/components/parameters/Before' }
+        - { $ref: '#/components/parameters/Page' }
+      responses:
+        '200': { description: One page of entries, content: { application/json: { schema: { $ref: '#/components/schemas/ActivityAnswer' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /activity:
+    get:
+      operationId: listPlatformActivity
+      summary: Entries of all projects, accounts and platform configuration
+      x-roles: [platform_admin]
+      parameters:
+        - { $ref: '#/components/parameters/Text' }
+        - { $ref: '#/components/parameters/Area' }
+        - { $ref: '#/components/parameters/Configuration' }
+        - { $ref: '#/components/parameters/Before' }
+        - { $ref: '#/components/parameters/Page' }
+      responses:
+        '200': { description: One page of entries, content: { application/json: { schema: { $ref: '#/components/schemas/ActivityAnswer' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: sia_session }
+  parameters:
+    Text: { name: text, in: query, description: 'Every word must appear in the person, role, sentence, reason, area, project, run or item', schema: { type: string, maxLength: 200 } }
+    Area: { name: area, in: query, description: A value without entries is ignored, schema: { type: string, maxLength: 40 } }
+    Run: { name: run, in: query, description: A value without entries is ignored, schema: { type: string, maxLength: 40 } }
+    Configuration: { name: configuration, in: query, description: 'true: only changes to the project, templates, packs and models', schema: { type: boolean, default: false } }
+    Before: { name: before, in: query, description: 'Entries earlier than this moment. The page turns "until 24 Dec" into the end of that day in the time zone of the person', schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' } }
+    Page: { name: page, in: query, description: A number after the last page gives the last page, schema: { type: integer, minimum: 1, maximum: 1000000, default: 1 } }
+  responses:
+    Error: { description: 'What is wrong, in plain words', content: { application/json: { schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Error' } } } }
+  schemas:
+    RunCode: { type: string, pattern: '^RUN-[0-9]{3,}$' }
+    AreaId: { enum: [setup, runs, people, platform, stage_0, stage_1, stage_2, stage_3, stage_4, stage_5, stage_6, stage_7, stage_8] }
+    Entry:
+      type: object
+      additionalProperties: false
+      required: [at, by, role, text, reason, area, configuration, project, run, item, changed]
+      properties:
+        at: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
+        by: { type: string, description: 'Name of the person, or "SIA"' }
+        role: { type: [string, 'null'], description: 'The role that allowed the action, as it was then. Null when SIA acted by itself' }
+        text: { type: string }
+        reason: { type: string, description: 'Shown as a quotation. Empty when none was given' }
+        area: { type: object, additionalProperties: false, required: [id, name], properties: { id: { $ref: '#/components/schemas/AreaId' }, name: { type: string } } }
+        configuration: { type: boolean, description: The page shows the tag "Configuration" }
+        project: { anyOf: [{ $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' }, { type: 'null' }], description: 'Null: the platform or an account' }
+        run:
+          anyOf:
+            - type: 'null'
+            - { type: object, additionalProperties: false, required: [code, deleted], properties: { code: { $ref: '#/components/schemas/RunCode' }, deleted: { type: boolean, description: 'The run and its documents are then text, not links' } } }
+        item:
+          anyOf:
+            - type: 'null'
+            - { type: object, additionalProperties: false, required: [kind, code, open], properties: { kind: { enum: [project, document] }, code: { type: string }, open: { type: boolean, description: This person can open it } } }
+        changed: { type: array, items: { type: object, additionalProperties: false, required: [field, before, after], properties: { field: { type: string }, before: { type: string }, after: { type: string } } } }
+    ActivityAnswer:
+      type: object
+      additionalProperties: false
+      required: [data, page, pages, total, hidden, filters, choices, can]
+      properties:
+        data: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/Entry' } }
+        page: { type: integer, minimum: 1 }
+        pages: { type: integer, minimum: 1 }
+        total: { type: integer, minimum: 0, description: Entries that match the filters }
+        hidden: { type: integer, minimum: 0, description: Entries this person may see that the filters hide }
+        filters:
+          type: object
+          description: The filters that were used. One that was ignored is not set
+          additionalProperties: false
+          required: [text, area, run, configuration, before]
+          properties:
+            text: { type: string }
+            area: { anyOf: [{ $ref: '#/components/schemas/AreaId' }, { type: 'null' }] }
+            run: { anyOf: [{ $ref: '#/components/schemas/RunCode' }, { type: 'null' }] }
+            configuration: { type: boolean }
+            before: { anyOf: [{ $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }, { type: 'null' }] }
+        choices:
+          type: object
+          description: What the two lists offer, without the other filters
+          additionalProperties: false
+          required: [areas, runs]
+          properties:
+            areas: { type: array, items: { type: object, additionalProperties: false, required: [id, name, count], properties: { id: { $ref: '#/components/schemas/AreaId' }, name: { type: string }, count: { type: integer, minimum: 1 } } } }
+            runs: { type: array, items: { $ref: '#/components/schemas/RunCode' }, description: 'Newest first. Empty for the whole platform' }
+        can: { type: object, additionalProperties: false, required: [whole_platform], properties: { whole_platform: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' } } }

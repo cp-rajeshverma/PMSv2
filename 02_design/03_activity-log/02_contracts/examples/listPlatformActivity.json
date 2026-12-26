@@ -1,0 +1,120 @@
+{
+  "data": [
+    {
+      "at": "2026-12-26T03:50:00Z",
+      "by": "Meera Shah",
+      "role": "Platform admin",
+      "text": "changed models and routing",
+      "reason": "",
+      "area": {
+        "id": "platform",
+        "name": "Templates, packs and models"
+      },
+      "configuration": true,
+      "project": null,
+      "run": null,
+      "item": null,
+      "changed": [
+        {
+          "field": "Drafting",
+          "before": "Model A, medium",
+          "after": "Model A, large"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-26T03:12:00Z",
+      "by": "Meera Shah",
+      "role": "Platform admin",
+      "text": "blocked the account of Omar Haddad",
+      "reason": "",
+      "area": {
+        "id": "people",
+        "name": "People and roles"
+      },
+      "configuration": false,
+      "project": null,
+      "run": null,
+      "item": null,
+      "changed": [
+        {
+          "field": "Status",
+          "before": "Active",
+          "after": "Blocked"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-25T05:33:00Z",
+      "by": "SIA",
+      "role": null,
+      "text": "made Omar Haddad wait 15 minutes",
+      "reason": "5 wrong passwords",
+      "area": {
+        "id": "people",
+        "name": "People and roles"
+      },
+      "configuration": false,
+      "project": null,
+      "run": null,
+      "item": null,
+      "changed": []
+    },
+    {
+      "at": "2026-12-12T05:14:00Z",
+      "by": "Rajesh V",
+      "role": "Project admin",
+      "text": "created the project as a draft",
+      "reason": "",
+      "area": {
+        "id": "setup",
+        "name": "Project setup"
+      },
+      "configuration": true,
+      "project": "SDC",
+      "run": null,
+      "item": {
+        "kind": "project",
+        "code": "SDC",
+        "open": true
+      },
+      "changed": []
+    }
+  ],
+  "page": 1,
+  "pages": 1,
+  "total": 4,
+  "hidden": 0,
+  "filters": {
+    "text": "",
+    "area": null,
+    "run": null,
+    "configuration": false,
+    "before": null
+  },
+  "choices": {
+    "areas": [
+      {
+        "id": "people",
+        "name": "People and roles",
+        "count": 2
+      },
+      {
+        "id": "setup",
+        "name": "Project setup",
+        "count": 1
+      },
+      {
+        "id": "platform",
+        "name": "Templates, packs and models",
+        "count": 1
+      }
+    ],
+    "runs": []
+  },
+  "can": {
+    "whole_platform": {
+      "ok": true
+    }
+  }
+}

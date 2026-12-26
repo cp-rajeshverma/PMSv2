@@ -229,21 +229,21 @@ The design lane fills in the design column. The test and ticket columns follow w
 
 | Requirement | Rules | Feature | UX | Design | Test | Ticket |
 |---|---|---|---|---|---|---|
-| BR-ACC-01 | 01, 02, 12, 28 | ACC-05 | [Two applications, two accounts](../01_ux/EXPERIENCE.md#two-applications-two-accounts) | | | |
-| BR-ACC-02 | 03, 04, 05, 25 | ACC-01 | [Roles](../01_ux/EXPERIENCE.md#roles) | | | |
-| BR-ACC-03 | 05, 06, 08 | ACC-01 | [Roles](../01_ux/EXPERIENCE.md#roles) | | | |
-| BR-ACC-04 | 05, 07 | ACC-02 | [Roles](../01_ux/EXPERIENCE.md#roles) | | | |
-| BR-ACC-05 | 07 | ACC-02 | [Roles](../01_ux/EXPERIENCE.md#roles) | | | |
-| BR-ACC-06 | 03, 12, 13, 14 | ACC-05 | [Inviting](../01_ux/EXPERIENCE.md#inviting) | | | |
-| BR-ACC-07 | 15 | ACC-05 | [Inviting](../01_ux/EXPERIENCE.md#inviting) | | | |
-| BR-ACC-08 | 16, 17 | ACC-05 | [Signing in](../01_ux/EXPERIENCE.md#signing-in) | | | |
-| BR-ACC-09 | 18, 19 | ACC-05 | [Signing in](../01_ux/EXPERIENCE.md#signing-in) | | | |
-| BR-ACC-10 | 20 | ACC-05 | [Signing in](../01_ux/EXPERIENCE.md#signing-in) | | | |
-| BR-ACC-11 | 04, 24, 25, 26, 27 | ACC-04 | [A new company](../01_ux/EXPERIENCE.md#a-new-company) | | | |
-| BR-ACC-12 | 10, 21 | ACC-01 | [Changing and removing](../01_ux/EXPERIENCE.md#changing-and-removing) | | | |
-| BR-ACC-13 | 08, 09, 22, 28 | ACC-01 | [Changing and removing](../01_ux/EXPERIENCE.md#changing-and-removing) | | | |
-| BR-ACC-14 | 11 | USE-07 | [Roles](../01_ux/EXPERIENCE.md#roles) | | | |
-| BR-ACC-15 | 23 | ACT-01 | [History of access](../01_ux/EXPERIENCE.md#history-of-access) | | | |
+| BR-ACC-01 | 01, 02, 12, 28 | ACC-05 | [Two applications, two accounts](../01_ux/EXPERIENCE.md#two-applications-two-accounts) | [Checking a request](../../../02_design/04_user-access/01_solution/solution.md#checking-a-request) | | |
+| BR-ACC-02 | 03, 04, 05, 25 | ACC-01 | [Roles](../01_ux/EXPERIENCE.md#roles) | [Checking a request](../../../02_design/04_user-access/01_solution/solution.md#checking-a-request) | | |
+| BR-ACC-03 | 05, 06, 08 | ACC-01 | [Roles](../01_ux/EXPERIENCE.md#roles) | [Checking a request](../../../02_design/04_user-access/01_solution/solution.md#checking-a-request) | | |
+| BR-ACC-04 | 05, 07 | ACC-02 | [Roles](../01_ux/EXPERIENCE.md#roles) | [Checking a request](../../../02_design/04_user-access/01_solution/solution.md#checking-a-request) | | |
+| BR-ACC-05 | 07 | ACC-02 | [Roles](../01_ux/EXPERIENCE.md#roles) | [Rules](../../../02_design/04_user-access/01_solution/solution.md#how-each-rule-is-kept) | | |
+| BR-ACC-06 | 03, 12, 13, 14 | ACC-05 | [Inviting](../01_ux/EXPERIENCE.md#inviting) | [Links](../../../02_design/04_user-access/01_solution/solution.md#links) | | |
+| BR-ACC-07 | 15 | ACC-05 | [Inviting](../01_ux/EXPERIENCE.md#inviting) | [Links](../../../02_design/04_user-access/01_solution/solution.md#links) | | |
+| BR-ACC-08 | 16, 17 | ACC-05 | [Signing in](../01_ux/EXPERIENCE.md#signing-in) | [Links](../../../02_design/04_user-access/01_solution/solution.md#links) | | |
+| BR-ACC-09 | 18, 19 | ACC-05 | [Signing in](../01_ux/EXPERIENCE.md#signing-in) | [Signing in](../../../02_design/04_user-access/01_solution/solution.md#signing-in) | | |
+| BR-ACC-10 | 20 | ACC-05 | [Signing in](../01_ux/EXPERIENCE.md#signing-in) | [Sessions](../../../02_design/04_user-access/01_solution/solution.md#sessions) | | |
+| BR-ACC-11 | 04, 24, 25, 26, 27 | ACC-04 | [A new company](../01_ux/EXPERIENCE.md#a-new-company) | [Data](../../../02_design/04_user-access/01_solution/solution.md#data) | | |
+| BR-ACC-12 | 10, 21 | ACC-01 | [Changing and removing](../01_ux/EXPERIENCE.md#changing-and-removing) | [Checking a request](../../../02_design/04_user-access/01_solution/solution.md#checking-a-request) | | |
+| BR-ACC-13 | 08, 09, 22, 28 | ACC-01 | [Changing and removing](../01_ux/EXPERIENCE.md#changing-and-removing) | [Rules](../../../02_design/04_user-access/01_solution/solution.md#how-each-rule-is-kept) | | |
+| BR-ACC-14 | 11 | USE-07 | [Roles](../01_ux/EXPERIENCE.md#roles) | [Parts](../../../02_design/04_user-access/01_solution/solution.md#parts) | | |
+| BR-ACC-15 | 23 | ACT-01 | [History of access](../01_ux/EXPERIENCE.md#history-of-access) | [Roles](../../../02_design/04_user-access/01_solution/solution.md#roles) | | |
 
 ## Open questions
 

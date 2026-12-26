@@ -1,0 +1,5 @@
+{
+  "code": "wrong_sign_in",
+  "message": "Email or password is wrong. After 5 wrong attempts you have to wait 15 minutes.",
+  "request": "req-4101"
+}

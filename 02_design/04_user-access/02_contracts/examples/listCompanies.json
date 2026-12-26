@@ -1,0 +1,32 @@
+{
+  "data": [
+    {
+      "company": "aismith",
+      "name": "AISMITH",
+      "initiator": {
+        "person": "elena-rossi",
+        "name": "Elena Rossi"
+      },
+      "onboarded_at": null,
+      "version": 2,
+      "can": {
+        "finish": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "company": "rv-tech",
+      "name": "RV Tech",
+      "initiator": null,
+      "onboarded_at": null,
+      "version": 1,
+      "can": {
+        "finish": {
+          "ok": false,
+          "why": "Name an initiator first."
+        }
+      }
+    }
+  ]
+}

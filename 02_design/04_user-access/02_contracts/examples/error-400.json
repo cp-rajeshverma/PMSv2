@@ -1,0 +1,8 @@
+{
+  "code": "wrong_input",
+  "message": "Some fields are not filled in correctly.",
+  "fields": {
+    "email": "Enter a complete email address."
+  },
+  "request": "req-4100"
+}

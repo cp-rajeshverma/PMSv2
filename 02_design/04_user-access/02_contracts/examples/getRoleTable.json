@@ -1,0 +1,175 @@
+{
+  "data": [
+    {
+      "action": "Read documents and runs, compare runs",
+      "team_member": {
+        "ok": true
+      },
+      "reviewer": {
+        "ok": true
+      },
+      "project_admin": {
+        "ok": true
+      },
+      "platform_admin": {
+        "ok": true
+      }
+    },
+    {
+      "action": "Write and save drafts in the active run",
+      "team_member": {
+        "ok": true
+      },
+      "reviewer": {
+        "ok": true
+      },
+      "project_admin": {
+        "ok": true
+      },
+      "platform_admin": {
+        "ok": true
+      }
+    },
+    {
+      "action": "Validate a chunk or send it back",
+      "team_member": {
+        "ok": false
+      },
+      "reviewer": {
+        "ok": true,
+        "only": "for their reviewer role"
+      },
+      "project_admin": {
+        "ok": true,
+        "only": "with a reviewer role"
+      },
+      "platform_admin": {
+        "ok": true,
+        "only": "with a reviewer role"
+      }
+    },
+    {
+      "action": "Start, activate, publish and delete runs",
+      "team_member": {
+        "ok": false
+      },
+      "reviewer": {
+        "ok": false
+      },
+      "project_admin": {
+        "ok": true
+      },
+      "platform_admin": {
+        "ok": true
+      }
+    },
+    {
+      "action": "Continue with a caveat after a no-go",
+      "team_member": {
+        "ok": false
+      },
+      "reviewer": {
+        "ok": false
+      },
+      "project_admin": {
+        "ok": true
+      },
+      "platform_admin": {
+        "ok": true
+      }
+    },
+    {
+      "action": "Set up the project",
+      "team_member": {
+        "ok": false
+      },
+      "reviewer": {
+        "ok": false
+      },
+      "project_admin": {
+        "ok": true
+      },
+      "platform_admin": {
+        "ok": true
+      }
+    },
+    {
+      "action": "Invite people and give roles in the project",
+      "team_member": {
+        "ok": false
+      },
+      "reviewer": {
+        "ok": false
+      },
+      "project_admin": {
+        "ok": true
+      },
+      "platform_admin": {
+        "ok": true
+      }
+    },
+    {
+      "action": "Approve projects",
+      "team_member": {
+        "ok": false
+      },
+      "reviewer": {
+        "ok": false
+      },
+      "project_admin": {
+        "ok": false
+      },
+      "platform_admin": {
+        "ok": true
+      }
+    },
+    {
+      "action": "Change platform templates, packs and models",
+      "team_member": {
+        "ok": false
+      },
+      "reviewer": {
+        "ok": false
+      },
+      "project_admin": {
+        "ok": false
+      },
+      "platform_admin": {
+        "ok": true
+      }
+    },
+    {
+      "action": "Block accounts, name platform admins",
+      "team_member": {
+        "ok": false
+      },
+      "reviewer": {
+        "ok": false
+      },
+      "project_admin": {
+        "ok": false
+      },
+      "platform_admin": {
+        "ok": true
+      }
+    },
+    {
+      "action": "See tokens and cost",
+      "team_member": {
+        "ok": true,
+        "only": "own company"
+      },
+      "reviewer": {
+        "ok": true,
+        "only": "own company"
+      },
+      "project_admin": {
+        "ok": true,
+        "only": "own company"
+      },
+      "platform_admin": {
+        "ok": true
+      }
+    }
+  ]
+}

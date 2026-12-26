@@ -2,7 +2,7 @@
 title: "sdlcpipe standards"
 status: final
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # sdlcpipe standards
@@ -54,6 +54,13 @@ Made by Rajesh Verma on 26 December 2026.
 | While the team is one person and an AI assistant, a second AI session that did not write the change reviews it, and Rajesh Verma approves | S02-10 |
 | Sign-in limits: 12 characters, 5 attempts, 8 hours or 1 hour without use | S05-4, S05-5 |
 | Current versions of Chrome, Edge and Firefox. Safari is not supported | S11-8 |
+
+On 27 December 2026, with the plan of the coding foundation:
+
+| Decision | Rule |
+|---|---|
+| `/health` shows only yes or no. Details are in the server log until there is a page | S06-8 |
+| A missing folder does not stop the start, a wrong setting or a database problem does | S08-5 |
 
 ## Approval
 

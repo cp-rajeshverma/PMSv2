@@ -15,10 +15,11 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["code", "title", "status"],
+        "required": ["code", "title", "customer", "status"],
         "properties": {
           "code": { "type": "string", "pattern": "^[A-Z]{3,6}$" },
           "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "customer": { "type": "string", "maxLength": 80, "description": "Name as entered in the project. Empty when none was entered. RAM gives people of a customer roles only in its projects (RULE-ACC-04)" },
           "status": { "enum": ["approved", "archived"] }
         }
       }

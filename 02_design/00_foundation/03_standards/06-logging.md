@@ -11,4 +11,4 @@
 | S06-5 | Every job logs its start, end, attempts and last error | Test |
 | S06-6 | The error a person sees carries the request number, so a technician can find the line | Test |
 | S06-7 | Server logs are kept for 30 days | Operate |
-| S06-8 | A platform admin sees failed jobs, the last backup and the free disk space on one page, or in `/health` until that page exists | Test |
+| S06-8 | A platform admin sees failed jobs, the last backup and the free disk space on one page, or in the server log until that page exists | Test |
