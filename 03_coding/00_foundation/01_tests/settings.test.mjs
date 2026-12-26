@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ipAddress, port, readSettings } from '../02_code/packages/settings.mjs';
+import { absolutePath, ipAddress, port, readSettings } from '../02_code/packages/settings.mjs';
 
 const text = (value) => value;
 const wanted = { PORT: { read: port }, HOST: { read: text, default: '127.0.0.1' }, OWN_COMPANY: { read: text } };
@@ -37,4 +37,13 @@ test('S08-4: the address to listen on is an IP address, because a name can stand
   const only = { HOST: { read: ipAddress } };
   assert.throws(() => readSettings({ HOST: 'localhost' }, only));
   for (const HOST of ['127.0.0.1', '0.0.0.0', '::1']) assert.equal(readSettings({ HOST }, only).HOST, HOST);
+});
+
+test('a path is complete, because the folder in which the server starts can change', () => {
+  const only = { DATABASE_FILE: { read: absolutePath } };
+  for (const DATABASE_FILE of ['sia.db', './sia.db', '../x/sia.db']) {
+    assert.throws(() => readSettings({ DATABASE_FILE }, only), undefined, DATABASE_FILE);
+  }
+  const here = import.meta.filename;
+  assert.equal(readSettings({ DATABASE_FILE: here }, only).DATABASE_FILE, here);
 });

@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 /** A temporary folder with the given files, removed after the test. Returns its path. */
 export function folderWith(t, files) {
   const root = mkdtempSync(join(tmpdir(), 'sdlcpipe-test-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10 }));
   for (const [name, content] of Object.entries(files)) {
     mkdirSync(dirname(join(root, name)), { recursive: true });
     writeFileSync(

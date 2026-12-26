@@ -1,5 +1,6 @@
 // Settings of the server come from environment variables. A wrong one stops the start (S08-5).
 import { isIP } from 'node:net';
+import { isAbsolute, normalize } from 'node:path';
 
 /**
  * Reads the wanted settings, for example { PORT: { read: port }, HOST: { read: ipAddress, default: '127.0.0.1' } }.
@@ -29,6 +30,12 @@ export function readSettings(env, wanted) {
 export function ipAddress(value) {
   if (!isIP(value)) throw new Error('must be an IP address, for example 127.0.0.1');
   return value;
+}
+
+/** Not relative, because the folder in which the server starts can change. */
+export function absolutePath(value) {
+  if (!isAbsolute(value)) throw new Error('must be a complete path');
+  return normalize(value);
 }
 
 /** 0 takes any free port. */

@@ -6,6 +6,7 @@ import { borders, buildOrder } from './borders.mjs';
 import { contracts } from './contracts.mjs';
 import { earlierApplications, links } from './documents.mjs';
 import { secrets } from './secrets.mjs';
+import { housekeepingUses, tables } from './tables.mjs';
 import { versions } from './versions.mjs';
 
 const coding = resolve(import.meta.dirname, '../../..');
@@ -38,6 +39,7 @@ const parts = {
       order: buildOrder(read('docs/feature-list.md')),
       packages: JSON.parse(read('03_coding/package.json')),
     }),
+  'Tables and SQL': () => tables({ root, files }),
   Tests: () => program('--test', '--test-timeout=30000', '*/01_tests/**/*.test.mjs'),
   'Contracts and examples': () => contracts({ root, files }),
   'Links in documents': () => links({ root, files }),
@@ -56,8 +58,13 @@ const results = await Promise.all(
 );
 for (const { name, problems } of results) {
   console.log(`${problems.length === 0 ? 'ok    ' : 'FAILED'}  ${name}`);
-  for (const problem of problems) console.log(`          ${problem.replaceAll('\n', '\n          ')}`);
+  for (const problem of problems) {
+    const lines = problem.split('\n').filter((line) => !line.startsWith('✔')); // the tests that passed
+    console.log(lines.map((line) => `          ${line}`).join('\n'));
+  }
 }
+const uses = housekeepingUses({ root, files });
+console.log(`\nChanges without an activity entry (only jobs, sessions, imports): ${uses.join(', ') || 'none'}`);
 const failed = results.filter(({ problems }) => problems.length > 0).length;
 console.log(failed === 0 ? '\nEverything is right.' : `\n${failed} of ${results.length} parts failed.`);
 process.exitCode = failed === 0 ? 0 : 1;
