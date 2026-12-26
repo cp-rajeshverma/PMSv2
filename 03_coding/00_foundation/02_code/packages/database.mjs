@@ -27,6 +27,9 @@ const ENDS_OR_ESCAPES = [
   constants.SQLITE_DETACH,
 ];
 const onlyReading = (action) => (READING.includes(action) ? constants.SQLITE_OK : constants.SQLITE_DENY);
+// Tables and triggers change only with a script. Otherwise a change could remove what protects the activity log.
+const CHANGING_ROWS = [...READING, constants.SQLITE_INSERT, constants.SQLITE_UPDATE, constants.SQLITE_DELETE];
+const onlyRows = (action) => (CHANGING_ROWS.includes(action) ? constants.SQLITE_OK : constants.SQLITE_DENY);
 // SQLite itself uses quick_check when a script adds a column. It only reads.
 const insideTransaction = (action, name) =>
   ENDS_OR_ESCAPES.includes(action) && name !== 'quick_check' ? constants.SQLITE_DENY : constants.SQLITE_OK;
@@ -95,8 +98,8 @@ function checkOwner(connection, app) {
 const installedScripts = (connection) =>
   connection.prepare('SELECT module, number, checksum FROM foundation_script ORDER BY module, number').all();
 
-/** Compares what is installed with what this build brings, and gives what is new, in order (S04-6). */
-function missingScripts(installed, scripts) {
+/** Compares what is installed with what this build brings, and gives what is new, in order (S04-6). Also used by the check command. */
+export function missingScripts(installed, scripts) {
   const key = ({ module, number }) => `${module} ${number}`;
   const known = new Map(installed.map((one) => [key(one), one]));
   const brought = new Map();
@@ -150,6 +153,16 @@ export function runScript(connection, script) {
   }
 }
 
+/** After all scripts, because references are off while they run. Also used by the check command. */
+export function checkReferences(connection) {
+  const [broken] = connection.prepare('PRAGMA foreign_key_check').all();
+  if (broken) {
+    throw new Error(
+      `The update left ${broken.table} with a reference to a missing ${broken.parent}. It was taken back`,
+    );
+  }
+}
+
 /**
  * All new scripts are one transaction. References are checked at its end and not during it: a script that builds a
  * table again removes the earlier one, and with references on, SQLite would remove the rows that refer to it as well.
@@ -166,12 +179,7 @@ function install(connection, { app, empty, missing, now }) {
       runScript(connection, script);
       note.run(script.module, script.number, checksum(script), timeText(now()));
     }
-    const [broken] = connection.prepare('PRAGMA foreign_key_check').all();
-    if (broken) {
-      throw new Error(
-        `The update left ${broken.table} with a reference to a missing ${broken.parent}. It was taken back`,
-      );
-    }
+    checkReferences(connection);
     connection.exec('COMMIT');
   } catch (error) {
     if (connection.isTransaction) connection.exec('ROLLBACK');
@@ -181,7 +189,16 @@ function install(connection, { app, empty, missing, now }) {
   }
 }
 
-const timeText = (time) => `${time.toISOString().slice(0, 19)}Z`;
+/** A moment as it is stored: UTC, whole seconds (S04-8). */
+export const timeText = (time) => `${time.toISOString().slice(0, 19)}Z`;
+
+/** SQLite prepares only the first statement of a text and says nothing about the rest. */
+function prepareOne(connection, sql) {
+  const statement = connection.prepare(sql);
+  if (sql.slice(statement.sourceSQL.length).trim())
+    throw new Error('Only one statement at a time is possible, with nothing after it');
+  return statement;
+}
 
 /** What modules get. They read directly, and write only inside change or housekeeping. */
 function access(connection) {
@@ -191,14 +208,14 @@ function access(connection) {
       if (!statements.has(sql)) {
         statements.set(
           sql,
-          allowed(connection, rule, message, () => connection.prepare(sql)),
+          allowed(connection, rule, message, () => prepareOne(connection, sql)),
         );
       }
       return statements.get(sql);
     };
   };
   const reader = prepared(onlyReading, 'This statement does more than reading. That is possible only inside a change');
-  const writing = prepared(insideTransaction, 'This statement is not allowed inside a change');
+  const writing = prepared(onlyRows, 'This statement is not allowed inside a change');
   const reading = {
     get: (sql, values = []) => reader(sql).get(...values),
     all: (sql, values = []) => reader(sql).all(...values),

@@ -86,3 +86,59 @@ test('a view is not a table', (t) => {
     [],
   );
 });
+
+test('scripts are installed as at the start of a server: by number, once, and with references off', (t) => {
+  const at = (part, name) => `03_coding/01_project/02_code/${part}/database/${name}`;
+  const later = 'ALTER TABLE project_thing ADD COLUMN colour TEXT;';
+  assert.deepEqual(
+    run(tables, t, {
+      [at('sia', '001_a.sql')]: GOOD,
+      [at('ram', '001_a.sql')]: GOOD,
+      [at('packages', '002_b.sql')]: later,
+    }),
+    [],
+  );
+  const twice = run(tables, t, { [at('sia', '001_a.sql')]: GOOD, [at('packages', '001_b.sql')]: 'SELECT 1;' });
+  assert.match(twice.join('\n'), /same number/);
+  const rebuild = `${GOOD}
+    CREATE TABLE project_part (id INTEGER PRIMARY KEY, thing INTEGER REFERENCES project_thing (id)) STRICT;
+    INSERT INTO project_thing VALUES (1, 'one'); INSERT INTO project_part VALUES (1, 1);
+    CREATE TABLE project_new (id INTEGER PRIMARY KEY, name TEXT) STRICT;
+    INSERT INTO project_new SELECT * FROM project_thing;
+    DROP TABLE project_thing; ALTER TABLE project_new RENAME TO project_thing;`;
+  assert.deepEqual(run(tables, t, { [sql('01_project')]: rebuild }), []);
+  const lost = rebuild.replace('INSERT INTO project_new SELECT * FROM project_thing;', '');
+  assert.match(run(tables, t, { [sql('01_project')]: lost }).join(), /project_part.*project_thing/);
+});
+
+test('AD-2: a script that touches the table or a trigger of another module is reported', (t) => {
+  const guarded = `${GOOD} CREATE TRIGGER project_keep BEFORE DELETE ON project_thing BEGIN SELECT RAISE(ABORT, 'no'); END;`;
+  for (const other of [
+    'DROP TRIGGER project_keep;',
+    'ALTER TABLE project_thing ADD COLUMN x TEXT;',
+    'CREATE INDEX run_x ON project_thing (name);',
+    'DROP TABLE project_thing;',
+  ]) {
+    const found = run(tables, t, { [sql('01_project')]: guarded, [sql('02_run')]: other });
+    assert.match(found.join('\n'), /AD-2 02_run.*project_thing.*01_project/, other);
+  }
+});
+
+test('housekeeping is listed also when it is passed on', (t) => {
+  const file = '03_coding/04_user-access/02_code/packages/store.mjs';
+  for (const line of ['retry(database.housekeeping, work);', 'const { housekeeping: quiet } = database;']) {
+    assert.deepEqual(run(housekeepingUses, t, { [file]: line }), [`${file}:1`], line);
+  }
+});
+
+test('S04-5: a part that is added to SQL with a value in it is reported', (t) => {
+  const file = '03_coding/01_project/02_code/sia/server/store.mjs';
+  for (const line of [
+    "sql += ` AND name = '${x}'`;",
+    'const where = `WHERE a = ${x}`;',
+    "sql += ' ORDER BY ' + column;",
+  ]) {
+    assert.match(run(tables, t, { [file]: line }).join(), /S04-5/, line);
+  }
+  assert.deepEqual(run(tables, t, { [file]: "sql += ' AND name = ?';" }), []);
+});

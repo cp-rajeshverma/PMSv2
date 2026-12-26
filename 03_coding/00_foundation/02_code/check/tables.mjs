@@ -2,13 +2,14 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Database } from 'node:sqlite';
-import { findScripts, runScript } from '../packages/database.mjs';
+import { checkReferences, findScripts, missingScripts, runScript } from '../packages/database.mjs';
 
 const DOOR = '03_coding/00_foundation/02_code/packages/database.mjs';
 const DELIVERED = /^03_coding\/\d\d_[^/]+\/02_code\/(sia|ram|packages)\/.*\.m?js$/;
 // SQL starts with a word in capital letters, or has the form of a statement. "Update the run" is only a sentence.
 const SQL =
   '\\s*(?:(?:SELECT|INSERT|UPDATE|DELETE|REPLACE|WITH|CREATE|ALTER|DROP|PRAGMA)\\s|' +
+  '(?:FROM|WHERE|AND|OR|SET|VALUES|HAVING|LIMIT|ORDER\\s+BY|GROUP\\s+BY)\\s|' + // a part that is added later
   'select\\s[^`\'"]*\\sfrom\\s|(?:insert|replace)\\s+into\\s|update\\s+\\w+\\s+set\\s|delete\\s+from\\s)';
 const PUT_TOGETHER = new RegExp(`\`${SQL}[^\`]*\\$\\{|(['"])${SQL}(?:(?!\\1).)*\\1\\s*\\+`, 'g');
 
@@ -27,7 +28,7 @@ export function tables({ root, files }) {
 /** Changes without an activity entry are allowed only for jobs, sessions and imports, so a person can see them all. */
 export function housekeepingUses({ root, files }) {
   return codeOf(root, files).flatMap(({ file, text }) =>
-    [...text.matchAll(/\bhousekeeping\s*\(/g)].map((match) => `${file}:${lineOf(text, match.index)}`),
+    [...text.matchAll(/\bhousekeeping\b/g)].map((match) => `${file}:${lineOf(text, match.index)}`),
   );
 }
 
@@ -40,24 +41,34 @@ const lineOf = (text, index) => text.slice(0, index).split('\n').length;
 /** Installs the scripts of one application in memory and looks at the tables that come out. */
 function tableProblems(coding, app) {
   const problems = [];
-  const owners = new Map(); // table: module
+  const owners = new Map(); // table or view: module
   const prefixes = new Map([['foundation', '00_foundation']]);
   const database = new Database(':memory:');
   const list = () =>
     database
       .prepare("SELECT name, strict FROM pragma_table_list WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
       .all();
+  const schema = () =>
+    new Map(
+      database
+        .prepare('SELECT type, name, tbl_name AS target, sql FROM sqlite_schema')
+        .all()
+        .map((one) => [`${one.type} ${one.name}`, one]),
+    );
   try {
-    database.exec('BEGIN'); // as at the start of a server
-    for (const script of findScripts({ root: coding, app })) {
+    database.exec('PRAGMA foreign_keys = OFF; BEGIN'); // as at the start of a server
+    let before = schema();
+    for (const script of missingScripts([], findScripts({ root: coding, app }))) {
       const { module } = script;
-      try {
-        runScript(database, script);
-      } catch (error) {
-        return [...problems, `${error.message} (${app})`];
+      runScript(database, script);
+      const after = schema();
+      for (const target of touched(before, after)) {
+        const owner = owners.get(target);
+        if (owner && owner !== module) problems.push(`AD-2 ${module}: changes ${target}, which belongs to ${owner}`);
+        if (!owner) owners.set(target, module);
       }
-      for (const { name: table } of list().filter((one) => !owners.has(one.name))) {
-        owners.set(table, module);
+      before = after;
+      for (const { name: table } of list().filter((one) => owners.get(one.name) === module)) {
         const prefix = table.split('_')[0];
         if (!prefixes.has(prefix)) prefixes.set(prefix, module);
         if (prefixes.get(prefix) !== module) {
@@ -65,6 +76,7 @@ function tableProblems(coding, app) {
         }
       }
     }
+    checkReferences(database);
     for (const { name: table, strict } of list()) {
       const where = `${owners.get(table)}: ${table}`;
       if (!strict) problems.push(`S04-1 ${where} is not STRICT`);
@@ -82,7 +94,16 @@ function tableProblems(coding, app) {
       }
     }
     return problems;
+  } catch (error) {
+    return [...problems, `${error.message} (${app})`];
   } finally {
     database.close();
   }
+}
+
+/** The tables and views of which something is new, different or gone, triggers and indexes included. */
+function touched(before, after) {
+  const names = new Set([...before.keys(), ...after.keys()]);
+  const different = [...names].filter((name) => before.get(name)?.sql !== after.get(name)?.sql);
+  return new Set(different.map((name) => (after.get(name) ?? before.get(name)).target));
 }
