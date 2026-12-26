@@ -99,7 +99,7 @@ Text of the email:
 
 - Roles have one "Save roles" button and no revisions. The activity log keeps every change.
 - Nobody changes their own roles. This also keeps one platform admin at all times.
-- A project always has an active project admin. The last one cannot be taken away.
+- The role of a project's only active project admin cannot be taken away. Blocking the account is still possible at once. The platform admin then sees which projects have no project admin.
 - An account is never deleted, because the activity log names the person.
 
 ## A new company

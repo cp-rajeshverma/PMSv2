@@ -36,6 +36,8 @@
     const find = id => people.find(p => p.id === id);
     const own = st => ({ platform: 'meera-shah', project: 'rajesh-v', initiator: 'elena-rossi' })[level(st)] || (sia ? 'tom-berg' : 'ravi-menon');
     /* The projects in which this person may give roles */
+    // Projects whose only active project admin is this person
+    const alone = p => Object.keys(p.roles).filter(c => p.roles[c][0] === 'admin' && !people.some(x => x !== p && x.status === 'Active' && x.roles[c]?.[0] === 'admin'));
     const mine = st => level(st) === 'platform' ? projects() : level(st) === 'initiator' ? projects().filter(p => p.customer === find(own(st)).company) : projects().filter(p => p.code === current());
     const may = st => ['platform', 'project', 'initiator'].includes(level(st));
     const denied = () => state({ title: 'This area is for admins', text: 'Your role does not include people and roles. Ask a project admin to invite someone or to change a role.', action: `<a class="btn" href="${home}">Back to the first page</a>` });
@@ -188,7 +190,7 @@
       on('again', () => { p.unsent = st === 'Email not sent'; Object.assign(p, { sent: today, until: '29 Dec 2026, 10:30' }); render(); toast(p.unsent ? 'The email was not sent.' : 'Invitation sent again. The earlier link does not work any more.'); });
       on('copy', () => toast('Link copied. It works once, for 72 hours.'));
       on('link', () => toast(`A link to choose a new password was sent to ${p.email}.`));
-      on('block', () => ask(`Block ${p.name}?`, `They are signed out at once and cannot sign in to ${app}. Everything they did stays, with their name.`, 'Block account', () => { p.status = 'Blocked'; }, `${p.name} is blocked.`, true));
+      on('block', () => ask(`Block ${p.name}?`, `They are signed out at once and cannot sign in to ${app}. Everything they did stays, with their name.${alone(p).length ? ` ${alone(p).join(', ')} then has no active project admin. Give someone else the role.` : ''}`, 'Block account', () => { p.status = 'Blocked'; }, `${p.name} is blocked.`, true));
       on('unblock', () => { p.status = p.last ? 'Active' : 'Invited'; render(); toast(`${p.name} can sign in again.`); });
       on('plat', () => ask(p.platform ? `Remove platform admin from ${p.name}?` : `Make ${p.name} a platform admin?`, p.platform ? 'They then have only their roles in projects.' : 'They can open and change every project, approve projects and block accounts.', p.platform ? 'Remove platform admin' : 'Make platform admin', () => { p.platform = !p.platform; }, `The role of ${p.name} is changed.`));
       on('init', () => { const c = companies[p.company], old = find(c.initiator); ask(`Make ${p.name} the initiator of ${p.company}?`, `${old ? `${esc(old.name)} is then no longer the initiator. ` : ''}The initiator can invite people of ${esc(p.company)} with any role except platform admin.`, 'Make initiator', () => { c.initiator = p.id; }, `${p.name} is the initiator of ${p.company}.`); });
