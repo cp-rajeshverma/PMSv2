@@ -108,8 +108,8 @@ RAM shows the history that a sponsor, a product owner or a customer needs. It ha
 | Type | What it shows | Comes from |
 |---|---|---|
 | Commit | A change in the project's repository, with its short number | SIA, at publish |
-| Decision | A decision or ADR, and a caveat after a no-go | SIA, at publish |
-| Status change | A new status of a chunk, document, stage or run | SIA, at publish |
+| Decision | A decision or ADR, a caveat after a no-go, a corrective action | SIA, at publish. Corrective actions: RAM, at once |
+| Status change | A new status of a chunk, document, stage, run or project | SIA, at publish |
 | Working session | A period of work on a document, with start and end | SIA, at publish |
 | Review | Validated or sent back, with the reason | SIA, at publish |
 | Gate | Go or no-go for a stage | RAM, at once |
