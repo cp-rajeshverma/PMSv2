@@ -1,0 +1,374 @@
+openapi: 3.1.0
+info:
+  title: SIA, runs
+  version: 0.1.0
+  description: >-
+    Contract of the capability 02_run. Answers have `data` and, where a person can act, `can`.
+    An example of every answer is in `examples/`. Every route needs a signed-in person.
+    A run of a project that this person may not see answers 404 on every route.
+servers:
+  - url: /api/v1/projects/{code}
+    variables: { code: { default: SIARAM, description: Code of the project } }
+security:
+  - session: []
+paths:
+  /runs:
+    get:
+      operationId: listRuns
+      summary: All runs, newest first
+      x-roles: [team_member, project_admin, platform_admin]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
+      responses:
+        '200': { description: The runs, content: { application/json: { schema: { $ref: '#/components/schemas/RunListAnswer' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: startRun
+      summary: Start a run. The active one becomes inactive
+      x-roles: [project_admin, platform_admin]
+      parameters:
+        - { name: Request-Key, in: header, required: true, description: 'Made by the page for each new form. A repeat gets the first answer (S03-5).', schema: { type: string, minLength: 16, maxLength: 64 } }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/StartRun' } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Run' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /runs/{run}:
+    parameters:
+      - { $ref: '#/components/parameters/Run' }
+    get:
+      operationId: getRun
+      summary: One run, without the text of its documents
+      x-roles: [team_member, project_admin, platform_admin]
+      responses:
+        '200': { $ref: '#/components/responses/Run' }
+        '404': { $ref: '#/components/responses/Error' }
+    delete:
+      operationId: deleteRun
+      summary: Delete an inactive run that RAM does not show. A repeat gives the same answer
+      x-roles: [project_admin, platform_admin]
+      parameters:
+        - { name: version, in: query, required: true, schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' } }
+      responses:
+        '200': { description: Deleted, content: { application/json: { schema: { $ref: '#/components/schemas/DeletedAnswer' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /runs/{run}/activate:
+    parameters:
+      - { $ref: '#/components/parameters/Run' }
+    post:
+      operationId: activateRun
+      summary: Activate. The active one becomes inactive
+      x-roles: [project_admin, platform_admin]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ActivateRun' } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Run' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /runs/{run}/deactivate:
+    parameters:
+      - { $ref: '#/components/parameters/Run' }
+    post:
+      operationId: deactivateRun
+      summary: Deactivate. The project then has no active run
+      x-roles: [project_admin, platform_admin]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DeactivateRun' } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Run' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /runs/{run}/publish:
+    parameters:
+      - { $ref: '#/components/parameters/Run' }
+    post:
+      operationId: publishRun
+      summary: Freeze the run as it is now and write it for RAM in the background
+      x-roles: [project_admin, platform_admin]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PublishRun' } } } }
+      responses:
+        '202': { $ref: '#/components/responses/Run' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /runs/{run}/documents/{document}:
+    parameters:
+      - { $ref: '#/components/parameters/Run' }
+      - { $ref: '#/components/parameters/Document' }
+    get:
+      operationId: readDocument
+      summary: The text of one document, to read. Also for an inactive run
+      x-roles: [team_member, project_admin, platform_admin]
+      parameters:
+        - { name: revision, in: query, description: The current one if left out, schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Revision' } }
+      responses:
+        '200': { description: The document, content: { application/json: { schema: { $ref: '#/components/schemas/DocumentAnswer' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /run-comparisons/{left}/{right}:
+    parameters:
+      - { $ref: '#/components/parameters/Left' }
+      - { $ref: '#/components/parameters/Right' }
+    get:
+      operationId: compareRuns
+      summary: Two runs side by side, without texts. The lower number is always on the left
+      x-roles: [team_member, project_admin, platform_admin]
+      responses:
+        '200': { description: The comparison, content: { application/json: { schema: { $ref: '#/components/schemas/ComparisonAnswer' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /run-comparisons/{left}/{right}/documents/{document}/chunks/{chunk}:
+    parameters:
+      - { $ref: '#/components/parameters/Left' }
+      - { $ref: '#/components/parameters/Right' }
+      - { $ref: '#/components/parameters/Document' }
+      - { name: chunk, in: path, required: true, schema: { $ref: '#/components/schemas/ChunkCode' } }
+    get:
+      operationId: compareChunk
+      summary: Both texts of one chunk, asked for when a person opens it
+      x-roles: [team_member, project_admin, platform_admin]
+      responses:
+        '200': { description: Both texts, content: { application/json: { schema: { $ref: '#/components/schemas/ChunkPairAnswer' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: sia_session }
+  parameters:
+    Run: { name: run, in: path, required: true, schema: { $ref: '#/components/schemas/RunCode' } }
+    Left: { name: left, in: path, required: true, schema: { $ref: '#/components/schemas/RunCode' } }
+    Right: { name: right, in: path, required: true, schema: { $ref: '#/components/schemas/RunCode' } }
+    Document: { name: document, in: path, required: true, schema: { $ref: '#/components/schemas/DocumentCode' } }
+  responses:
+    Run: { description: The run as it is now, content: { application/json: { schema: { $ref: '#/components/schemas/RunAnswer' } } } }
+    Error: { description: 'What is wrong, in plain words', content: { application/json: { schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Error' } } } }
+  schemas:
+    RunCode: { type: string, pattern: '^RUN-[0-9]{3,}$' }
+    DocumentCode: { type: string, pattern: '^[A-Z]{3,6}(-[A-Z0-9]+)+$' }
+    ChunkCode: { type: string, pattern: '^[A-Z0-9][A-Z0-9-]{0,19}$' }
+    RunOrNone: { anyOf: [{ $ref: '#/components/schemas/RunCode' }, { type: 'null' }] }
+    ChunkStatus: { enum: [not_started, draft, in_review, validated, rework, needs_regeneration] }
+    Progress:
+      type: object
+      additionalProperties: false
+      required: [documents, chunks, validated]
+      properties:
+        documents: { type: integer, minimum: 0 }
+        chunks: { type: integer, minimum: 0 }
+        validated: { type: integer, minimum: 0 }
+    StartRun:
+      type: object
+      additionalProperties: false
+      required: [purpose, replaces]
+      properties:
+        purpose: { type: string, minLength: 1, maxLength: 200 }
+        replaces: { $ref: '#/components/schemas/RunOrNone', description: The active run that the dialog named. 409 when it is another one by now }
+    ActivateRun:
+      type: object
+      additionalProperties: false
+      required: [version, replaces]
+      properties:
+        version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }
+        replaces: { $ref: '#/components/schemas/RunOrNone' }
+    DeactivateRun:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }
+    PublishRun:
+      type: object
+      additionalProperties: false
+      required: [version, changes, replaces]
+      properties:
+        version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }
+        changes: { type: integer, minimum: 0, description: 'What the dialog described. 409 when someone saved since (BR-RUN-10)' }
+        replaces: { $ref: '#/components/schemas/RunOrNone', description: The run that RAM shows, as the dialog named it }
+    RunCan:
+      type: object
+      additionalProperties: false
+      required: [activate, deactivate, publish, delete]
+      properties:
+        activate: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
+        deactivate: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
+        publish: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
+        delete: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
+    RunListAnswer:
+      type: object
+      additionalProperties: false
+      required: [data, more, active, can]
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [run, purpose, status, in_ram, started_at, progress, version, can]
+            properties:
+              run: { $ref: '#/components/schemas/RunCode' }
+              purpose: { type: string }
+              status: { enum: [active, inactive] }
+              in_ram: { type: boolean }
+              started_at: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
+              progress: { $ref: '#/components/schemas/Progress' }
+              version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }
+              can: { $ref: '#/components/schemas/RunCan' }
+        more: { type: boolean }
+        active: { $ref: '#/components/schemas/RunOrNone' }
+        can: { type: object, additionalProperties: false, required: [start], properties: { start: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' } } }
+    RunAnswer:
+      type: object
+      additionalProperties: false
+      required: [data, can]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [run, purpose, status, version, changes, started_at, started_by, progress, not_validated, active, documents, configuration, published, facts, notices, activity]
+          properties:
+            run: { $ref: '#/components/schemas/RunCode' }
+            purpose: { type: string }
+            status: { enum: [active, inactive] }
+            version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }
+            changes: { type: integer, minimum: 0 }
+            started_at: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
+            started_by: { type: string }
+            progress: { $ref: '#/components/schemas/Progress' }
+            not_validated: { type: integer, minimum: 0, description: 'Chunks with a text that are not validated, for the publish dialog' }
+            active: { $ref: '#/components/schemas/RunOrNone', description: The active run of the project }
+            documents:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [code, type, title, stage, revision, file, chunks]
+                properties:
+                  code: { $ref: '#/components/schemas/DocumentCode' }
+                  type: { type: string }
+                  title: { type: string }
+                  stage: { type: integer, minimum: 0, maximum: 8 }
+                  revision: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Revision' }
+                  file: { enum: [written, waiting, failed, changed_by_hand] }
+                  chunks:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [code, title, status, reason]
+                      properties:
+                        code: { $ref: '#/components/schemas/ChunkCode' }
+                        title: { type: string }
+                        status: { $ref: '#/components/schemas/ChunkStatus' }
+                        reason: { type: string }
+            configuration:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [part, name, at_start, now, changed]
+                properties:
+                  part: { enum: [profile, packs, models] }
+                  name: { type: string }
+                  at_start: { type: string }
+                  now: { type: string }
+                  changed: { type: boolean }
+            published:
+              type: object
+              additionalProperties: false
+              required: [in_ram, shown, changes_since, state]
+              properties:
+                in_ram: { type: boolean, description: RAM shows this run }
+                shown:
+                  description: What RAM shows for this project
+                  anyOf:
+                    - type: 'null'
+                    - { type: object, additionalProperties: false, required: [run, at, by], properties: { run: { $ref: '#/components/schemas/RunCode' }, at: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }, by: { type: string } } }
+                changes_since: { type: [integer, 'null'], minimum: 0 }
+                state: { enum: [idle, waiting, failed], description: 'State of the newest publish. While it is waiting, the page asks again every 2 seconds' }
+            facts: { $ref: '#/components/schemas/Facts' }
+            notices: { type: array, items: { type: object, additionalProperties: false, required: [kind, text], properties: { kind: { enum: [info, warn, bad] }, text: { type: string } } } }
+            activity: { type: array, maxItems: 8, items: { type: object, additionalProperties: false, required: [at, by, role, text], properties: { at: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }, by: { type: string }, role: { type: string }, text: { type: string } } } }
+        can: { $ref: '#/components/schemas/RunCan' }
+    Facts: { type: array, description: 'Added by later capabilities, for example tokens and cost. Only what this person may see', items: { type: object, additionalProperties: false, required: [name, value], properties: { name: { type: string }, value: { type: string } } } }
+    DeletedAnswer:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data: { type: object, additionalProperties: false, required: [run, deleted, files_kept], properties: { run: { $ref: '#/components/schemas/RunCode' }, deleted: { const: true }, files_kept: { type: array, items: { type: string }, description: 'Files in the output folder that someone changed by hand. They stay' } } }
+    DocumentAnswer:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [run, code, title, revision, revisions, chunks]
+          properties:
+            run: { $ref: '#/components/schemas/RunCode' }
+            code: { $ref: '#/components/schemas/DocumentCode' }
+            title: { type: string }
+            revision: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Revision' }
+            revisions: { type: array, items: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Revision' } }
+            chunks: { type: array, items: { type: object, additionalProperties: false, required: [code, title, text], properties: { code: { $ref: '#/components/schemas/ChunkCode' }, title: { type: string }, text: { type: [string, 'null'] } } } }
+    ComparisonAnswer:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [left, right, count, documents]
+          properties:
+            left: { $ref: '#/components/schemas/ComparedRun' }
+            right: { $ref: '#/components/schemas/ComparedRun' }
+            count: { type: object, additionalProperties: false, required: [different, same, only_one], properties: { different: { type: integer }, same: { type: integer }, only_one: { type: integer } } }
+            documents:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [code, title, left, right, chunks]
+                properties:
+                  code: { $ref: '#/components/schemas/DocumentCode' }
+                  title: { type: string }
+                  left: { anyOf: [{ $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Revision' }, { type: 'null' }], description: Null when the run has no such document }
+                  right: { anyOf: [{ $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Revision' }, { type: 'null' }] }
+                  chunks:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [code, title, result, left, right]
+                      properties:
+                        code: { $ref: '#/components/schemas/ChunkCode' }
+                        title: { type: string }
+                        result: { enum: [same, different, only_left, only_right, no_text] }
+                        left: { anyOf: [{ $ref: '#/components/schemas/ChunkStatus' }, { type: 'null' }] }
+                        right: { anyOf: [{ $ref: '#/components/schemas/ChunkStatus' }, { type: 'null' }] }
+    ComparedRun:
+      type: object
+      additionalProperties: false
+      required: [run, purpose, status, in_ram, started_at, progress, configuration, facts]
+      properties:
+        run: { $ref: '#/components/schemas/RunCode' }
+        purpose: { type: string }
+        status: { enum: [active, inactive] }
+        in_ram: { type: boolean }
+        started_at: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
+        progress: { $ref: '#/components/schemas/Progress' }
+        configuration: { type: array, items: { type: object, additionalProperties: false, required: [name, at_start], properties: { name: { type: string }, at_start: { type: string } } } }
+        facts: { $ref: '#/components/schemas/Facts' }
+    ChunkPairAnswer:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data: { type: object, additionalProperties: false, required: [left, right], properties: { left: { type: [string, 'null'] }, right: { type: [string, 'null'] } } }

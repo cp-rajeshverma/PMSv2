@@ -18,7 +18,7 @@ How SIA builds what the [project setup BRD](../../../01_mockup/01_project/02_brd
 | Part | File |
 |---|---|
 | Tables | [tables.sql](tables.sql) |
-| API | [api.yaml](../02_contracts/api.yaml), with an example of every answer in `examples/` |
+| API | [api.yaml](../02_contracts/api.yaml), with an example of every answer in `examples/`. Parts shared by all APIs are in [common.yaml](../../00_foundation/05_contracts/common.yaml) |
 | Project list for RAM | [project-list.schema.json](../02_contracts/project-list.schema.json), [example](../02_contracts/examples/project-list.json) |
 
 ## Parts
@@ -44,7 +44,7 @@ flowchart LR
 | Function | Gives | First used by |
 |---|---|---|
 | `requireApproved(code)` | The project, or an error | `02_run` |
-| `snapshot(code)` | Revision, its version, packs | `02_run`, to record the configuration of a run |
+| `snapshot(code)` | Revision, its version, when it was saved, packs with their revisions | `02_run`, to record the configuration of a run |
 | `outputFolder(code)` | The checked path | Every stage that writes documents |
 | `onArchive(fn)` | Calls `fn` inside the archiving transaction | `02_run`, to deactivate the active run |
 
@@ -163,9 +163,7 @@ Each step can be shown and tested on its own.
 
 ## Open questions
 
-| No. | Question | Used for now | Who answers | Blocks |
-|---|---|---|---|---|
-| 1 | How do approved documents get from `sia/` into `01_mockup/` and `02_design/` of a project? | A person copies them. SIA writes only in `sia/` | Rajesh Verma | Nothing here; `05_vision` |
+None.
 
 ## Decisions
 
@@ -174,10 +172,11 @@ Made by Rajesh Verma on 26 December 2026.
 | Decision | Described in |
 |---|---|
 | One shared database, and a dedicated one for a customer who asks | [ADR-006](../../00_foundation/04_adr/ADR-006-one-database-for-all-projects.md) |
+| A person copies approved documents from `sia/` into the lane folders of the project. SIA writes only in `sia/` | RULE-PRJ-13 |
 | A platform admin may create projects, and anyone who is project admin of a project or was invited as one. The creator becomes its project admin | Access service, `04_user-access` |
 
 ## Approval
 
 | Role | Name | Decision | Date |
 |---|---|---|---|
-| Owner of the MVP scope | Rajesh Verma | Approved, question 1 stays open | 26 Dec 2026 |
+| Owner of the MVP scope | Rajesh Verma | Approved | 26 Dec 2026 |

@@ -1,0 +1,9 @@
+{
+  "code": "changed",
+  "message": "Meera Shah activated RUN-002 on 26 Dec 2026, 10:30. The page now shows the new status.",
+  "changed": {
+    "at": "2026-12-26T05:00:00Z",
+    "by": "Meera Shah"
+  },
+  "request": "req-2101"
+}

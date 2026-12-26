@@ -1,0 +1,98 @@
+{
+  "data": [
+    {
+      "run": "RUN-003",
+      "purpose": "BRD with one use case per chunk",
+      "status": "active",
+      "in_ram": true,
+      "started_at": "2026-12-18T03:35:00Z",
+      "progress": {
+        "documents": 3,
+        "chunks": 11,
+        "validated": 7
+      },
+      "version": 1,
+      "can": {
+        "activate": {
+          "ok": false,
+          "why": "The run is already active."
+        },
+        "deactivate": {
+          "ok": true
+        },
+        "publish": {
+          "ok": true
+        },
+        "delete": {
+          "ok": false,
+          "why": "Deactivate the run first."
+        }
+      }
+    },
+    {
+      "run": "RUN-002",
+      "purpose": "Second try with shorter journeys",
+      "status": "inactive",
+      "in_ram": false,
+      "started_at": "2026-12-09T08:50:00Z",
+      "progress": {
+        "documents": 2,
+        "chunks": 7,
+        "validated": 5
+      },
+      "version": 3,
+      "can": {
+        "activate": {
+          "ok": true
+        },
+        "deactivate": {
+          "ok": false,
+          "why": "The run is not active."
+        },
+        "publish": {
+          "ok": false,
+          "why": "Only the active run can be published."
+        },
+        "delete": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "run": "RUN-001",
+      "purpose": "First attempt from the original idea",
+      "status": "inactive",
+      "in_ram": false,
+      "started_at": "2026-12-01T06:00:00Z",
+      "progress": {
+        "documents": 1,
+        "chunks": 5,
+        "validated": 2
+      },
+      "version": 2,
+      "can": {
+        "activate": {
+          "ok": true
+        },
+        "deactivate": {
+          "ok": false,
+          "why": "The run is not active."
+        },
+        "publish": {
+          "ok": false,
+          "why": "Only the active run can be published."
+        },
+        "delete": {
+          "ok": true
+        }
+      }
+    }
+  ],
+  "more": false,
+  "active": "RUN-003",
+  "can": {
+    "start": {
+      "ok": true
+    }
+  }
+}

@@ -1,0 +1,191 @@
+{
+  "data": {
+    "run": "RUN-003",
+    "purpose": "BRD with one use case per chunk",
+    "status": "active",
+    "version": 1,
+    "changes": 41,
+    "started_at": "2026-12-18T03:35:00Z",
+    "started_by": "Rajesh V",
+    "progress": {
+      "documents": 3,
+      "chunks": 11,
+      "validated": 7
+    },
+    "not_validated": 3,
+    "active": "RUN-003",
+    "documents": [
+      {
+        "code": "SIARAM-VISION-001",
+        "type": "vision",
+        "title": "Vision",
+        "stage": 0,
+        "revision": "r0.4",
+        "file": "written",
+        "chunks": [
+          {
+            "code": "A",
+            "title": "§1–§4",
+            "status": "validated",
+            "reason": ""
+          },
+          {
+            "code": "B",
+            "title": "§5–§7",
+            "status": "validated",
+            "reason": ""
+          },
+          {
+            "code": "C",
+            "title": "§8–§9",
+            "status": "validated",
+            "reason": ""
+          },
+          {
+            "code": "D",
+            "title": "§10",
+            "status": "validated",
+            "reason": ""
+          },
+          {
+            "code": "E",
+            "title": "§11–§16",
+            "status": "validated",
+            "reason": ""
+          }
+        ]
+      },
+      {
+        "code": "SIARAM-UXJ-PROJECT",
+        "type": "journeys",
+        "title": "Journeys and screens",
+        "stage": 1,
+        "revision": "r0.2",
+        "file": "written",
+        "chunks": [
+          {
+            "code": "UJ-01",
+            "title": "Set up a project",
+            "status": "validated",
+            "reason": ""
+          },
+          {
+            "code": "UJ-02",
+            "title": "Archive a project",
+            "status": "validated",
+            "reason": ""
+          }
+        ]
+      },
+      {
+        "code": "SIARAM-BRD-PROJECT",
+        "type": "brd",
+        "title": "BRD",
+        "stage": 2,
+        "revision": "r0.3",
+        "file": "written",
+        "chunks": [
+          {
+            "code": "A",
+            "title": "§1–§6",
+            "status": "in_review",
+            "reason": ""
+          },
+          {
+            "code": "B",
+            "title": "§7 Set up a project",
+            "status": "draft",
+            "reason": ""
+          },
+          {
+            "code": "C",
+            "title": "§7 Archive a project",
+            "status": "needs_regeneration",
+            "reason": "Journey UJ-02 changed on 24 Dec 2026."
+          },
+          {
+            "code": "D",
+            "title": "§8–§17",
+            "status": "not_started",
+            "reason": ""
+          }
+        ]
+      }
+    ],
+    "configuration": [
+      {
+        "part": "profile",
+        "name": "Project profile",
+        "at_start": "r0.1, saved 30 Nov 2026",
+        "now": "r0.2, saved 22 Dec 2026",
+        "changed": true
+      },
+      {
+        "part": "packs",
+        "name": "Compliance packs",
+        "at_start": "DPDP r0.1",
+        "now": "DPDP r0.1, ISO 27001 r0.1",
+        "changed": true
+      },
+      {
+        "part": "models",
+        "name": "Models and routing",
+        "at_start": "r0.2",
+        "now": "r0.2",
+        "changed": false
+      }
+    ],
+    "published": {
+      "in_ram": true,
+      "shown": {
+        "run": "RUN-003",
+        "at": "2026-12-24T13:00:00Z",
+        "by": "Rajesh V"
+      },
+      "changes_since": 2,
+      "state": "idle"
+    },
+    "facts": [
+      {
+        "name": "Usage",
+        "value": "412,000 tokens, $3.10"
+      }
+    ],
+    "notices": [
+      {
+        "kind": "warn",
+        "text": "The configuration changed after this run started. New prompts use the latest one. Saved drafts keep what they were built with."
+      }
+    ],
+    "activity": [
+      {
+        "at": "2026-12-25T04:42:00Z",
+        "by": "Rajesh V",
+        "role": "Project admin",
+        "text": "saved BRD chunk B in r0.3"
+      },
+      {
+        "at": "2026-12-24T13:00:00Z",
+        "by": "Rajesh V",
+        "role": "Project admin",
+        "text": "published the run"
+      }
+    ]
+  },
+  "can": {
+    "activate": {
+      "ok": false,
+      "why": "The run is already active."
+    },
+    "deactivate": {
+      "ok": true
+    },
+    "publish": {
+      "ok": true
+    },
+    "delete": {
+      "ok": false,
+      "why": "Deactivate the run first."
+    }
+  }
+}

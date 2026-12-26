@@ -1,0 +1,79 @@
+{
+  "data": {
+    "run": "RUN-004",
+    "purpose": "Shorter BRD chunks",
+    "status": "active",
+    "version": 1,
+    "changes": 0,
+    "started_at": "2026-12-26T05:00:00Z",
+    "started_by": "Rajesh V",
+    "progress": {
+      "documents": 0,
+      "chunks": 0,
+      "validated": 0
+    },
+    "not_validated": 0,
+    "active": "RUN-004",
+    "documents": [],
+    "configuration": [
+      {
+        "part": "profile",
+        "name": "Project profile",
+        "at_start": "r0.2, saved 22 Dec 2026",
+        "now": "r0.2, saved 22 Dec 2026",
+        "changed": false
+      },
+      {
+        "part": "packs",
+        "name": "Compliance packs",
+        "at_start": "DPDP r0.1, ISO 27001 r0.1",
+        "now": "DPDP r0.1, ISO 27001 r0.1",
+        "changed": false
+      },
+      {
+        "part": "models",
+        "name": "Models and routing",
+        "at_start": "r0.2",
+        "now": "r0.2",
+        "changed": false
+      }
+    ],
+    "published": {
+      "in_ram": false,
+      "shown": {
+        "run": "RUN-003",
+        "at": "2026-12-24T13:00:00Z",
+        "by": "Rajesh V"
+      },
+      "changes_since": null,
+      "state": "idle"
+    },
+    "facts": [],
+    "notices": [],
+    "activity": [
+      {
+        "at": "2026-12-26T05:00:00Z",
+        "by": "Rajesh V",
+        "role": "Project admin",
+        "text": "started the run"
+      }
+    ]
+  },
+  "can": {
+    "activate": {
+      "ok": false,
+      "why": "The run is already active."
+    },
+    "deactivate": {
+      "ok": true
+    },
+    "publish": {
+      "ok": false,
+      "why": "There is nothing to publish before the first document is saved."
+    },
+    "delete": {
+      "ok": false,
+      "why": "Deactivate the run first."
+    }
+  }
+}

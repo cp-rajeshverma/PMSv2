@@ -32,7 +32,7 @@ Work moves through three lanes. Each lane works on a different capability at the
 
 | Folder | Holds |
 |---|---|
-| `02_design/00_foundation/` | Overall architecture, principles, standards and platform-wide ADRs |
+| `02_design/00_foundation/` | Overall architecture, principles, standards, platform-wide ADRs and the shared parts of API contracts |
 | `library/` | What the platform offers every project: templates, compliance packs, LLM model profiles, scoring rubrics, metric definitions |
 | `workspace/` | Source of the applications built with sdlcpipe, one folder and one Git repository each: `<customer>/<project>/`. Inside: `01_mockup/`, `02_design/`, `03_coding/`, `docs/` and `sia/`, where SIA writes |
 | `runtime/` | What runs: `<customer>/<project>/` with build, data, logs and backups. Never in Git |

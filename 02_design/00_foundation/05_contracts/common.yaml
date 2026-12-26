@@ -1,0 +1,25 @@
+# Parts that the API contract of every capability uses. SIA and RAM each have a copy at run time (AD-1).
+components:
+  schemas:
+    Code: { type: string, pattern: '^[A-Z]{3,6}$', description: Code of a project }
+    Revision: { type: string, pattern: '^r0\.[1-9][0-9]*$' }
+    Time: { type: string, pattern: '^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$' }
+    Version: { type: integer, minimum: 1, description: The version the page saw (AD-9) }
+    Path: { type: string, maxLength: 400 }
+    Allowed:
+      type: object
+      additionalProperties: false
+      required: [ok]
+      properties:
+        ok: { type: boolean }
+        why: { type: string, description: 'Shown to the person when ok is false' }
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message, request]
+      properties:
+        code: { type: string, description: 'A short fixed word, or the id of the rule that was not met' }
+        message: { type: string }
+        fields: { type: object, additionalProperties: { type: string } }
+        changed: { type: object, additionalProperties: false, required: [at, by], properties: { at: { $ref: '#/components/schemas/Time' }, by: { type: string } }, description: Only with 409 }
+        request: { type: string, description: Number of the request (S06-6) }

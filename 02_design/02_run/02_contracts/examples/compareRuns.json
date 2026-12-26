@@ -1,0 +1,176 @@
+{
+  "data": {
+    "left": {
+      "run": "RUN-002",
+      "purpose": "Second try with shorter journeys",
+      "status": "inactive",
+      "in_ram": false,
+      "started_at": "2026-12-09T08:50:00Z",
+      "progress": {
+        "documents": 2,
+        "chunks": 7,
+        "validated": 5
+      },
+      "configuration": [
+        {
+          "name": "Project profile",
+          "at_start": "r0.1, saved 30 Nov 2026"
+        },
+        {
+          "name": "Compliance packs",
+          "at_start": "DPDP r0.1"
+        },
+        {
+          "name": "Models and routing",
+          "at_start": "r0.2"
+        }
+      ],
+      "facts": [
+        {
+          "name": "Usage",
+          "value": "268,000 tokens, $1.95"
+        }
+      ]
+    },
+    "right": {
+      "run": "RUN-003",
+      "purpose": "BRD with one use case per chunk",
+      "status": "active",
+      "in_ram": true,
+      "started_at": "2026-12-18T03:35:00Z",
+      "progress": {
+        "documents": 3,
+        "chunks": 11,
+        "validated": 7
+      },
+      "configuration": [
+        {
+          "name": "Project profile",
+          "at_start": "r0.1, saved 30 Nov 2026"
+        },
+        {
+          "name": "Compliance packs",
+          "at_start": "DPDP r0.1"
+        },
+        {
+          "name": "Models and routing",
+          "at_start": "r0.2"
+        }
+      ],
+      "facts": [
+        {
+          "name": "Usage",
+          "value": "412,000 tokens, $3.10"
+        }
+      ]
+    },
+    "count": {
+      "different": 5,
+      "same": 2,
+      "only_one": 3
+    },
+    "documents": [
+      {
+        "code": "SIARAM-VISION-001",
+        "title": "Vision",
+        "left": "r0.3",
+        "right": "r0.4",
+        "chunks": [
+          {
+            "code": "A",
+            "title": "§1–§4",
+            "result": "same",
+            "left": "validated",
+            "right": "validated"
+          },
+          {
+            "code": "B",
+            "title": "§5–§7",
+            "result": "different",
+            "left": "validated",
+            "right": "validated"
+          },
+          {
+            "code": "C",
+            "title": "§8–§9",
+            "result": "same",
+            "left": "validated",
+            "right": "validated"
+          },
+          {
+            "code": "D",
+            "title": "§10",
+            "result": "different",
+            "left": "validated",
+            "right": "validated"
+          },
+          {
+            "code": "E",
+            "title": "§11–§16",
+            "result": "different",
+            "left": "validated",
+            "right": "validated"
+          }
+        ]
+      },
+      {
+        "code": "SIARAM-UXJ-PROJECT",
+        "title": "Journeys and screens",
+        "left": "r0.1",
+        "right": "r0.2",
+        "chunks": [
+          {
+            "code": "UJ-01",
+            "title": "Set up a project",
+            "result": "different",
+            "left": "in_review",
+            "right": "validated"
+          },
+          {
+            "code": "UJ-02",
+            "title": "Archive a project",
+            "result": "different",
+            "left": "draft",
+            "right": "validated"
+          }
+        ]
+      },
+      {
+        "code": "SIARAM-BRD-PROJECT",
+        "title": "BRD",
+        "left": null,
+        "right": "r0.3",
+        "chunks": [
+          {
+            "code": "A",
+            "title": "§1–§6",
+            "result": "only_right",
+            "left": null,
+            "right": "in_review"
+          },
+          {
+            "code": "B",
+            "title": "§7 Set up a project",
+            "result": "only_right",
+            "left": null,
+            "right": "draft"
+          },
+          {
+            "code": "C",
+            "title": "§7 Archive a project",
+            "result": "only_right",
+            "left": null,
+            "right": "needs_regeneration"
+          },
+          {
+            "code": "D",
+            "title": "§8–§17",
+            "result": "no_text",
+            "left": null,
+            "right": "not_started"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -132,7 +132,7 @@ A module may use a module with a lower or equal build order. It never uses one t
 
 ### AD-5 — Document text lives in the database, files are copies
 
-- **Applies to:** every stage, review, compare, publish
+- **Applies to:** every stage, review, compare, publish. The tables belong to the run module, see [ADR-007](../04_adr/ADR-007-run-module-holds-documents.md)
 - **Prevents:** a file and a status that disagree
 - **Rule:** the text of each chunk and revision is stored in SQLite. After a save, SIA writes the document to the output folder as a Markdown file. SIA does not read these files back as the truth. If a file was changed by hand, SIA says so and does not overwrite it until a person chooses.
 - **Folders:** `<output folder>/runs/<run>/<document id>-<revision>.md`
@@ -311,9 +311,10 @@ Activity and usage keep the number of a run as text, so they stay when the run i
 | Contract | Written by | Read by | Status | Place |
 |---|---|---|---|---|
 | Published project list | SIA | RAM | Approved | `02_design/01_project/02_contracts/` |
-| Published run | SIA | RAM | To be written | `02_design/02_run/02_contracts/` |
+| Published run | SIA | RAM | Approved | `02_design/02_run/02_contracts/` |
 | Go or no-go decision | RAM | SIA | To be written | `02_design/15_quality/02_contracts/` |
-| API of each capability | Its server | Its browser pages | To be written with the capability | `02_design/<capability>/02_contracts/` |
+| Parts shared by all APIs | – | All APIs | Approved | `02_design/00_foundation/05_contracts/common.yaml` |
+| API of each capability | Its server | Its browser pages | `01_project` and `02_run` approved, others with the capability | `02_design/<capability>/02_contracts/` |
 
 Every exchanged file starts with format number, sequence number, time and project code. A new field that a reader may ignore keeps the format number. Any other change raises it, and RAM reads the current and the one before.
 
@@ -344,11 +345,7 @@ Every capability follows all rules. These need the most attention:
 
 ## Open questions
 
-| Question | Used for now | Who answers | Blocks |
-|---|---|---|---|
-| Where do new questions and decisions about sdlcpipe go once SIA runs? | They become records of the project SIARAM (AD-13). The documents here stay | Rajesh Verma | Nothing before SIA runs |
-
-Answered on 26 December 2026:
+None. Answered on 26 December 2026:
 
 | Question | Answer |
 |---|---|
@@ -357,6 +354,7 @@ Answered on 26 December 2026:
 | Size and recovery | As in [Context](#context) |
 | Where SIA and RAM run at first | On the same computer, with one exchange folder |
 | A document file that someone changed by hand | Overwritten only after a person chooses |
+| Where new questions and decisions about sdlcpipe go once SIA runs | They become records of the project SIARAM (AD-13). The documents here stay |
 
 Changed after approval, on 26 December 2026, as asked by Rajesh Verma: [workspace and runtime](#folders-workspace-and-runtime), and whose record a question is (AD-13).
 
