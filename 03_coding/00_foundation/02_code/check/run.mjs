@@ -29,7 +29,8 @@ const program = (...args) =>
 
 const parts = {
   'Versions of Node.js and packages': () => versions({ root, running: process.version }),
-  'Format and lint': () => program('node_modules/@biomejs/biome/bin/biome', 'ci', '--colors=off', '.'),
+  'Format and lint': () =>
+    program('node_modules/@biomejs/biome/bin/biome', 'ci', '--error-on-warnings', '--colors=off', '.'),
   'Module borders': () =>
     borders({
       root,
@@ -37,7 +38,7 @@ const parts = {
       order: buildOrder(read('docs/feature-list.md')),
       packages: JSON.parse(read('03_coding/package.json')),
     }),
-  Tests: () => program('--test', '*/01_tests/**/*.test.mjs'),
+  Tests: () => program('--test', '--test-timeout=30000', '*/01_tests/**/*.test.mjs'),
   'Contracts and examples': () => contracts({ root, files }),
   'Links in documents': () => links({ root, files }),
   'Words in documents': () => earlierApplications({ root, files }),

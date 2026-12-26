@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { build, buildNumberFor } from '../02_code/build.mjs';
+import { build as buildFiles, buildNumberFor } from '../02_code/build.mjs';
 import { folderWith } from './folder.mjs';
 
 const START = "import { name } from '../packages/shared.mjs';\nimport 'used';\nconsole.log(name);\n";
@@ -17,7 +17,7 @@ const source = {
       'node_modules/other-system': { version: '1.0.0', optional: true },
     },
   },
-  'node_modules/used/package.json': { name: 'used', main: 'index.js' },
+  'node_modules/used/package.json': { name: 'used', version: '1.0.0', main: 'index.js' },
   'node_modules/used/index.js': '',
   'node_modules/tool/package.json': { name: 'tool' },
   '00_foundation/01_tests/a.test.mjs': '',
@@ -27,6 +27,8 @@ const source = {
   '00_foundation/02_code/ram/start.mjs': START,
   '01_project/02_code/sia/server/service.mjs': '// project',
 };
+// The list of files is what Git knows. Here that is everything in the source.
+const build = (options) => buildFiles({ files: Object.keys(source), ...options });
 const json = (...path) => JSON.parse(readFileSync(join(...path), 'utf8'));
 
 test('S10-6: each application is built alone, without the code of the other', (t) => {
@@ -90,4 +92,39 @@ test('S10-5: the build number holds time and commit, and says when files were no
   const time = new Date('2026-12-27T09:05:07Z');
   assert.equal(buildNumberFor({ time, commit: '2dd07d0', changed: false }), '20261227-090507-2dd07d0');
   assert.equal(buildNumberFor({ time, commit: '2dd07d0', changed: true }), '20261227-090507-2dd07d0-changed');
+});
+
+test('S05-8: a file that Git ignores is not delivered', (t) => {
+  const ignored = '00_foundation/02_code/sia/.env';
+  const coding = folderWith(t, { ...source, [ignored]: 'MAIL=1' });
+  build({ coding, app: 'sia', number: '1' });
+  assert.equal(existsSync(join(coding, 'dist/sia', ignored)), false);
+});
+
+test('a build that is in use stays complete when a new one cannot replace it', async (t) => {
+  const coding = folderWith(t, source);
+  build({ coding, app: 'sia', number: '1' });
+  const inside = join(coding, 'dist/sia/node_modules');
+  const user = spawn(process.execPath, ['-e', "console.log('up'); setInterval(() => {}, 1000)"], { cwd: inside });
+  const ended = new Promise((done) => user.on('close', done));
+  await new Promise((up) => user.stdout.once('data', up));
+  try {
+    // Windows refuses to move a folder that is in use. Elsewhere the new build simply takes its place.
+    if (process.platform === 'win32') {
+      assert.throws(() => build({ coding, app: 'sia', number: '2', patience: 200 }), /in use/);
+      assert.equal(json(coding, 'dist/sia/build.json').number, '1');
+    } else {
+      build({ coding, app: 'sia', number: '2' });
+    }
+    assert.ok(existsSync(join(inside, 'used/index.js')));
+    assert.ok(existsSync(join(coding, 'dist/sia/package.json')));
+  } finally {
+    user.kill();
+    await ended;
+  }
+});
+
+test('S10-4: a package that is installed in another version than locked is refused', (t) => {
+  const coding = folderWith(t, { ...source, 'node_modules/used/package.json': { name: 'used', version: '0.9.0' } });
+  assert.throws(() => build({ coding, app: 'sia', number: '1' }), /used.*0\.9\.0.*1\.0\.0/);
 });

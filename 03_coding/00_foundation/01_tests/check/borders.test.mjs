@@ -52,6 +52,8 @@ const refused = [
     'packages/a.mjs',
     '../../../01_project/02_code/packages/service.mjs',
   ],
+  ['code that is not delivered', /not delivered/, '00_foundation', 'sia/a.mjs', '../check/versions.mjs'],
+  ['a file directly in 02_code', /not delivered/, '01_project', 'sia/a.mjs', '../helper.mjs'],
   ['a package that is not delivered', /yaml.*dependencies/, '00_foundation', 'packages/a.mjs', 'yaml'],
 ];
 for (const [name, message, capability, file, target] of refused) {
@@ -93,7 +95,14 @@ test('S02-7: an export that nobody uses is reported', (t) => {
 });
 
 test('S02-1: TypeScript and CommonJS files are refused', (t) => {
-  assert.equal(check(t, { [code('01_project', 'sia/a.ts')]: '', [code('01_project', 'sia/b.cjs')]: '' }).length, 2);
+  assert.equal(
+    check(t, {
+      [code('01_project', 'sia/a.ts')]: '',
+      [code('01_project', 'sia/b.cjs')]: '',
+      [code('01_project', 'sia/c.jsx')]: '',
+    }).length,
+    3,
+  );
 });
 
 test('the build order comes from the feature list', () => {
@@ -101,4 +110,26 @@ test('the build order comes from the feature list', () => {
     '| No. | Capability | Part | What | Build order |\n|---|---|---|---|---|\n' +
     '| 04 | `user-access` | Shared | Roles | 1 (basic) |\n| 23 | `customer` | Shared | Record | Later |';
   assert.deepEqual(buildOrder(text), { '04_user-access': 1, '23_customer': Number.POSITIVE_INFINITY });
+});
+
+test('text that only looks like an import is not one', (t) => {
+  const lines = [
+    "Buffer.from('hello', 'utf8');",
+    "Array.from('abc');",
+    'db.prepare(\'select id from "run_run"\');',
+    "// text comes from 'settings'",
+    "/** @param {import('yaml').Document} document */",
+  ];
+  assert.deepEqual(check(t, { [code('00_foundation', 'packages/a.mjs')]: lines.join('\n') }), []);
+});
+
+test('an import with a partly computed name, and createRequire, cannot be checked', (t) => {
+  for (const line of ["await import('./parts/' + name);", "createRequire(import.meta.url)('yaml');"]) {
+    assert.match(check(t, { [code('00_foundation', 'sia/a.mjs')]: line }).join(), /cannot be checked/, line);
+  }
+});
+
+test('S02-7: names in an export list are looked at too', (t) => {
+  const found = check(t, { [code('00_foundation', 'packages/a.mjs')]: 'const a = 1;\nexport { a as lonely };' });
+  assert.match(found.join(), /S02-7.*lonely/);
 });

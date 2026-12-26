@@ -3,7 +3,7 @@
 // Usage: npm run build            both applications
 //        npm run build -- sia     only one
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const APPS = ['sia', 'ram'];
@@ -18,15 +18,18 @@ export function buildNumberFor({ time, commit, changed }) {
   return [day, clock, commit, ...(changed ? ['changed'] : [])].join('-');
 }
 
-/** Builds one application. The earlier build is replaced only when the new one is complete. */
-export function build({ coding, app, number, dist = join(coding, 'dist') }) {
+/**
+ * Builds one application. The earlier build is replaced only when the new one is complete.
+ * files: the files that Git knows. An ignored one, for example with local settings, is never delivered.
+ * patience: milliseconds to wait for a folder that another program holds.
+ */
+export function build({ coding, app, number, files, dist = join(coding, 'dist'), patience = 10_000 }) {
   if (!APPS.includes(app)) throw new Error(`"${app}" is not an application. Choose sia or ram`);
-  const target = join(dist, app);
   const unfinished = join(dist, `.${app}-unfinished`);
   rmSync(unfinished, { recursive: true, force: true });
   mkdirSync(unfinished, { recursive: true });
 
-  copyCode(coding, app, unfinished);
+  copyCode(coding, app, files, unfinished);
   copyPackages(coding, unfinished);
   const { version, engines } = readJson(join(coding, 'package.json'));
   const description = {
@@ -39,19 +42,43 @@ export function build({ coding, app, number, dist = join(coding, 'dist') }) {
   };
   writeJson(join(unfinished, 'package.json'), description);
   writeJson(join(unfinished, 'build.json'), { app, number });
+  replace({ target: join(dist, app), by: unfinished, earlier: join(dist, `.${app}-earlier`), patience });
+}
 
-  rmSync(target, { recursive: true, force: true });
-  renameSync(unfinished, target);
+/** Moves the earlier build aside before it is deleted, so there is always a complete one. */
+function replace({ target, by, earlier, patience }) {
+  if (existsSync(target)) {
+    rmSync(earlier, { recursive: true, force: true });
+    rename(target, earlier, patience);
+  }
+  try {
+    rename(by, target, patience);
+  } catch (error) {
+    if (existsSync(earlier)) rename(earlier, target, patience);
+    throw error;
+  }
+  rmSync(earlier, { recursive: true, force: true, maxRetries: 10 });
+}
+
+/** On Windows a virus scanner can hold a new folder for a moment. So this tries again until the patience ends. */
+function rename(from, to, patience) {
+  const end = Date.now() + patience;
+  for (;;) {
+    try {
+      renameSync(from, to);
+      return;
+    } catch (error) {
+      if (!['EPERM', 'EACCES', 'EBUSY'].includes(error.code)) throw error;
+      if (Date.now() > end) throw new Error(`${from} is in use by another program. Stop it and build again`);
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+    }
+  }
 }
 
 /** From every capability: the part of this application and the shared packages (S01-5). */
-function copyCode(coding, app, target) {
-  for (const capability of readdirSync(coding).filter((name) => /^\d\d_/.test(name))) {
-    for (const part of [app, 'packages']) {
-      const folder = join(capability, '02_code', part);
-      if (existsSync(join(coding, folder))) cpSync(join(coding, folder), join(target, folder), { recursive: true });
-    }
-  }
+function copyCode(coding, app, files, target) {
+  const delivered = new RegExp(`^\\d\\d_[^/]+/02_code/(${app}|packages)/`);
+  for (const file of files.filter((name) => delivered.test(name))) cpSync(join(coding, file), join(target, file));
 }
 
 /** The packages needed at run time, as installed. So a server installs nothing from the network. */
@@ -59,8 +86,15 @@ function copyPackages(coding, target) {
   const { packages } = readJson(join(coding, 'package-lock.json'));
   for (const [folder, entry] of Object.entries(packages)) {
     if (folder === '' || entry.dev || entry.devOptional) continue;
-    if (existsSync(join(coding, folder))) cpSync(join(coding, folder), join(target, folder), { recursive: true });
-    else if (!entry.optional) throw new Error(`${folder} is not installed. Run "npm ci" first`);
+    if (!existsSync(join(coding, folder))) {
+      if (entry.optional) continue;
+      throw new Error(`${folder} is not installed. Run "npm ci" first`);
+    }
+    const { version } = readJson(join(coding, folder, 'package.json'));
+    if (version !== entry.version) {
+      throw new Error(`${folder} is installed in version ${version}, not ${entry.version}. Run "npm ci" first`);
+    }
+    cpSync(join(coding, folder), join(target, folder), { recursive: true });
   }
 }
 
@@ -69,7 +103,10 @@ const writeJson = (file, content) => writeFileSync(file, `${JSON.stringify(conte
 
 if (import.meta.main) {
   const coding = resolve(import.meta.dirname, '../..');
-  const git = (...args) => execFileSync('git', args, { cwd: coding, encoding: 'utf8' }).trim();
+  const git = (...args) => execFileSync('git', args, { cwd: coding, encoding: 'utf8', maxBuffer: 100_000_000 }).trim();
+  const files = git('ls-files', '-z', '--cached', '--others', '--exclude-standard')
+    .split('\0')
+    .filter((file) => file && existsSync(join(coding, file)));
   const apps = process.argv.length > 2 ? process.argv.slice(2) : APPS;
   for (const app of apps) {
     const number = buildNumberFor({
@@ -77,7 +114,7 @@ if (import.meta.main) {
       commit: git('rev-parse', '--short', 'HEAD'),
       changed: git('status', '--porcelain', '--', '.') !== '',
     });
-    build({ coding, app, number });
+    build({ coding, app, number, files });
     console.log(`dist/${app}  build ${number}`);
   }
 }

@@ -5,8 +5,14 @@ import { join, posix } from 'node:path';
 
 const FOUNDATION = '00_foundation';
 const DELIVERED = ['sia', 'ram', 'packages'];
-const IMPORT = /\b(?:from|import)\s*\(?\s*(['"])([^'"\n]+)\1/g;
-const COMPUTED_IMPORT = /\bimport\s*\(\s*[^'"\s]/;
+// The formatter puts every statement on its own line, so an import starts a line. Comments are taken out before.
+const COMMENT = /^\s*(?:\/\/|\/?\*).*$/gm;
+const IMPORTS = [
+  /^\s*(?:import|export)\b[^'"`;()]*?\bfrom\s*(['"])([^'"\n]+)\1/gm,
+  /^\s*import\s*(['"])([^'"\n]+)\1/gm,
+  /(?<![.\w$])import\s*\(\s*(['"])([^'"\n]+)\1\s*[,)]/g,
+];
+const COMPUTED_IMPORT = /(?<![.\w$])import\s*\((?!\s*(['"])[^'"\n]+\1\s*[,)])|\bcreateRequire\s*\(/;
 const EXPORT = /^export\s+(?:async\s+)?(?:function\*?|const|let|class)\s+([\w$]+)/gm;
 
 /** Reads the build order of the capabilities from the feature list: { '01_project': 1 } */
@@ -22,12 +28,12 @@ export function buildOrder(featureList) {
 
 export function borders({ root, files, order, packages }) {
   const problems = files
-    .filter((file) => /^03_coding\/.*\/02_code\/.*\.(ts|mts|cts|cjs)$/.test(file))
+    .filter((file) => /^03_coding\/.*\/02_code\/.*\.(tsx?|mts|cts|cjs|jsx)$/.test(file))
     .map((file) => `S02-1 ${file}: only JavaScript modules, no TypeScript and no CommonJS`);
 
   const sources = files
     .filter((file) => /^03_coding\/.*\.m?js$/.test(file))
-    .map((file) => ({ file, ...placeOf(file), text: readFileSync(join(root, file), 'utf8') }));
+    .map((file) => ({ file, ...placeOf(file), text: readFileSync(join(root, file), 'utf8').replace(COMMENT, '') }));
   const code = sources.filter((source) => source.capability);
 
   for (const source of code) {
@@ -43,7 +49,7 @@ export function borders({ root, files, order, packages }) {
   return [...problems, ...circles(code), ...unusedExports(code, sources)];
 }
 
-const importsOf = (text) => [...text.matchAll(IMPORT)].map((match) => match[2]);
+const importsOf = (text) => IMPORTS.flatMap((form) => [...text.matchAll(form)].map((match) => match[2]));
 const targetOf = (file, name) => posix.join(posix.dirname(file), name);
 
 /** 03_coding/01_project/02_code/sia/server/service.mjs: capability 01_project, part sia, inside server/service.mjs */
@@ -56,6 +62,7 @@ function borderProblem(from, to, order) {
   if (!to.capability) return 'S01-3 only code in 02_code may be imported';
   const isApp = (part) => part === 'sia' || part === 'ram';
   if (isApp(to.part) && from.part !== to.part) return 'S01-5 the other application, or an application from shared code';
+  if (DELIVERED.includes(from.part) && !DELIVERED.includes(to.part)) return 'code that is not delivered';
   if (from.capability === to.capability) return undefined;
   if (to.capability === FOUNDATION) {
     return to.part === 'packages' ? undefined : 'S01-3 only the packages of the foundation may be imported';
@@ -102,6 +109,18 @@ function circles(code) {
   return found;
 }
 
+/** Also the names in a list: export { a, b as c } */
+function exportsOf(text) {
+  const lists = [...text.matchAll(/^export\s*\{([^}]*)\}/gm)].flatMap((match) => match[1].split(','));
+  const listed = lists.map((entry) =>
+    entry
+      .trim()
+      .split(/\s+as\s+/)
+      .at(-1),
+  );
+  return [...[...text.matchAll(EXPORT)].map((match) => match[1]), ...listed.filter(Boolean)];
+}
+
 /** An export counts as used when a file that imports this file also contains the name. */
 function unusedExports(code, sources) {
   const importers = new Map();
@@ -112,8 +131,7 @@ function unusedExports(code, sources) {
     }
   }
   return code.flatMap(({ file, text }) =>
-    [...text.matchAll(EXPORT)]
-      .map((match) => match[1])
+    exportsOf(text)
       .filter(
         (name) =>
           !(importers.get(file) ?? []).some((user) =>

@@ -9,13 +9,16 @@
   },
   "scripts": {
     "build": "node 00_foundation/02_code/build.mjs",
+    "sia": "node --env-file-if-exists=.env.sia 00_foundation/02_code/sia/start.mjs",
+    "ram": "node --env-file-if-exists=.env.ram 00_foundation/02_code/ram/start.mjs",
     "check": "node 00_foundation/02_code/check/run.mjs",
-    "test": "node --test \"*/01_tests/**/*.test.mjs\"",
+    "test": "node --test --test-timeout=30000 \"*/01_tests/**/*.test.mjs\"",
     "format": "biome check --write .",
     "audit": "npm audit --audit-level=high"
   },
   "dependencies": {
-    "ajv": "8.21.0"
+    "ajv": "8.21.0",
+    "fastify": "5.12.10"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

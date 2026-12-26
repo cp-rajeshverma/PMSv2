@@ -1,0 +1,38 @@
+// Settings of the server come from environment variables. A wrong one stops the start (S08-5).
+import { isIP } from 'node:net';
+
+/**
+ * Reads the wanted settings, for example { PORT: { read: port }, HOST: { read: ipAddress, default: '127.0.0.1' } }.
+ * Names everything that is wrong at once. Values are never repeated, because one can be a password.
+ */
+export function readSettings(env, wanted) {
+  const problems = [];
+  const settings = {};
+  for (const [name, { read, default: preset }] of Object.entries(wanted)) {
+    const value = env[name] ?? '';
+    if (value.trim() === '') {
+      if (preset === undefined) problems.push(`${name} is missing`);
+      settings[name] = preset;
+      continue;
+    }
+    try {
+      settings[name] = read(value);
+    } catch (error) {
+      problems.push(`${name} ${error.message}`);
+    }
+  }
+  if (problems.length > 0) throw Object.assign(new Error('The settings are wrong'), { problems });
+  return settings;
+}
+
+/** Not a name: "localhost" stands for two addresses, and stopping would wait only for the requests of one. */
+export function ipAddress(value) {
+  if (!isIP(value)) throw new Error('must be an IP address, for example 127.0.0.1');
+  return value;
+}
+
+/** 0 takes any free port. */
+export function port(value) {
+  if (!/^\d{1,5}$/.test(value) || Number(value) > 65535) throw new Error('must be a whole number from 0 to 65535');
+  return Number(value);
+}

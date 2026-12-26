@@ -1,3 +1,3 @@
-import { buildNumber } from '../packages/build-number.mjs';
+import { runApplication } from '../packages/application.mjs';
 
-console.log(`RAM, build ${buildNumber()}`);
+await runApplication('ram');

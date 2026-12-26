@@ -1,30 +1,49 @@
 // Documents: links lead somewhere (S12-7), and earlier applications are not mentioned (S12-2).
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 
 const NOT_OURS = /^(_bmad|\.claude|\.agents)\//;
 const REFERENCE = /^docs\/(reference|legacy)\//;
 // Written in two parts, so that this file does not contain the names itself.
-const EARLIER = new RegExp(`\\b(${['S' + 'MD', 'P' + 'MS', 'old ' + 'SIA'].join('|')})\\b`);
+const EARLIER = new RegExp(`\\b(${['S' + 'MD', 'P' + 'MS', '[Oo]ld ' + 'SIA'].join('|')})\\b`);
+
+const LINKS = [
+  /\]\(\s*<([^>]+)>/g, // [text](<a file.md>)
+  /\]\(\s*([^)\s<]+)(?:\s+["'(][^)]*)?\)/g, // [text](file.md "title")
+  /^\s*\[[^\]]+\]:\s*<?([^\s>]+)/g, // [1]: file.md
+  /\b(?:href|src)=["']([^"']+)/g,
+];
 
 export function links({ root, files }) {
+  // Compared with the names in Git, not on the disk: Windows takes B.md for b.md, Linux and GitHub do not.
+  const known = new Set(
+    files.flatMap((file) => file.split('/').map((_, index, steps) => steps.slice(0, index + 1).join('/'))),
+  );
   const headings = new Map();
   const hasHeading = (file, wanted) => {
     if (!headings.has(file)) headings.set(file, headingsOf(readFileSync(join(root, file), 'utf8')));
     return headings.get(file).has(wanted);
   };
   return linesOf({ root, files }).flatMap(({ file, number, text }) =>
-    [...text.matchAll(/\]\(([^)\s]+)\)/g)]
-      .map((match) => match[1])
+    LINKS.flatMap((form) => [...text.matchAll(form)].map((match) => match[1]))
       .filter((link) => !/^[a-z]+:/i.test(link))
       .filter((link) => {
-        const [path, heading] = decodeURI(link).split('#');
-        const target = path ? posix.join(posix.dirname(file), path) : file;
-        if (!existsSync(join(root, target))) return true;
+        const [path, heading] = decoded(link).split('#');
+        const target = path ? posix.join(posix.dirname(file), path).replace(/\/$/, '') : file;
+        if (target !== '.' && !known.has(target)) return true;
         return Boolean(heading) && target.endsWith('.md') && !hasHeading(target, heading);
       })
       .map((link) => `S12-7 ${file}:${number} the link ${link} leads nowhere`),
   );
+}
+
+/** A link that is not written correctly stays as it is, and is then not found. */
+function decoded(link) {
+  try {
+    return decodeURI(link);
+  } catch {
+    return link;
+  }
 }
 
 export function earlierApplications({ root, files }) {

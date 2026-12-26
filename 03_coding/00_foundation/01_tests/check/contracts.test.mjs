@@ -51,8 +51,39 @@ const refused = [
     { [API]: good[API].replace('      x-roles: [team_member]\n', '') },
     /S05-1.*getProject/,
   ],
+  ['a misspelled word in a schema', { [COMMON]: good[COMMON].replace('required:', 'requierd:') }, /requierd/],
   ['a file that cannot be read', { [API]: 'a: [' }, /api\.yaml/],
 ];
 for (const [name, change, expected] of refused) {
   test(`${name} is reported`, (t) => assert.match(check(t, change).join('\n'), expected));
 }
+
+test('an exchanged file may use the common parts, and other examples are left alone', (t) => {
+  const found = check(t, {
+    '02_design/01_project/02_contracts/list.schema.json': {
+      $id: 'sdlcpipe/list/1',
+      properties: { code: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' } },
+    },
+    [`${EXAMPLES}/list.json`]: { code: 'SIARAM' },
+    'library/templates/examples/any.json': {},
+  });
+  assert.deepEqual(found, []);
+});
+
+test('S03-1: a mistake in a request, a parameter or an error without an example is reported', (t) => {
+  const operation = '      operationId: getProject\n';
+  const body = (schema) => `requestBody: { content: { application/json: { schema: ${schema} } } }`;
+  const mistakes = [
+    good[API].replace(operation, `${operation}      ${body('{ type: strng }')}\n`),
+    good[API].replace(operation, `${operation}      parameters: [{ name: a, in: query, schema: { minimun: 1 } }]\n`),
+    good[API].replace(
+      "        '404'",
+      "        '409': { content: { application/json: { schema: { requierd: [a] } } } }\n        '404'",
+    ),
+  ];
+  for (const text of mistakes) {
+    const found = check(t, { [API]: text });
+    assert.equal(found.length, 1, found.join('\n'));
+    assert.match(found[0], /getProject.*(strng|type|minimun|requierd)/);
+  }
+});

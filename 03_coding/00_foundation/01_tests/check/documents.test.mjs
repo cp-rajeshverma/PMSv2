@@ -35,3 +35,22 @@ test('S12-2: a document that mentions an earlier application is reported, refere
   assert.equal(found.length, 1);
   assert.match(found[0], /docs\/a\.md:2/);
 });
+
+test('S12-7: every common form of a link is looked at', (t) => {
+  const forms = [
+    '[x](gone.md "Title")',
+    '[x](<gone file.md>)',
+    '[x][1]\n\n[1]: gone.md',
+    '<a href="gone.md">x</a>',
+    '[x](100%.md)',
+  ];
+  for (const form of forms) assert.equal(check(links, t, { 'docs/a.md': form }).length, 1, form);
+});
+
+test('S12-7: capital letters count, because they do on Linux and on GitHub', (t) => {
+  assert.equal(check(links, t, { 'docs/a.md': '[x](B.md)', 'docs/b.md': '' }).length, 1);
+});
+
+test('S12-2: a capital letter at the start of a sentence makes no difference', (t) => {
+  assert.equal(check(earlierApplications, t, { 'docs/a.md': ['Old', 'SIA did this'].join(' ') }).length, 1);
+});

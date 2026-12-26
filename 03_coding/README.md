@@ -11,11 +11,23 @@ Node.js 26.15.1 is needed (`.nvmrc`). Run the commands in this folder.
 | `npm ci` | Installs the packages, exactly as in the lock file |
 | `npm run check` | Everything that has to be right before a merge |
 | `npm test` | Only the tests |
+| `npm run sia`, `npm run ram` | Starts the application from the source, with the settings in `.env.sia` or `.env.ram` in this folder. Git ignores these files. Ctrl+C stops it |
 | `npm run format` | Corrects the format |
 | `npm run build` | Writes `dist/sia` and `dist/ram`. `npm run build -- sia` builds only one |
 | `npm run audit` | Looks for known weaknesses in packages. Needs the network. Run it before each release |
 
 A build contains everything except Node.js. Copy the folder to the server and run `npm start` in it. The build number is in `build.json`. A number that ends with `changed` was built from files that are not committed, and is not for test or live.
+
+## Settings
+
+Environment variables. The server does not start when a needed one is missing or wrong, and names it.
+
+| Setting | Needed | Meaning |
+|---|---|---|
+| `PORT` | Yes | Port of the server. `0` takes any free one |
+| `HOST` | No, `127.0.0.1` | IP address it listens on, not a name. The default is only reachable from the same computer |
+
+The server log goes to the standard output, one line of JSON for each event. Whoever installs the server directs it into the `logs` folder and keeps it for 30 days (S06-7). `GET /health` says whether each part can be used.
 
 ## Folders
 
@@ -36,7 +48,7 @@ A capability offers its service in `service.mjs`. Others import only that file.
 | Format and lint | S02-9 |
 | Module borders | S01-3, S01-4, S01-5, S02-1, S02-7, and that only delivered packages are used |
 | Tests | S10-6 and AD-1 for the build, and every rule that has a test |
-| Contracts and examples | S03-10, S05-1 in the contracts |
+| Contracts and examples | S03-10 for good answers and exchanged files, S05-1 in the contracts |
 | Links and words in documents | S12-2, S12-7 (links) |
 | Search for keys | S05-8 |
 

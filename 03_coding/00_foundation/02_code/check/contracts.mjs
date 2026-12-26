@@ -1,11 +1,14 @@
 // Contracts: every reference leads somewhere, every operation names its roles (S05-1),
-// and every answer and exchanged file has an example that fits (S03-10).
+// and every good answer and exchanged file has an example that fits (S03-10). Examples of errors are checked, not demanded.
 import { readFileSync } from 'node:fs';
 import { basename, join, posix } from 'node:path';
 import Ajv from 'ajv/dist/2020.js';
 import { parse } from 'yaml';
 
 const METHODS = ['get', 'put', 'post', 'delete', 'patch'];
+// An unknown word or format in a schema is a mistake in the contract, not something to skip.
+const STRICT = { strictSchema: true, strictTypes: false, strictTuples: false, strictRequired: false };
+const OPENAPI = ['openapi', 'info', 'servers', 'security', 'paths', 'components'];
 const idOf = (file) => `contract:///${file}`;
 
 export function contracts({ root, files }) {
@@ -21,12 +24,16 @@ export function contracts({ root, files }) {
   problems.push(...brokenReferences(documents));
   if (problems.length > 0) return problems; // the examples cannot be judged before this is corrected
 
-  const ajv = new Ajv({ strict: false, allErrors: true });
+  const ajv = new Ajv({ ...STRICT, allErrors: true });
+  ajv.addVocabulary(OPENAPI); // the schemas are inside such a document
   for (const [file, document] of documents) {
-    if (file.endsWith('.yaml')) ajv.addSchema(document, idOf(file), undefined, false);
+    ajv.addSchema({ ...document, $id: idOf(file) }, undefined, undefined, false);
   }
+  problems.push(...wrongSchemas(ajv, documents));
+  if (problems.length > 0) return problems;
+
   const expected = [...documents].flatMap(([file, document]) => expectedExamples(file, document, documents, problems));
-  const examples = files.filter((file) => /\/examples\/[^/]+\.json$/.test(file));
+  const examples = files.filter((file) => /\/0\d_contracts\/examples\/[^/]+\.json$/.test(file));
   for (const { folder, name, required } of expected) {
     const fitting = examples.filter((file) => posix.dirname(file) === `${folder}/examples` && belongsTo(file, name));
     if (required && fitting.length === 0) problems.push(`S03-10 ${folder}: no example for ${name}`);
@@ -68,26 +75,62 @@ function follow(documents, file, reference) {
   return typeof value?.$ref === 'string' ? follow(documents, place, value.$ref) : { file: place, pointer, value };
 }
 
+/** Every schema that an operation uses, also of requests, parameters and errors, has to be understood (S03-1). */
+function wrongSchemas(ajv, documents) {
+  const problems = new Set();
+  const compile = (where, schema) => {
+    try {
+      ajv.compile(schema);
+    } catch (error) {
+      problems.add(`S03-1 ${where}: ${error.message}`);
+    }
+  };
+  for (const [file, document] of documents) {
+    if (file.endsWith('.schema.json')) compile(file, { $ref: idOf(file) });
+    for (const { path, method, operation } of operationsOf(document)) {
+      const at = (...steps) => follow(documents, file, `#/${steps.map(escapeStep).join('/')}`);
+      const own = ['paths', path, method];
+      const bodies = Object.keys(operation.responses).map((status) => at(...own, 'responses', status));
+      if (operation.requestBody) bodies.push(at(...own, 'requestBody'));
+      const parameters = [
+        ...(document.paths[path].parameters ?? []).map((_, index) => at('paths', path, 'parameters', String(index))),
+        ...(operation.parameters ?? []).map((_, index) => at(...own, 'parameters', String(index))),
+      ];
+      const where = `${file} ${operation.operationId}`;
+      for (const body of bodies.filter(({ value }) => value.content)) compile(where, schemaIn(body));
+      for (const parameter of parameters) compile(where, schemaIn(parameter, 'schema'));
+    }
+  }
+  return [...problems];
+}
+
+function operationsOf(document) {
+  return Object.entries(document.paths ?? {}).flatMap(([path, item]) =>
+    METHODS.filter((method) => item[method]).map((method) => ({ path, method, operation: item[method] })),
+  );
+}
+
+const schemaIn = ({ file, pointer }, inside = 'content/application~1json/schema') => ({
+  $ref: `${idOf(file)}#${encodeURI(pointer)}/${inside}`,
+});
+
 function expectedExamples(file, document, documents, problems) {
   const folder = posix.dirname(file);
   if (file.endsWith('.schema.json')) {
-    return [{ folder, name: basename(file, '.schema.json'), schema: document, required: true }];
+    return [{ folder, name: basename(file, '.schema.json'), schema: { $ref: idOf(file) }, required: true }];
   }
   const expected = [];
-  for (const [path, item] of Object.entries(document.paths ?? {})) {
-    for (const method of METHODS.filter((one) => item[one])) {
-      const operation = item[method];
-      if (!Array.isArray(operation['x-roles']) || operation['x-roles'].length === 0) {
-        problems.push(`S05-1 ${file}: ${operation.operationId ?? `${method} ${path}`} names no roles`);
-      }
-      for (const status of Object.keys(operation.responses)) {
-        const pointer = ['paths', path, method, 'responses', status].map(escapeStep).join('/');
-        const answer = follow(documents, file, `#/${pointer}`);
-        if (!answer.value.content) continue;
-        const schema = { $ref: `${idOf(answer.file)}#${encodeURI(answer.pointer)}/content/application~1json/schema` };
-        const good = status.startsWith('2');
-        expected.push({ folder, name: good ? operation.operationId : `error-${status}`, schema, required: good });
-      }
+  for (const { path, method, operation } of operationsOf(document)) {
+    if (!Array.isArray(operation['x-roles']) || operation['x-roles'].length === 0) {
+      problems.push(`S05-1 ${file}: ${operation.operationId ?? `${method} ${path}`} names no roles`);
+    }
+    for (const status of Object.keys(operation.responses)) {
+      const pointer = ['paths', path, method, 'responses', status].map(escapeStep).join('/');
+      const answer = follow(documents, file, `#/${pointer}`);
+      if (!answer.value.content) continue;
+      const good = status.startsWith('2');
+      const name = good ? operation.operationId : `error-${status}`;
+      expected.push({ folder, name, schema: schemaIn(answer), required: good });
     }
   }
   return expected;

@@ -1,3 +1,3 @@
-import { buildNumber } from '../packages/build-number.mjs';
+import { runApplication } from '../packages/application.mjs';
 
-console.log(`SIA, build ${buildNumber()}`);
+await runApplication('sia');
