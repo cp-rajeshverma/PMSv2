@@ -123,7 +123,7 @@
         ${st === 'Publish failed' && on ? `<div class="note bad" role="alert"><div><b>${id} was not published.</b> The records could not be written. ${P.published ? `RAM still shows ${P.published.run} from ${P.published.at}.` : 'RAM shows nothing yet.'}</div><button data-again>Try again</button></div>` : ''}
         ${on && changed.length ? '<div class="note warn"><div><b>The configuration changed after this run started.</b> New prompts use the latest one. Saved drafts keep what they were built with.</div></div>' : ''}
         <div class="card"><dl class="kv"><dt>Status</dt><dd>${badge(r.status)}</dd><dt>Started</dt><dd>${r.started}, by ${esc(r.by)}</dd><dt>Chunks validated</dt><dd class="num">${docs.length ? progress(r) : 'None yet'}</dd><dt>Last published</dt><dd id="pub">${pub}</dd></dl></div>
-        ${docs.length ? docs.map(([type, code, rev, chunks, href]) => `<section class="card"><h2>${type} <span class="tag mono">${code}</span> <span class="tag">${rev}</span></h2><div class="chunks">${chunks.map(c => chunk(c, href)).join('')}</div></section>`).join('')
+        ${docs.length ? docs.map(([type, code, rev, chunks, href]) => `<section class="card"><h2>${type} <span class="tag mono">${code}</span> <span class="tag">${rev}</span> <a class="small" href="#/runs/${id}/read/${code}">Read<span class="sr"> ${type} of ${id}</span></a></h2><div class="chunks">${chunks.map(c => chunk(c, href)).join('')}</div></section>`).join('')
           : state(on ? { title: 'No documents yet', text: 'Documents appear here once the first draft is saved. The vision canvas is the first step.', action: '<a class="btn primary" href="#/vision">Open the vision canvas</a>' } : { title: 'No documents in this run', text: 'Nothing was saved in it.' })}
         <section class="card"><h2>Configuration</h2><div class="scroll"><table><thead><tr><th>Part</th><th>When the run started</th><th>Now</th><th>Result</th></tr></thead><tbody>${PARTS.map(([k, n]) => `<tr><td>${n}</td><td>${esc(r.conf[k])}</td><td>${esc(conf[k])}</td><td>${conf[k] === r.conf[k] ? '<span class="muted">Same</span>' : '<b>Changed</b>'}</td></tr>`).join('')}</tbody></table></div></section>
         <section class="card"><h2>Recent activity</h2><ul class="list small">${(P.events[id] || []).slice(0, 8).map(e => `<li>${esc(e)}</li>`).join('')}</ul><p class="small" style="margin-top:8px"><a href="#/activity">All activity</a></p></section>`;
@@ -146,6 +146,15 @@
         });
       };
       on('#publish', publish); on('[data-again]', publish);
+    }
+
+    /* ---- One document, to read. Also in an inactive run ---- */
+    function readPage({ params: [id, code], state: st }) {
+      const r = find(id), d = r?.docs.find(x => x[1] === code);
+      if (!d) return null;
+      const page = { crumbs: ['Work', ['Runs', '#/runs'], [id, `#/runs/${id}`], d[0]], title: d[0], intro: `${code} ${d[2]} · ${id}. To read only.`, after: retry };
+      page.html = common(st === 'Empty' ? '' : st, d[0]) || `<section class="card">${d[3].map(([c, title, s]) => `<h2>${c}: ${esc(title)} ${badge(s)}</h2><p style="margin:8px 0 20px">${r.text[`${d[0]} ${c}`] ? esc(r.text[`${d[0]} ${c}`]) : '<span class="muted">No text yet</span>'}</p>`).join('')}</section><a class="btn" href="#/runs/${id}">Back to ${id}</a>`;
+      return page;
     }
 
     /* ---- Two runs side by side: the lower number on the left ---- */
@@ -182,6 +191,6 @@
 
     /* An archived project has no active run */
     const stop = name => (data[name]?.runs || []).forEach(r => { if (r.status === 'Active') r.status = 'Inactive'; });
-    return { use, active, touch, stop, routes: [[/^\/runs$/, listPage], [/^\/runs\/(RUN-\d{3,})$/, runPage], [/^\/runs\/compare\/(RUN-\d{3,})\/(RUN-\d{3,})$/, comparePage]] };
+    return { use, active, touch, stop, routes: [[/^\/runs$/, listPage], [/^\/runs\/(RUN-\d{3,})$/, runPage], [/^\/runs\/(RUN-\d{3,})\/read\/([A-Z0-9-]+)$/, readPage], [/^\/runs\/compare\/(RUN-\d{3,})\/(RUN-\d{3,})$/, comparePage]] };
   };
 })();

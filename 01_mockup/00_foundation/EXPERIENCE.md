@@ -39,7 +39,7 @@ Both applications have the same frame (GEN-12):
 | Part | SIA | RAM |
 |---|---|---|
 | Top bar, left | Menu button, application switch | Same |
-| Top bar, right | Colour theme, dark mode, person and role | Search, print, colour theme, dark mode, person and role |
+| Top bar, right | Colour theme, dark mode, account | Search, print, colour theme, dark mode, account |
 | Navigation, top | Project selector, approved projects only | Same |
 | Navigation, body | Work, Stages, Configuration | Overview, Lifecycle, Evidence, After go-live, About |
 | Above the content | Breadcrumb, title, page actions | Same |
@@ -84,6 +84,7 @@ Decisions and risks (DEC-04) are recorded in a dialog opened from any stage page
 | | Usage (internal roles only) | `06_usage` |
 | After go-live | Change requests | `22_operation` |
 | About | Trend; data and sources | `07_dashboard` |
+| | People and roles (admins only) | `04_user-access` |
 
 ### Navigation rules
 
@@ -104,7 +105,7 @@ Decisions and risks (DEC-04) are recorded in a dialog opened from any stage page
 - A person is invited by email and signs in with a password, until company sign-in exists.
 - A platform admin approves a project.
 
-The screens are designed in `04_user-access`.
+The screens are designed in [user access](../04_user-access/01_ux/EXPERIENCE.md).
 
 ### Open questions in one place
 
@@ -141,6 +142,7 @@ One list for both applications. A screen does not invent another word.
 | Used on | Values |
 |---|---|
 | Project | Draft, In review, Approved, Archived |
+| Person | Invited, Active, Blocked |
 | Run | Active, Inactive |
 | Chunk | Not started, Draft, In review, Validated, Rework, Needs regeneration |
 | Document | Draft, In review, Approved |
@@ -268,7 +270,7 @@ A formal target such as WCAG 2.2 AA is not claimed. It is an [open question](ux-
 |---|---|
 | Above 900px | Navigation beside the content, can be hidden |
 | 641 to 900px | Navigation is a drawer; controls are 44px high |
-| 640px and below | Search and the person's name leave the top bar; the save pair no longer sticks to the bottom |
+| 640px and below | Search leaves the top bar, and the account button shows only its symbol; the save pair no longer sticks to the bottom |
 | Print (RAM) | One-page status report (DSH-15): no navigation, white background |
 
 ## Key Flows

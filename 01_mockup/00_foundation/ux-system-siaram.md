@@ -67,12 +67,12 @@ Keyboard use, visible focus and readable contrast are built in. See [the accessi
 
 | Mockup | Designed screens | States in the bar at the bottom |
 |---|---|---|
-| [SIA](mockups/sia/index.html) | One chunk page. Project setup and runs come from their own capability | Populated, empty, loading, error, no permission, blocking problem, locked revision, no-go in RAM, no approved project, as team member, as platform admin, folder problem, save failed, publish failed |
-| [RAM](mockups/ram/index.html) | Overview, stage page with the gate | Populated, nothing published, loading, refresh failed, unreadable records, no-go with caveat, no approved project |
+| [SIA](mockups/sia/index.html) | One chunk page. Project setup and runs come from their own capability | Populated, empty, loading, error, no permission, blocking problem, locked revision, no-go in RAM, no approved project, as team member, as platform admin, folder problem, save failed, publish failed, as initiator, session ended, email not sent, wrong password, too many attempts, link expired |
+| [RAM](mockups/ram/index.html) | Overview, stage page with the gate | Populated, nothing published, loading, refresh failed, unreadable records, no-go with caveat, no approved project, as project admin, as platform admin, session ended, email not sent, wrong password, too many attempts, link expired |
 
 - Open them directly in a browser; no server is needed. All data is invented.
 - Other menu entries open a page that names the capability folder where they will be designed.
-- Screens of a capability live in its own folder and open inside the SIA frame. So far: [project setup](../01_project/01_ux/EXPERIENCE.md) and [runs](../02_run/01_ux/EXPERIENCE.md).
+- Screens of a capability live in its own folder and open inside the frame of SIA, or of both. So far: [project setup](../01_project/01_ux/EXPERIENCE.md) and [runs](../02_run/01_ux/EXPERIENCE.md) in SIA, and [user access](../04_user-access/01_ux/EXPERIENCE.md) in both.
 - The search box is shown but does nothing yet. The overview leaves the timeline, the list of changes, the module filter and the SIA card to `07_dashboard`.
 - To see one application without the other, empty the `url` near the top of its `app.js`.
 

@@ -181,7 +181,7 @@ Inputs and small tags `{rounded.sm}`, buttons and notices `{rounded.md}`, cards 
 
 | Component | Look |
 |---|---|
-| Top bar | Menu button, application switch, long name, then tools and the person on the right |
+| Top bar | Menu button, application switch, long name, then tools and the account button with name and role on the right |
 | Application switch | Always SIA first, then RAM, at the same place in both. Current application filled with `{colors.accent}`; the other is a plain link |
 | Application icon | SIA: two white arrows on blue. RAM: a shield with a tick on dark. Each application has its own `icon.svg` and `favicon.ico`. The icon does not follow the colour theme |
 | Colour theme chooser | Small panel under its button, with a swatch and a name for each theme |
@@ -194,8 +194,9 @@ Inputs and small tags `{rounded.sm}`, buttons and notices `{rounded.md}`, cards 
 | Stage strip | Nine cells with a 4px top edge in the status colour. The current stage has an accent outline. Status is text with a symbol, without a pill |
 | KPI tile | Label, figure, one line of context |
 | Empty state | Dashed outline, a heading, one sentence, one action |
+| Page before sign-in | One narrow column in the middle, without navigation and account |
 | Dialog | Up to 520px wide, actions at the lower right, confirm last |
-| Message | Upper right under the top bar, so it never covers the save pair |
+| Message | Lower right, above the save pair, so it covers neither the page actions nor the save pair |
 
 ## Do's and Don'ts
 

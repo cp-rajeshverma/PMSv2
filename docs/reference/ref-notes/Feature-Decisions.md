@@ -158,6 +158,7 @@ Everything not marked "Later" is MVP.
 | USE-05 | Usage by stage and outcome in RAM | Keep | |
 | USE-06 | Usage by session | Keep | |
 | USE-07 | Usage visible to internal roles only | Change | The old cards were removed by hand before sharing |
+| USE-08 | Token log of this project loaded once into SIA | New | `docs/usage/token-log.csv` becomes usage of the project SIARAM, so RAM shows it from the first activity on |
 
 ## 07 dashboard
 

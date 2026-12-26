@@ -3,7 +3,7 @@ title: "Run UX"
 capability: 02_run
 status: final
 created: 2026-12-25
-updated: 2026-12-25
+updated: 2026-12-26
 sources:
   - ../../00_foundation/EXPERIENCE.md
   - ../../00_foundation/DESIGN.md
@@ -25,6 +25,7 @@ A run is one attempt at turning the idea of a project into documents. The look a
 |---|---|---|---|
 | Runs | `#/runs` | First page of a project: every run, newest first, with its actions | RUN-01, RUN-02, RUN-03, RUN-08, RUN-09, RUN-10 |
 | Run page | `#/runs/<run>` | Documents, chunk cards, configuration and recent activity of one run | RUN-04, RUN-05, RUN-06, RUN-08 to RUN-11 |
+| Read a document | `#/runs/<run>/read/<document>` | The whole text of one document, chunk by chunk with status. Read only, also in an inactive run | RUN-04 |
 | Compare | `#/runs/compare/<run>/<run>` | Two runs side by side | RUN-07 |
 
 How RAM shows a published run is designed in `07_dashboard`.
@@ -64,7 +65,7 @@ From top to bottom:
 1. **Actions.** Active run: "Open in RAM" if RAM shows it, "Deactivate" and "Publish". Inactive run: "Delete run" and "Activate".
 2. **Notices** that apply: not active, no-go in RAM, not published, configuration changed.
 3. **Summary:** status, who started it and when, chunks validated, last published with the number of changes since.
-4. **Documents:** one card each with id, revision and its chunks. A chunk of the active run opens its page.
+4. **Documents:** one card each with id, revision and its chunks. A chunk of the active run opens its page. "Read" opens the whole document, in every run.
 5. **Configuration:** project profile, compliance packs, models and routing, each when the run started and now, marked "Changed" or "Same". A plain save of the project counts as a change, so the date is shown too.
 6. **Recent activity:** the latest eight entries, and a link to all.
 
@@ -123,6 +124,7 @@ Made by Rajesh Verma on 25 December 2026.
 | Only a project admin or a platform admin starts, activates, deactivates, publishes and deletes runs | [Who can do what](#who-can-do-what) |
 | A run that RAM shows cannot be deleted. Another run is published first | [Deleting](#deleting) |
 | A new run starts empty | [Run rules](#run-rules) |
+| On 26 December 2026: every document has a "Read" link, also in an inactive run | [Run page](#run-page) |
 
 ## Open questions
 

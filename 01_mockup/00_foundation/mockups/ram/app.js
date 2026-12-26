@@ -7,6 +7,7 @@
   const SIA = { name: 'SIA', url: '../sia/index.html' };
   /* Only approved projects are offered in the project list */
   const PROJECTS = [{ name: 'AI SDLC Pipe Platform', status: 'Approved' }, { name: 'Software Development Center', status: 'In review' }, { name: 'Open Capability Platform', status: 'In review' }];
+  const level = st => st === 'As platform admin' ? 'platform' : st === 'As project admin' ? 'project' : 'member';
   const noProject = st => st === 'No approved project';
   const PUBLISHED = '24 Dec 2026, 18:30';
 
@@ -26,6 +27,7 @@
   let decision = null;
 
   const EVIDENCE = [['#/artifacts', 'Artifacts', '13_artifact'], ['#/repository', 'Repository', '13_artifact'], ['#/gaps', 'Reviews and gaps', '14_traceability'], ['#/quality', 'Quality', '15_quality'], ['#/metrics', 'Delivery metrics', '16_metrics'], ['#/runs', 'SIA runs', '07_dashboard'], ['#/decisions', 'Decisions and ADRs', '17_decision-risk'], ['#/risks', 'Risks', '17_decision-risk'], ['#/activity', 'Activity', '03_activity-log'], ['#/usage', 'Usage', '06_usage']];
+  const ACCESS = [['#/access', 'People and roles', '04_user-access']];
   const ABOUT = [['#/trend', 'Trend', '07_dashboard'], ['#/data', 'Data and sources', '07_dashboard']];
   const EXTRA = [['#/build', 'Build matrix', '19_build'], ['#/changes', 'Change requests', '22_operation']];
   const SCREENS = {};
@@ -36,7 +38,7 @@
     { label: 'Lifecycle', items: [...STAGES.map((s, i) => ({ href: `#/stage/${i}`, label: `${i} ${s[0]}`, mark: s[1] })), ...items([EXTRA[0]])] },
     { label: 'Evidence', items: items(EVIDENCE) },
     { label: 'After go-live', items: items([EXTRA[1]]) },
-    { label: 'About', items: items(ABOUT) }
+    { label: 'About', items: items([...ABOUT, ...level(st) === 'member' ? [] : ACCESS]) }
   ];
 
   function common(st) {
@@ -131,10 +133,12 @@
     return { crumbs: [['Overview', '#/'], s.label], title: s.label, html: state({ title: 'Not designed yet', text: `This screen is designed in 01_mockup/${s.cap}. The frame, components and states around it are already settled here.`, action: '<a class="btn" href="#/">Back to the overview</a>' }) };
   }
 
+  const Access = AccessScreens({ app: 'RAM', other: 'SIA', home: '#/', common: st => ['Loading', 'No approved project'].includes(st) ? common(st) : '', retry, level, render: () => app.render(), projects: () => [{ code: 'SIARAM', name: 'AI SDLC Pipe Platform', customer: 'SOFTSMITH' }], current: () => 'SIARAM' });
   const app = Shell.mount({
     id: 'ram', name: 'RAM', longName: 'Review, Assurance & Monitoring', home: '#/', apps: [SIA, { name: 'RAM' }], nav, search: 'Search artifacts and decisions', print: true,
-    projects: st => noProject(st) ? [] : PROJECTS, user: () => ({ name: 'Ravi Menon', role: 'Product owner' }),
-    mockStates: ['Populated', 'Nothing published', 'Loading', 'Refresh failed', 'Unreadable records', 'No-go with caveat', 'No approved project'],
-    routes: [[/^\/$/, overview], [/^\/stage\/(\d)$/, stagePage], [/^\/[\w-]+(?:\/[\w-]+)?$/, laterPage]]
+    projects: st => noProject(st) ? [] : PROJECTS, account: Access.account, onRender: Access.onRender,
+    user: st => level(st) === 'platform' ? { name: 'Meera Shah', role: 'Platform admin' } : level(st) === 'project' ? { name: 'Rajesh V', role: 'Project admin' } : { name: 'Ravi Menon', role: 'Product owner' },
+    mockStates: ['Populated', 'Nothing published', 'Loading', 'Refresh failed', 'Unreadable records', 'No-go with caveat', 'No approved project', 'As project admin', 'As platform admin', 'Session ended', 'Email not sent', 'Wrong password', 'Too many attempts', 'Link expired'],
+    routes: [...Access.routes, [/^\/$/, overview], [/^\/stage\/(\d)$/, stagePage], [/^\/[\w-]+(?:\/[\w-]+)?$/, laterPage]]
   });
 })();

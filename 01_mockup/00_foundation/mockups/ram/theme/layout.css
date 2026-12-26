@@ -35,8 +35,15 @@ svg.ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor
 .bar .long { color: var(--muted); font-size: var(--fs-small); white-space: nowrap; }
 .bar .fill { flex: 1; }
 .bar input[type=search] { width: 230px; }
-.who { text-align: right; line-height: 1.25; font-size: var(--fs-small); white-space: nowrap; }
-.who span { display: block; color: var(--muted); font-size: var(--fs-label); }
+.who { justify-content: flex-end; padding: 0 var(--s2); border-color: transparent; background: none; line-height: 1.25; font-size: var(--fs-small); white-space: nowrap; }
+.who b { text-align: right; }
+.who b span { display: block; color: var(--muted); font-size: var(--fs-label); font-weight: 400; }
+#account .list { margin-top: var(--s2); }
+/* Pages before sign-in */
+.bare .side, .bare .who, .bare #navbtn, .bare .crumb, .bare .project { display: none; }
+.bare .shell { grid-template-columns: minmax(0, 1fr); }
+.bare main { width: min(100%, 460px); max-width: none; margin-inline: auto; padding-top: var(--s6); }
+.bare .card .primary { width: 100%; }
 .palette { position: fixed; inset: calc(var(--bar-h) + var(--s1)) var(--s4) auto auto; width: 210px; margin: 0; padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); color: var(--ink); box-shadow: var(--shadow-over); }
 .palette fieldset { margin: 0; padding: 0; border: 0; }
 .palette legend { padding: 0 0 var(--s1); font-weight: 600; }
@@ -209,7 +216,8 @@ dialog .row { justify-content: flex-end; margin-top: var(--s4); }
 }
 @media (max-width: 640px) {
   .bar { gap: var(--s1); padding: 0 var(--s2); }
-  .who, .bar .search { display: none; }
+  .who b, .bar .search { display: none; }
+  .who { width: 44px; padding: 0; justify-content: center; }
   .checks li { grid-template-columns: 1fr; gap: 2px; }
   .checks .badge { justify-self: start; }
   .save { position: static; }

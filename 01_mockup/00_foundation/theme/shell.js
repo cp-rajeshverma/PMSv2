@@ -2,7 +2,7 @@
    each application passes its own name, navigation and screens to Shell.mount(). */
 (function () {
   'use strict';
-  const VERSION = '0.4.0';
+  const VERSION = '0.5.0';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = (q, el = document) => el.querySelector(q);
 
@@ -11,6 +11,7 @@
     theme: '<circle cx="9" cy="9" r="6.2"/><path d="M9 2.8a6.2 6.2 0 0 1 0 12.4z" fill="currentColor"/>',
     palette: '<path d="M9 2.5a6.5 6.5 0 1 0 0 13c1.2 0 1.6-.8 1.3-1.7-.4-1.200.3-2.100 1.500-2.100h1.700c1.200 0 2-.9 2-2.200C15.500 5.400 12.600 2.500 9 2.500z"/><path d="M6 8.500h.01M8 5.700h.01M11.300 6h.01"/>',
     print: '<path d="M5 6V2.5h8V6M5 13H3V6.5h12V13h-2M5 10.5h8v5H5z"/>',
+    person: '<circle cx="9" cy="6" r="3"/><path d="M3.2 15.500c.6-3 2.900-4.500 5.800-4.500s5.200 1.500 5.800 4.500"/>',
     chev: '<path d="M7 4.5 11.5 9 7 13.5"/>'
   };
   const icon = n => `<svg class="ic" viewBox="0 0 18 18" aria-hidden="true">${PATHS[n]}</svg>`;
@@ -21,7 +22,7 @@
   /* One status vocabulary for both applications: EXPERIENCE.md#status-vocabulary */
   const STATUS = {
     'Not started': ['', '○'], 'Draft': ['warn', '✎'], 'In progress': ['warn', '◐'], 'In review': ['info', '◔'],
-    'Validated': ['ok', '✓'], 'Approved': ['ok', '✓'], 'Completed': ['ok', '✓'], 'Active': ['ok', '●'], 'Inactive': ['', '○'], 'Archived': ['', '▣'],
+    'Validated': ['ok', '✓'], 'Approved': ['ok', '✓'], 'Completed': ['ok', '✓'], 'Active': ['ok', '●'], 'Inactive': ['', '○'], 'Archived': ['', '▣'], 'Invited': ['info', '◔'], 'Blocked': ['bad', '✕'],
     'Rework': ['bad', '↺'], 'Needs regeneration': ['bad', '⟳'],
     'Pass': ['ok', '✓'], 'Conditional': ['warn', '◆'], 'Fail': ['bad', '✕'],
     'Go': ['ok', '✓'], 'No-go': ['bad', '✕'], 'Awaiting decision': ['info', '◔'],
@@ -103,8 +104,9 @@
         ${cfg.print ? `<button class="icon" id="printbtn" aria-label="Print status report" title="Print status report">${icon('print')}</button>` : ''}
         <button class="icon" id="palbtn" popovertarget="palette" aria-label="Choose colour theme" title="Choose colour theme">${icon('palette')}</button>
         <button class="icon" id="themebtn" aria-label="Switch light or dark" title="Switch light or dark">${icon('theme')}</button>
-        <div class="who"></div>
+        <button class="who" id="whobtn" popovertarget="account" title="Your account"></button>
       </header>
+      <div class="palette" id="account" popover></div>
       <div class="palette" id="palette" popover><fieldset><legend>Colour theme</legend>${Object.entries(PALETTES).map(([id, name]) => `<label><input type="radio" name="palette" value="${id}" ${root.dataset.palette === id ? 'checked' : ''}><span class="swatch" style="background:var(--${id})"></span>${name}</label>`).join('')}</fieldset></div>
       <div class="shell"><nav class="side" id="side" aria-label="Main"></nav><main id="main"><nav class="crumb" aria-label="Breadcrumb"></nav><div id="view"></div>
         <footer class="foot">${esc(cfg.name)} · ${esc(cfg.longName)} · theme ${VERSION}</footer></main></div>
@@ -130,6 +132,7 @@
     $('.scrim').onclick = closeDrawer;
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && body.classList.contains('nav-open')) { closeDrawer(); navbtn.focus(); } });
     $('#themebtn').onclick = () => { store.set('theme', root.dataset.theme === 'dark' ? 'light' : 'dark'); applyTheme(); };
+    $('#account').onclick = e => { if (e.target.closest('a')) $('#account').hidePopover(); };
     $('#palette').onchange = e => { store.set('palette', e.target.value); root.dataset.palette = e.target.value; };
     $('.skip').onclick = () => $('#view h1')?.focus();
     if (cfg.print) $('#printbtn').onclick = () => { location.hash = cfg.home; setTimeout(() => window.print(), 200); };
@@ -172,10 +175,14 @@
       $('.crumb li:last-child')?.setAttribute('aria-current', 'page');
       $('#view').innerHTML = `<div class="head"><div><h1 tabindex="-1">${esc(hit.title)}</h1>${hit.intro ? `<p>${hit.intro}</p>` : ''}</div>${hit.actions ? `<div class="row noprint">${hit.actions}</div>` : ''}</div>${hit.html}`;
       const user = cfg.user(st);
-      $('.who').innerHTML = `${esc(user.name)}<span>${esc(user.role)}</span>`;
+      $('.who').innerHTML = `${icon('person')}<b>${esc(user.name)}<span>${esc(user.role)}</span></b><span class="sr">Your account</span>`;
+      $('#account').innerHTML = `<p><b>${esc(user.name)}</b><br><span class="muted small">${esc(user.role)}</span></p><ul class="list">${(cfg.account || []).map(i => `<li><a href="${esc(i.href)}">${esc(i.label)}</a></li>`).join('')}</ul>`;
+      /* Pages before sign-in show no navigation, no account and no project */
+      body.classList.toggle('bare', Boolean(hit.bare));
       const top = $('#side').scrollTop; $('#side').innerHTML = navHtml(path, st); $('#side').scrollTop = top;
       document.title = `${hit.title} · ${cfg.name}`;
       if (hit.after) hit.after($('#view'));
+      if (cfg.onRender) cfg.onRender(st, Boolean(hit.bare));
       if (moveFocus) { scrollTo(0, 0); $('#view h1').focus({ preventScroll: true }); }
     }
     addEventListener('hashchange', () => {

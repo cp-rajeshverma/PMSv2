@@ -7,8 +7,9 @@
   const SAMPLE = 'AI SDLC Pipe Platform';
   let project = SAMPLE;
   const asAdmin = st => st === 'As platform admin';
+  const asInitiator = st => st === 'As initiator';
   const asMember = st => st === 'As team member';
-  const noProject = st => st === 'No approved project';
+  const noProject = st => st === 'No approved project' || asInitiator(st);
 
   /* A decision SIA reads from RAM, and the caveat a person writes to continue in spite of it */
   const NOGO = { stage: 2, by: 'Ravi Menon, product owner', on: '25 Dec 2026', why: 'Two confirmed requirements are not covered by the BRD.' };
@@ -34,7 +35,7 @@
   for (const [href, label, cap] of [...WORK, ...PROJECT, ...PLATFORM, ...STAGES.flatMap(s => s[2])]) SCREENS[href.slice(1)] = { label, cap };
 
   const items = list => list.map(([href, label]) => ({ href, label }));
-  const nav = st => noProject(st) ? [{ label: 'Configuration', items: [...items(PROJECT), ...items(PLATFORM)] }] : [
+  const nav = st => asInitiator(st) ? [{ label: 'Configuration', items: [{ href: '#/access', label: 'People and roles' }] }] : noProject(st) ? [{ label: 'Configuration', items: [...items(PROJECT), ...items(PLATFORM)] }] : [
     { label: 'Work', items: items(WORK).map(i => i.href === '#/review' && project === SAMPLE ? { ...i, count: 4, countLabel: 'reviews waiting' } : i) },
     { label: Runs.active() ? `Stages · ${Runs.active().id}` : 'Stages · no active run', items: STAGES.map(([n, name, list, status]) => S(n, name, list, project === SAMPLE ? status : 'Not started')) },
     ...asMember(st) ? [] : [{ label: 'Configuration', items: [...items(PROJECT).map(i => asAdmin(st) && Projects.waiting() ? { ...i, count: Projects.waiting(), countLabel: 'projects waiting for approval' } : i), ...items(PLATFORM)] }]
@@ -42,7 +43,7 @@
 
   const denied = () => state({ title: 'You cannot open this area', text: 'Your role in this project does not include it. Ask a project admin to give you access.', action: '<a class="btn" href="#/runs">Back to runs</a>' });
   const failed = what => `<div class="note bad" role="alert"><div><b>${esc(what)} could not be loaded.</b> The SIA server did not answer. Nothing you saved is lost.</div><button data-retry>Try again</button></div>`;
-  const unapproved = () => state({ title: 'No approved project yet', text: 'A project appears in the project list once it is approved. Until then it can be opened in Project setup.', action: '<a class="btn primary" href="#/setup">Open project setup</a>' });
+  const unapproved = () => asInitiator(document.getElementById('mock').value) ? state({ title: 'Your project is not approved yet', text: 'Work can start once a platform admin approves it. You can already invite the people of your company.', action: '<a class="btn primary" href="#/access">Open people and roles</a>' }) : state({ title: 'No approved project yet', text: 'A project appears in the project list once it is approved. Until then it can be opened in Project setup.', action: '<a class="btn primary" href="#/setup">Open project setup</a>' });
   const common = (st, what) => noProject(st) ? unapproved() : st === 'Loading' ? loading(what) : st === 'Error' ? failed(what) : st === 'No permission' ? denied() : '';
   const retry = v => { const b = v.querySelector('[data-retry]'); if (b) b.onclick = () => { document.getElementById('mock').value = 'Populated'; app.render(); }; };
 
@@ -130,6 +131,8 @@
   const Runs = RunScreens({ common, retry, asMember, ram: RAM, sample: SAMPLE, render: () => app.render(), gateNote: st => project === SAMPLE && st === 'No-go in RAM' ? gateNote() : '',
     now: () => { const p = Projects.list.find(x => x.name === project); return { profile: `${p.rev}, saved ${p.saved.split(', ')[0]}`, packs: p.packs.join(', ') || 'None', models: 'r0.2' }; } });
   const Projects = ProjectScreens({ common: (st, what) => noProject(st) ? '' : common(asMember(st) ? 'No permission' : st, what), retry, noProject, asAdmin, render: () => { syncProject(); app.render(); } });
+  const Access = AccessScreens({ app: 'SIA', other: 'RAM', home: '#/runs', common, retry, render: () => app.render(), projects: () => Projects.list.filter(p => p.status !== 'Archived'), current: () => Projects.list.find(p => p.name === project).code,
+    level: st => asAdmin(st) ? 'platform' : asInitiator(st) ? 'initiator' : asMember(st) ? 'member' : 'project' });
   /* An archived project has no active run and leaves the selector, which then shows the first approved project */
   function syncProject() {
     Projects.list.filter(p => p.status === 'Archived').forEach(p => Runs.stop(p.name));
@@ -140,8 +143,9 @@
     id: 'sia', name: 'SIA', longName: 'SDLC In Action', home: '#/runs', apps: [{ name: 'SIA' }, RAM], nav,
     projects: st => noProject(st) ? [] : Projects.list,
     onProject: name => { project = name; Runs.use(name); },
-    user: st => asAdmin(st) ? { name: 'Meera Shah', role: 'Platform admin' } : asMember(st) ? { name: 'Tom Berg', role: 'Team member' } : { name: 'Rajesh V', role: 'Project admin' },
-    mockStates: ['Populated', 'Empty', 'Loading', 'Error', 'No permission', 'Blocking problem', 'Locked revision', 'No-go in RAM', 'No approved project', 'As team member', 'As platform admin', 'Folder problem', 'Save failed', 'Publish failed'],
-    routes: [...Projects.routes, ...Runs.routes, [/^\/brd\/B$/, chunkPage], [/^\/[\w-]+$/, laterPage]]
+    account: Access.account, onRender: Access.onRender,
+    user: st => asInitiator(st) ? { name: 'Elena Rossi', role: 'Initiator, AISMITH' } : asAdmin(st) ? { name: 'Meera Shah', role: 'Platform admin' } : asMember(st) ? { name: 'Tom Berg', role: 'Team member' } : { name: 'Rajesh V', role: 'Project admin' },
+    mockStates: ['Populated', 'Empty', 'Loading', 'Error', 'No permission', 'Blocking problem', 'Locked revision', 'No-go in RAM', 'No approved project', 'As team member', 'As platform admin', 'Folder problem', 'Save failed', 'Publish failed', 'As initiator', 'Session ended', 'Email not sent', 'Wrong password', 'Too many attempts', 'Link expired'],
+    routes: [...Access.routes, ...Projects.routes, ...Runs.routes, [/^\/brd\/B$/, chunkPage], [/^\/[\w-]+$/, laterPage]]
   });
 })();
