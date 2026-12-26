@@ -1,0 +1,23 @@
+{
+  "data": {
+    "run": "RUN-002",
+    "code": "SIARAM-UXJ-PROJECT",
+    "title": "Journeys and screens",
+    "revision": "r0.1",
+    "revisions": [
+      "r0.1"
+    ],
+    "chunks": [
+      {
+        "code": "UJ-01",
+        "title": "Set up a project",
+        "text": "1. Enter the title and the customer. 2. Send it for approval."
+      },
+      {
+        "code": "UJ-02",
+        "title": "Archive a project",
+        "text": null
+      }
+    ]
+  }
+}

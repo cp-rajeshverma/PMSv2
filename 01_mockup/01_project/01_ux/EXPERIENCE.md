@@ -3,12 +3,11 @@ title: "Project setup UX"
 capability: 01_project
 status: final
 created: 2026-12-25
-updated: 2026-12-25
+updated: 2026-12-26
 sources:
   - ../../00_foundation/EXPERIENCE.md
   - ../../00_foundation/DESIGN.md
   - ../../../docs/feature-list.md
-  - ../../../docs/reference/ref-notes/SIA-Page-Component-Reference.md
 ---
 
 # Project setup UX
@@ -37,13 +36,13 @@ RAM has no screen for this capability. It shows an approved project after its fi
 | 1. Your idea | Title | Needed to save. Up to 80 characters. No two projects have the same title |
 | | Short description | Up to 500 characters |
 | | Customer | Used in the usage log |
-| | Project code | Three letters, suggested from the title. Unique. Fixed after the first save, because every document id starts with it |
+| | Project code | Three to six letters. SIA suggests three from the title. Unique. Fixed after the first save, because every document id starts with it |
 | 2. Business domain | Primary and secondary | Suggested, then chosen by a person. The secondary is optional and differs from the primary |
 | | Sub-domains | Ticks that belong to the chosen domains, and a field for others |
 | 3. Regions, data and compliance | Regions, sensitive data | Any number. "None of these" clears the other data types |
 | | Compliance packs | See [Suggestions](#suggestions) |
 | | Compliance owner | Optional, up to 80 characters. A name and position, not an account. No approval step |
-| 4. Folders | Application repository, SIA output folder | A default from the title, or chosen or typed, then checked. See [Default folders](#default-folders) and [Folder check](#folder-check) |
+| 4. Folders | Application repository, SIA output folder | A default from the customer and the title, or chosen or typed, then checked. See [Default folders](#default-folders) and [Folder check](#folder-check) |
 
 Only the title and code are needed to save, so an idea can be kept early.
 
@@ -60,12 +59,12 @@ SIA suggests and a person decides. Every suggestion says why.
 
 ## Default folders
 
-All project folders are on the server, inside one area opened for projects, for example `D:\Apps`. A team does not work from folders on a person's own computer.
+All project folders are on the server, inside one **workspace**, for example `D:\sdlcpipe\workspace`. In it, every customer has a folder, and every project has a folder inside that. A team does not work from folders on a person's own computer.
 
-- SIA fills in both folders while the title is typed: "Shop Orders" gives `D:\Apps\shop-orders`, with the output folder `sia` inside it.
-- They follow the title until the person chooses or types another folder. A saved project keeps its folders when the title changes.
-- SIA creates a folder that does not exist when the project is saved. The check says so before that.
-- The platform admin sets the area. That screen belongs to `08_configuration`.
+- SIA fills in both folders once the customer and the title are known: "Shop Orders" for the customer AISMITH gives `D:\sdlcpipe\workspace\aismith\shop-orders`, with the output folder `sia` inside it.
+- They follow the customer and the title until the project is saved with folders, or the person chooses or types another folder.
+- If the repository folder does not exist, SIA creates it when the project is saved, with the standard folders `01_mockup`, `02_design`, `03_coding` and `docs`. The check says so before that. SIA adds nothing to a repository that already has content.
+- The platform admin sets the workspace. That screen belongs to `08_configuration`.
 
 ## Choosing a folder
 
@@ -73,7 +72,7 @@ All project folders are on the server, inside one area opened for projects, for 
 
 - The list comes from the server. The folder window of the browser is not used, because it shows only the person's own computer.
 - The list opens at the current path, or at the nearest folder that exists. A person opens a folder, goes "Up one level", and selects "Use this folder".
-- The list starts at the area opened for projects and cannot leave it. The area itself cannot be used.
+- The list starts at the workspace and cannot leave it. The workspace itself cannot be used.
 - If the folders cannot be listed, the list says so and the path can still be typed.
 
 ## Folder check
@@ -83,9 +82,9 @@ All project folders are on the server, inside one area opened for projects, for 
 | Blocked when | Why |
 |---|---|
 | The path is not complete | The server cannot guess the start |
-| The repository is the platform's own folder | An application never mixes with the platform |
-| The folder is outside the area opened for projects | People reach only what the platform admin allows |
-| Another project uses the repository | One application has one repository |
+| The repository is in the folder where the platform itself runs | An application never mixes with the running platform |
+| The folder is outside the workspace | People reach only what the platform admin allows |
+| Another project uses the folder, or one inside or above it | One application has one repository, and no project can reach the files of another |
 | The output folder is the repository itself | SIA may only write in a folder of its own. A folder inside the repository is fine |
 | The folder cannot be reached or read | Shown with what to check |
 
@@ -125,17 +124,17 @@ The bar at the bottom of the mockup switches between them.
 | Save failed | A red notice. What was typed stays |
 | Unsaved changes | Leaving the page or changing the project asks first |
 
-## Key flow: Asha sets up a new application
+## Key flow: Rajesh sets up a new application
 
-1. Asha, a project admin, selects "New project" and types a title. SIA suggests a code.
-2. Asha writes one sentence. SIA suggests a domain and names the words it found. Asha accepts.
-3. Asha ticks the region and the data types. The matching packs appear with their reasons.
-4. Asha keeps the default folders and checks them.
-5. Asha saves r0.1 and sends the project for approval.
+1. Rajesh, a project admin, selects "New project" and types a title. SIA suggests a code.
+2. Rajesh writes one sentence. SIA suggests a domain and names the words it found. Rajesh accepts.
+3. Rajesh ticks the region and the data types. The matching packs appear with their reasons.
+4. Rajesh enters the customer, keeps the default folders and checks them.
+5. Rajesh saves r0.1 and sends the project for approval.
 6. Meera, a platform admin, opens it and approves it.
-7. **Key moment:** the project appears in the project selector, and Asha starts its first run.
+7. **Key moment:** the project appears in the project selector, and Rajesh starts its first run.
 
-If it fails: Meera sends it back with a comment. Asha sees the comment at the top of the page, corrects the project and sends it again.
+If it fails: Meera sends it back with a comment. Rajesh sees the comment at the top of the page, corrects the project and sends it again.
 
 ## Shared parts this capability added
 
@@ -158,6 +157,8 @@ Made by Rajesh Verma on 25 December 2026.
 | A project is archived, never deleted (PRJ-14) | [Archive](#archive) |
 | Both folders have a "Choose folder" button (PRJ-15) | [Choosing a folder](#choosing-a-folder) |
 | All folders are on the server. A person's own computer is not used, and a default folder is filled in (PRJ-16) | [Default folders](#default-folders) |
+| On 26 December 2026: one workspace with a folder for each customer and project, and the standard folders in a new repository (PRJ-16) | [Default folders](#default-folders) |
+| On 26 December 2026: a project code has three to six letters (PRJ-13) | [The form](#the-form) |
 | The project can name its compliance owner (PRJ-17) | [The form](#the-form) |
 | A project admin and a platform admin may archive and restore | [Archive](#archive) |
 

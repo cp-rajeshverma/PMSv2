@@ -1,0 +1,37 @@
+{
+  "data": {
+    "domains": [
+      {
+        "id": "it",
+        "name": "Information Technology",
+        "sub_domains": [
+          {
+            "id": "software-development",
+            "name": "Software development"
+          },
+          {
+            "id": "platforms-and-tools",
+            "name": "Platforms and tools"
+          }
+        ]
+      }
+    ],
+    "regions": [
+      {
+        "id": "in",
+        "name": "India"
+      }
+    ],
+    "data_types": [
+      {
+        "id": "personal",
+        "name": "Personal data of people"
+      },
+      {
+        "id": "none",
+        "name": "None of these"
+      }
+    ],
+    "workspace": "D:\\sdlcpipe\\workspace"
+  }
+}

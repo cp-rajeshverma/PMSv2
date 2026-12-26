@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "kind": "project-list",
+  "sequence": 12,
+  "time": "2026-12-26T09:00:02Z",
+  "project": null,
+  "projects": [
+    {
+      "code": "SIARAM",
+      "title": "AI SDLC Pipe Platform",
+      "status": "approved"
+    }
+  ]
+}

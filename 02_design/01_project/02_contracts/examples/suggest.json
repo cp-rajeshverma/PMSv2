@@ -1,0 +1,37 @@
+{
+  "data": {
+    "code": "SDC",
+    "domains": [
+      {
+        "id": "it",
+        "words": [
+          "software",
+          "development"
+        ]
+      }
+    ],
+    "packs": [
+      {
+        "id": "dpdp",
+        "name": "DPDP Act (India)",
+        "group": "suggested",
+        "reason": "Personal data of people in India",
+        "check_region": false,
+        "chosen": true
+      },
+      {
+        "id": "iso-27001",
+        "name": "ISO/IEC 27001 (information security)",
+        "group": "any_project",
+        "reason": "Not tied to a domain or a region.",
+        "check_region": false,
+        "chosen": false
+      }
+    ],
+    "not_covered": [
+      "There is no pack yet for rules on artificial intelligence."
+    ],
+    "repository_folder": "D:\\sdlcpipe\\workspace\\aismith\\software-development-center",
+    "output_folder": "D:\\sdlcpipe\\workspace\\aismith\\software-development-center\\sia"
+  }
+}

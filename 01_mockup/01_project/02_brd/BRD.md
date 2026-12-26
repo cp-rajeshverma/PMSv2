@@ -4,12 +4,11 @@ template: brd
 capability: 01_project
 status: final
 created: 2026-12-25
-updated: 2026-12-25
+updated: 2026-12-26
 sources:
   - ../01_ux/EXPERIENCE.md
   - ../../00_foundation/ux-system-siaram.md
   - ../../../docs/feature-list.md
-  - ../../../docs/reference/ref-notes/SIA-Page-Component-Reference.md
 ---
 
 # Project setup BRD
@@ -20,9 +19,9 @@ sources:
 - [Objectives](#objectives)
 - [Stakeholders](#stakeholders)
 - [Scope](#scope): in, out and later
-- [Current and future process](#current-and-future-process)
+- [Problems and process](#problems-and-process)
 - [Business requirements](#business-requirements): BR-PRJ-01 to BR-PRJ-15
-- [Business rules](#business-rules): RULE-PRJ-01 to RULE-PRJ-21, and the project statuses
+- [Business rules](#business-rules): RULE-PRJ-01 to RULE-PRJ-22, and the project statuses
 - [Information the business needs](#information-the-business-needs)
 - [Constraints and assumptions](#constraints-and-assumptions)
 - [Cost and benefit](#cost-and-benefit)
@@ -32,11 +31,11 @@ sources:
 
 ## Summary
 
-SIA runs the software lifecycle for an application. Before any work starts, it must know what the application is, which rules apply to it, where its files are and who agreed to it. The old SIA was fixed to one application, forgot its folders after every reload and had no approval. The new SIA lets a project admin describe any number of applications, and a platform admin approves each one before work starts.
+SIA runs the software lifecycle for an application. Before any work starts, it must know what the application is, which rules apply to it, where its files are and who agreed to it. A project admin describes each application once, with suggestions from SIA. A platform admin approves it. Any number of applications can be set up side by side.
 
 This document says what the business needs. What people see is in the [project setup UX](../01_ux/EXPERIENCE.md). How it is built is decided in `02_design/01_project/`.
 
-Approved on 25 December 2026. The name of the compliance owner was added the same day.
+Approved on 25 December 2026. The name of the compliance owner was added the same day. The workspace and the longer project code were added on 26 December 2026.
 
 ## Objectives
 
@@ -86,17 +85,17 @@ They are not a role in SIA and need no sign-in. The project can record their nam
 
 Deleting a project is not possible. Archiving takes its place.
 
-## Current and future process
+## Problems and process
 
-**Today, in the old SIA.** There is one application, fixed in a file. A person connects two folders in the browser again after every reload. Nobody approves the setup.
+| Problem | How sdlcpipe solves it |
+|---|---|
+| Work starts before anyone agreed what the application is | Work starts only after a platform admin approves the project |
+| Compliance rules are discovered late, when changes are expensive | The packs that may apply are suggested during setup, and missing coverage is named |
+| Everyone describes the application in their own words | One description, kept in revisions, is used in every prompt and document |
+| Files of different applications get mixed | Each application has its own repository, and SIA writes only in its output folder |
+| Setup is repeated by every person and in every session | Folders are filled in by default, set once and shared by the team |
 
-```mermaid
-flowchart LR
-  A[Open the page] --> B[Connect two folders] --> C[Enter title, domain and packs] --> D[Start work]
-  D --> E[Reload] --> B
-```
-
-**After.** The setup is done once, and approval comes before the work.
+The setup is done once, and approval comes before the work.
 
 ```mermaid
 flowchart LR
@@ -119,7 +118,7 @@ Priority: **Must** means the first run cannot start correctly without it. **Shou
 | BR-PRJ-04 | **Customer:** usage and cost of a project can be reported for its customer | Project admin | PRJ-11 | Must | The usage of a project carries the customer's name |
 | BR-PRJ-05 | **Domain:** the project's business domain is suggested from its title and description, and a person decides | Project admin | PRJ-03, PRJ-04 | Should | A description with known words gives a suggestion with its reason. Nothing changes before a person accepts it |
 | BR-PRJ-06 | **Compliance:** the packs that may apply are suggested with reasons, and missing coverage is named | Compliance owner | PRJ-04, PRJ-05 | Must | For each row in [suggestion examples](#suggestion-examples) the expected packs are suggested |
-| BR-PRJ-07 | **Default folders:** a project gets its folders on the server without anyone entering them | Project admin | PRJ-16 | Must | A new project with only a title has both folders filled in, and they pass the check |
+| BR-PRJ-07 | **Default folders:** a project gets its folders on the server without anyone entering them | Project admin | PRJ-16 | Must | A new project with a customer and a title has both folders filled in, and they pass the check |
 | BR-PRJ-08 | **Choosing a folder:** a person can choose a folder from a list, or enter its path | Project admin | PRJ-06, PRJ-15 | Must | Both ways give the same folder. The list shows only folders of the server |
 | BR-PRJ-09 | **Chosen once:** a folder stays connected after a reload or a new sign-in | Project admin | PRJ-06 | Must | After signing out and in, work continues without choosing a folder |
 | BR-PRJ-10 | **Safe folders:** SIA never changes an application's files outside the agreed output folder | Project admin | PRJ-06, PRJ-07 | Must | After a full run, nothing outside the output folder has changed |
@@ -133,12 +132,12 @@ If something has to wait, the "Should" rows go first, BR-PRJ-05 before BR-PRJ-14
 
 ## Business rules
 
-Owner: the platform admin for rules 01 to 04, 11 and 14 to 20; the compliance owner for 05 to 08 and 21; the project admin for 09, 10, 12 and 13. Source: the feature list, the UX and the decisions of 25 December 2026.
+Owner: the platform admin for rules 01 to 04, 11 and 14 to 20; the compliance owner for 05 to 08 and 21; the project admin for 09, 10, 12, 13 and 22. Source: the feature list, the UX and the decisions of 25 and 26 December 2026.
 
 **Identity**
 
 - **RULE-PRJ-01 — Title:** up to 80 characters. No two projects share a title, whatever the capital letters.
-- **RULE-PRJ-02 — Code:** three letters, suggested from the title. No two projects share a code.
+- **RULE-PRJ-02 — Code:** three to six letters. SIA suggests three from the title. No two projects share a code.
 - **RULE-PRJ-03 — Code is fixed:** the code does not change after the first save, because every document id starts with it.
 - **RULE-PRJ-04 — Description:** up to 500 characters.
 
@@ -152,11 +151,12 @@ Owner: the platform admin for rules 01 to 04, 11 and 14 to 20; the compliance ow
 
 **Folders**
 
-- **RULE-PRJ-09 — Default folder:** the repository folder is the title written as a folder name, inside the area for projects. The output folder is `sia` inside it. Both can be changed.
-- **RULE-PRJ-10 — One repository each:** two projects never use the same repository, and no project uses the platform's own folder.
-- **RULE-PRJ-11 — Folders on the server:** only folders inside the area that the platform admin has opened can be listed or used.
+- **RULE-PRJ-09 — Default folder:** the repository folder is `<customer>/<title>` inside the workspace, both written as folder names. The output folder is `sia` inside it. Both can be changed.
+- **RULE-PRJ-10 — One repository each:** no project uses a folder of another project, or one inside or above it. No project uses the folder where the platform itself runs.
+- **RULE-PRJ-11 — Folders on the server:** only folders inside the workspace, which the platform admin sets, can be listed or used.
 - **RULE-PRJ-12 — Folders of the server only:** the whole team uses the same folders on the server. Folders on a person's own computer are not used.
 - **RULE-PRJ-13 — Output folder:** it differs from the repository folder, but may be inside it. SIA only reads the repository and only writes in the output folder. The one exception: it creates either folder when it does not exist.
+- **RULE-PRJ-22 — Standard folders:** a repository folder that SIA creates gets the folders `01_mockup`, `02_design`, `03_coding` and `docs`. SIA adds nothing to a repository that already has content.
 
 **Approval and change**
 
@@ -221,25 +221,25 @@ No business case exists and no cost has been estimated. The expected benefit is 
 
 ## Traceability
 
-The design, test and ticket columns are filled in by the next lanes.
+The design lane filled in the design column. The test and ticket columns follow with the coding lane.
 
 | Requirement | Rules | Feature | UX | Design | Test | Ticket |
 |---|---|---|---|---|---|---|
-| BR-PRJ-01 | 10 | PRJ-10 | [Screens](../01_ux/EXPERIENCE.md#screens) | | | |
-| BR-PRJ-02 | 01, 02, 04 | PRJ-01, PRJ-02 | [The form](../01_ux/EXPERIENCE.md#the-form) | | | |
-| BR-PRJ-03 | 01, 02, 03 | PRJ-01, PRJ-13 | [The form](../01_ux/EXPERIENCE.md#the-form) | | | |
-| BR-PRJ-04 | 14 | PRJ-11 | [The form](../01_ux/EXPERIENCE.md#the-form) | | | |
-| BR-PRJ-05 | 05 | PRJ-03, PRJ-04 | [Suggestions](../01_ux/EXPERIENCE.md#suggestions) | | | |
-| BR-PRJ-06 | 05, 06, 07, 08, 21 | PRJ-04, PRJ-05, PRJ-17 | [Suggestions](../01_ux/EXPERIENCE.md#suggestions) | | | |
-| BR-PRJ-07 | 09, 11, 12 | PRJ-16 | [Default folders](../01_ux/EXPERIENCE.md#default-folders) | | | |
-| BR-PRJ-08 | 11, 12 | PRJ-06, PRJ-15 | [Choosing a folder](../01_ux/EXPERIENCE.md#choosing-a-folder) | | | |
-| BR-PRJ-09 | 12 | PRJ-06 | [Default folders](../01_ux/EXPERIENCE.md#default-folders) | | | |
-| BR-PRJ-10 | 10, 11, 13 | PRJ-06, PRJ-07 | [Folder check](../01_ux/EXPERIENCE.md#folder-check) | | | |
-| BR-PRJ-11 | 14, 15, 16, 17 | PRJ-12 | [Approval](../01_ux/EXPERIENCE.md#approval) | | | |
-| BR-PRJ-12 | 15 | PRJ-12 | [Approval](../01_ux/EXPERIENCE.md#approval) | | | |
-| BR-PRJ-13 | 17, 18 | PRJ-08, PRJ-09 | [Approval](../01_ux/EXPERIENCE.md#approval) | | | |
-| BR-PRJ-14 | 19, 20 | PRJ-14 | [Archive](../01_ux/EXPERIENCE.md#archive) | | | |
-| BR-PRJ-15 | 16 | PRJ-12, ACT-01 | [Approval](../01_ux/EXPERIENCE.md#approval) | | | |
+| BR-PRJ-01 | 10 | PRJ-10 | [Screens](../01_ux/EXPERIENCE.md#screens) | [Data](../../../02_design/01_project/01_solution/solution.md#data) | | |
+| BR-PRJ-02 | 01, 02, 04 | PRJ-01, PRJ-02 | [The form](../01_ux/EXPERIENCE.md#the-form) | [Data](../../../02_design/01_project/01_solution/solution.md#data) | | |
+| BR-PRJ-03 | 01, 02, 03 | PRJ-01, PRJ-13 | [The form](../01_ux/EXPERIENCE.md#the-form) | [Rules](../../../02_design/01_project/01_solution/solution.md#how-each-rule-is-kept) | | |
+| BR-PRJ-04 | 14 | PRJ-11 | [The form](../01_ux/EXPERIENCE.md#the-form) | [Data](../../../02_design/01_project/01_solution/solution.md#data) | | |
+| BR-PRJ-05 | 05 | PRJ-03, PRJ-04 | [Suggestions](../01_ux/EXPERIENCE.md#suggestions) | [Suggestions](../../../02_design/01_project/01_solution/solution.md#suggesting-domains-and-packs) | | |
+| BR-PRJ-06 | 05, 06, 07, 08, 21 | PRJ-04, PRJ-05, PRJ-17 | [Suggestions](../01_ux/EXPERIENCE.md#suggestions) | [Suggestions](../../../02_design/01_project/01_solution/solution.md#suggesting-domains-and-packs) | | |
+| BR-PRJ-07 | 09, 11, 12, 22 | PRJ-16 | [Default folders](../01_ux/EXPERIENCE.md#default-folders) | [Default folders](../../../02_design/01_project/01_solution/solution.md#default-folders) | | |
+| BR-PRJ-08 | 11, 12 | PRJ-06, PRJ-15 | [Choosing a folder](../01_ux/EXPERIENCE.md#choosing-a-folder) | [Misuse, API](../../../02_design/01_project/01_solution/solution.md#what-could-be-misused) | | |
+| BR-PRJ-09 | 12 | PRJ-06 | [Default folders](../01_ux/EXPERIENCE.md#default-folders) | [Data](../../../02_design/01_project/01_solution/solution.md#data) | | |
+| BR-PRJ-10 | 10, 11, 13 | PRJ-06, PRJ-07 | [Folder check](../01_ux/EXPERIENCE.md#folder-check) | [Rules](../../../02_design/01_project/01_solution/solution.md#how-each-rule-is-kept) | | |
+| BR-PRJ-11 | 14, 15, 16, 17 | PRJ-12 | [Approval](../01_ux/EXPERIENCE.md#approval) | [Rules](../../../02_design/01_project/01_solution/solution.md#how-each-rule-is-kept) | | |
+| BR-PRJ-12 | 15 | PRJ-12 | [Approval](../01_ux/EXPERIENCE.md#approval) | [Data](../../../02_design/01_project/01_solution/solution.md#data) | | |
+| BR-PRJ-13 | 17, 18 | PRJ-08, PRJ-09 | [Approval](../01_ux/EXPERIENCE.md#approval) | [Data](../../../02_design/01_project/01_solution/solution.md#data) | | |
+| BR-PRJ-14 | 19, 20 | PRJ-14 | [Archive](../01_ux/EXPERIENCE.md#archive) | [Rules](../../../02_design/01_project/01_solution/solution.md#how-each-rule-is-kept) | | |
+| BR-PRJ-15 | 16 | PRJ-12, ACT-01 | [Approval](../01_ux/EXPERIENCE.md#approval) | [Foundation parts](../../../02_design/01_project/01_solution/solution.md#what-it-needs-from-the-foundation) | | |
 
 ## Open questions
 

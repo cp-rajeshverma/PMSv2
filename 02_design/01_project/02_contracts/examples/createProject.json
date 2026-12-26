@@ -1,0 +1,67 @@
+{
+  "data": {
+    "code": "SDC",
+    "status": "draft",
+    "revision": "r0.1",
+    "next_revision": "r0.2",
+    "locked": false,
+    "version": 1,
+    "profile": {
+      "title": "Software Development Center",
+      "description": "",
+      "customer": "AISMITH",
+      "primary_domain": null,
+      "other_domain": "",
+      "secondary_domain": null,
+      "sub_domains": [],
+      "other_sub_domains": "",
+      "regions": [],
+      "data_types": [],
+      "packs": [],
+      "packs_removed": [],
+      "compliance_owner": "",
+      "repository_folder": "D:\\sdlcpipe\\workspace\\aismith\\software-development-center",
+      "output_folder": "D:\\sdlcpipe\\workspace\\aismith\\software-development-center\\sia"
+    },
+    "missing": [
+      "a short description",
+      "the primary domain",
+      "at least one region",
+      "the sensitive data types, or \"None of these\"",
+      "a passed folder check"
+    ],
+    "folders": [],
+    "saved_at": "2026-12-24T08:12:00Z",
+    "saved_by": "Rajesh V",
+    "last_step": null,
+    "archived": null
+  },
+  "can": {
+    "save": {
+      "ok": true
+    },
+    "send": {
+      "ok": false,
+      "why": "Some information is still missing."
+    },
+    "withdraw": {
+      "ok": false,
+      "why": "The project is not in review."
+    },
+    "approve": {
+      "ok": false,
+      "why": "The project is not in review."
+    },
+    "send_back": {
+      "ok": false,
+      "why": "The project is not in review."
+    },
+    "archive": {
+      "ok": true
+    },
+    "restore": {
+      "ok": false,
+      "why": "The project is not archived."
+    }
+  }
+}

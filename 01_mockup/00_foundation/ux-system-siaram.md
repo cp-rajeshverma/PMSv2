@@ -6,8 +6,6 @@ companions: [DESIGN.md, EXPERIENCE.md]
 sources:
   - ../../docs/feature-list.md
   - ../../README.md
-  - ../../docs/reference/ref-notes/SIA-Page-Component-Reference.md
-  - ../../docs/reference/ref-notes/SMD-Dashboard-Component-Reference.md
 status: final
 created: 2026-12-25
 updated: 2026-12-25
@@ -42,7 +40,7 @@ SIA and RAM are two web applications that can be deployed separately. They share
 
 ## Visual identity and tokens
 
-The look continues the old SIA and SMD pages, with one palette in place of two slightly different ones, light and dark modes, and four colour themes to choose from. Details are in [DESIGN.md](DESIGN.md#colors).
+SIA and RAM share one palette, with light and dark modes and four colour themes to choose from. Details are in [DESIGN.md](DESIGN.md#colors).
 
 ## Information architecture
 
@@ -61,20 +59,20 @@ Keyboard use, visible focus and readable contrast are built in. See [the accessi
 
 ## Key system flows
 
-1. [Asha drafts one BRD chunk in SIA](EXPERIENCE.md#flow-1-asha-drafts-one-brd-chunk-in-sia)
+1. [Rajesh drafts one BRD chunk in SIA](EXPERIENCE.md#flow-1-rajesh-drafts-one-brd-chunk-in-sia)
 2. [Ravi decides on a gate in RAM](EXPERIENCE.md#flow-2-ravi-decides-on-a-gate-in-ram)
-3. [Asha starts a new run and shows it in RAM](EXPERIENCE.md#flow-3-asha-starts-a-new-run-and-shows-it-in-ram)
+3. [Rajesh starts a new run and shows it in RAM](EXPERIENCE.md#flow-3-rajesh-starts-a-new-run-and-shows-it-in-ram)
 
 ## Artifacts and handoffs
 
 | Mockup | Designed screens | States in the bar at the bottom |
 |---|---|---|
-| [SIA](mockups/sia/index.html) | One chunk page. Project setup and runs come from their own capability | Populated, empty, loading, error, no permission, blocking problem, locked revision, no-go in RAM, no approved project, as team member, as platform admin, folder problem, save failed, publish failed |
-| [RAM](mockups/ram/index.html) | Overview, stage page with the gate | Populated, nothing published, loading, refresh failed, unreadable records, no-go with caveat, no approved project |
+| [SIA](mockups/sia/index.html) | One chunk page. Project setup and runs come from their own capability | Populated, empty, loading, error, no permission, blocking problem, locked revision, no-go in RAM, no approved project, as team member, as platform admin, folder problem, save failed, publish failed, as initiator, session ended, email not sent, wrong password, too many attempts, link expired |
+| [RAM](mockups/ram/index.html) | Overview, stage page with the gate | Populated, nothing published, loading, refresh failed, unreadable records, no-go with caveat, no approved project, as project admin, as platform admin, session ended, email not sent, wrong password, too many attempts, link expired |
 
 - Open them directly in a browser; no server is needed. All data is invented.
 - Other menu entries open a page that names the capability folder where they will be designed.
-- Screens of a capability live in its own folder and open inside the SIA frame. So far: [project setup](../01_project/01_ux/EXPERIENCE.md) and [runs](../02_run/01_ux/EXPERIENCE.md).
+- Screens of a capability live in its own folder and open inside the frame of SIA, or of both. So far: [project setup](../01_project/01_ux/EXPERIENCE.md) and [runs](../02_run/01_ux/EXPERIENCE.md) in SIA, and [user access](../04_user-access/01_ux/EXPERIENCE.md) in both.
 - The search box is shown but does nothing yet. The overview leaves the timeline, the list of changes, the module filter and the SIA card to `07_dashboard`.
 - To see one application without the other, empty the `url` near the top of its `app.js`.
 

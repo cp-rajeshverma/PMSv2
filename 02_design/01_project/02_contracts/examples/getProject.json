@@ -1,0 +1,88 @@
+{
+  "data": {
+    "code": "SIARAM",
+    "status": "approved",
+    "revision": "r0.2",
+    "next_revision": "r0.3",
+    "locked": false,
+    "version": 7,
+    "profile": {
+      "title": "AI SDLC Pipe Platform",
+      "description": "A platform that takes software from idea to go-live in small steps with AI, and shows progress and quality.",
+      "customer": "SOFTSMITH",
+      "primary_domain": "it",
+      "other_domain": "",
+      "secondary_domain": null,
+      "sub_domains": [
+        "software-development",
+        "platforms-and-tools"
+      ],
+      "other_sub_domains": "",
+      "regions": [
+        "in"
+      ],
+      "data_types": [
+        "personal"
+      ],
+      "packs": [
+        "dpdp",
+        "iso-27001"
+      ],
+      "packs_removed": [],
+      "compliance_owner": "Priya Das, data protection officer",
+      "repository_folder": "D:\\sdlcpipe\\workspace\\softsmith\\ai-sdlc-pipe-platform",
+      "output_folder": "D:\\sdlcpipe\\workspace\\softsmith\\ai-sdlc-pipe-platform\\sia"
+    },
+    "missing": [],
+    "folders": [
+      {
+        "folder": "repository",
+        "result": "passed",
+        "text": "Application repository: found. SIA may only read it."
+      },
+      {
+        "folder": "output",
+        "result": "passed",
+        "text": "SIA output folder: SIA can write here, and nowhere else."
+      }
+    ],
+    "saved_at": "2026-12-22T11:04:00Z",
+    "saved_by": "Rajesh V",
+    "last_step": {
+      "step": "approved",
+      "revision": "r0.1",
+      "at": "2026-11-30T09:20:00Z",
+      "by": "Meera Shah",
+      "comment": ""
+    },
+    "archived": null
+  },
+  "can": {
+    "save": {
+      "ok": true
+    },
+    "send": {
+      "ok": false,
+      "why": "The project is already approved."
+    },
+    "withdraw": {
+      "ok": false,
+      "why": "The project is not in review."
+    },
+    "approve": {
+      "ok": false,
+      "why": "The project is not in review."
+    },
+    "send_back": {
+      "ok": false,
+      "why": "The project is not in review."
+    },
+    "archive": {
+      "ok": true
+    },
+    "restore": {
+      "ok": false,
+      "why": "The project is not archived."
+    }
+  }
+}

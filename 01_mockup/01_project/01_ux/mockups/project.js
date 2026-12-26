@@ -4,7 +4,7 @@
   'use strict';
   const { esc, badge, state, toast, dialog, saveBar, setDirty, isDirty } = Shell;
 
-  /* From the old sia/admin/domains.yaml. Managed in 08_configuration later. "words" is sample data for the suggestion. */
+  /* Managed in 08_configuration later. "words" is sample data for the suggestion. */
   const DOMAINS = {
     healthcare: ['Healthcare', ['Clinical records', 'Claims and billing', 'Pharmacy', 'Telehealth', 'Medical devices', 'Public health'], 'clinic patient doctor hospital medical health pharmacy appointment'],
     education: ['Education', ['Admissions', 'Learning management', 'Student records', 'Examinations', 'Fees and finance'], 'student school course teacher exam college university learning'],
@@ -16,6 +16,7 @@
     manufacturing: ['Manufacturing', ['Production planning', 'Quality', 'Maintenance', 'Supply chain'], 'factory production plant machine'],
     travel: ['Travel and hospitality', ['Booking', 'Loyalty', 'Operations'], 'hotel travel flight trip guest'],
     hr: ['HR and payroll', ['Payroll', 'Attendance', 'Leave', 'Employee records', 'Recruitment', 'Performance'], 'employee payroll leave attendance recruitment salary'],
+    it: ['Information Technology', ['Software development', 'Platforms and tools', 'Infrastructure and cloud', 'Cyber security', 'Data and AI', 'IT service management'], 'software development developer platform sdlc'],
     other: ['Other', [], '']
   };
   const REGIONS = { IN: 'India', EU: 'European Union and EEA', UK: 'United Kingdom', US: 'United States', ME: 'Middle East', APAC: 'Other Asia-Pacific', OTHER: 'Other regions' };
@@ -42,26 +43,33 @@
     public: 'There is no pack yet for government security baselines or records law.',
     manufacturing: 'There is no pack yet for quality management or functional safety standards.',
     travel: 'There is no pack yet for travel and hospitality rules.',
+    it: 'There is no pack yet for rules on artificial intelligence.',
     other: 'SIA can only suggest from the packs it holds.'
   };
 
-  /* The area on the server that is opened for projects. Sample folders for the picker; the product asks the server. */
-  const APP = { docs: {}, src: {}, sia: {} };
-  const AREA = 'D:\\Apps', TOP = AREA.split('\\');
-  const DISK = { 'D:': { Apps: { 'clinic-booking': APP, 'library-loans': APP, 'shop-orders': { docs: {}, src: {} } } } };
+  /* The workspace on the server: <customer>\<project>. Sample folders for the picker; the product asks the server. */
+  const APP = { '01_mockup': {}, '02_design': {}, '03_coding': {}, docs: {}, sia: {} };
+  const AREA = 'D:\\sdlcpipe\\workspace', TOP = AREA.split('\\');
+  const DISK = { 'D:': { sdlcpipe: { workspace: { aismith: { 'shop-orders': { docs: {}, src: {} }, 'software-development-center': APP }, 'rv-tech': { 'open-capability-platform': APP }, softsmith: { 'ai-sdlc-pipe-platform': APP } } } } };
   const inside = path => (path.toLowerCase() + '\\').startsWith(AREA.toLowerCase() + '\\');
   const parts = path => path.trim().split('\\').filter(Boolean);
   const at = seg => seg.reduce((n, x) => n && n[Object.keys(n).find(k => k.toLowerCase() === x.toLowerCase())], DISK);
-  /* The default repository folder: the title as a folder name */
-  const folderFor = p => { const n = p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || p.code.toLowerCase(); return n ? AREA + '\\' + n : ''; };
+  /* The default repository folder: customer and title, each as a folder name */
+  const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const folderFor = p => { const c = slug(p.customer), n = slug(p.name) || p.code.toLowerCase(); return c && n ? [AREA, c, n].join('\\') : ''; };
+  /* Same folder, or one inside the other */
+  const overlap = (a, b) => { const x = a.toLowerCase() + '\\', y = b.toLowerCase() + '\\'; return x.startsWith(y) || y.startsWith(x); };
 
   const list = [
-    { code: 'LLN', name: 'Library Loans', about: 'Members of a public library borrow, renew and return books, and staff see what is overdue.', customer: 'Northfield Library Service',
-      primary: 'public', other: '', secondary: 'education', subs: ['Citizen services', 'Records'], moreSubs: '', regions: ['UK'], data: ['personal'], packs: ['GDPR', 'WCAG'], off: [], owner: 'Priya Das, data protection officer',
-      repo: 'D:\\Apps\\library-loans', out: 'D:\\Apps\\library-loans\\sia', checked: true, status: 'Approved', rev: 'r0.3', approved: 'r0.1', docs: 3, saved: '22 Dec 2026, Asha Nair' },
-    { code: 'CBK', name: 'Clinic Booking', about: 'Patients book, move and cancel appointments at a clinic, and doctors see their day.', customer: 'Riverside Clinic',
-      primary: 'healthcare', other: '', secondary: '', subs: ['Clinical records'], moreSubs: '', regions: ['US'], data: ['personal', 'health'], packs: ['HIPAA', 'WCAG'], off: [], owner: '',
-      repo: 'D:\\Apps\\clinic-booking', out: 'D:\\Apps\\clinic-booking\\sia', checked: true, status: 'In review', rev: 'r0.1', approved: '', docs: 0, saved: '24 Dec 2026, Asha Nair', sent: '24 Dec 2026' }
+    { code: 'SIARAM', name: 'AI SDLC Pipe Platform', about: 'A platform that takes software from idea to go-live in small steps with AI, and shows progress and quality.', customer: 'SOFTSMITH',
+      primary: 'it', other: '', secondary: '', subs: ['Software development', 'Platforms and tools'], moreSubs: '', regions: ['IN'], data: ['personal'], packs: ['DPDP', 'ISO27001'], off: [], owner: 'Priya Das, data protection officer',
+      repo: 'D:\\sdlcpipe\\workspace\\softsmith\\ai-sdlc-pipe-platform', out: 'D:\\sdlcpipe\\workspace\\softsmith\\ai-sdlc-pipe-platform\\sia', checked: true, status: 'Approved', rev: 'r0.2', approved: 'r0.1', docs: 3, saved: '22 Dec 2026, Rajesh V' },
+    { code: 'SDC', name: 'Software Development Center', about: 'Example project: teams order development work and follow it to delivery.', customer: 'AISMITH',
+      primary: 'it', other: '', secondary: '', subs: ['Software development'], moreSubs: '', regions: ['IN'], data: ['personal'], packs: ['DPDP'], off: [], owner: '',
+      repo: 'D:\\sdlcpipe\\workspace\\aismith\\software-development-center', out: 'D:\\sdlcpipe\\workspace\\aismith\\software-development-center\\sia', checked: true, status: 'In review', rev: 'r0.1', approved: '', docs: 0, saved: '24 Dec 2026, Rajesh V', sent: '24 Dec 2026' },
+    { code: 'OCP', name: 'Open Capability Platform', about: 'Example project: teams find shared software parts and reuse them.', customer: 'RV Tech',
+      primary: 'it', other: '', secondary: '', subs: ['Platforms and tools'], moreSubs: '', regions: ['IN'], data: ['none'], packs: [], off: [], owner: '',
+      repo: 'D:\\sdlcpipe\\workspace\\rv-tech\\open-capability-platform', out: 'D:\\sdlcpipe\\workspace\\rv-tech\\open-capability-platform\\sia', checked: true, status: 'In review', rev: 'r0.1', approved: '', docs: 0, saved: '25 Dec 2026, Rajesh V', sent: '25 Dec 2026' }
   ];
   const blank = () => ({ code: '', name: '', about: '', customer: '', primary: '', other: '', secondary: '', subs: [], moreSubs: '', regions: [], data: [], packs: [], off: [], owner: '', repo: '', out: '', checked: false, status: 'Draft', rev: 'r0.1', approved: '', docs: 0, saved: '' });
   const today = '25 Dec 2026';
@@ -89,17 +97,18 @@
   }
   function checkFolders(p, problem) {
     const full = s => /^([A-Za-z]:\\|\\\\|\/)\S/.test(s), r = [];
-    const platform = s => /\\PMSv2(\\|$)/i.test(s), outside = s => !inside(s);
-    if (!full(p.repo)) r.push(['Blocking', 'Application repository: enter the full path, for example D:\\Apps\\library-loans.']);
+    const platform = s => /^D:\\sdlcpipe(\\runtime(\\.*)?)?$/i.test(s), outside = s => !inside(s), others = list.filter(x => x.code !== p.code && x.repo);
+    if (!full(p.repo)) r.push(['Blocking', 'Application repository: enter the full path, for example D:\\sdlcpipe\\workspace\\aismith\\shop-orders.']);
     else if (platform(p.repo)) r.push(['Blocking', 'Application repository: this is the folder of the platform. Choose the folder of the application.']);
     else if (outside(p.repo)) r.push(['Blocking', `Application repository: choose a folder inside ${AREA}.`]);
-    else if (list.some(x => x.code !== p.code && x.repo.toLowerCase() === p.repo.toLowerCase())) r.push(['Blocking', 'Application repository: another project already uses this folder.']);
+    else if (others.some(x => overlap(x.repo, p.repo))) r.push(['Blocking', 'Application repository: another project already uses this folder, or one inside or above it.']);
     else if (problem) r.push(['Blocking', 'Application repository: the SIA server cannot reach this folder. Check that the server may read it.']);
-    else r.push(['Passed', at(parts(p.repo)) ? 'Application repository: found. SIA may only read it.' : 'Application repository: not there yet. SIA creates it when you save.']);
+    else r.push(['Passed', at(parts(p.repo)) ? 'Application repository: found. SIA may only read it.' : 'Application repository: not there yet. SIA creates it with the standard folders when you save.']);
     if (!full(p.out)) r.push(['Blocking', 'SIA output folder: enter the full path.']);
     else if (platform(p.out)) r.push(['Blocking', 'SIA output folder: this is the folder of the platform. Choose another folder.']);
     else if (outside(p.out)) r.push(['Blocking', `SIA output folder: choose a folder inside ${AREA}.`]);
-    else if (p.out.toLowerCase() === p.repo.toLowerCase()) r.push(['Blocking', 'SIA output folder: choose a folder of its own, for example a sia folder inside the repository.']);
+    else if (others.some(x => overlap(x.repo, p.out) || overlap(x.out, p.out))) r.push(['Blocking', 'SIA output folder: another project already uses this folder, or one inside or above it.']);
+    else if ((p.repo.toLowerCase() + '\\').startsWith(p.out.toLowerCase() + '\\')) r.push(['Blocking', 'SIA output folder: choose a folder of its own, for example a sia folder inside the repository.']);
     else r.push(['Passed', 'SIA output folder: SIA can write here, and nowhere else.']);
     return r;
   }
@@ -170,7 +179,7 @@
       const need = missing(p);
       if (!fresh && !locked) page.actions = '<button id="archive">Archive project</button>';
       const top = archived ? `<div class="note info"><div><b>Archived on ${p.archived}.</b> Its records are kept. It is not in the project list and cannot be changed.</div><button id="restore">Restore project</button></div>` : locked
-        ? (admin ? `<div class="note info"><div><b>Asha Nair, project admin, sent this project for approval on ${p.sent}.</b> Approving adds it to the project list.</div><button id="back">Send back</button><button id="approve" class="primary">Approve project</button></div>`
+        ? (admin ? `<div class="note info"><div><b>Rajesh V, project admin, sent this project for approval on ${p.sent}.</b> Approving adds it to the project list.</div><button id="back">Send back</button><button id="approve" class="primary">Approve project</button></div>`
           : `<div class="note info"><div><b>Waiting for a platform admin since ${p.sent}.</b> The project cannot be changed until it is approved or you withdraw it.</div><button id="withdraw">Withdraw</button></div>`)
         : p.comment ? `<div class="note bad"><div><b>Sent back by Meera Shah, platform admin.</b> ${esc(p.comment)}</div></div>` : '';
       page.html = `${top}${st === 'Save failed' ? '<div class="note bad" role="alert"><div><b>The project was not saved.</b> The SIA server did not answer. What you typed is still on this page.</div><button data-retry>Try again</button></div>' : ''}
@@ -179,7 +188,7 @@
           <div class="field"><label for="name">Title</label><input id="name" name="name" maxlength="80" value="${esc(p.name)}" aria-describedby="nameh"><span class="hint" id="nameh">Up to 80 characters. It appears in the project list and in every prompt.</span></div>
           <div class="field"><label for="about">Short description</label><textarea id="about" name="about" maxlength="500" style="min-height:76px" aria-describedby="abouth">${esc(p.about)}</textarea><span class="hint" id="abouth">Who does what with it, in one or two sentences.</span></div>
           <div class="two"><div class="field"><label for="customer">Customer</label><input id="customer" name="customer" maxlength="80" value="${esc(p.customer)}" aria-describedby="custh"><span class="hint" id="custh">Used in the usage log.</span></div>
-          <div class="field"><label for="code">Project code</label><input id="code" name="code" class="mono" maxlength="3" value="${esc(p.code)}" ${p.docs || !fresh ? 'disabled' : ''} aria-describedby="codeh"><span class="hint" id="codeh">${fresh ? 'Three letters. Suggested from the title. It cannot be changed after the first save.' : 'Every document id starts with it. It cannot be changed.'}</span></div></div></section>
+          <div class="field"><label for="code">Project code</label><input id="code" name="code" class="mono" maxlength="6" value="${esc(p.code)}" ${p.docs || !fresh ? 'disabled' : ''} aria-describedby="codeh"><span class="hint" id="codeh">${fresh ? 'Three to six letters. Suggested from the title. It cannot be changed after the first save.' : 'Every document id starts with it. It cannot be changed.'}</span></div></div></section>
         <section class="card"><h2>2. Business domain</h2><div id="hint" aria-live="polite">${hintHtml()}</div>
           <div class="two"><div class="field"><label for="primary">Primary domain</label><select id="primary" name="primary">${opt(DOMAINS, p.primary, 'Choose a domain')}</select></div>
           <div class="field"><label for="secondary">Secondary domain (optional)</label><select id="secondary" name="secondary">${opt(DOMAINS, p.secondary, 'None')}</select></div></div>
@@ -201,8 +210,8 @@
     function foldersForm() {
       const p = edit;
       const field = (id, label, hint) => `<div class="field"><label for="${id}">${label}</label><div class="path"><input id="${id}" name="${id}" class="mono" value="${esc(p[id])}" aria-describedby="${id}h"><button type="button" data-pick="${id}" aria-label="Choose folder: ${label}">Choose folder</button></div><span class="hint" id="${id}h">${hint}</span></div>`;
-      return `<p class="muted small" style="margin-bottom:12px">Chosen once for the whole team. These are folders on the server, inside ${esc(AREA)}. SIA fills in a default from the title.</p>
-        ${field('repo', 'Application repository', 'Each application has its own repository. SIA creates the folder if it does not exist.')}
+      return `<p class="muted small" style="margin-bottom:12px">Chosen once for the whole team. These are folders on the server, inside ${esc(AREA)}. SIA fills in a default from the customer and the title.</p>
+        ${field('repo', 'Application repository', 'Each application has its own repository. If the folder does not exist, SIA creates it with the standard folders.')}
         ${field('out', 'SIA output folder', 'SIA writes its documents here and nowhere else. It creates the folder if it does not exist.')}
         <button type="button" id="check">Check folders</button><div id="fold" aria-live="polite" style="margin-top:12px">${foldersHtml()}</div>`;
     }
@@ -225,10 +234,10 @@
       on('#use', use);
 
       const paths = () => { edit.checked = false; folders = null; };
-      /* A new project gets default folders until the person chooses their own */
+      /* A project gets default folders until it is saved with folders, or the person chooses their own */
       const own = id => { edit.own = { ...edit.own, [id]: true }; };
       const defaults = () => {
-        if (!fresh) return;
+        if (!fresh && (stored().repo || stored().out)) return;
         const repo = edit.own?.repo ? edit.repo : folderFor(edit), out = edit.own?.out ? edit.out : repo && repo + '\\sia';
         if (repo === edit.repo && out === edit.out) return;
         paths(); edit.repo = repo; edit.out = out;
@@ -287,7 +296,7 @@
             edit.subs = edit.subs.filter(s => names.includes(s)); domain();
           }
           if (n === 'repo' || n === 'out') { paths(); own(n); }
-          if (n === 'name' || n === 'code' || n === 'repo') defaults();
+          if (['name', 'code', 'customer', 'repo'].includes(n)) defaults();
           if (n === 'repo' || n === 'out') q('#fold').innerHTML = foldersHtml();
         }
         f.removeAttribute('aria-invalid'); setDirty(true); send();
@@ -298,11 +307,11 @@
         edit.name = edit.name.trim();
         if (!edit.name) return wrong('name', 'Give your idea a title.');
         if (list.some(p => p.code !== key && p.name.toLowerCase() === edit.name.toLowerCase())) return wrong('name', 'Another project already has this title.');
-        if (fresh && edit.code.length !== 3) return wrong('code', 'Enter three letters.');
+        if (fresh && edit.code.length < 3) return wrong('code', 'Enter three to six letters.');
         if (fresh && list.some(p => p.code === edit.code)) return wrong('code', 'Another project already uses this code.');
         if (st === 'Save failed') return document.querySelector('[role=alert]').scrollIntoView({ block: 'center' });
         const old = stored(), rev = b.dataset.save;
-        edit.rev = fresh ? 'r0.1' : rev; edit.saved = `${today}, ${asAdmin(st) ? 'Meera Shah' : 'Asha Nair'}`;
+        edit.rev = fresh ? 'r0.1' : rev; edit.saved = `${today}, ${asAdmin(st) ? 'Meera Shah' : 'Rajesh V'}`;
         if (fresh) list.push(structuredClone(edit)); else Object.assign(old, structuredClone(edit));
         setDirty(false);
         toast(fresh ? `${edit.name} saved in r0.1.` : old && rev !== q('.save').dataset.was ? `Saved as ${rev}.` : `Saved in ${rev}.`);
@@ -314,7 +323,7 @@
       const askSend = () => dialog({ title: `Send ${edit.name} for approval?`, confirm: 'Send for approval', body: '<p>A platform admin checks it. You cannot change it while it is in review, but you can withdraw it.</p>', onConfirm: () => { Object.assign(stored(), { status: 'In review', sent: today, comment: '' }); render(); toast(`${edit.name} sent for approval.`); } });
       on('#send', askSend);
       on('#withdraw', () => { stored().status = 'Draft'; render(); toast(`${edit.name} withdrawn. You can change it again.`); });
-      on('#archive', () => dialog({ title: `Archive ${stored().name}?`, confirm: 'Archive project', body: `<p>It leaves the project list of SIA and RAM, and its active run is deactivated. All records and files are kept. You can restore it later.</p>${isDirty() ? '<p>The changes on this page are not saved and will be lost.</p>' : ''}`, onConfirm: () => { const p = stored(); setDirty(false); Object.assign(p, { before: p.status, status: 'Archived', archived: `${today} by ${asAdmin(st) ? 'Meera Shah' : 'Asha Nair'}` }); render(); toast(`${p.name} archived.`); } }));
+      on('#archive', () => dialog({ title: `Archive ${stored().name}?`, confirm: 'Archive project', body: `<p>It leaves the project list of SIA and RAM, and its active run is deactivated. All records and files are kept. You can restore it later.</p>${isDirty() ? '<p>The changes on this page are not saved and will be lost.</p>' : ''}`, onConfirm: () => { const p = stored(); setDirty(false); Object.assign(p, { before: p.status, status: 'Archived', archived: `${today} by ${asAdmin(st) ? 'Meera Shah' : 'Rajesh V'}` }); render(); toast(`${p.name} archived.`); } }));
       on('#restore', () => { const p = stored(); p.status = p.before; render(); toast(p.status === 'Approved' ? `${p.name} restored. It is in the project list again.` : `${p.name} restored as a draft.`); });
       on('#approve', () => dialog({ title: `Approve ${edit.name}?`, confirm: 'Approve project', body: `<p>It appears in the project list of SIA. RAM shows it after the first publish. ${edit.rev} is locked.</p>`, onConfirm: () => { Object.assign(stored(), { status: 'Approved', approved: edit.rev }); render(); toast(`${edit.name} approved. It is now in the project list.`); } }));
       on('#back', () => dialog({ title: `Send ${edit.name} back?`, confirm: 'Send back',
@@ -326,6 +335,6 @@
         } }));
     }
 
-    return { list, waiting, routes: [[/^\/setup$/, listPage], [/^\/setup\/([A-Z]{3}|new)$/, projectPage]] };
+    return { list, waiting, routes: [[/^\/setup$/, listPage], [/^\/setup\/([A-Z]{3,6}|new)$/, projectPage]] };
   };
 })();

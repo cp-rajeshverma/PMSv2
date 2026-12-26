@@ -4,11 +4,12 @@
   const { esc, badge, state, loading, toast, dialog, saveBar } = Shell;
   /* The address of RAM. Leave url empty and every link to RAM disappears. */
   const RAM = { name: 'RAM', url: '../ram/index.html' };
-  const SAMPLE = 'Library Loans';
+  const SAMPLE = 'AI SDLC Pipe Platform';
   let project = SAMPLE;
   const asAdmin = st => st === 'As platform admin';
+  const asInitiator = st => st === 'As initiator';
   const asMember = st => st === 'As team member';
-  const noProject = st => st === 'No approved project';
+  const noProject = st => st === 'No approved project' || asInitiator(st);
 
   /* A decision SIA reads from RAM, and the caveat a person writes to continue in spite of it */
   const NOGO = { stage: 2, by: 'Ravi Menon, product owner', on: '25 Dec 2026', why: 'Two confirmed requirements are not covered by the BRD.' };
@@ -34,7 +35,7 @@
   for (const [href, label, cap] of [...WORK, ...PROJECT, ...PLATFORM, ...STAGES.flatMap(s => s[2])]) SCREENS[href.slice(1)] = { label, cap };
 
   const items = list => list.map(([href, label]) => ({ href, label }));
-  const nav = st => noProject(st) ? [{ label: 'Configuration', items: [...items(PROJECT), ...items(PLATFORM)] }] : [
+  const nav = st => asInitiator(st) ? [{ label: 'Configuration', items: [{ href: '#/access', label: 'People and roles' }] }] : noProject(st) ? [{ label: 'Configuration', items: [...items(PROJECT), ...items(PLATFORM)] }] : [
     { label: 'Work', items: items(WORK).map(i => i.href === '#/review' && project === SAMPLE ? { ...i, count: 4, countLabel: 'reviews waiting' } : i) },
     { label: Runs.active() ? `Stages · ${Runs.active().id}` : 'Stages · no active run', items: STAGES.map(([n, name, list, status]) => S(n, name, list, project === SAMPLE ? status : 'Not started')) },
     ...asMember(st) ? [] : [{ label: 'Configuration', items: [...items(PROJECT).map(i => asAdmin(st) && Projects.waiting() ? { ...i, count: Projects.waiting(), countLabel: 'projects waiting for approval' } : i), ...items(PLATFORM)] }]
@@ -42,13 +43,13 @@
 
   const denied = () => state({ title: 'You cannot open this area', text: 'Your role in this project does not include it. Ask a project admin to give you access.', action: '<a class="btn" href="#/runs">Back to runs</a>' });
   const failed = what => `<div class="note bad" role="alert"><div><b>${esc(what)} could not be loaded.</b> The SIA server did not answer. Nothing you saved is lost.</div><button data-retry>Try again</button></div>`;
-  const unapproved = () => state({ title: 'No approved project yet', text: 'A project appears in the project list once it is approved. Until then it can be opened in Project setup.', action: '<a class="btn primary" href="#/setup">Open project setup</a>' });
+  const unapproved = () => asInitiator(document.getElementById('mock').value) ? state({ title: 'Your project is not approved yet', text: 'Work can start once a platform admin approves it. You can already invite the people of your company.', action: '<a class="btn primary" href="#/access">Open people and roles</a>' }) : state({ title: 'No approved project yet', text: 'A project appears in the project list once it is approved. Until then it can be opened in Project setup.', action: '<a class="btn primary" href="#/setup">Open project setup</a>' });
   const common = (st, what) => noProject(st) ? unapproved() : st === 'Loading' ? loading(what) : st === 'Error' ? failed(what) : st === 'No permission' ? denied() : '';
   const retry = v => { const b = v.querySelector('[data-retry]'); if (b) b.onclick = () => { document.getElementById('mock').value = 'Populated'; app.render(); }; };
 
   /* ---- A no-go in RAM stops the stages after it, until someone continues with a caveat ---- */
   const gateNote = () => caveat
-    ? `<div class="note warn"><div><b>Continuing with a caveat after the no-go for stage ${NOGO.stage}.</b> ${esc(caveat)} Recorded by Asha Nair, project admin, on 25 Dec 2026.</div></div>`
+    ? `<div class="note warn"><div><b>Continuing with a caveat after the no-go for stage ${NOGO.stage}.</b> ${esc(caveat)} Recorded by Rajesh V, project admin, on 25 Dec 2026.</div></div>`
     : `<div class="note bad"><div><b>Stage ${NOGO.stage} is a no-go in RAM.</b> ${NOGO.why} Later stages are stopped.</div><a class="btn" href="#/architecture">See what to do</a></div>`;
   const stopped = () => state({
     title: `Stopped: stage ${NOGO.stage} is a no-go`,
@@ -63,7 +64,7 @@
       onConfirm: (f, d) => {
         const text = f.get('cav').trim();
         if (!text) { const i = d.querySelector('#cav'), h = d.querySelector('#cavh'); i.setAttribute('aria-invalid', 'true'); h.className = 'fail'; h.textContent = 'Write the caveat before continuing.'; i.focus(); return false; }
-        caveat = /[.!?]$/.test(text) ? text : text + '.'; Runs.touch(); app.render(); toast('Caveat recorded. Stage 3 is open.');
+        caveat = /[.!?]$/.test(text) ? text : text + '.'; Runs.touch(); Activity.add(`continued to stage 3 with a caveat: "${caveat}"`, { kind: '3 Solution Design', run: Runs.active()?.id }); app.render(); toast('Caveat recorded. Stage 3 is open.');
       }
     });
   }
@@ -71,31 +72,31 @@
   /* ---- One chunk: the pattern every stage follows ---- */
   let mode = 'manual', step = 'ready';
   const CHECK = {
-    pass: [['Passed', 'Section 7 is complete.'], ['Passed', 'Every requirement names a confirmed item: 6 of 6.'], ['Warning', 'BR-LOANS-04 is defined but no requirement uses it.']],
-    block: [['Blocking', 'FR-LOANS-03 names NT-0019, which is not a confirmed item. Confirm it in Expectations, or paste a corrected answer.'], ['Warning', 'BR-LOANS-04 is defined but no requirement uses it.'], ['Passed', 'Section 7 is complete.']]
+    pass: [['Passed', 'Section 7 is complete.'], ['Passed', 'Every requirement names a confirmed item: 6 of 6.'], ['Warning', 'BR-PROJECT-04 is defined but no requirement uses it.']],
+    block: [['Blocking', 'FR-PROJECT-03 names NT-0019, which is not a confirmed item. Confirm it in Expectations, or paste a corrected answer.'], ['Warning', 'BR-PROJECT-04 is defined but no requirement uses it.'], ['Passed', 'Section 7 is complete.']]
   };
   function chunkPage({ state: st }) {
-    const page = { crumbs: ['2 Business Requirements', ['BRD', '#/brd'], 'Chunk B'], title: 'Chunk B: Borrow a book', intro: `<span class="row">${badge(st === 'Locked revision' ? 'Validated' : 'Draft')}<span>LLN-BRD-LOANS r0.3 · reviewed by business analyst and module SME</span></span>`, after: chunkEvents };
+    const page = { crumbs: ['2 Business Requirements', ['BRD', '#/brd'], 'Chunk B'], title: 'Chunk B: Set up a project', intro: `<span class="row">${badge(st === 'Locked revision' ? 'Validated' : 'Draft')}<span>SIARAM-BRD-PROJECT r0.3 · reviewed by business analyst and module SME</span></span>`, after: chunkEvents };
     page.html = common(st, 'Chunk B');
     if (page.html) return page;
     const block = st === 'Blocking problem', shown = block || step === 'checked';
     if (st === 'Empty') {
-      page.html = state({ title: 'Nothing to build from yet', text: 'This chunk needs at least one confirmed requirement for Loans. Confirm the expectations first.', action: '<a class="btn primary" href="#/expectations">Open expectations</a>' });
+      page.html = state({ title: 'Nothing to build from yet', text: 'This chunk needs at least one confirmed requirement for Project setup. Confirm the expectations first.', action: '<a class="btn primary" href="#/expectations">Open expectations</a>' });
       return page;
     }
     const blocked = !Runs.active() ? 'No run is active. A draft can only be saved into an active run.' : !shown ? 'Read the answer before saving.' : block ? 'Fix 1 blocking problem before saving.' : '';
     page.html = `
       <div class="note warn"><div><b>Chunk A is not validated yet.</b> It is in review. If it changes, this chunk may need to be built again.</div><button class="quiet" id="anyway">Continue anyway</button></div>
       <section class="card"><h2>1. Prompt</h2>
-        <div class="row" style="margin-bottom:12px"><span class="tag num">18,400 characters, about 4,600 tokens</span><span class="tag">Suggested model: Drafting, large</span><span class="tag">Compliance packs: WCAG, GDPR</span></div>
-        <details><summary>Read the prompt</summary><p class="small muted" style="margin-top:8px">The filled-in prompt appears here: project, confirmed items for Loans, journey UJ-01, the BRD template section and the compliance rules.</p></details></section>
+        <div class="row" style="margin-bottom:12px"><span class="tag num">18,400 characters, about 4,600 tokens</span><span class="tag">Suggested model: Drafting, large</span><span class="tag">Compliance packs: DPDP, ISO 27001</span></div>
+        <details><summary>Read the prompt</summary><p class="small muted" style="margin-top:8px">The filled-in prompt appears here: project, confirmed items for Project setup, journey UJ-01, the BRD template section and the compliance rules.</p></details></section>
       <section class="card"><h2>2. Answer</h2>
         <div class="row" style="margin-bottom:12px"><span class="seg" role="group" aria-label="How to get the answer"><button data-mode="manual" aria-pressed="${mode === 'manual'}">Copy and paste</button><button data-mode="api" aria-pressed="${mode === 'api'}">API key</button></span></div>
         ${mode === 'manual' ? `<div class="row" style="margin-bottom:12px"><button id="copy">Copy prompt</button><span class="muted small">Run it in the assistant of your choice, then paste the whole answer here.</span></div>
-        <div class="field"><label for="ans">Whole answer</label><textarea id="ans" aria-describedby="ansh">${shown ? '## 7. Functional requirements: Borrow a book\nFR-LOANS-01 A member can borrow an available copy. Source: NT-0012' : ''}</textarea><span id="ansh" class="hint">Include everything, from the first line to the last.</span></div><button class="${shown ? '' : 'primary'}" id="read">Read the answer</button>`
+        <div class="field"><label for="ans">Whole answer</label><textarea id="ans" aria-describedby="ansh">${shown ? '## 7. Functional requirements: Set up a project\nFR-PROJECT-01 A project admin can save an idea with only a title and a code. Source: NT-0012' : ''}</textarea><span id="ansh" class="hint">Include everything, from the first line to the last.</span></div><button class="${shown ? '' : 'primary'}" id="read">Read the answer</button>`
         : '<p class="muted small" style="margin-bottom:12px">SIA sends the prompt to the suggested model. The key is read from the server and is never shown here.</p><button class="primary" id="read">Run the prompt</button>'}</section>
       ${shown ? `<section class="card"><h2>3. Check</h2><ul class="checks">${CHECK[block ? 'block' : 'pass'].map(([s, t]) => `<li>${badge(s)}<span>${esc(t)}</span></li>`).join('')}</ul></section>
-      <section class="card"><h2>4. Questions that came back</h2><div class="field"><label for="q1">How many books may one member borrow at the same time?</label><input id="q1" value="5"><span class="hint">Recommended answer. Change it if it is wrong.</span></div><button id="again">Add my answers and ask again</button></section>` : ''}
+      <section class="card"><h2>4. Questions that came back</h2><div class="field"><label for="q1">How many letters may a project code have?</label><input id="q1" value="Three to six"><span class="hint">Recommended answer. Change it if it is wrong.</span></div><button id="again">Add my answers and ask again</button></section>` : ''}
       ${saveBar({ rev: 'r0.3', locked: st === 'Locked revision', blocked: st === 'Locked revision' ? '' : blocked })}`;
     return page;
   }
@@ -111,7 +112,7 @@
     });
     on('#again', () => { step = 'ready'; app.render(); toast('Your answers were added to the prompt.'); });
     v.querySelectorAll('[data-mode]').forEach(b => { b.onclick = () => { mode = b.dataset.mode; step = 'ready'; app.render(); document.querySelector(`[data-mode=${mode}]`).focus(); }; });
-    v.querySelectorAll('[data-save]').forEach(b => { b.onclick = () => { Runs.touch(); toast(b.dataset.save === 'r0.3' ? 'Saved in r0.3. Not published yet.' : `Saved as ${b.dataset.save}. r0.3 is kept. Not published yet.`); }; });
+    v.querySelectorAll('[data-save]').forEach(b => { b.onclick = () => { Runs.touch(); Activity.add(`saved BRD chunk B in ${b.dataset.save}`, { role: 'business analyst', kind: '2 Business Requirements', run: Runs.active().id, doc: 'SIARAM-BRD-PROJECT' }); toast(b.dataset.save === 'r0.3' ? 'Saved in r0.3. Not published yet.' : `Saved as ${b.dataset.save}. r0.3 is kept. Not published yet.`); }; });
   }
 
   /* ---- Screens designed later, by their own capability ---- */
@@ -127,9 +128,12 @@
     return { crumbs: [s.label], title: s.label, html: (after ? gateNote() : '') + state({ title: 'Not designed yet', text: `This screen is designed in 01_mockup/${s.cap}. The frame, components and states around it are already settled here.`, action: act }) };
   }
 
-  const Runs = RunScreens({ common, retry, asMember, ram: RAM, sample: SAMPLE, render: () => app.render(), gateNote: st => project === SAMPLE && st === 'No-go in RAM' ? gateNote() : '',
+  const Activity = ActivityScreens({ app: 'SIA', common, retry, hasRun: id => Runs.has(id), current: () => Projects.list.find(p => p.name === project).code, level: st => asAdmin(st) ? 'platform' : asMember(st) ? 'member' : 'project' });
+  const Runs = RunScreens({ activity: Activity, common, retry, asMember, ram: RAM, sample: SAMPLE, render: () => app.render(), gateNote: st => project === SAMPLE && st === 'No-go in RAM' ? gateNote() : '',
     now: () => { const p = Projects.list.find(x => x.name === project); return { profile: `${p.rev}, saved ${p.saved.split(', ')[0]}`, packs: p.packs.join(', ') || 'None', models: 'r0.2' }; } });
   const Projects = ProjectScreens({ common: (st, what) => noProject(st) ? '' : common(asMember(st) ? 'No permission' : st, what), retry, noProject, asAdmin, render: () => { syncProject(); app.render(); } });
+  const Access = AccessScreens({ activity: Activity, app: 'SIA', other: 'RAM', home: '#/runs', common, retry, render: () => app.render(), projects: () => Projects.list.filter(p => p.status !== 'Archived'), current: () => Projects.list.find(p => p.name === project).code,
+    level: st => asAdmin(st) ? 'platform' : asInitiator(st) ? 'initiator' : asMember(st) ? 'member' : 'project' });
   /* An archived project has no active run and leaves the selector, which then shows the first approved project */
   function syncProject() {
     Projects.list.filter(p => p.status === 'Archived').forEach(p => Runs.stop(p.name));
@@ -140,8 +144,9 @@
     id: 'sia', name: 'SIA', longName: 'SDLC In Action', home: '#/runs', apps: [{ name: 'SIA' }, RAM], nav,
     projects: st => noProject(st) ? [] : Projects.list,
     onProject: name => { project = name; Runs.use(name); },
-    user: st => asAdmin(st) ? { name: 'Meera Shah', role: 'Platform admin' } : asMember(st) ? { name: 'Tom Berg', role: 'Team member' } : { name: 'Asha Nair', role: 'Project admin' },
-    mockStates: ['Populated', 'Empty', 'Loading', 'Error', 'No permission', 'Blocking problem', 'Locked revision', 'No-go in RAM', 'No approved project', 'As team member', 'As platform admin', 'Folder problem', 'Save failed', 'Publish failed'],
-    routes: [...Projects.routes, ...Runs.routes, [/^\/brd\/B$/, chunkPage], [/^\/[\w-]+$/, laterPage]]
+    account: Access.account, onRender: Access.onRender,
+    user: st => asInitiator(st) ? { name: 'Elena Rossi', role: 'Initiator, AISMITH' } : asAdmin(st) ? { name: 'Meera Shah', role: 'Platform admin' } : asMember(st) ? { name: 'Tom Berg', role: 'Team member' } : { name: 'Rajesh V', role: 'Project admin' },
+    mockStates: ['Populated', 'Empty', 'Loading', 'Error', 'No permission', 'Blocking problem', 'Locked revision', 'No-go in RAM', 'No approved project', 'As team member', 'As platform admin', 'Folder problem', 'Save failed', 'Publish failed', 'As initiator', 'Session ended', 'Email not sent', 'Wrong password', 'Too many attempts', 'Link expired'],
+    routes: [...Access.routes, ...Activity.routes, ...Projects.routes, ...Runs.routes, [/^\/brd\/B$/, chunkPage], [/^\/[\w-]+$/, laterPage]]
   });
 })();

@@ -1,0 +1,18 @@
+{
+  "data": {
+    "path": "D:\\sdlcpipe\\workspace\\aismith",
+    "up": "D:\\sdlcpipe\\workspace",
+    "usable": true,
+    "folders": [
+      {
+        "name": "shop-orders",
+        "path": "D:\\sdlcpipe\\workspace\\aismith\\shop-orders"
+      },
+      {
+        "name": "software-development-center",
+        "path": "D:\\sdlcpipe\\workspace\\aismith\\software-development-center"
+      }
+    ],
+    "more": false
+  }
+}

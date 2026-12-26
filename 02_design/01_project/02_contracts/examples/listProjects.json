@@ -1,0 +1,41 @@
+{
+  "data": [
+    {
+      "code": "SIARAM",
+      "title": "AI SDLC Pipe Platform",
+      "customer": "SOFTSMITH",
+      "domain": "Information Technology",
+      "status": "approved",
+      "revision": "r0.2",
+      "saved_at": "2026-12-22T11:04:00Z",
+      "saved_by": "Rajesh V"
+    },
+    {
+      "code": "SDC",
+      "title": "Software Development Center",
+      "customer": "AISMITH",
+      "domain": "Information Technology",
+      "status": "in_review",
+      "revision": "r0.1",
+      "saved_at": "2026-12-24T08:12:00Z",
+      "saved_by": "Rajesh V"
+    },
+    {
+      "code": "OCP",
+      "title": "Open Capability Platform",
+      "customer": "RV Tech",
+      "domain": "Information Technology",
+      "status": "in_review",
+      "revision": "r0.1",
+      "saved_at": "2026-12-25T10:30:00Z",
+      "saved_by": "Rajesh V"
+    }
+  ],
+  "more": false,
+  "waiting": 0,
+  "can": {
+    "create": {
+      "ok": true
+    }
+  }
+}

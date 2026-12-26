@@ -3,13 +3,12 @@ title: "Run UX"
 capability: 02_run
 status: final
 created: 2026-12-25
-updated: 2026-12-25
+updated: 2026-12-26
 sources:
   - ../../00_foundation/EXPERIENCE.md
   - ../../00_foundation/DESIGN.md
   - ../../01_project/02_brd/BRD.md
   - ../../../docs/feature-list.md
-  - ../../../docs/reference/ref-notes/SIA-Page-Component-Reference.md
 ---
 
 # Run UX
@@ -26,6 +25,7 @@ A run is one attempt at turning the idea of a project into documents. The look a
 |---|---|---|---|
 | Runs | `#/runs` | First page of a project: every run, newest first, with its actions | RUN-01, RUN-02, RUN-03, RUN-08, RUN-09, RUN-10 |
 | Run page | `#/runs/<run>` | Documents, chunk cards, configuration and recent activity of one run | RUN-04, RUN-05, RUN-06, RUN-08 to RUN-11 |
+| Read a document | `#/runs/<run>/read/<document>` | The whole text of one document, chunk by chunk with status. Read only, also in an inactive run | RUN-04 |
 | Compare | `#/runs/compare/<run>/<run>` | Two runs side by side | RUN-07 |
 
 How RAM shows a published run is designed in `07_dashboard`.
@@ -46,7 +46,7 @@ Starting, activating and publishing change what the whole team or the readers of
 
 - A project has one active run or none. Starting or activating a run deactivates the other one. Nothing in it is lost.
 - A new run needs a purpose of up to 200 characters. It starts empty, with the configuration in force at that moment.
-- Numbers go up from RUN-001 in each project. The number of a deleted run is not used again, so an old record never points to another run.
+- Numbers go up from RUN-001 in each project. The number of a deleted run is not used again, so an earlier record never points to another run.
 - Drafts are saved into the active run only. Without an active run the save pair is off and says why.
 - Documents of an inactive run can be read, not changed.
 - When a project is archived, its active run is deactivated.
@@ -65,9 +65,9 @@ From top to bottom:
 1. **Actions.** Active run: "Open in RAM" if RAM shows it, "Deactivate" and "Publish". Inactive run: "Delete run" and "Activate".
 2. **Notices** that apply: not active, no-go in RAM, not published, configuration changed.
 3. **Summary:** status, who started it and when, chunks validated, last published with the number of changes since.
-4. **Documents:** one card each with id, revision and its chunks. A chunk of the active run opens its page.
+4. **Documents:** one card each with id, revision and its chunks. A chunk of the active run opens its page. "Read" opens the whole document, in every run.
 5. **Configuration:** project profile, compliance packs, models and routing, each when the run started and now, marked "Changed" or "Same". A plain save of the project counts as a change, so the date is shown too.
-6. **Recent activity:** the latest eight entries, and a link to all.
+6. **Recent activity:** the latest eight entries, and a link to all entries of this run in [Activity](../../03_activity-log/01_ux/EXPERIENCE.md#activity-in-sia).
 
 ## Publishing
 
@@ -105,15 +105,15 @@ The bar at the bottom of the mockup switches between them.
 | As team member | No run actions and no Configuration menu |
 | Someone else changed the run | The action is not carried out. A notice says who did what and when, and the page shows the new status. Not drawn in the mockup |
 
-## Key flow: Asha tries a second approach
+## Key flow: Rajesh tries a second approach
 
-1. Asha, a project admin, selects "New run". The dialog says RUN-003 will be deactivated and nothing in it is lost.
-2. Asha writes the purpose and starts RUN-004. The team now saves into it. RAM still shows RUN-003.
-3. After some days Asha ticks both runs and selects "Compare".
-4. **Key moment:** Asha hides the chunks with the same text and reads only what differs, side by side.
-5. RUN-004 is better. Asha opens it and publishes. The dialog says that it replaces RUN-003 in RAM.
+1. Rajesh, a project admin, selects "New run". The dialog says RUN-003 will be deactivated and nothing in it is lost.
+2. Rajesh writes the purpose and starts RUN-004. The team now saves into it. RAM still shows RUN-003.
+3. After some days Rajesh ticks both runs and selects "Compare".
+4. **Key moment:** Rajesh hides the chunks with the same text and reads only what differs, side by side.
+5. RUN-004 is better. Rajesh opens it and publishes. The dialog says that it replaces RUN-003 in RAM.
 
-If it fails: RUN-003 was better. Asha activates it again, and the team goes on where it stopped.
+If it fails: RUN-003 was better. Rajesh activates it again, and the team goes on where it stopped.
 
 ## Decisions
 
@@ -124,6 +124,7 @@ Made by Rajesh Verma on 25 December 2026.
 | Only a project admin or a platform admin starts, activates, deactivates, publishes and deletes runs | [Who can do what](#who-can-do-what) |
 | A run that RAM shows cannot be deleted. Another run is published first | [Deleting](#deleting) |
 | A new run starts empty | [Run rules](#run-rules) |
+| On 26 December 2026: every document has a "Read" link, also in an inactive run | [Run page](#run-page) |
 
 ## Open questions
 

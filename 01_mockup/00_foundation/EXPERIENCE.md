@@ -1,11 +1,9 @@
 ---
 name: SIARAM
 status: final
-updated: 2026-12-25
+updated: 2026-12-26
 sources:
   - ../../docs/feature-list.md
-  - ../../docs/reference/ref-notes/SIA-Page-Component-Reference.md
-  - ../../docs/reference/ref-notes/SMD-Dashboard-Component-Reference.md
 ---
 
 # SIARAM experience
@@ -41,7 +39,7 @@ Both applications have the same frame (GEN-12):
 | Part | SIA | RAM |
 |---|---|---|
 | Top bar, left | Menu button, application switch | Same |
-| Top bar, right | Colour theme, dark mode, person and role | Search, print, colour theme, dark mode, person and role |
+| Top bar, right | Colour theme, dark mode, account | Search, print, colour theme, dark mode, account |
 | Navigation, top | Project selector, approved projects only | Same |
 | Navigation, body | Work, Stages, Configuration | Overview, Lifecycle, Evidence, After go-live, About |
 | Above the content | Breadcrumb, title, page actions | Same |
@@ -86,6 +84,7 @@ Decisions and risks (DEC-04) are recorded in a dialog opened from any stage page
 | | Usage (internal roles only) | `06_usage` |
 | After go-live | Change requests | `22_operation` |
 | About | Trend; data and sources | `07_dashboard` |
+| | People and roles (admins only) | `04_user-access` |
 
 ### Navigation rules
 
@@ -106,7 +105,17 @@ Decisions and risks (DEC-04) are recorded in a dialog opened from any stage page
 - A person is invited by email and signs in with a password, until company sign-in exists.
 - A platform admin approves a project.
 
-The screens are designed in `04_user-access`.
+The screens are designed in [user access](../04_user-access/01_ux/EXPERIENCE.md).
+
+### Open questions in one place
+
+Every document in SIA can have open questions: what is asked, who answers, the answer used for now and what it blocks (TRC-05).
+
+- A question is written once, in its document. SIA publishes it as a record of its own.
+- The RAM overview shows the ones that block work soonest, with their number, on one card (DSH-17). "All open questions" opens the full list in Reviews and gaps.
+- An answered question leaves the card with the next publish. It stays in the list with its answer.
+- A question without an owner or without what it blocks is shown as such. It is never hidden.
+- The questions, decisions and risks shown in SIA and RAM belong to the selected project, the application being built. Those about sdlcpipe itself stay in the documents of its own repository.
 
 ## Voice and Tone
 
@@ -133,6 +142,7 @@ One list for both applications. A screen does not invent another word.
 | Used on | Values |
 |---|---|
 | Project | Draft, In review, Approved, Archived |
+| Person | Invited, Active, Blocked |
 | Run | Active, Inactive |
 | Chunk | Not started, Draft, In review, Validated, Rework, Needs regeneration |
 | Document | Draft, In review, Approved |
@@ -154,6 +164,7 @@ Scores can carry two extra tags: "out of date" when the document changed after t
 | Chunk steps | See [The chunk page](#the-chunk-page) |
 | Chunk card | Opens the chunk. "Needs regeneration" always comes with its reason on the chunk page |
 | Table | Actions sit at the end of the row. The id is the link to the detail |
+| Long list | Shown in pages. The page buttons and "Page 1 of 3" are above and below the list. After a page change the focus is on the line that counts the items |
 | Stage strip | Opens the stage. Gap scores are listed under it, by pair of stages |
 | KPI tile | Shows a figure or says in words why there is none |
 | Notice | Stays until the cause is gone or the person chooses to continue. Used for things that need attention |
@@ -260,22 +271,22 @@ A formal target such as WCAG 2.2 AA is not claimed. It is an [open question](ux-
 |---|---|
 | Above 900px | Navigation beside the content, can be hidden |
 | 641 to 900px | Navigation is a drawer; controls are 44px high |
-| 640px and below | Search and the person's name leave the top bar; the save pair no longer sticks to the bottom |
+| 640px and below | Search leaves the top bar, and the account button shows only its symbol; the save pair no longer sticks to the bottom |
 | Print (RAM) | One-page status report (DSH-15): no navigation, white background |
 
 ## Key Flows
 
 People in these flows are examples.
 
-### Flow 1: Asha drafts one BRD chunk in SIA
+### Flow 1: Rajesh drafts one BRD chunk in SIA
 
 Covers GEN-02, GEN-04, GEN-05, GEN-06, GEN-08, GEN-11.
 
-1. Asha, a business analyst, opens SIA. Runs shows RUN-003 as active.
-2. Asha opens stage 2, then BRD, then chunk B. A notice says chunk A is still in review. Asha continues anyway.
-3. Asha copies the prompt, runs it in an assistant and pastes the whole answer.
-4. Asha selects "Read the answer". The check shows one warning and nothing blocking.
-5. **Key moment:** the save pair turns on and says exactly what will happen: "Save updates r0.3." Asha saves and knows nothing was overwritten by surprise.
+1. Rajesh, a business analyst, opens SIA. Runs shows RUN-003 as active.
+2. Rajesh opens stage 2, then BRD, then chunk B. A notice says chunk A is still in review. Rajesh continues anyway.
+3. Rajesh copies the prompt, runs it in an assistant and pastes the whole answer.
+4. Rajesh selects "Read the answer". The check shows one warning and nothing blocking.
+5. **Key moment:** the save pair turns on and says exactly what will happen: "Save updates r0.3." Rajesh saves and knows nothing was overwritten by surprise.
 
 If it fails: a requirement in the answer is not confirmed. The check names it, saving stays off, and the line says where to confirm it.
 
@@ -288,18 +299,18 @@ Covers QLT-05, GEN-14, DSH-02, DSH-03, DSH-13.
 3. Ravi opens stage 2 on the strip and reads the three gate criteria with their evidence.
 4. Ravi selects "Record go or no-go", chooses "No-go" and writes the reason.
 5. **Key moment:** the gate shows the decision with name, role and date. Nobody has to ask who decided.
-6. In SIA, stage 3 is now stopped. Asha reads the reason there and either fixes the BRD or continues with a caveat.
+6. In SIA, stage 3 is now stopped. Rajesh reads the reason there and either fixes the BRD or continues with a caveat.
 
 If it fails: RAM cannot read new records. The amber notice says so, and Ravi sees how old the data is before deciding.
 
-### Flow 3: Asha starts a new run and shows it in RAM
+### Flow 3: Rajesh starts a new run and shows it in RAM
 
 Covers RUN-01, RUN-03, RUN-06, RUN-08, RUN-09, RUN-10, RUN-11.
 
-1. Asha selects "New run". The dialog says that RUN-003 will be deactivated.
-2. Asha enters the purpose and starts the run.
-3. When the first documents are ready, Asha opens the run page and selects "Publish".
-4. **Key moment:** the page says "no changes since" and offers "Open in RAM". Asha decided when others see the work.
-5. Asha deletes an old, inactive run. The dialog says that its activity and usage records stay.
+1. Rajesh selects "New run". The dialog says that RUN-003 will be deactivated.
+2. Rajesh enters the purpose and starts the run.
+3. When the first documents are ready, Rajesh opens the run page and selects "Publish".
+4. **Key moment:** the page says "no changes since" and offers "Open in RAM". Rajesh decided when others see the work.
+5. Rajesh deletes an old, inactive run. The dialog says that its activity and usage records stay.
 
 If it fails: RAM is not deployed. "Open in RAM" and the switch are not shown, and SIA works as before.

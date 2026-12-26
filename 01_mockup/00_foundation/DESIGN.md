@@ -5,8 +5,6 @@ status: final
 updated: 2026-12-25
 sources:
   - ../../docs/feature-list.md
-  - ../../docs/reference/ref-notes/SIA-Page-Component-Reference.md
-  - ../../docs/reference/ref-notes/SMD-Dashboard-Component-Reference.md
 colors:
   bg: '#f6f7f9'
   panel: '#ffffff'
@@ -119,7 +117,7 @@ The code form of these values is [theme/tokens.css](theme/tokens.css). If the tw
 
 SIA and RAM are work tools that people keep open all day. The look is quiet, so that status is the only thing that stands out.
 
-It continues the palette, type and card style of the old SIA and SMD pages. Those two pages had drifted apart by a few shades; they now share one set. SIA and RAM look the same on purpose. The name in the top bar and the icon in the browser tab tell a person which one is open.
+SIA and RAM look the same on purpose. The name in the top bar and the icon in the browser tab tell a person which one is open.
 
 ## Colors
 
@@ -183,7 +181,7 @@ Inputs and small tags `{rounded.sm}`, buttons and notices `{rounded.md}`, cards 
 
 | Component | Look |
 |---|---|
-| Top bar | Menu button, application switch, long name, then tools and the person on the right |
+| Top bar | Menu button, application switch, long name, then tools and the account button with name and role on the right |
 | Application switch | Always SIA first, then RAM, at the same place in both. Current application filled with `{colors.accent}`; the other is a plain link |
 | Application icon | SIA: two white arrows on blue. RAM: a shield with a tick on dark. Each application has its own `icon.svg` and `favicon.ico`. The icon does not follow the colour theme |
 | Colour theme chooser | Small panel under its button, with a swatch and a name for each theme |
@@ -196,8 +194,9 @@ Inputs and small tags `{rounded.sm}`, buttons and notices `{rounded.md}`, cards 
 | Stage strip | Nine cells with a 4px top edge in the status colour. The current stage has an accent outline. Status is text with a symbol, without a pill |
 | KPI tile | Label, figure, one line of context |
 | Empty state | Dashed outline, a heading, one sentence, one action |
+| Page before sign-in | One narrow column in the middle, without navigation and account |
 | Dialog | Up to 520px wide, actions at the lower right, confirm last |
-| Message | Upper right under the top bar, so it never covers the save pair |
+| Message | Lower right, above the save pair, so it covers neither the page actions nor the save pair |
 
 ## Do's and Don'ts
 

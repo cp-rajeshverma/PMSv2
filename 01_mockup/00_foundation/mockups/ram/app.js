@@ -6,7 +6,8 @@
   /* The address of SIA. Leave url empty and every link to SIA disappears. */
   const SIA = { name: 'SIA', url: '../sia/index.html' };
   /* Only approved projects are offered in the project list */
-  const PROJECTS = [{ name: 'Library Loans', status: 'Approved' }, { name: 'Clinic Booking', status: 'In review' }];
+  const PROJECTS = [{ name: 'AI SDLC Pipe Platform', status: 'Approved' }, { name: 'Software Development Center', status: 'In review' }, { name: 'Open Capability Platform', status: 'In review' }];
+  const level = st => st === 'As platform admin' ? 'platform' : st === 'As project admin' ? 'project' : 'member';
   const noProject = st => st === 'No approved project';
   const PUBLISHED = '24 Dec 2026, 18:30';
 
@@ -26,6 +27,7 @@
   let decision = null;
 
   const EVIDENCE = [['#/artifacts', 'Artifacts', '13_artifact'], ['#/repository', 'Repository', '13_artifact'], ['#/gaps', 'Reviews and gaps', '14_traceability'], ['#/quality', 'Quality', '15_quality'], ['#/metrics', 'Delivery metrics', '16_metrics'], ['#/runs', 'SIA runs', '07_dashboard'], ['#/decisions', 'Decisions and ADRs', '17_decision-risk'], ['#/risks', 'Risks', '17_decision-risk'], ['#/activity', 'Activity', '03_activity-log'], ['#/usage', 'Usage', '06_usage']];
+  const ACCESS = [['#/access', 'People and roles', '04_user-access']];
   const ABOUT = [['#/trend', 'Trend', '07_dashboard'], ['#/data', 'Data and sources', '07_dashboard']];
   const EXTRA = [['#/build', 'Build matrix', '19_build'], ['#/changes', 'Change requests', '22_operation']];
   const SCREENS = {};
@@ -36,7 +38,7 @@
     { label: 'Lifecycle', items: [...STAGES.map((s, i) => ({ href: `#/stage/${i}`, label: `${i} ${s[0]}`, mark: s[1] })), ...items([EXTRA[0]])] },
     { label: 'Evidence', items: items(EVIDENCE) },
     { label: 'After go-live', items: items([EXTRA[1]]) },
-    { label: 'About', items: items(ABOUT) }
+    { label: 'About', items: items([...ABOUT, ...level(st) === 'member' ? [] : ACCESS]) }
   ];
 
   function common(st) {
@@ -51,8 +53,17 @@
   const board = (title, list) => `<section class="card"><h2>${title}</h2><ul class="list small">${list.map(([a, b]) => `<li><b>${a}</b><br><span class="muted">${b}</span></li>`).join('')}</ul></section>`;
   const kpi = (l, v, d, none) => `<div class="kpi"><div class="l">${l}</div><div class="v num ${none ? 'none' : ''}">${v}</div><div class="d">${d}</div></div>`;
 
+  /* Collected from the documents SIA published; the ones that block work soonest come first */
+  const QUESTIONS = [
+    ['How many letters may a project code have?', 'BRD for Project setup', 'Three to six', 'Ravi Menon', 'BRD chunk B, 29 Dec 2026'],
+    ['Is the go or no-go for a release recorded in SIA or in RAM?', 'Vision', 'In RAM', 'No owner yet', 'Stage 3, 5 Jan 2027'],
+    ['How long are usage records kept?', 'Journeys and screens', 'Five years', 'Priya Das', 'Data model, 12 Jan 2027']
+  ];
+  const questions = () => `<section class="card"><h2>Open questions <span class="tag">3 of 7</span></h2><div class="scroll"><table><thead><tr><th>Question</th><th>From</th><th>Used for now</th><th>Who answers</th><th>Blocks</th></tr></thead>
+    <tbody>${QUESTIONS.map(([q, from, now, who, blocks]) => `<tr><td>${esc(q)}</td><td>${esc(from)}</td><td>${esc(now)}</td><td>${who === 'No owner yet' ? `<b>${who}</b>` : esc(who)}</td><td>${esc(blocks)}</td></tr>`).join('')}</tbody></table></div><p class="small" style="margin-top:8px"><a href="#/gaps">All open questions</a></p></section>`;
+
   function overview({ state: st }) {
-    const page = { crumbs: ['Library Loans', 'Overview'], title: 'Library Loans', intro: `Run RUN-003 · published by SIA on ${PUBLISHED}`, after: retry };
+    const page = { crumbs: ['AI SDLC Pipe Platform', 'Overview'], title: 'AI SDLC Pipe Platform', intro: `Run RUN-003 · published by SIA on ${PUBLISHED}`, after: retry };
     page.html = common(st);
     if (page.html) { page.intro = ''; if (noProject(st)) { page.title = 'Overview'; page.crumbs = ['Overview']; } return page; }
     page.html = `${old(st)}
@@ -73,7 +84,8 @@
         ${kpi('Scores to refresh', '1', 'Its document changed')}
         ${kpi('Days to go-live', '95', 'Target 29 Mar 2027')}
       </div>
-      <div class="two">${board('Done', [['BRD chunk A drafted', '22 Dec 2026'], ['Discovery & UX signed off', '15 Dec 2026']])}${board('Doing', [['BRD for Loans', 'r0.3, 1 of 4 chunks in review'], ['Requirement pack', '2 items to confirm']])}${board('Next', [['Decide go or no-go for stage 2', 'Product owner, by 29 Dec 2026'], ['Start the architecture document', 'Architect, 5 Jan 2027']])}</div>`;
+      ${questions()}
+      <div class="two">${board('Done', [['BRD chunk A drafted', '22 Dec 2026'], ['Discovery & UX signed off', '15 Dec 2026']])}${board('Doing', [['BRD for Project setup', 'r0.3, 1 of 4 chunks in review'], ['Requirement pack', '2 items to confirm']])}${board('Next', [['Decide go or no-go for stage 2', 'Product owner, by 29 Dec 2026'], ['Start the architecture document', 'Architect, 5 Jan 2027']])}</div>`;
     return page;
   }
 
@@ -97,8 +109,8 @@
         <tr><td>Gap score from Discovery & UX is 85 or more</td><td>${badge('Conditional', 'Conditional 76')}</td><td><a href="#/gaps">2 requirements not covered</a></td></tr>
         <tr><td>Every BRD chunk is validated</td><td>${badge('In progress', '0 of 4')}</td><td><a href="#/runs">RUN-003</a></td></tr></tbody></table></div>
         <div class="row" style="margin-top:16px">${d ? `<span>${esc(d.go)} recorded by Ravi Menon, product owner, on 25 Dec 2026. ${esc(d.why)}</span><button id="gate">Change decision</button>` : '<button class="primary" id="gate">Record go or no-go</button><span class="muted small">Scores inform the decision. A person makes it.</span>'}</div>
-        ${withCaveat ? '<div class="note warn" style="margin:16px 0 0"><div><b>SIA continued to stage 3 with a caveat.</b> The two requirements are added in r0.4 by 5 Jan 2027. Recorded in SIA by Asha Nair, project admin, on 25 Dec 2026.</div></div>' : d && d.go === 'No-go' ? '<p class="small muted" style="margin-top:12px">SIA stops before stage 3 until the decision changes or someone there continues with a caveat.</p>' : ''}</section>
-      <div class="two"><section class="card"><h2>Documents</h2><ul class="list small"><li><b>BRD for Loans</b> <span class="tag mono">LLN-BRD-LOANS</span> ${badge('Draft', 'Draft r0.3')}</li></ul></section>
+        ${withCaveat ? '<div class="note warn" style="margin:16px 0 0"><div><b>SIA continued to stage 3 with a caveat.</b> The two requirements are added in r0.4 by 5 Jan 2027. Recorded in SIA by Rajesh V, project admin, on 25 Dec 2026.</div></div>' : d && d.go === 'No-go' ? '<p class="small muted" style="margin-top:12px">SIA stops before stage 3 until the decision changes or someone there continues with a caveat.</p>' : ''}</section>
+      <div class="two"><section class="card"><h2>Documents</h2><ul class="list small"><li><b>BRD for Project setup</b> <span class="tag mono">SIARAM-BRD-PROJECT</span> ${badge('Draft', 'Draft r0.3')}</li></ul></section>
       <section class="card"><h2>Delivery metrics</h2><p>${badge('Not measured yet')} <span class="small muted">4 metrics belong to this stage.</span></p></section></div>`;
     return page;
   }
@@ -110,7 +122,7 @@
       body: `<p style="margin-bottom:12px">The quality and gap scores are both conditional. The decision is kept in RAM with your name and role. A no-go stops the next stage in SIA.</p>
         <fieldset style="border:0;padding:0;margin:0 0 12px"><legend class="lbl">Decision</legend><div class="row"><label><input type="radio" name="go" value="Go" required> Go</label><label><input type="radio" name="go" value="No-go" required> No-go</label></div></fieldset>
         <div class="field"><label for="why2">Reason or conditions</label><textarea id="why2" name="why" required></textarea></div>`,
-      onConfirm: f => { document.getElementById('mock').value = 'Populated'; decision = { go: f.get('go'), why: f.get('why') }; app.render(); toast(`${decision.go} recorded for stage 2.`); }
+      onConfirm: f => { document.getElementById('mock').value = 'Populated'; decision = { go: f.get('go'), why: f.get('why') }; Activity.add(`${decision.go} for stage 2, Business Requirements: "${decision.why}"`, { who: 'Ravi Menon', role: 'product owner', kind: 'Gate', ref: 'Stage 2', href: '#/stage/2', own: 1 }); app.render(); toast(`${decision.go} recorded for stage 2.`); }
     });
   }
 
@@ -121,10 +133,13 @@
     return { crumbs: [['Overview', '#/'], s.label], title: s.label, html: state({ title: 'Not designed yet', text: `This screen is designed in 01_mockup/${s.cap}. The frame, components and states around it are already settled here.`, action: '<a class="btn" href="#/">Back to the overview</a>' }) };
   }
 
+  const Activity = ActivityScreens({ app: 'RAM', common, retry, level, current: () => 'SIARAM', notice: old });
+  const Access = AccessScreens({ activity: Activity, app: 'RAM', other: 'SIA', home: '#/', common: st => ['Loading', 'No approved project'].includes(st) ? common(st) : '', retry, level, render: () => app.render(), projects: () => [{ code: 'SIARAM', name: 'AI SDLC Pipe Platform', customer: 'SOFTSMITH' }], current: () => 'SIARAM' });
   const app = Shell.mount({
     id: 'ram', name: 'RAM', longName: 'Review, Assurance & Monitoring', home: '#/', apps: [SIA, { name: 'RAM' }], nav, search: 'Search artifacts and decisions', print: true,
-    projects: st => noProject(st) ? [] : PROJECTS, user: () => ({ name: 'Ravi Menon', role: 'Product owner' }),
-    mockStates: ['Populated', 'Nothing published', 'Loading', 'Refresh failed', 'Unreadable records', 'No-go with caveat', 'No approved project'],
-    routes: [[/^\/$/, overview], [/^\/stage\/(\d)$/, stagePage], [/^\/[\w-]+(?:\/[\w-]+)?$/, laterPage]]
+    projects: st => noProject(st) ? [] : PROJECTS, account: Access.account, onRender: Access.onRender,
+    user: st => level(st) === 'platform' ? { name: 'Meera Shah', role: 'Platform admin' } : level(st) === 'project' ? { name: 'Rajesh V', role: 'Project admin' } : { name: 'Ravi Menon', role: 'Product owner' },
+    mockStates: ['Populated', 'Nothing published', 'Loading', 'Refresh failed', 'Unreadable records', 'No-go with caveat', 'No approved project', 'As project admin', 'As platform admin', 'Session ended', 'Email not sent', 'Wrong password', 'Too many attempts', 'Link expired'],
+    routes: [...Access.routes, ...Activity.routes, [/^\/$/, overview], [/^\/stage\/(\d)$/, stagePage], [/^\/[\w-]+(?:\/[\w-]+)?$/, laterPage]]
   });
 })();
