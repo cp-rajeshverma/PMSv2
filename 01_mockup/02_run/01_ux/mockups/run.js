@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const { esc, badge, state, toast, dialog } = Shell;
-  const today = '25 Dec 2026', V = 'Validated';
+  const today = '26 Dec 2026', V = 'Validated';
 
   /* A document: type, id, revision, chunks [id, title, status, text], address of its screen */
   const vision = (rev, statuses) => ['Vision', 'SIARAM-VISION-001', rev, [['A', '§1–§4'], ['B', '§5–§7'], ['C', '§8–§9'], ['D', '§10'], ['E', '§11–§16']].map((c, i) => [...c, statuses[i]]), '#/vision'];
@@ -30,21 +30,20 @@
         text: { 'Vision A': 'A dashboard that shows the state of a project.', 'Vision B': 'Success: every requirement has a test.', 'Vision C': 'Project admins and reviewers.' } }
     ],
     /* RAM shows what was published last, not what was saved last */
-    published: { run: 'RUN-003', at: '24 Dec 2026, 18:30', by: 'Rajesh V', since: 2 },
-    events: { 'RUN-003': ['25 Dec 2026, 10:12 · Rajesh V, business analyst · saved BRD chunk B in r0.3', '24 Dec 2026, 18:30 · Rajesh V, project admin · published the run', '24 Dec 2026, 17:40 · Ravi Menon, product owner · validated journey UJ-02'], 'RUN-002': ['18 Dec 2026, 09:05 · Rajesh V, project admin · deactivated the run'], 'RUN-001': ['9 Dec 2026, 14:20 · Rajesh V, project admin · deactivated the run'] }
+    published: { run: 'RUN-003', at: '24 Dec 2026, 18:30', by: 'Rajesh V', since: 2 }
   } };
   const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
   const chunksOf = r => r.docs.flatMap(d => d[3]);
   const done = r => chunksOf(r).filter(c => c[2] === V).length;
   const progress = r => chunksOf(r).length ? `${done(r)} of ${chunksOf(r).length}` : 'None yet';
 
-  window.RunScreens = function ({ common, retry, ram, gateNote, now, render, asMember, sample }) {
+  window.RunScreens = function ({ activity, common, retry, ram, gateNote, now, render, asMember, sample }) {
     let P;
-    const use = name => { P = data[name] = data[name] || { last: 0, runs: [], published: null, events: {} }; };
+    const use = name => { P = data[name] = data[name] || { last: 0, runs: [], published: null }; };
     use(sample);
     const active = () => P.runs.find(r => r.status === 'Active');
     const find = id => P.runs.find(r => r.id === id);
-    const log = (r, text) => { (P.events[r.id] = P.events[r.id] || []).unshift(`${today}, 10:30 · Rajesh V, project admin · ${text}`); };
+    const log = (r, text) => activity.add(text, { kind: 'Runs', run: r.id });
     const populated = () => { document.getElementById('mock').value = 'Populated'; };
     const again = text => { render(); toast(text); };
     const inRam = r => P.published?.run === r.id;
@@ -59,7 +58,7 @@
     const remove = (r, then) => dialog({
       title: `Delete ${r.id}?`, confirm: 'Delete run', danger: true,
       body: `<p>${r.docs.length ? `${plural(r.docs.length, 'document')} and all reviews of this run are deleted, also from the output folder. They cannot be brought back.` : 'This run has no documents yet.'} Its activity and usage records stay, and its number is not used again.</p>`,
-      onConfirm: () => { P.runs = P.runs.filter(x => x !== r); then(); toast(`${r.id} deleted.`); }
+      onConfirm: () => { P.runs = P.runs.filter(x => x !== r); log(r, 'deleted the run'); then(); toast(`${r.id} deleted.`); }
     });
 
     /* ---- List ---- */
@@ -126,7 +125,7 @@
         ${docs.length ? docs.map(([type, code, rev, chunks, href]) => `<section class="card"><h2>${type} <span class="tag mono">${code}</span> <span class="tag">${rev}</span> <a class="small" href="#/runs/${id}/read/${code}">Read<span class="sr"> ${type} of ${id}</span></a></h2><div class="chunks">${chunks.map(c => chunk(c, href)).join('')}</div></section>`).join('')
           : state(on ? { title: 'No documents yet', text: 'Documents appear here once the first draft is saved. The vision canvas is the first step.', action: '<a class="btn primary" href="#/vision">Open the vision canvas</a>' } : { title: 'No documents in this run', text: 'Nothing was saved in it.' })}
         <section class="card"><h2>Configuration</h2><div class="scroll"><table><thead><tr><th>Part</th><th>When the run started</th><th>Now</th><th>Result</th></tr></thead><tbody>${PARTS.map(([k, n]) => `<tr><td>${n}</td><td>${esc(r.conf[k])}</td><td>${esc(conf[k])}</td><td>${conf[k] === r.conf[k] ? '<span class="muted">Same</span>' : '<b>Changed</b>'}</td></tr>`).join('')}</tbody></table></div></section>
-        <section class="card"><h2>Recent activity</h2><ul class="list small">${(P.events[id] || []).slice(0, 8).map(e => `<li>${esc(e)}</li>`).join('')}</ul><p class="small" style="margin-top:8px"><a href="#/activity">All activity</a></p></section>`;
+        <section class="card"><h2>Recent activity</h2><ul class="list small">${activity.ofRun(id).map(e => `<li>${esc(`${e.at} · ${e.who}, ${e.role} · ${e.text}`)}</li>`).join('')}</ul><p class="small" style="margin-top:8px"><a href="#/activity/run=${id}">All activity of ${id}</a></p></section>`;
       return page;
     }
     function runEvents(v, r, st) {
@@ -191,6 +190,6 @@
 
     /* An archived project has no active run */
     const stop = name => (data[name]?.runs || []).forEach(r => { if (r.status === 'Active') r.status = 'Inactive'; });
-    return { use, active, touch, stop, routes: [[/^\/runs$/, listPage], [/^\/runs\/(RUN-\d{3,})$/, runPage], [/^\/runs\/(RUN-\d{3,})\/read\/([A-Z0-9-]+)$/, readPage], [/^\/runs\/compare\/(RUN-\d{3,})\/(RUN-\d{3,})$/, comparePage]] };
+    return { use, active, touch, stop, has: id => Boolean(find(id)), routes: [[/^\/runs$/, listPage], [/^\/runs\/(RUN-\d{3,})$/, runPage], [/^\/runs\/(RUN-\d{3,})\/read\/([A-Z0-9-]+)$/, readPage], [/^\/runs\/compare\/(RUN-\d{3,})\/(RUN-\d{3,})$/, comparePage]] };
   };
 })();

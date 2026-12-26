@@ -1,7 +1,7 @@
 ---
 name: SIARAM
 status: final
-updated: 2026-12-25
+updated: 2026-12-26
 sources:
   - ../../docs/feature-list.md
 ---
@@ -164,6 +164,7 @@ Scores can carry two extra tags: "out of date" when the document changed after t
 | Chunk steps | See [The chunk page](#the-chunk-page) |
 | Chunk card | Opens the chunk. "Needs regeneration" always comes with its reason on the chunk page |
 | Table | Actions sit at the end of the row. The id is the link to the detail |
+| Long list | Shown in pages. The page buttons and "Page 1 of 3" are above and below the list. After a page change the focus is on the line that counts the items |
 | Stage strip | Opens the stage. Gap scores are listed under it, by pair of stages |
 | KPI tile | Shows a figure or says in words why there is none |
 | Notice | Stays until the cause is gone or the person chooses to continue. Used for things that need attention |

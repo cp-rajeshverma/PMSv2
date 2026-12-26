@@ -64,7 +64,7 @@
       onConfirm: (f, d) => {
         const text = f.get('cav').trim();
         if (!text) { const i = d.querySelector('#cav'), h = d.querySelector('#cavh'); i.setAttribute('aria-invalid', 'true'); h.className = 'fail'; h.textContent = 'Write the caveat before continuing.'; i.focus(); return false; }
-        caveat = /[.!?]$/.test(text) ? text : text + '.'; Runs.touch(); app.render(); toast('Caveat recorded. Stage 3 is open.');
+        caveat = /[.!?]$/.test(text) ? text : text + '.'; Runs.touch(); Activity.add(`continued to stage 3 with a caveat: "${caveat}"`, { kind: '3 Solution Design', run: Runs.active()?.id }); app.render(); toast('Caveat recorded. Stage 3 is open.');
       }
     });
   }
@@ -112,7 +112,7 @@
     });
     on('#again', () => { step = 'ready'; app.render(); toast('Your answers were added to the prompt.'); });
     v.querySelectorAll('[data-mode]').forEach(b => { b.onclick = () => { mode = b.dataset.mode; step = 'ready'; app.render(); document.querySelector(`[data-mode=${mode}]`).focus(); }; });
-    v.querySelectorAll('[data-save]').forEach(b => { b.onclick = () => { Runs.touch(); toast(b.dataset.save === 'r0.3' ? 'Saved in r0.3. Not published yet.' : `Saved as ${b.dataset.save}. r0.3 is kept. Not published yet.`); }; });
+    v.querySelectorAll('[data-save]').forEach(b => { b.onclick = () => { Runs.touch(); Activity.add(`saved BRD chunk B in ${b.dataset.save}`, { role: 'business analyst', kind: '2 Business Requirements', run: Runs.active().id, doc: 'SIARAM-BRD-PROJECT' }); toast(b.dataset.save === 'r0.3' ? 'Saved in r0.3. Not published yet.' : `Saved as ${b.dataset.save}. r0.3 is kept. Not published yet.`); }; });
   }
 
   /* ---- Screens designed later, by their own capability ---- */
@@ -128,7 +128,8 @@
     return { crumbs: [s.label], title: s.label, html: (after ? gateNote() : '') + state({ title: 'Not designed yet', text: `This screen is designed in 01_mockup/${s.cap}. The frame, components and states around it are already settled here.`, action: act }) };
   }
 
-  const Runs = RunScreens({ common, retry, asMember, ram: RAM, sample: SAMPLE, render: () => app.render(), gateNote: st => project === SAMPLE && st === 'No-go in RAM' ? gateNote() : '',
+  const Activity = ActivityScreens({ app: 'SIA', common, retry, hasRun: id => Runs.has(id), current: () => Projects.list.find(p => p.name === project).code, level: st => asAdmin(st) ? 'platform' : asMember(st) ? 'member' : 'project' });
+  const Runs = RunScreens({ activity: Activity, common, retry, asMember, ram: RAM, sample: SAMPLE, render: () => app.render(), gateNote: st => project === SAMPLE && st === 'No-go in RAM' ? gateNote() : '',
     now: () => { const p = Projects.list.find(x => x.name === project); return { profile: `${p.rev}, saved ${p.saved.split(', ')[0]}`, packs: p.packs.join(', ') || 'None', models: 'r0.2' }; } });
   const Projects = ProjectScreens({ common: (st, what) => noProject(st) ? '' : common(asMember(st) ? 'No permission' : st, what), retry, noProject, asAdmin, render: () => { syncProject(); app.render(); } });
   const Access = AccessScreens({ app: 'SIA', other: 'RAM', home: '#/runs', common, retry, render: () => app.render(), projects: () => Projects.list.filter(p => p.status !== 'Archived'), current: () => Projects.list.find(p => p.name === project).code,
@@ -146,6 +147,6 @@
     account: Access.account, onRender: Access.onRender,
     user: st => asInitiator(st) ? { name: 'Elena Rossi', role: 'Initiator, AISMITH' } : asAdmin(st) ? { name: 'Meera Shah', role: 'Platform admin' } : asMember(st) ? { name: 'Tom Berg', role: 'Team member' } : { name: 'Rajesh V', role: 'Project admin' },
     mockStates: ['Populated', 'Empty', 'Loading', 'Error', 'No permission', 'Blocking problem', 'Locked revision', 'No-go in RAM', 'No approved project', 'As team member', 'As platform admin', 'Folder problem', 'Save failed', 'Publish failed', 'As initiator', 'Session ended', 'Email not sent', 'Wrong password', 'Too many attempts', 'Link expired'],
-    routes: [...Access.routes, ...Projects.routes, ...Runs.routes, [/^\/brd\/B$/, chunkPage], [/^\/[\w-]+$/, laterPage]]
+    routes: [...Access.routes, ...Activity.routes, ...Projects.routes, ...Runs.routes, [/^\/brd\/B$/, chunkPage], [/^\/[\w-]+$/, laterPage]]
   });
 })();

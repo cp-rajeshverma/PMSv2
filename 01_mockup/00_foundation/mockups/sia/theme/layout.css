@@ -129,6 +129,16 @@ th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: le
 th { color: var(--muted); font-size: var(--fs-label); font-weight: 600; white-space: nowrap; }
 tbody tr:last-child > * { border-bottom: 0; }
 tbody tr:hover td { background: var(--bg); }
+/* Activity: filters in one row, entries grouped by day */
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: var(--s2) var(--s3); align-items: end; }
+.filters .field { margin: 0; min-width: 0; }
+/* Page buttons: at the right above a list, at the left below it */
+.row > .pager { margin-left: auto; }
+.log .day th { background: var(--bg); color: var(--ink); font-size: var(--fs-small); }
+.log .what { min-width: min(260px, 48vw); }
+.log details { margin-top: 4px; }
+.log details summary { color: var(--accent); cursor: pointer; }
+.log details table { width: auto; }
 td.act { white-space: nowrap; text-align: right; }
 td.act button { margin-block: -7px; }
 .kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px var(--s4); }

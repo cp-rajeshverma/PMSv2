@@ -122,7 +122,7 @@
       body: `<p style="margin-bottom:12px">The quality and gap scores are both conditional. The decision is kept in RAM with your name and role. A no-go stops the next stage in SIA.</p>
         <fieldset style="border:0;padding:0;margin:0 0 12px"><legend class="lbl">Decision</legend><div class="row"><label><input type="radio" name="go" value="Go" required> Go</label><label><input type="radio" name="go" value="No-go" required> No-go</label></div></fieldset>
         <div class="field"><label for="why2">Reason or conditions</label><textarea id="why2" name="why" required></textarea></div>`,
-      onConfirm: f => { document.getElementById('mock').value = 'Populated'; decision = { go: f.get('go'), why: f.get('why') }; app.render(); toast(`${decision.go} recorded for stage 2.`); }
+      onConfirm: f => { document.getElementById('mock').value = 'Populated'; decision = { go: f.get('go'), why: f.get('why') }; Activity.add(`${decision.go} for stage 2, Business Requirements: "${decision.why}"`, { who: 'Ravi Menon', role: 'product owner', kind: 'Gate', ref: 'Stage 2', href: '#/stage/2', own: 1 }); app.render(); toast(`${decision.go} recorded for stage 2.`); }
     });
   }
 
@@ -133,12 +133,13 @@
     return { crumbs: [['Overview', '#/'], s.label], title: s.label, html: state({ title: 'Not designed yet', text: `This screen is designed in 01_mockup/${s.cap}. The frame, components and states around it are already settled here.`, action: '<a class="btn" href="#/">Back to the overview</a>' }) };
   }
 
+  const Activity = ActivityScreens({ app: 'RAM', common, retry, level, current: () => 'SIARAM', notice: old });
   const Access = AccessScreens({ app: 'RAM', other: 'SIA', home: '#/', common: st => ['Loading', 'No approved project'].includes(st) ? common(st) : '', retry, level, render: () => app.render(), projects: () => [{ code: 'SIARAM', name: 'AI SDLC Pipe Platform', customer: 'SOFTSMITH' }], current: () => 'SIARAM' });
   const app = Shell.mount({
     id: 'ram', name: 'RAM', longName: 'Review, Assurance & Monitoring', home: '#/', apps: [SIA, { name: 'RAM' }], nav, search: 'Search artifacts and decisions', print: true,
     projects: st => noProject(st) ? [] : PROJECTS, account: Access.account, onRender: Access.onRender,
     user: st => level(st) === 'platform' ? { name: 'Meera Shah', role: 'Platform admin' } : level(st) === 'project' ? { name: 'Rajesh V', role: 'Project admin' } : { name: 'Ravi Menon', role: 'Product owner' },
     mockStates: ['Populated', 'Nothing published', 'Loading', 'Refresh failed', 'Unreadable records', 'No-go with caveat', 'No approved project', 'As project admin', 'As platform admin', 'Session ended', 'Email not sent', 'Wrong password', 'Too many attempts', 'Link expired'],
-    routes: [...Access.routes, [/^\/$/, overview], [/^\/stage\/(\d)$/, stagePage], [/^\/[\w-]+(?:\/[\w-]+)?$/, laterPage]]
+    routes: [...Access.routes, ...Activity.routes, [/^\/$/, overview], [/^\/stage\/(\d)$/, stagePage], [/^\/[\w-]+(?:\/[\w-]+)?$/, laterPage]]
   });
 })();

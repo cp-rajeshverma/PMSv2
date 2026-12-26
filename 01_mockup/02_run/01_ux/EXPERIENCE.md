@@ -67,7 +67,7 @@ From top to bottom:
 3. **Summary:** status, who started it and when, chunks validated, last published with the number of changes since.
 4. **Documents:** one card each with id, revision and its chunks. A chunk of the active run opens its page. "Read" opens the whole document, in every run.
 5. **Configuration:** project profile, compliance packs, models and routing, each when the run started and now, marked "Changed" or "Same". A plain save of the project counts as a change, so the date is shown too.
-6. **Recent activity:** the latest eight entries, and a link to all.
+6. **Recent activity:** the latest eight entries, and a link to all entries of this run in [Activity](../../03_activity-log/01_ux/EXPERIENCE.md#activity-in-sia).
 
 ## Publishing
 
