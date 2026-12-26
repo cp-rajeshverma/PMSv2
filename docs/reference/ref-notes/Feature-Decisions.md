@@ -91,16 +91,16 @@ Everything not marked "Later" is MVP.
 | PRJ-04 | Sub-domains, regions and sensitive data types | Keep | |
 | PRJ-05 | Compliance packs suggested from domain, region and data types | Keep | |
 | PRJ-06 | Folder setup | Change | Repository root and SIA output folder are chosen once; no reconnecting after a reload |
-| PRJ-07 | Application in its own separate repository | New | For example `D:\PMS\<app-repo-name>` |
+| PRJ-07 | Application in its own separate repository | New | For example `workspace\<customer>\<title>` |
 | PRJ-08 | Project profile saved with "Save" or "Save as revision" | Change | Same rule as GEN-06 |
 | PRJ-09 | Configuration in force shown | Keep | |
 | PRJ-10 | More than one project | New | The old SIA was fixed to PMS |
 | PRJ-11 | Customer name on the project | New | Used by the usage log |
 | PRJ-12 | Project approval: draft, in review, approved | New | A platform admin approves. The project selector in SIA and RAM shows approved projects only. A later change needs no new approval, and a platform admin may approve their own project |
-| PRJ-13 | Project code of three letters, suggested from the title | Keep | Every document id starts with it. Fixed after the first save |
+| PRJ-13 | Project code of three to six letters, suggested from the title | Keep | Every document id starts with it. Fixed after the first save |
 | PRJ-14 | Archive and restore a project | New | A project is never deleted. Its records stay |
 | PRJ-15 | "Choose folder" button for the repository and the output folder | Keep | Lists the folders of the server. A path can also be typed |
-| PRJ-16 | Default folders on the server, from the title | New | Inside one area set by the platform admin, for example `D:\Apps\<title>` with `sia` inside it |
+| PRJ-16 | Default folders on the server, from customer and title | New | Inside one workspace set by the platform admin: `workspace\<customer>\<title>` with `sia` inside it. A new repository gets the standard folders |
 | PRJ-17 | Name of the compliance owner on the project | New | Optional. The person who answers for laws and standards; no account and no approval step |
 
 ## 02 run

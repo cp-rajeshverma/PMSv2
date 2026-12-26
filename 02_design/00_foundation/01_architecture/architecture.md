@@ -43,7 +43,7 @@ Approved on 26 December 2026.
 | SQLite on the server for everything that counts. LowDB in the browser for settings and unsaved text | [UX decisions](../../../01_mockup/00_foundation/ux-system-siaram.md#decisions) |
 | SIA and RAM are deployed separately and share no pages, code at run time or data files | [Separate applications](../../../docs/feature-list.md#sia-and-ram-are-separate-applications) |
 | Rules, prompts, scoring and keys stay on the server | [Handoffs](../../../01_mockup/00_foundation/ux-system-siaram.md#artifacts-and-handoffs) |
-| All project folders are on the server, inside one area | [Project BRD](../../../01_mockup/01_project/02_brd/BRD.md#business-rules) |
+| All project folders are on the server, inside one workspace | [Project BRD](../../../01_mockup/01_project/02_brd/BRD.md#business-rules) |
 
 **Size it is built for:** up to 50 people, 20 at the same time; 50 projects; 20 runs for each project; 2,000 chunks for each project. One server computer for each application is enough. Nothing here is built for more.
 
@@ -128,7 +128,7 @@ A module may use a module with a lower or equal build order. It never uses one t
 - **Applies to:** all stored data
 - **Prevents:** damaged or contradicting data
 - **Rule:** each application has one database file, opened by one server process. A change is one transaction. Rules that must never break are also constraints in the database, for example one active run for each project. Structure changes are numbered scripts that run once at start, after a backup.
-- **Record:** [ADR-001](../04_adr/ADR-001-sqlite-in-node.md)
+- **Records:** [ADR-001](../04_adr/ADR-001-sqlite-in-node.md), and for the shared and the dedicated database [ADR-006](../04_adr/ADR-006-one-database-for-all-projects.md)
 
 ### AD-5 — Document text lives in the database, files are copies
 
@@ -174,7 +174,7 @@ A module may use a module with a lower or equal build order. It never uses one t
 
 - **Applies to:** project folders, exchange folder
 - **Prevents:** reading or writing outside the agreed folders
-- **Rule:** only the folders module touches files. It resolves links and checks the real path against the area for projects on every access, not only during setup. It can write only to output folders and SIA's half of the exchange folder. The one exception is creating a missing project folder.
+- **Rule:** only the folders module touches files. It resolves links and checks the real path against the workspace on every access, not only during setup. It can write only to output folders and SIA's half of the exchange folder. The one exception is creating a missing project folder with its standard folders.
 
 ### AD-12 — The browser keeps little
 
@@ -188,7 +188,7 @@ A module may use a module with a lower or equal build order. It never uses one t
 - **Applies to:** every document
 - **Prevents:** questions hidden in the text of documents
 - **Rule:** a question has a record with document, text, owner, answer used for now, what it blocks, date and status. The document shows it from there. Published runs contain these records, so RAM can list them together (TRC-05, DSH-17).
-- **Whose record it is:** a record belongs to exactly one project, the application that is being built with sdlcpipe. Questions and decisions about sdlcpipe itself are not records in its database. They stay in the documents of this repository: open questions in the document that raises them, decisions in `03_decisions/` of a capability or in `04_adr/`.
+- **Whose record it is:** a record belongs to exactly one project, the application that is being built with sdlcpipe. Until SIA runs, questions and decisions about sdlcpipe itself stay in the documents of this repository: open questions in the document that raises them, decisions in `03_decisions/` of a capability or in `04_adr/`. After that, sdlcpipe is the project SIARAM like any other, and new ones are its records.
 
 ### AD-14 — The library fills the database once
 
@@ -200,12 +200,12 @@ A module may use a module with a lower or equal build order. It never uses one t
 
 | Topic | Convention |
 |---|---|
-| Ids | People see `LLN`, `RUN-003`, `LLN-BRD-LOANS`, `r0.3`. Tables also have an internal number, which never leaves the server |
+| Ids | People see `SIARAM`, `RUN-003`, `SIARAM-BRD-PROJECT`, `r0.3`. Tables also have an internal number, which never leaves the server |
 | Table and column names | Lower case with underscores, singular: `project`, `started_at` |
 | Tables | `STRICT`, with foreign keys on |
 | Time | Stored in UTC as `2026-12-26T10:30:00Z`. Shown in the person's time zone |
 | Money | Whole millionths of a US dollar, never a decimal fraction |
-| Addresses of the API | `/api/v1/projects/LLN/runs/RUN-003` |
+| Addresses of the API | `/api/v1/projects/SIARAM/runs/RUN-003` |
 | Answers of the API | JSON with `data` and `can` (allowed actions, with a reason when off) |
 | Errors | JSON with `code`, `message` in plain words, and `fields` when a field is wrong. 400 wrong input, 401 not signed in, 403 not allowed, 404 not found or not visible, 409 changed by someone else, 422 rule not met |
 | Contract first | A capability's API is written as OpenAPI 3.1 in `02_contracts/` and approved before code |
@@ -246,16 +246,36 @@ Fastify is chosen in [ADR-005](../04_adr/ADR-005-api-with-fastify.md). A new pac
     sia/  ram/          a shared capability has a part for each
 ```
 
-**On the server**
+### Folders: workspace and runtime
+
+Everything is under one root in the MVP. **Workspace** holds what people and SIA write: the source of each project. **Runtime** holds what runs: builds and data. Both have a folder for each customer and, inside it, for each project.
 
 ```text
-D:\sdlcpipe\sia\        dist/sia, sia.db, backups
-D:\sdlcpipe\ram\        dist/ram, ram.db, backups
-D:\sdlcpipe\exchange\   from-sia\  from-ram\
-D:\Apps\                the area for projects
+D:\sdlcpipe\
+  workspace\
+    softsmith\ai-sdlc-pipe-platform\     SIARAM: a clone of this repository
+    aismith\software-development-center\  SDC
+      01_mockup\  02_design\  03_coding\  docs\
+      sia\                                where SIA writes
+    rv-tech\open-capability-platform\     OCP
+  runtime\
+    softsmith\ai-sdlc-pipe-platform\
+      sia\        dist, sia.db, logs
+      ram\        dist, ram.db, logs
+      exchange\   from-sia, from-ram
+      backup\     copied to another disk every night
+    aismith\software-development-center\  its test copy, once it is built
 ```
 
-The paths are examples and are set for each installation. If RAM runs on another computer, only the exchange folder has to be reachable from both.
+| Rule | Why |
+|---|---|
+| Each project in the workspace is its own Git repository. This repository ignores both folders | A project can be moved out at any time |
+| Names are written in lower case with hyphens: `RV Tech` becomes `rv-tech` | The same path works on Windows and Linux |
+| The roots are settings: `WORKSPACE_DIR` for SIA, and one runtime folder for each application | Workspace and runtime can go to different disks or computers without a code change |
+| SIA can write in the output folders of the workspace, never in the runtime of another project | A mistake in one project cannot stop another |
+| No path in code or in a document of a project starts at the root. Paths are relative to the project | The folder of a project works anywhere |
+
+To give a project its own place: stop work on it, move its folder, and enter the new path in Project setup. The new place must be inside the workspace that SIA uses. If RAM runs on another computer, only the exchange folder has to be reachable from both.
 
 | Topic | Choice |
 |---|---|
@@ -290,7 +310,7 @@ Activity and usage keep the number of a run as text, so they stay when the run i
 
 | Contract | Written by | Read by | Status | Place |
 |---|---|---|---|---|
-| Published project list | SIA | RAM | To be written | `02_design/01_project/02_contracts/` |
+| Published project list | SIA | RAM | Approved | `02_design/01_project/02_contracts/` |
 | Published run | SIA | RAM | To be written | `02_design/02_run/02_contracts/` |
 | Go or no-go decision | RAM | SIA | To be written | `02_design/15_quality/02_contracts/` |
 | API of each capability | Its server | Its browser pages | To be written with the capability | `02_design/<capability>/02_contracts/` |
@@ -324,7 +344,11 @@ Every capability follows all rules. These need the most attention:
 
 ## Open questions
 
-None. Answered on 26 December 2026:
+| Question | Used for now | Who answers | Blocks |
+|---|---|---|---|
+| Where do new questions and decisions about sdlcpipe go once SIA runs? | They become records of the project SIARAM (AD-13). The documents here stay | Rajesh Verma | Nothing before SIA runs |
+
+Answered on 26 December 2026:
 
 | Question | Answer |
 |---|---|
@@ -333,6 +357,8 @@ None. Answered on 26 December 2026:
 | Size and recovery | As in [Context](#context) |
 | Where SIA and RAM run at first | On the same computer, with one exchange folder |
 | A document file that someone changed by hand | Overwritten only after a person chooses |
+
+Changed after approval, on 26 December 2026, as asked by Rajesh Verma: [workspace and runtime](#folders-workspace-and-runtime), and whose record a question is (AD-13).
 
 ## Approval
 

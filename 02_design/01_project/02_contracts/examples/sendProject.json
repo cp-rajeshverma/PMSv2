@@ -1,0 +1,87 @@
+{
+  "data": {
+    "code": "SDC",
+    "status": "in_review",
+    "revision": "r0.1",
+    "next_revision": "r0.2",
+    "locked": false,
+    "version": 3,
+    "profile": {
+      "title": "Software Development Center",
+      "description": "Example project: teams order development work and follow it to delivery.",
+      "customer": "AISMITH",
+      "primary_domain": "it",
+      "other_domain": "",
+      "secondary_domain": null,
+      "sub_domains": [
+        "software-development"
+      ],
+      "other_sub_domains": "",
+      "regions": [
+        "in"
+      ],
+      "data_types": [
+        "personal"
+      ],
+      "packs": [
+        "dpdp"
+      ],
+      "packs_removed": [],
+      "compliance_owner": "",
+      "repository_folder": "D:\\sdlcpipe\\workspace\\aismith\\software-development-center",
+      "output_folder": "D:\\sdlcpipe\\workspace\\aismith\\software-development-center\\sia"
+    },
+    "missing": [],
+    "folders": [
+      {
+        "folder": "repository",
+        "result": "passed",
+        "text": "Application repository: found. SIA may only read it."
+      },
+      {
+        "folder": "output",
+        "result": "passed",
+        "text": "SIA output folder: SIA can write here, and nowhere else."
+      }
+    ],
+    "saved_at": "2026-12-24T08:12:00Z",
+    "saved_by": "Rajesh V",
+    "last_step": {
+      "step": "sent",
+      "revision": "r0.1",
+      "at": "2026-12-24T08:15:00Z",
+      "by": "Rajesh V",
+      "comment": ""
+    },
+    "archived": null
+  },
+  "can": {
+    "save": {
+      "ok": false,
+      "why": "The project is in review."
+    },
+    "send": {
+      "ok": false,
+      "why": "The project is in review."
+    },
+    "withdraw": {
+      "ok": true
+    },
+    "approve": {
+      "ok": false,
+      "why": "Only a platform admin can approve."
+    },
+    "send_back": {
+      "ok": false,
+      "why": "Only a platform admin can send it back."
+    },
+    "archive": {
+      "ok": false,
+      "why": "Withdraw the project first."
+    },
+    "restore": {
+      "ok": false,
+      "why": "The project is not archived."
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "code": "RULE-PRJ-01",
+  "message": "Another project already has this title.",
+  "fields": {
+    "title": "Another project already has this title."
+  },
+  "request": "req-1043"
+}

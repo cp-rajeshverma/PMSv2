@@ -81,16 +81,16 @@ Ids are never used again. A missing number belongs to a feature that was withdra
 | PRJ-04 | Sub-domains, regions and sensitive data types | |
 | PRJ-05 | Compliance packs suggested from domain, region and data types | |
 | PRJ-06 | Folder setup | Repository root and SIA output folder are chosen once; no reconnecting after a reload |
-| PRJ-07 | Application in its own separate repository | For example `D:\Apps\<title>` |
+| PRJ-07 | Application in its own separate repository | For example `workspace\<customer>\<title>` |
 | PRJ-08 | Project profile saved with "Save" or "Save as revision" | Same rule as GEN-06 |
 | PRJ-09 | Configuration in force shown | |
 | PRJ-10 | More than one project | Each project stays separate from the others |
 | PRJ-11 | Customer name on the project | Used by the usage log |
 | PRJ-12 | Project approval: draft, in review, approved | A platform admin approves. The project selector in SIA and RAM shows approved projects only. A later change needs no new approval, and a platform admin may approve their own project |
-| PRJ-13 | Project code of three letters, suggested from the title | Every document id starts with it. Fixed after the first save |
+| PRJ-13 | Project code of three to six letters, suggested from the title | Every document id starts with it. Fixed after the first save |
 | PRJ-14 | Archive and restore a project | A project is never deleted. Its records stay |
 | PRJ-15 | "Choose folder" button for the repository and the output folder | Lists the folders of the server. A path can also be typed |
-| PRJ-16 | Default folders on the server, from the title | Inside one area set by the platform admin, for example `D:\Apps\<title>` with `sia` inside it |
+| PRJ-16 | Default folders on the server, from customer and title | Inside one workspace set by the platform admin: `workspace\<customer>\<title>` with `sia` inside it. A new repository gets the standard folders |
 | PRJ-17 | Name of the compliance owner on the project | Optional. The person who answers for laws and standards; no account and no approval step |
 
 ## 02 run

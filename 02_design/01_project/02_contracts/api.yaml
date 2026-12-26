@@ -1,0 +1,424 @@
+openapi: 3.1.0
+info:
+  title: SIA, project setup
+  version: 0.1.0
+  description: >-
+    Contract of the capability 01_project. Answers have `data` and, where a person can act, `can`.
+    An example of every answer is in `examples/`. Every route needs a signed-in person.
+servers:
+  - url: /api/v1
+security:
+  - session: []
+paths:
+  /projects:
+    get:
+      operationId: listProjects
+      summary: The projects this person may see
+      x-roles: [team_member, project_admin, platform_admin]
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/Status' } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
+      responses:
+        '200': { description: Archived projects are last, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectListAnswer' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: createProject
+      summary: Save a new project as a draft in r0.1
+      x-roles: [project_admin, platform_admin]
+      parameters:
+        - { $ref: '#/components/parameters/RequestKey' }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/NewProject' } } } }
+      responses:
+        '201': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectAnswer' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /projects/{code}:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+    get:
+      operationId: getProject
+      summary: One project in its current revision
+      x-roles: [project_admin, platform_admin]
+      responses:
+        '200': { description: The project, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectAnswer' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      operationId: saveProject
+      summary: Save the whole form
+      description: '"update" changes the current revision, or starts the next one when the current one is approved. "revision" always starts the next one.'
+      x-roles: [project_admin, platform_admin]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SaveProject' } } } }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectAnswer' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /projects/{code}/revisions:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+    get:
+      operationId: listRevisions
+      summary: All revisions, newest first
+      x-roles: [project_admin, platform_admin]
+      responses:
+        '200': { description: The revisions, content: { application/json: { schema: { $ref: '#/components/schemas/RevisionListAnswer' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /projects/{code}/revisions/{revision}:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+      - { name: revision, in: path, required: true, schema: { $ref: '#/components/schemas/Revision' } }
+    get:
+      operationId: getRevision
+      summary: The project as it was in one revision, to read
+      x-roles: [project_admin, platform_admin]
+      responses:
+        '200': { description: The revision, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectAnswer' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /projects/{code}/send:
+    parameters: [{ $ref: '#/components/parameters/Code' }]
+    post: { operationId: sendProject, summary: Send for approval, x-roles: [project_admin, platform_admin], requestBody: { $ref: '#/components/requestBodies/Step' }, responses: { '200': { $ref: '#/components/responses/Project' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '422': { $ref: '#/components/responses/Error' } } }
+  /projects/{code}/withdraw:
+    parameters: [{ $ref: '#/components/parameters/Code' }]
+    post: { operationId: withdrawProject, summary: Take it back while it is in review, x-roles: [project_admin, platform_admin], requestBody: { $ref: '#/components/requestBodies/Step' }, responses: { '200': { $ref: '#/components/responses/Project' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '422': { $ref: '#/components/responses/Error' } } }
+  /projects/{code}/approve:
+    parameters: [{ $ref: '#/components/parameters/Code' }]
+    post: { operationId: approveProject, summary: Approve, x-roles: [platform_admin], requestBody: { $ref: '#/components/requestBodies/Step' }, responses: { '200': { $ref: '#/components/responses/Project' }, '403': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '422': { $ref: '#/components/responses/Error' } } }
+  /projects/{code}/send-back:
+    parameters: [{ $ref: '#/components/parameters/Code' }]
+    post: { operationId: sendProjectBack, summary: Send back with a comment, x-roles: [platform_admin], requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SendBack' } } } }, responses: { '200': { $ref: '#/components/responses/Project' }, '400': { $ref: '#/components/responses/Error' }, '403': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '422': { $ref: '#/components/responses/Error' } } }
+  /projects/{code}/archive:
+    parameters: [{ $ref: '#/components/parameters/Code' }]
+    post: { operationId: archiveProject, summary: Archive and deactivate its run, x-roles: [project_admin, platform_admin], requestBody: { $ref: '#/components/requestBodies/Step' }, responses: { '200': { $ref: '#/components/responses/Project' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '422': { $ref: '#/components/responses/Error' } } }
+  /projects/{code}/restore:
+    parameters: [{ $ref: '#/components/parameters/Code' }]
+    post: { operationId: restoreProject, summary: Return to the status before archiving, x-roles: [project_admin, platform_admin], requestBody: { $ref: '#/components/requestBodies/Step' }, responses: { '200': { $ref: '#/components/responses/Project' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '422': { $ref: '#/components/responses/Error' } } }
+  /project-options:
+    get:
+      operationId: getProjectOptions
+      summary: What can be chosen in the form
+      x-roles: [project_admin, platform_admin]
+      responses:
+        '200': { description: The lists, content: { application/json: { schema: { $ref: '#/components/schemas/OptionsAnswer' } } } }
+  /project-suggestions:
+    post:
+      operationId: suggest
+      summary: Code, domains, packs and folders that fit what was entered so far. Saves nothing
+      x-roles: [project_admin, platform_admin]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SuggestionRequest' } } } }
+      responses:
+        '200': { description: The suggestions, content: { application/json: { schema: { $ref: '#/components/schemas/SuggestionAnswer' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+  /folders:
+    get:
+      operationId: listFolders
+      summary: Folders inside one folder of the workspace
+      x-roles: [project_admin, platform_admin]
+      parameters:
+        - { name: near, in: query, description: 'Full path. Without it, or outside the workspace, the list starts at the workspace. If the folder does not exist, the nearest one above it is listed.', schema: { type: string, maxLength: 400 } }
+      responses:
+        '200': { description: The folders, content: { application/json: { schema: { $ref: '#/components/schemas/FoldersAnswer' } } } }
+        '503': { $ref: '#/components/responses/Error' }
+  /folder-checks:
+    post:
+      operationId: checkFolders
+      summary: Check both folders. Creates nothing
+      x-roles: [project_admin, platform_admin]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/FolderCheckRequest' } } } }
+      responses:
+        '200': { description: One line for each folder, content: { application/json: { schema: { $ref: '#/components/schemas/FolderCheckAnswer' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: sia_session }
+  parameters:
+    Code: { name: code, in: path, required: true, schema: { $ref: '#/components/schemas/Code' } }
+    RequestKey: { name: Request-Key, in: header, required: true, description: 'Made by the page for each new form. A repeat gets the first answer (S03-5).', schema: { type: string, minLength: 16, maxLength: 64 } }
+  requestBodies:
+    Step: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Step' } } } }
+  responses:
+    Project: { description: The project after the step, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectAnswer' } } } }
+    Error: { description: 'What is wrong, in plain words', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  schemas:
+    Code: { type: string, pattern: '^[A-Z]{3,6}$' }
+    Revision: { type: string, pattern: '^r0\.[1-9][0-9]*$' }
+    Status: { enum: [draft, in_review, approved, archived] }
+    Time: { type: string, pattern: '^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$' }
+    Id: { type: string, pattern: '^[a-z0-9-]{1,40}$', description: Id of a library item }
+    Ids: { type: array, maxItems: 100, uniqueItems: true, items: { $ref: '#/components/schemas/Id' } }
+    Version: { type: integer, minimum: 1, description: The version the page saw (AD-9) }
+    Path: { type: string, maxLength: 400 }
+    Allowed:
+      type: object
+      additionalProperties: false
+      required: [ok]
+      properties:
+        ok: { type: boolean }
+        why: { type: string, description: 'Shown to the person when ok is false' }
+    Profile:
+      type: object
+      additionalProperties: false
+      required: [title, description, customer, primary_domain, other_domain, secondary_domain, sub_domains, other_sub_domains, regions, data_types, packs, packs_removed, compliance_owner, repository_folder, output_folder]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 80 }
+        description: { type: string, maxLength: 500 }
+        customer: { type: string, maxLength: 80 }
+        primary_domain: { anyOf: [{ $ref: '#/components/schemas/Id' }, { type: 'null' }] }
+        other_domain: { type: string, maxLength: 80 }
+        secondary_domain: { anyOf: [{ $ref: '#/components/schemas/Id' }, { type: 'null' }] }
+        sub_domains: { $ref: '#/components/schemas/Ids' }
+        other_sub_domains: { type: string, maxLength: 200 }
+        regions: { $ref: '#/components/schemas/Ids' }
+        data_types: { $ref: '#/components/schemas/Ids' }
+        packs: { $ref: '#/components/schemas/Ids' }
+        packs_removed: { $ref: '#/components/schemas/Ids' }
+        compliance_owner: { type: string, maxLength: 80 }
+        repository_folder: { $ref: '#/components/schemas/Path' }
+        output_folder: { $ref: '#/components/schemas/Path' }
+    NewProject:
+      type: object
+      additionalProperties: false
+      required: [code, profile]
+      properties:
+        code: { $ref: '#/components/schemas/Code' }
+        profile: { $ref: '#/components/schemas/Profile' }
+    SaveProject:
+      type: object
+      additionalProperties: false
+      required: [version, save, profile]
+      properties:
+        version: { $ref: '#/components/schemas/Version' }
+        save: { enum: [update, revision] }
+        profile: { $ref: '#/components/schemas/Profile' }
+    Step:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version: { $ref: '#/components/schemas/Version' }
+    SendBack:
+      type: object
+      additionalProperties: false
+      required: [version, comment]
+      properties:
+        version: { $ref: '#/components/schemas/Version' }
+        comment: { type: string, minLength: 1, maxLength: 1000 }
+    ProjectRow:
+      type: object
+      additionalProperties: false
+      required: [code, title, customer, domain, status, revision, saved_at, saved_by]
+      properties:
+        code: { $ref: '#/components/schemas/Code' }
+        title: { type: string }
+        customer: { type: string }
+        domain: { type: [string, 'null'], description: Name of the primary domain }
+        status: { $ref: '#/components/schemas/Status' }
+        revision: { $ref: '#/components/schemas/Revision' }
+        saved_at: { $ref: '#/components/schemas/Time' }
+        saved_by: { type: string }
+    ProjectListAnswer:
+      type: object
+      additionalProperties: false
+      required: [data, more, waiting, can]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/ProjectRow' } }
+        more: { type: boolean }
+        waiting: { type: integer, minimum: 0, description: 'Projects in review, for a platform admin. 0 for others' }
+        can: { type: object, additionalProperties: false, required: [create], properties: { create: { $ref: '#/components/schemas/Allowed' } } }
+    ProjectAnswer:
+      type: object
+      additionalProperties: false
+      required: [data, can]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [code, status, revision, version, profile, missing, folders, saved_at, saved_by, last_step, archived, locked, next_revision]
+          properties:
+            code: { $ref: '#/components/schemas/Code' }
+            status: { $ref: '#/components/schemas/Status' }
+            revision: { $ref: '#/components/schemas/Revision' }
+            next_revision: { $ref: '#/components/schemas/Revision' }
+            locked: { type: boolean, description: This revision is approved. The next save starts the next one }
+            version: { $ref: '#/components/schemas/Version' }
+            profile: { $ref: '#/components/schemas/Profile' }
+            missing: { type: array, items: { type: string }, description: 'What is needed before sending (RULE-PRJ-14)' }
+            folders: { $ref: '#/components/schemas/FolderLines' }
+            saved_at: { $ref: '#/components/schemas/Time' }
+            saved_by: { type: string }
+            last_step:
+              anyOf:
+                - type: 'null'
+                - type: object
+                  additionalProperties: false
+                  required: [step, revision, at, by, comment]
+                  properties:
+                    step: { enum: [sent, withdrawn, sent_back, approved] }
+                    revision: { $ref: '#/components/schemas/Revision' }
+                    at: { $ref: '#/components/schemas/Time' }
+                    by: { type: string }
+                    comment: { type: string }
+            archived:
+              anyOf:
+                - type: 'null'
+                - { type: object, additionalProperties: false, required: [at, by], properties: { at: { $ref: '#/components/schemas/Time' }, by: { type: string } } }
+        can:
+          type: object
+          additionalProperties: false
+          required: [save, send, withdraw, approve, send_back, archive, restore]
+          properties:
+            save: { $ref: '#/components/schemas/Allowed' }
+            send: { $ref: '#/components/schemas/Allowed' }
+            withdraw: { $ref: '#/components/schemas/Allowed' }
+            approve: { $ref: '#/components/schemas/Allowed' }
+            send_back: { $ref: '#/components/schemas/Allowed' }
+            archive: { $ref: '#/components/schemas/Allowed' }
+            restore: { $ref: '#/components/schemas/Allowed' }
+    RevisionListAnswer:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [revision, saved_at, saved_by, approved_at]
+            properties:
+              revision: { $ref: '#/components/schemas/Revision' }
+              saved_at: { $ref: '#/components/schemas/Time' }
+              saved_by: { type: string }
+              approved_at: { anyOf: [{ $ref: '#/components/schemas/Time' }, { type: 'null' }] }
+    Option:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        name: { type: string }
+    OptionsAnswer:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [domains, regions, data_types, workspace]
+          properties:
+            domains:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [id, name, sub_domains]
+                properties:
+                  id: { $ref: '#/components/schemas/Id' }
+                  name: { type: string }
+                  sub_domains: { type: array, items: { $ref: '#/components/schemas/Option' } }
+            regions: { type: array, items: { $ref: '#/components/schemas/Option' } }
+            data_types: { type: array, items: { $ref: '#/components/schemas/Option' } }
+            workspace: { $ref: '#/components/schemas/Path' }
+    SuggestionRequest:
+      type: object
+      additionalProperties: false
+      required: [title, description, customer, primary_domain, secondary_domain, regions, data_types, packs, packs_removed]
+      properties:
+        code: { $ref: '#/components/schemas/Code', description: Left out for a new project }
+        title: { type: string, maxLength: 80 }
+        description: { type: string, maxLength: 500 }
+        customer: { type: string, maxLength: 80 }
+        primary_domain: { anyOf: [{ $ref: '#/components/schemas/Id' }, { type: 'null' }] }
+        secondary_domain: { anyOf: [{ $ref: '#/components/schemas/Id' }, { type: 'null' }] }
+        regions: { $ref: '#/components/schemas/Ids' }
+        data_types: { $ref: '#/components/schemas/Ids' }
+        packs: { $ref: '#/components/schemas/Ids' }
+        packs_removed: { $ref: '#/components/schemas/Ids' }
+    SuggestionAnswer:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [code, domains, packs, not_covered, repository_folder, output_folder]
+          properties:
+            code: { anyOf: [{ $ref: '#/components/schemas/Code' }, { type: 'null' }] }
+            domains:
+              type: array
+              maxItems: 2
+              items:
+                type: object
+                additionalProperties: false
+                required: [id, words]
+                properties:
+                  id: { $ref: '#/components/schemas/Id' }
+                  words: { type: array, items: { type: string }, description: The words found in the text }
+            packs:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [id, name, group, reason, check_region, chosen]
+                properties:
+                  id: { $ref: '#/components/schemas/Id' }
+                  name: { type: string }
+                  group: { enum: [suggested, chosen_earlier, any_project] }
+                  reason: { type: string }
+                  check_region: { type: boolean }
+                  chosen: { type: boolean, description: After the rules for preselecting (RULE-PRJ-05 and RULE-PRJ-07) }
+            not_covered: { type: array, items: { type: string } }
+            repository_folder: { $ref: '#/components/schemas/Path' }
+            output_folder: { $ref: '#/components/schemas/Path' }
+    FoldersAnswer:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [path, up, folders, usable, more]
+          properties:
+            path: { $ref: '#/components/schemas/Path' }
+            up: { anyOf: [{ $ref: '#/components/schemas/Path' }, { type: 'null' }], description: Null at the workspace }
+            usable: { type: boolean }
+            folders: { type: array, maxItems: 500, items: { type: object, additionalProperties: false, required: [name, path], properties: { name: { type: string }, path: { $ref: '#/components/schemas/Path' } } } }
+            more: { type: boolean }
+    FolderCheckRequest:
+      type: object
+      additionalProperties: false
+      required: [repository_folder, output_folder]
+      properties:
+        code: { $ref: '#/components/schemas/Code', description: Left out for a new project }
+        repository_folder: { $ref: '#/components/schemas/Path' }
+        output_folder: { $ref: '#/components/schemas/Path' }
+    FolderLines:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required: [folder, result, text]
+        properties:
+          folder: { enum: [repository, output] }
+          result: { enum: [passed, blocking] }
+          text: { type: string }
+    FolderCheckAnswer:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data: { type: object, additionalProperties: false, required: [passed, lines], properties: { passed: { type: boolean }, lines: { $ref: '#/components/schemas/FolderLines' } } }
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message, request]
+      properties:
+        code: { type: string, description: 'A short fixed word, or the id of the rule that was not met' }
+        message: { type: string }
+        fields: { type: object, additionalProperties: { type: string } }
+        changed: { type: object, additionalProperties: false, required: [at, by], properties: { at: { $ref: '#/components/schemas/Time' }, by: { type: string } }, description: Only with 409 }
+        request: { type: string, description: Number of the request (S06-6) }

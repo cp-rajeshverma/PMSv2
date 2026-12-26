@@ -104,15 +104,15 @@ The bar at the bottom of the mockup switches between them.
 | As team member | No run actions and no Configuration menu |
 | Someone else changed the run | The action is not carried out. A notice says who did what and when, and the page shows the new status. Not drawn in the mockup |
 
-## Key flow: Asha tries a second approach
+## Key flow: Rajesh tries a second approach
 
-1. Asha, a project admin, selects "New run". The dialog says RUN-003 will be deactivated and nothing in it is lost.
-2. Asha writes the purpose and starts RUN-004. The team now saves into it. RAM still shows RUN-003.
-3. After some days Asha ticks both runs and selects "Compare".
-4. **Key moment:** Asha hides the chunks with the same text and reads only what differs, side by side.
-5. RUN-004 is better. Asha opens it and publishes. The dialog says that it replaces RUN-003 in RAM.
+1. Rajesh, a project admin, selects "New run". The dialog says RUN-003 will be deactivated and nothing in it is lost.
+2. Rajesh writes the purpose and starts RUN-004. The team now saves into it. RAM still shows RUN-003.
+3. After some days Rajesh ticks both runs and selects "Compare".
+4. **Key moment:** Rajesh hides the chunks with the same text and reads only what differs, side by side.
+5. RUN-004 is better. Rajesh opens it and publishes. The dialog says that it replaces RUN-003 in RAM.
 
-If it fails: RUN-003 was better. Asha activates it again, and the team goes on where it stopped.
+If it fails: RUN-003 was better. Rajesh activates it again, and the team goes on where it stopped.
 
 ## Decisions
 

@@ -275,15 +275,15 @@ A formal target such as WCAG 2.2 AA is not claimed. It is an [open question](ux-
 
 People in these flows are examples.
 
-### Flow 1: Asha drafts one BRD chunk in SIA
+### Flow 1: Rajesh drafts one BRD chunk in SIA
 
 Covers GEN-02, GEN-04, GEN-05, GEN-06, GEN-08, GEN-11.
 
-1. Asha, a business analyst, opens SIA. Runs shows RUN-003 as active.
-2. Asha opens stage 2, then BRD, then chunk B. A notice says chunk A is still in review. Asha continues anyway.
-3. Asha copies the prompt, runs it in an assistant and pastes the whole answer.
-4. Asha selects "Read the answer". The check shows one warning and nothing blocking.
-5. **Key moment:** the save pair turns on and says exactly what will happen: "Save updates r0.3." Asha saves and knows nothing was overwritten by surprise.
+1. Rajesh, a business analyst, opens SIA. Runs shows RUN-003 as active.
+2. Rajesh opens stage 2, then BRD, then chunk B. A notice says chunk A is still in review. Rajesh continues anyway.
+3. Rajesh copies the prompt, runs it in an assistant and pastes the whole answer.
+4. Rajesh selects "Read the answer". The check shows one warning and nothing blocking.
+5. **Key moment:** the save pair turns on and says exactly what will happen: "Save updates r0.3." Rajesh saves and knows nothing was overwritten by surprise.
 
 If it fails: a requirement in the answer is not confirmed. The check names it, saving stays off, and the line says where to confirm it.
 
@@ -296,18 +296,18 @@ Covers QLT-05, GEN-14, DSH-02, DSH-03, DSH-13.
 3. Ravi opens stage 2 on the strip and reads the three gate criteria with their evidence.
 4. Ravi selects "Record go or no-go", chooses "No-go" and writes the reason.
 5. **Key moment:** the gate shows the decision with name, role and date. Nobody has to ask who decided.
-6. In SIA, stage 3 is now stopped. Asha reads the reason there and either fixes the BRD or continues with a caveat.
+6. In SIA, stage 3 is now stopped. Rajesh reads the reason there and either fixes the BRD or continues with a caveat.
 
 If it fails: RAM cannot read new records. The amber notice says so, and Ravi sees how old the data is before deciding.
 
-### Flow 3: Asha starts a new run and shows it in RAM
+### Flow 3: Rajesh starts a new run and shows it in RAM
 
 Covers RUN-01, RUN-03, RUN-06, RUN-08, RUN-09, RUN-10, RUN-11.
 
-1. Asha selects "New run". The dialog says that RUN-003 will be deactivated.
-2. Asha enters the purpose and starts the run.
-3. When the first documents are ready, Asha opens the run page and selects "Publish".
-4. **Key moment:** the page says "no changes since" and offers "Open in RAM". Asha decided when others see the work.
-5. Asha deletes an old, inactive run. The dialog says that its activity and usage records stay.
+1. Rajesh selects "New run". The dialog says that RUN-003 will be deactivated.
+2. Rajesh enters the purpose and starts the run.
+3. When the first documents are ready, Rajesh opens the run page and selects "Publish".
+4. **Key moment:** the page says "no changes since" and offers "Open in RAM". Rajesh decided when others see the work.
+5. Rajesh deletes an old, inactive run. The dialog says that its activity and usage records stay.
 
 If it fails: RAM is not deployed. "Open in RAM" and the switch are not shown, and SIA works as before.

@@ -6,7 +6,7 @@
   /* The address of SIA. Leave url empty and every link to SIA disappears. */
   const SIA = { name: 'SIA', url: '../sia/index.html' };
   /* Only approved projects are offered in the project list */
-  const PROJECTS = [{ name: 'Library Loans', status: 'Approved' }, { name: 'Clinic Booking', status: 'In review' }];
+  const PROJECTS = [{ name: 'AI SDLC Pipe Platform', status: 'Approved' }, { name: 'Software Development Center', status: 'In review' }, { name: 'Open Capability Platform', status: 'In review' }];
   const noProject = st => st === 'No approved project';
   const PUBLISHED = '24 Dec 2026, 18:30';
 
@@ -53,15 +53,15 @@
 
   /* Collected from the documents SIA published; the ones that block work soonest come first */
   const QUESTIONS = [
-    ['How many books may one member borrow at the same time?', 'BRD for Loans', '5', 'Ravi Menon', 'BRD chunk B, 29 Dec 2026'],
-    ['Which branches have no network?', 'Vision', 'Two branches', 'No owner yet', 'Stage 3, 5 Jan 2027'],
-    ['Are loan records of former members deleted?', 'Journeys and screens', 'After one year', 'Priya Das', 'Data model, 12 Jan 2027']
+    ['How many letters may a project code have?', 'BRD for Project setup', 'Three to six', 'Ravi Menon', 'BRD chunk B, 29 Dec 2026'],
+    ['Is the go or no-go for a release recorded in SIA or in RAM?', 'Vision', 'In RAM', 'No owner yet', 'Stage 3, 5 Jan 2027'],
+    ['How long are usage records kept?', 'Journeys and screens', 'Five years', 'Priya Das', 'Data model, 12 Jan 2027']
   ];
   const questions = () => `<section class="card"><h2>Open questions <span class="tag">3 of 7</span></h2><div class="scroll"><table><thead><tr><th>Question</th><th>From</th><th>Used for now</th><th>Who answers</th><th>Blocks</th></tr></thead>
     <tbody>${QUESTIONS.map(([q, from, now, who, blocks]) => `<tr><td>${esc(q)}</td><td>${esc(from)}</td><td>${esc(now)}</td><td>${who === 'No owner yet' ? `<b>${who}</b>` : esc(who)}</td><td>${esc(blocks)}</td></tr>`).join('')}</tbody></table></div><p class="small" style="margin-top:8px"><a href="#/gaps">All open questions</a></p></section>`;
 
   function overview({ state: st }) {
-    const page = { crumbs: ['Library Loans', 'Overview'], title: 'Library Loans', intro: `Run RUN-003 · published by SIA on ${PUBLISHED}`, after: retry };
+    const page = { crumbs: ['AI SDLC Pipe Platform', 'Overview'], title: 'AI SDLC Pipe Platform', intro: `Run RUN-003 · published by SIA on ${PUBLISHED}`, after: retry };
     page.html = common(st);
     if (page.html) { page.intro = ''; if (noProject(st)) { page.title = 'Overview'; page.crumbs = ['Overview']; } return page; }
     page.html = `${old(st)}
@@ -83,7 +83,7 @@
         ${kpi('Days to go-live', '95', 'Target 29 Mar 2027')}
       </div>
       ${questions()}
-      <div class="two">${board('Done', [['BRD chunk A drafted', '22 Dec 2026'], ['Discovery & UX signed off', '15 Dec 2026']])}${board('Doing', [['BRD for Loans', 'r0.3, 1 of 4 chunks in review'], ['Requirement pack', '2 items to confirm']])}${board('Next', [['Decide go or no-go for stage 2', 'Product owner, by 29 Dec 2026'], ['Start the architecture document', 'Architect, 5 Jan 2027']])}</div>`;
+      <div class="two">${board('Done', [['BRD chunk A drafted', '22 Dec 2026'], ['Discovery & UX signed off', '15 Dec 2026']])}${board('Doing', [['BRD for Project setup', 'r0.3, 1 of 4 chunks in review'], ['Requirement pack', '2 items to confirm']])}${board('Next', [['Decide go or no-go for stage 2', 'Product owner, by 29 Dec 2026'], ['Start the architecture document', 'Architect, 5 Jan 2027']])}</div>`;
     return page;
   }
 
@@ -107,8 +107,8 @@
         <tr><td>Gap score from Discovery & UX is 85 or more</td><td>${badge('Conditional', 'Conditional 76')}</td><td><a href="#/gaps">2 requirements not covered</a></td></tr>
         <tr><td>Every BRD chunk is validated</td><td>${badge('In progress', '0 of 4')}</td><td><a href="#/runs">RUN-003</a></td></tr></tbody></table></div>
         <div class="row" style="margin-top:16px">${d ? `<span>${esc(d.go)} recorded by Ravi Menon, product owner, on 25 Dec 2026. ${esc(d.why)}</span><button id="gate">Change decision</button>` : '<button class="primary" id="gate">Record go or no-go</button><span class="muted small">Scores inform the decision. A person makes it.</span>'}</div>
-        ${withCaveat ? '<div class="note warn" style="margin:16px 0 0"><div><b>SIA continued to stage 3 with a caveat.</b> The two requirements are added in r0.4 by 5 Jan 2027. Recorded in SIA by Asha Nair, project admin, on 25 Dec 2026.</div></div>' : d && d.go === 'No-go' ? '<p class="small muted" style="margin-top:12px">SIA stops before stage 3 until the decision changes or someone there continues with a caveat.</p>' : ''}</section>
-      <div class="two"><section class="card"><h2>Documents</h2><ul class="list small"><li><b>BRD for Loans</b> <span class="tag mono">LLN-BRD-LOANS</span> ${badge('Draft', 'Draft r0.3')}</li></ul></section>
+        ${withCaveat ? '<div class="note warn" style="margin:16px 0 0"><div><b>SIA continued to stage 3 with a caveat.</b> The two requirements are added in r0.4 by 5 Jan 2027. Recorded in SIA by Rajesh V, project admin, on 25 Dec 2026.</div></div>' : d && d.go === 'No-go' ? '<p class="small muted" style="margin-top:12px">SIA stops before stage 3 until the decision changes or someone there continues with a caveat.</p>' : ''}</section>
+      <div class="two"><section class="card"><h2>Documents</h2><ul class="list small"><li><b>BRD for Project setup</b> <span class="tag mono">SIARAM-BRD-PROJECT</span> ${badge('Draft', 'Draft r0.3')}</li></ul></section>
       <section class="card"><h2>Delivery metrics</h2><p>${badge('Not measured yet')} <span class="small muted">4 metrics belong to this stage.</span></p></section></div>`;
     return page;
   }

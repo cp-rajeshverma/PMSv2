@@ -26,7 +26,7 @@
 ## 2. Core AI-SDLC Philosophy & Anti-Big-Bang Guardrails
 
 - [ ] **Keep the platform and applications apart inside one repository:**
-  - [ ] Keep each application built with the platform in its own folder, `workspaces/<customer>/<application>/`, never mixed with platform files.
+  - [ ] Keep each application built with the platform in its own folder, `workspace/<customer>/<project>/`, never mixed with platform files.
   - [ ] Allow an application to live in its own separate repository, with access given to the platform.
   - [ ] Treat `docs/ref-repo-pms` strictly as a read-only reference archive — never mix its PMS files into active platform artifacts.
 - [ ] **Enforce capability-level scoping:** One target repository (or bounded workspace) = one micro-application / business capability to avoid mono-repo context explosion.

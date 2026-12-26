@@ -8,5 +8,11 @@ _bmad/custom/*.user.toml
 .env
 .env.*
 
+# Applications built with sdlcpipe, and what runs. Each project has its own repository
+/workspace/*
+!/workspace/.gitkeep
+/runtime/*
+!/runtime/.gitkeep
+
 node_modules/
 __pycache__/

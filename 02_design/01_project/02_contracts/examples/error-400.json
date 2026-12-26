@@ -1,0 +1,8 @@
+{
+  "code": "wrong_input",
+  "message": "Some fields are not filled in correctly.",
+  "fields": {
+    "title": "Give your idea a title."
+  },
+  "request": "req-1040"
+}

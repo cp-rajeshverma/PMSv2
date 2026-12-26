@@ -1,0 +1,17 @@
+{
+  "data": {
+    "passed": false,
+    "lines": [
+      {
+        "folder": "repository",
+        "result": "blocking",
+        "text": "Application repository: another project already uses this folder, or one inside or above it."
+      },
+      {
+        "folder": "output",
+        "result": "passed",
+        "text": "SIA output folder: SIA can write here, and nowhere else."
+      }
+    ]
+  }
+}

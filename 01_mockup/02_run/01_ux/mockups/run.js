@@ -6,32 +6,32 @@
   const today = '25 Dec 2026', V = 'Validated';
 
   /* A document: type, id, revision, chunks [id, title, status, text], address of its screen */
-  const vision = (rev, statuses) => ['Vision', 'LLN-VISION-001', rev, [['A', '§1–§4'], ['B', '§5–§7'], ['C', '§8–§9'], ['D', '§10'], ['E', '§11–§16']].map((c, i) => [...c, statuses[i]]), '#/vision'];
-  const VISION_A = 'Members borrow, renew and return books at any branch. Staff see what is overdue.';
-  const data = { 'Library Loans': {
+  const vision = (rev, statuses) => ['Vision', 'SIARAM-VISION-001', rev, [['A', '§1–§4'], ['B', '§5–§7'], ['C', '§8–§9'], ['D', '§10'], ['E', '§11–§16']].map((c, i) => [...c, statuses[i]]), '#/vision'];
+  const VISION_A = 'Teams turn an idea into approved documents, one small chunk at a time.';
+  const data = { 'AI SDLC Pipe Platform': {
     last: 3,
     runs: [
-      { id: 'RUN-003', purpose: 'BRD with one use case per chunk', status: 'Active', started: '18 Dec 2026', by: 'Asha Nair', tokens: 412000, cost: 3.1,
-        conf: { profile: 'r0.2, saved 17 Dec 2026', packs: 'GDPR', models: 'r0.2' },
+      { id: 'RUN-003', purpose: 'BRD with one use case per chunk', status: 'Active', started: '18 Dec 2026', by: 'Rajesh V', tokens: 412000, cost: 3.1,
+        conf: { profile: 'r0.1, saved 30 Nov 2026', packs: 'DPDP', models: 'r0.2' },
         docs: [vision('r0.4', [V, V, V, V, V]),
-          ['Journeys and screens', 'LLN-UXJ-LOANS', 'r0.2', [['UJ-01', 'Borrow a book', V], ['UJ-02', 'Return a book', V]], '#/journeys'],
-          ['BRD', 'LLN-BRD-LOANS', 'r0.3', [['A', '§1–§6', 'In review'], ['B', '§7 Borrow a book', 'Draft'], ['C', '§7 Return a book', 'Needs regeneration'], ['D', '§8–§17', 'Not started']], '#/brd']],
-        text: { 'Vision A': VISION_A, 'Vision B': 'Success: overdue books fall by a third in the first year.', 'Vision C': 'Members, branch staff, the library manager.', 'Vision D': '12,000 members, 90,000 loans a year.', 'Vision E': 'Risks: old catalogue data, two branches without a network.',
-          'Journeys and screens UJ-01': '1. Scan the member card. 2. Scan the book. 3. The due date is shown.', 'Journeys and screens UJ-02': '1. Scan the book. 2. The loan is closed. 3. Staff see if someone reserved it.',
-          'BRD A': 'Scope: loans, renewals and returns at every branch.', 'BRD B': 'A member can borrow an available copy.', 'BRD C': 'Staff can close a loan at any branch.' } },
-      { id: 'RUN-002', purpose: 'Second try with shorter journeys', status: 'Inactive', started: '9 Dec 2026', by: 'Asha Nair', tokens: 268000, cost: 1.95,
-        conf: { profile: 'r0.1, saved 1 Dec 2026', packs: 'GDPR', models: 'r0.1' },
-        docs: [vision('r0.3', [V, V, V, V, V]), ['Journeys and screens', 'LLN-UXJ-LOANS', 'r0.1', [['UJ-01', 'Borrow a book', 'In review'], ['UJ-02', 'Return a book', 'Draft']], '#/journeys']],
-        text: { 'Vision A': VISION_A, 'Vision B': 'Success: members renew online instead of by phone.', 'Vision C': 'Members, branch staff, the library manager.', 'Vision D': '12,000 members, 60,000 loans a year.', 'Vision E': 'Risks: old catalogue data.',
-          'Journeys and screens UJ-01': '1. Scan the member card and the book. 2. The due date is shown.', 'Journeys and screens UJ-02': '1. Scan the book. 2. The loan is closed.' } },
-      { id: 'RUN-001', purpose: 'First attempt from the original idea', status: 'Inactive', started: '1 Dec 2026', by: 'Asha Nair', tokens: 74000, cost: 0.52,
-        conf: { profile: 'r0.1, saved 1 Dec 2026', packs: 'GDPR', models: 'r0.1' },
+          ['Journeys and screens', 'SIARAM-UXJ-PROJECT', 'r0.2', [['UJ-01', 'Set up a project', V], ['UJ-02', 'Archive a project', V]], '#/journeys'],
+          ['BRD', 'SIARAM-BRD-PROJECT', 'r0.3', [['A', '§1–§6', 'In review'], ['B', '§7 Set up a project', 'Draft'], ['C', '§7 Archive a project', 'Needs regeneration'], ['D', '§8–§17', 'Not started']], '#/brd']],
+        text: { 'Vision A': VISION_A, 'Vision B': 'Success: a chunk is drafted, checked and approved within a day.', 'Vision C': 'Business analysts, architects, reviewers, platform admins.', 'Vision D': '50 people, 50 projects, 20 runs for each project.', 'Vision E': 'Risks: model cost, and answers that look right but are not.',
+          'Journeys and screens UJ-01': '1. Enter the title. 2. Choose the domain and the packs. 3. Send it for approval.', 'Journeys and screens UJ-02': '1. Select Archive project. 2. Its run is deactivated. 3. Its records stay.',
+          'BRD A': 'Scope: setting up, approving and archiving projects.', 'BRD B': 'A project admin can save an idea with only a title and a code.', 'BRD C': 'A project admin can archive a finished project.' } },
+      { id: 'RUN-002', purpose: 'Second try with shorter journeys', status: 'Inactive', started: '9 Dec 2026', by: 'Rajesh V', tokens: 268000, cost: 1.95,
+        conf: { profile: 'r0.1, saved 30 Nov 2026', packs: 'DPDP', models: 'r0.1' },
+        docs: [vision('r0.3', [V, V, V, V, V]), ['Journeys and screens', 'SIARAM-UXJ-PROJECT', 'r0.1', [['UJ-01', 'Set up a project', 'In review'], ['UJ-02', 'Archive a project', 'Draft']], '#/journeys']],
+        text: { 'Vision A': VISION_A, 'Vision B': 'Success: every requirement has a test.', 'Vision C': 'Business analysts, architects, reviewers, platform admins.', 'Vision D': '50 people, 10 projects.', 'Vision E': 'Risks: model cost.',
+          'Journeys and screens UJ-01': '1. Enter the title and the customer. 2. Send it for approval.', 'Journeys and screens UJ-02': '1. Select Archive project. 2. Its run is deactivated.' } },
+      { id: 'RUN-001', purpose: 'First attempt from the original idea', status: 'Inactive', started: '1 Dec 2026', by: 'Rajesh V', tokens: 74000, cost: 0.52,
+        conf: { profile: 'r0.1, saved 30 Nov 2026', packs: 'DPDP', models: 'r0.1' },
         docs: [vision('r0.1', [V, V, 'Draft', 'Not started', 'Not started'])],
-        text: { 'Vision A': 'An online catalogue where members reserve books.', 'Vision B': 'Success: members renew online instead of by phone.', 'Vision C': 'Members and staff.' } }
+        text: { 'Vision A': 'A dashboard that shows the state of a project.', 'Vision B': 'Success: every requirement has a test.', 'Vision C': 'Project admins and reviewers.' } }
     ],
     /* RAM shows what was published last, not what was saved last */
-    published: { run: 'RUN-003', at: '24 Dec 2026, 18:30', by: 'Asha Nair', since: 2 },
-    events: { 'RUN-003': ['25 Dec 2026, 10:12 · Asha Nair, business analyst · saved BRD chunk B in r0.3', '24 Dec 2026, 18:30 · Asha Nair, project admin · published the run', '24 Dec 2026, 17:40 · Ravi Menon, product owner · validated journey UJ-02'], 'RUN-002': ['18 Dec 2026, 09:05 · Asha Nair, project admin · deactivated the run'], 'RUN-001': ['9 Dec 2026, 14:20 · Asha Nair, project admin · deactivated the run'] }
+    published: { run: 'RUN-003', at: '24 Dec 2026, 18:30', by: 'Rajesh V', since: 2 },
+    events: { 'RUN-003': ['25 Dec 2026, 10:12 · Rajesh V, business analyst · saved BRD chunk B in r0.3', '24 Dec 2026, 18:30 · Rajesh V, project admin · published the run', '24 Dec 2026, 17:40 · Ravi Menon, product owner · validated journey UJ-02'], 'RUN-002': ['18 Dec 2026, 09:05 · Rajesh V, project admin · deactivated the run'], 'RUN-001': ['9 Dec 2026, 14:20 · Rajesh V, project admin · deactivated the run'] }
   } };
   const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
   const chunksOf = r => r.docs.flatMap(d => d[3]);
@@ -44,7 +44,7 @@
     use(sample);
     const active = () => P.runs.find(r => r.status === 'Active');
     const find = id => P.runs.find(r => r.id === id);
-    const log = (r, text) => { (P.events[r.id] = P.events[r.id] || []).unshift(`${today}, 10:30 · Asha Nair, project admin · ${text}`); };
+    const log = (r, text) => { (P.events[r.id] = P.events[r.id] || []).unshift(`${today}, 10:30 · Rajesh V, project admin · ${text}`); };
     const populated = () => { document.getElementById('mock').value = 'Populated'; };
     const again = text => { render(); toast(text); };
     const inRam = r => P.published?.run === r.id;
@@ -90,7 +90,7 @@
         onConfirm: (f, d) => {
           const purpose = f.get('purpose').trim();
           if (!purpose) { const i = d.querySelector('#purpose'), h = d.querySelector('#ph'); i.setAttribute('aria-invalid', 'true'); h.className = 'fail'; h.textContent = 'Say what the run is for.'; i.focus(); return false; }
-          const r = { id: 'RUN-' + String(++P.last).padStart(3, '0'), purpose, status: 'Active', started: today, by: 'Asha Nair', tokens: 0, cost: 0, conf: now(), docs: [], text: {} };
+          const r = { id: 'RUN-' + String(++P.last).padStart(3, '0'), purpose, status: 'Active', started: today, by: 'Rajesh V', tokens: 0, cost: 0, conf: now(), docs: [], text: {} };
           if (old) { old.status = 'Inactive'; log(old, 'deactivated the run'); }
           P.runs.unshift(r); log(r, 'started the run'); populated();
           again(`${r.id} started. Publish it to show it in RAM.`);
@@ -141,7 +141,7 @@
           body: `<p>RAM will show this run as it is now: ${plural(r.docs.length, 'document')}, ${progress(r)} chunks validated.${other}</p>${drafts ? `<p>${plural(drafts, 'chunk')} not validated yet ${drafts === 1 ? 'is' : 'are'} included and marked with ${drafts === 1 ? 'its' : 'their'} status.</p>` : ''}`,
           onConfirm: () => {
             if (st === 'Publish failed') return v.querySelector('[role=alert]').scrollIntoView({ block: 'center' });
-            P.published = { run: r.id, at: `${today}, 10:30`, by: 'Asha Nair', since: 0 }; log(r, 'published the run'); again(`${r.id} published.`);
+            P.published = { run: r.id, at: `${today}, 10:30`, by: 'Rajesh V', since: 0 }; log(r, 'published the run'); again(`${r.id} published.`);
           }
         });
       };

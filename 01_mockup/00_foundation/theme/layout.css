@@ -4,6 +4,10 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { scroll-padding-top: calc(var(--bar-h) + var(--s4)); }
+/* Keeps a focused field above the save bar */
+html:has(.save) { scroll-padding-bottom: 96px; }
+html:has(.save) .toast { bottom: 140px; }
+@media (max-width: 900px) { html:has(.save) { scroll-padding-bottom: 180px; } }
 body { margin: 0; font: var(--fs-body)/1.5 var(--font); background: var(--bg); color: var(--ink); }
 h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
 h1 { font-size: var(--fs-title); line-height: 1.25; font-weight: 600; }
@@ -180,7 +184,7 @@ dialog { width: min(520px, calc(100vw - 32px)); padding: var(--s5); border: 1px 
 dialog::backdrop { background: var(--backdrop); }
 dialog h2 { margin-bottom: var(--s2); }
 dialog .row { justify-content: flex-end; margin-top: var(--s4); }
-.toast { position: fixed; right: var(--s4); top: calc(var(--bar-h) + var(--s3)); z-index: 50; max-width: 360px; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--panel); box-shadow: var(--shadow-over); }
+.toast { position: fixed; right: var(--s4); bottom: calc(var(--s6) * 3); z-index: 50; max-width: 360px; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--panel); box-shadow: var(--shadow-over); }
 
 /* Mockup controls: not part of the product */
 .mock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; align-items: center; gap: var(--s2); padding: 6px var(--s4); background: var(--ink); color: var(--bg); font-size: var(--fs-label); }

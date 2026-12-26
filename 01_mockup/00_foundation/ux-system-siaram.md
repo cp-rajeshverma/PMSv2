@@ -59,9 +59,9 @@ Keyboard use, visible focus and readable contrast are built in. See [the accessi
 
 ## Key system flows
 
-1. [Asha drafts one BRD chunk in SIA](EXPERIENCE.md#flow-1-asha-drafts-one-brd-chunk-in-sia)
+1. [Rajesh drafts one BRD chunk in SIA](EXPERIENCE.md#flow-1-rajesh-drafts-one-brd-chunk-in-sia)
 2. [Ravi decides on a gate in RAM](EXPERIENCE.md#flow-2-ravi-decides-on-a-gate-in-ram)
-3. [Asha starts a new run and shows it in RAM](EXPERIENCE.md#flow-3-asha-starts-a-new-run-and-shows-it-in-ram)
+3. [Rajesh starts a new run and shows it in RAM](EXPERIENCE.md#flow-3-rajesh-starts-a-new-run-and-shows-it-in-ram)
 
 ## Artifacts and handoffs
 

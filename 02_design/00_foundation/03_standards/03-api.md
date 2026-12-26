@@ -6,7 +6,7 @@
 |---|---|---|
 | S03-1 | The contract is written and approved first: OpenAPI 3.1 for an API, JSON Schema for an exchanged file | Review |
 | S03-2 | The server checks input against the same schema that is in the contract. Unknown fields are refused | Test |
-| S03-3 | Addresses name things in the plural; an action that is not a plain change is a last word: `POST /api/v1/projects/LLN/runs/RUN-003/publish` | Review |
+| S03-3 | Addresses name things in the plural; an action that is not a plain change is a last word: `POST /api/v1/projects/SIARAM/runs/RUN-003/publish` | Review |
 | S03-4 | `GET` changes nothing. A repeated `PUT` or `DELETE` gives the same result | Test |
 | S03-5 | Starting something twice by accident is prevented: a `POST` that creates carries a request key, and the server answers a repeat with the first result | Test |
 | S03-6 | Every change to an existing item sends the version the browser saw | Test |
