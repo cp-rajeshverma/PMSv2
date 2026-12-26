@@ -21,7 +21,7 @@ Every project has its own folder in the workspace and in the runtime, so its fil
 
 ## Decision
 
-- **Shared, the normal case:** one SIA database for the projects of all customers, `runtime/softsmith/ai-sdlc-pipe-platform/sia/sia.db`.
+- **Shared, the normal case:** one SIA database for the projects of all customers, `runtime/softsmith/ai-sdlc-pipe-platform/database/sia/sia.db`.
 - **Dedicated, for a customer who asks for it:** a second installation of the same build for that customer only, with its own database, exchange folder and workspace: `runtime/<customer>/ai-sdlc-pipe-platform/`.
 
 ## Why

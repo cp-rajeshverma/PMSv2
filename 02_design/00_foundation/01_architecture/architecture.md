@@ -3,7 +3,7 @@ title: "sdlcpipe architecture"
 template: arch-spine
 status: final
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-27
 sources:
   - ../../../docs/feature-list.md
   - ../../../01_mockup/00_foundation/EXPERIENCE.md
@@ -226,6 +226,8 @@ Checked on 26 December 2026.
 | LowDB | 7.0.1, not 8 | Browser storage. See [ADR-004](../04_adr/ADR-004-lowdb-in-browser.md) |
 | esbuild | 0.28.2 | Minifying browser scripts, at build time only |
 | Nodemailer | 11.4.0 | Sending email. See [ADR-008](../04_adr/ADR-008-mail-with-nodemailer.md) |
+| ajv | 8.21.0 | Checking exchanged files. See [ADR-009](../04_adr/ADR-009-packages-for-contracts-and-checks.md) |
+| yaml, Biome | 2.9.1, 2.6.12 | Reading contracts; format and lint. Only while developing and building. See [ADR-009](../04_adr/ADR-009-packages-for-contracts-and-checks.md) |
 | Git | Installed on the server of SIA | Reading the commits of a project for its history in RAM |
 | Node.js test runner | Built in | Tests |
 | JavaScript modules | No framework, no TypeScript | Browser and server |
@@ -239,8 +241,9 @@ Fastify is chosen in [ADR-005](../04_adr/ADR-005-api-with-fastify.md). A new pac
 ```text
 03_coding/
   00_foundation/02_code/
-    sia/  ram/          server start, API frame, database, jobs, sign-in frame
-    packages/           theme, contract checks: copied into each application
+    packages/           server, API frame, database, jobs, folders, theme: copied into each application
+    sia/  ram/          start, settings and what else differs
+    check/              npm run check
     build.mjs           writes dist/sia and dist/ram
   01_project/02_code/sia/
     server/             routes, service, store, database scripts
@@ -263,8 +266,9 @@ D:\sdlcpipe\
     rv-tech\open-capability-platform\     OCP
   runtime\
     softsmith\ai-sdlc-pipe-platform\
-      sia\        dist, sia.db, logs
-      ram\        dist, ram.db, logs
+      sia\        dist, logs
+      ram\        dist, logs
+      database\   sia\sia.db, ram\ram.db
       exchange\   from-sia, from-ram
       backup\     copied to another disk every night
     aismith\software-development-center\  its test copy, once it is built
@@ -275,6 +279,7 @@ D:\sdlcpipe\
 | Each project in the workspace is its own Git repository. This repository ignores both folders | A project can be moved out at any time |
 | Names are written in lower case with hyphens: `RV Tech` becomes `rv-tech` | The same path works on Windows and Linux |
 | The roots are settings: `WORKSPACE_DIR` for SIA, and one runtime folder for each application | Workspace and runtime can go to different disks or computers without a code change |
+| Databases are in `database\`, with a folder for each application. Each server opens exactly one file, named in its settings | A build can be replaced without touching data, and there is room for further databases |
 | SIA can write in the output folders of the workspace, never in the runtime of another project | A mistake in one project cannot stop another |
 | No path in code or in a document of a project starts at the root. Paths are relative to the project | The folder of a project works anywhere |
 
@@ -286,7 +291,7 @@ To give a project its own place: stop work on it, move its folder, and enter the
 | Secure connection | HTTPS everywhere except on a development computer. A web server in front handles the certificate |
 | Addresses | SIA and RAM have different host names, also on the same computer. Browsers do not separate cookies by port |
 | Backup | Every night, and before each update: a copy of the database made while it is in use, kept for 30 days on another disk or computer. A restore is tested before go-live and then every quarter |
-| Health | `/health` says whether database, folders and exchange folder can be used. It names no details |
+| Health | `/health` says whether database, folders and exchange folder can be used. Only yes or no for each part. The details, such as failed jobs and the last backup, are in the server log until a platform admin has a page for them (S06-8) |
 | Update | Stop, back up, replace `dist`, start. A few minutes outside working hours are accepted |
 | Cost | No licence cost. Model calls are the only cost that depends on use. They are recorded in `06_usage` |
 
@@ -362,6 +367,8 @@ None. Answered on 26 December 2026:
 | Where new questions and decisions about sdlcpipe go once SIA runs | They become records of the project SIARAM (AD-13). The documents here stay |
 
 Changed after approval, on 26 December 2026, as asked by Rajesh Verma: [workspace and runtime](#folders-workspace-and-runtime), and whose record a question is (AD-13). With the designs of `03_activity-log` and `04_user-access`: Nodemailer and Git, host names, the header `Unattended`, the customer in the project list, and the history as a contract.
+
+Changed on 27 December 2026, as approved by Rajesh Verma with the plan of the coding foundation: the folder `database`, shared server code in `packages/`, `/health`, and the packages of ADR-009.
 
 ## Approval
 
