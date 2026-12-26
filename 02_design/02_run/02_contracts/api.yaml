@@ -188,7 +188,7 @@ components:
       properties:
         version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }
         changes: { type: integer, minimum: 0, description: 'What the dialog described. 409 when someone saved since (BR-RUN-10)' }
-        replaces: { $ref: '#/components/schemas/RunOrNone', description: The run that RAM shows, as the dialog named it }
+        replaces: { $ref: '#/components/schemas/RunOrNone', description: 'The run that RAM shows, as the dialog named it' }
     RunCan:
       type: object
       additionalProperties: false
