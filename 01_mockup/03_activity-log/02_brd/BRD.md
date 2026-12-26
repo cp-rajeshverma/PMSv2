@@ -122,7 +122,7 @@ Owner: the product owner for rules 17 to 22; the platform admin for the others. 
 
 **Writing**
 
-- **RULE-ACT-01 — One action, one entry:** an action that a person carries out gives one entry, however many values changed. If it also affects another run, that run gets its own entry. Example: starting a run deactivates the active one.
+- **RULE-ACT-01 — One action, one entry:** an action that a person carries out gives one entry, however many values changed. If it also affects another run, project or person, each of them gets its own entry. Examples: starting a run deactivates the active one; naming an initiator ends the role of the earlier one.
 - **RULE-ACT-02 — Together:** the change and its entry are saved together, or not at all.
 - **RULE-ACT-03 — Written by the application:** nobody can add an entry by hand, change it or delete it. A mistake is corrected by a new action.
 - **RULE-ACT-04 — Role of the moment:** the entry names the role that allowed the action. If more than one did, a reviewer role goes before project admin, and project admin before platform admin.

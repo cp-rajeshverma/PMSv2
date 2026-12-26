@@ -13,13 +13,13 @@
   const SETUP = 'Project setup', RUNS = 'Runs', PEOPLE = 'People and roles', PLATFORM = 'Templates, packs and models', S0 = '0 Initiation & Governance', S1 = '1 Discovery & UX', S2 = '2 Business Requirements';
   const BRD = 'SIARAM-BRD-PROJECT', UXJ = 'SIARAM-UXJ-PROJECT', VIS = 'SIARAM-VISION-001';
 
-  /* [time, [person, role], what, area, { project, run, doc or href, diff: [[field, before, after]], conf }]. No project: the whole platform */
+  /* [time, [person, role], what, area, { project, run, doc or href, diff: [[field, before, after]], conf, about }]. No project: the whole platform. about: the person whose access changed */
   const P = { project: 'SIARAM' }, R3 = { ...P, run: 'RUN-003' }, R2 = { ...P, run: 'RUN-002' }, R1 = { ...P, run: 'RUN-001' };
   const SIA_LOG = [
     ['26 Dec 2026, 09:20', MEERA, 'changed models and routing', PLATFORM, { conf: 1, diff: [['Drafting', 'Model A, medium', 'Model A, large']] }],
-    ['26 Dec 2026, 08:42', MEERA, 'blocked the account of Omar Haddad', PEOPLE, { diff: [['Status', 'Active', 'Blocked']] }],
-    ['25 Dec 2026, 16:05', RAJESH, 'invited Nina Park', PEOPLE, { ...P, diff: [['Role', 'No access', 'Team member'], ['Reviews as', 'Nothing', 'Experience designer']] }],
-    ['25 Dec 2026, 11:03', SELF, 'made Omar Haddad wait 15 minutes after 5 wrong passwords', PEOPLE, {}],
+    ['26 Dec 2026, 08:42', MEERA, 'blocked the account of Omar Haddad', PEOPLE, { about: 'omar-haddad', diff: [['Status', 'Active', 'Blocked']] }],
+    ['25 Dec 2026, 16:05', RAJESH, 'invited Nina Park', PEOPLE, { ...P, about: 'nina-park', diff: [['Role', 'No access', 'Team member'], ['Reviews as', 'Nothing', 'Experience designer']] }],
+    ['25 Dec 2026, 11:03', SELF, 'made Omar Haddad wait 15 minutes after 5 wrong passwords', PEOPLE, { about: 'omar-haddad' }],
     ['25 Dec 2026, 10:12', RAJESH_BA, 'saved BRD chunk B in r0.3', S2, { ...R3, doc: BRD }],
     ['25 Dec 2026, 09:31', TOM, 'sent BRD chunk C back: "Say what happens to open reviews."', S2, { ...R3, doc: BRD, diff: [['Status', 'In review', 'Needs regeneration']] }],
     ['24 Dec 2026, 18:30', RAJESH, 'published the run', RUNS, R3],
@@ -34,11 +34,20 @@
     ['18 Dec 2026, 09:06', RAJESH, 'started the run: "BRD with one use case per chunk"', RUNS, R3],
     ['18 Dec 2026, 09:05', RAJESH, 'deactivated the run, because RUN-003 was started', RUNS, R2],
     ['15 Dec 2026, 13:20', MEERA, 'changed the BRD template and saved it as r0.4', PLATFORM, { conf: 1 }],
+    ['12 Dec 2026, 14:20', MEERA, 'made Elena Rossi the initiator of AISMITH', PEOPLE, { about: 'elena-rossi', diff: [['Initiator', 'No', 'Yes']] }],
+    ['12 Dec 2026, 13:05', ['Elena Rossi', 'team member'], 'accepted the invitation', PEOPLE, { project: 'SDC', about: 'elena-rossi', diff: [['Status', 'Invited', 'Active']] }],
+    ['12 Dec 2026, 11:10', RAJESH, 'invited Elena Rossi', PEOPLE, { project: 'SDC', about: 'elena-rossi', diff: [['Role', 'No access', 'Team member'], ['Reviews as', 'Nothing', 'Sponsor']] }],
     ['12 Dec 2026, 10:44', RAJESH, 'created the project as a draft', SETUP, { project: 'SDC', href: '#/setup/SDC' }],
-    ['11 Dec 2026, 15:02', RAJESH, 'gave Tom Berg a role', PEOPLE, { ...P, diff: [['Reviews as', 'Dev lead', 'Dev lead, Architect']] }],
+    ['11 Dec 2026, 15:02', RAJESH, 'changed the roles of Tom Berg', PEOPLE, { ...P, about: 'tom-berg', diff: [['Reviews as', 'Dev lead', 'Architect, Dev lead']] }],
     ['9 Dec 2026, 14:21', RAJESH, 'started the run: "Second try with shorter journeys"', RUNS, R2],
     ['9 Dec 2026, 14:20', RAJESH, 'deactivated the run, because RUN-002 was started', RUNS, R1],
+    ['2 Dec 2026, 11:20', ['Omar Haddad', 'team member'], 'accepted the invitation', PEOPLE, { ...P, about: 'omar-haddad', diff: [['Status', 'Invited', 'Active']] }],
+    ['2 Dec 2026, 09:40', RAJESH, 'invited Omar Haddad', PEOPLE, { ...P, about: 'omar-haddad', diff: [['Role', 'No access', 'Team member'], ['Reviews as', 'Nothing', 'QA']] }],
     ['1 Dec 2026, 10:15', RAJESH, 'started the run: "First attempt from the original idea"', RUNS, R1],
+    ['30 Nov 2026, 17:32', TOM, 'accepted the invitation', PEOPLE, { ...P, about: 'tom-berg', diff: [['Status', 'Invited', 'Active']] }],
+    ['30 Nov 2026, 17:15', RAVI, 'accepted the invitation', PEOPLE, { ...P, about: 'ravi-menon', diff: [['Status', 'Invited', 'Active']] }],
+    ['30 Nov 2026, 17:04', RAJESH, 'invited Tom Berg', PEOPLE, { ...P, about: 'tom-berg', diff: [['Role', 'No access', 'Team member'], ['Reviews as', 'Nothing', 'Dev lead']] }],
+    ['30 Nov 2026, 17:01', RAJESH, 'invited Ravi Menon', PEOPLE, { ...P, about: 'ravi-menon', diff: [['Role', 'No access', 'Team member'], ['Reviews as', 'Nothing', 'Product owner']] }],
     ['30 Nov 2026, 16:40', MEERA, 'approved the project', SETUP, { ...P, conf: 1, href: '#/setup/SIARAM', diff: [['Status', 'In review', 'Approved']] }],
     ['30 Nov 2026, 11:08', RAJESH, 'sent the project for approval', SETUP, { ...P, conf: 1, href: '#/setup/SIARAM', diff: [['Status', 'Draft', 'In review']] }],
     ['28 Nov 2026, 09:30', RAJESH, 'created the project as a draft', SETUP, { ...P, conf: 1, href: '#/setup/SIARAM' }]
@@ -62,14 +71,32 @@
     ['15 Dec 2026, 15:10', RAJESH, 'Stage 1 went from In progress to Completed', 'Status change', { ref: 'Stage 1', href: '#/stage/1' }],
     ['4 Dec 2026, 11:30', RAVI, 'Go for stage 0, Initiation & Governance', 'Gate', { ref: 'Stage 0', href: '#/stage/0', own: 1 }]
   ];
+  /* Changes to people and roles in RAM. The Activity page never shows them, because customers read it. They are on the page of the person */
+  const joined = { ...P, diff: [['Status', 'Invited', 'Active']] };
+  const RAM_PEOPLE = [
+    ['26 Dec 2026, 08:44', MEERA, 'blocked the account of Omar Haddad', { about: 'omar-haddad', diff: [['Status', 'Active', 'Blocked']] }],
+    ['25 Dec 2026, 16:08', RAJESH, 'invited Nina Park', { ...P, about: 'nina-park', diff: [['Role', 'No access', 'Team member'], ['Reviews as', 'Nothing', 'Experience designer']] }],
+    ['11 Dec 2026, 15:06', RAJESH, 'changed the roles of Tom Berg', { ...P, about: 'tom-berg', diff: [['Reviews as', 'Dev lead', 'Architect, Dev lead']] }],
+    ['2 Dec 2026, 11:20', ['Omar Haddad', 'team member'], 'accepted the invitation', { ...joined, about: 'omar-haddad' }],
+    ['2 Dec 2026, 10:50', TOM, 'accepted the invitation', { ...joined, about: 'tom-berg' }],
+    ['2 Dec 2026, 10:31', RAVI, 'accepted the invitation', { ...joined, about: 'ravi-menon' }],
+    ['2 Dec 2026, 09:48', RAJESH, 'invited Omar Haddad', { ...P, about: 'omar-haddad', diff: [['Role', 'No access', 'Team member'], ['Reviews as', 'Nothing', 'QA']] }],
+    ['2 Dec 2026, 09:46', RAJESH, 'invited Tom Berg', { ...P, about: 'tom-berg', diff: [['Role', 'No access', 'Team member'], ['Reviews as', 'Nothing', 'Dev lead']] }],
+    ['2 Dec 2026, 09:45', RAJESH, 'invited Ravi Menon', { ...P, about: 'ravi-menon', diff: [['Role', 'No access', 'Team member'], ['Reviews as', 'Nothing', 'Product owner']] }],
+    ['1 Dec 2026, 14:12', RAJESH, 'accepted the invitation', { ...joined, about: 'rajesh-v' }],
+    ['1 Dec 2026, 13:58', MEERA, 'invited Rajesh V', { ...P, about: 'rajesh-v', diff: [['Role', 'No access', 'Project admin'], ['Reviews as', 'Nothing', 'Business analyst']] }]
+  ].map(([at, who, text, more]) => [at, who, text, PEOPLE, more]);
   const entry = ([at, [who, role], text, kind, more]) => ({ at, who, role, text, kind, ...more });
 
   window.ActivityScreens = function ({ app, common, retry, level, current, hasRun = () => true, notice = () => '' }) {
-    const sia = app === 'SIA', log = (sia ? SIA_LOG : RAM_LOG).map(entry);
+    const sia = app === 'SIA', log = (sia ? SIA_LOG : [...RAM_LOG, ...RAM_PEOPLE]).map(entry);
     const newest = list => list.map((e, i) => [e, i]).sort(([a, i], [b, j]) => when(b.at).localeCompare(when(a.at)) || i - j).map(([e]) => e);
     const add = (text, more) => log.unshift({ at: NOW, who: 'Rajesh V', role: 'project admin', text, ...sia ? { project: current() } : {}, ...more });
     /* The latest entries of one run, for its own page */
     const ofRun = id => newest(log.filter(e => e.project === current() && e.run === id)).slice(0, 8);
+
+    /* The history of one person. Without a list of project codes: everything, also changes to the account itself */
+    const ofPerson = (id, codes) => newest(log.filter(e => e.about === id && (!codes || codes.includes(e.project))));
 
     /* The address carries the filters, so a filtered list can be linked: #/activity/run=RUN-003 */
     const KEYS = ['scope', 'text', 'kind', 'run', 'conf', 'until', 'page'];
@@ -84,7 +111,7 @@
       if (!all) f.scope = '';
       page.intro = sia ? 'The complete record of the work in SIA, for the team. Every change has an entry that nobody can change or delete.' : `The history of the project, for those who follow it and decide. SIA published its part on ${PUBLISHED}. Decisions made in RAM appear at once.`;
       /* Entries about people are for admins. Those without a project are for platform admins */
-      const seen = newest(st === 'Empty' ? [] : log.filter(e => !sia || ((all || e.project === current()) && !(member && e.kind === PEOPLE))));
+      const seen = newest(st === 'Empty' ? [] : log.filter(e => sia ? ((all || e.project === current()) && !(member && e.kind === PEOPLE)) : e.kind !== PEOPLE));
       if (!seen.length) {
         page.html = notice(st) + scopeBar(top, all) + state(sia ? { title: 'Nothing recorded yet', text: 'The first entry appears with the first change in this project.' } : { title: 'No activity published yet', text: 'It appears with the next publish in SIA.' });
         page.after = v => { retry(v); scopeEvents(v, f); };
@@ -151,6 +178,6 @@
       form.oninput = take; form.onsubmit = e => { e.preventDefault(); take(); };
       show();
     }
-    return { add, ofRun, routes: [[/^\/activity(?:\/(.*))?$/, listPage]] };
+    return { add, ofRun, ofPerson, routes: [[/^\/activity(?:\/(.*))?$/, listPage]] };
   };
 })();

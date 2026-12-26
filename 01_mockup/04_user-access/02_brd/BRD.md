@@ -243,7 +243,7 @@ The design lane fills in the design column. The test and ticket columns follow w
 | BR-ACC-12 | 10, 21 | ACC-01 | [Changing and removing](../01_ux/EXPERIENCE.md#changing-and-removing) | | | |
 | BR-ACC-13 | 08, 09, 22, 28 | ACC-01 | [Changing and removing](../01_ux/EXPERIENCE.md#changing-and-removing) | | | |
 | BR-ACC-14 | 11 | USE-07 | [Roles](../01_ux/EXPERIENCE.md#roles) | | | |
-| BR-ACC-15 | 23 | ACT-01 | [Changing and removing](../01_ux/EXPERIENCE.md#changing-and-removing) | | | |
+| BR-ACC-15 | 23 | ACT-01 | [History of access](../01_ux/EXPERIENCE.md#history-of-access) | | | |
 
 ## Open questions
 

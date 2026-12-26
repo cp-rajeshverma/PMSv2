@@ -21,7 +21,7 @@
       ['See tokens and cost', 'Own company', 'Own company', 'Own company', 1]]
   };
 
-  window.AccessScreens = function ({ app, other, home, common, retry, level, current, projects, render }) {
+  window.AccessScreens = function ({ app, other, home, common, retry, level, current, projects, render, activity }) {
     const sia = app === 'SIA';
     const people = [
       { id: 'rajesh-v', name: 'Rajesh V', email: 'rajesh.v@softsmith.example', company: OWN, status: 'Active', last: '26 Dec 2026, 09:12', roles: { SIARAM: ['admin', ['ba']], SDC: ['admin', []], OCP: ['admin', []] } },
@@ -43,6 +43,10 @@
     const denied = () => state({ title: 'This area is for admins', text: 'Your role does not include people and roles. Ask a project admin to invite someone or to change a role.', action: `<a class="btn" href="${home}">Back to the first page</a>` });
     const guard = (st, what) => (level(st) === 'initiator' ? '' : common(st, what)) || (may(st) ? '' : denied());
     const reviewNames = r => r[1].map(x => REVIEW[x]).join(', ');
+    /* Every change of access is an entry in the activity log. No project: a change to the account itself */
+    const note = (st, p, text, project, diff) => { const me = find(own(st)); activity.add(text, { who: me.name, role: { platform: 'platform admin', project: 'project admin', initiator: 'initiator' }[level(st)], kind: 'People and roles', about: p.id, project, diff }); };
+    const inOrder = r => Object.keys(REVIEW).filter(k => r?.[1].includes(k)).map(k => REVIEW[k]).join(', ') || 'Nothing';
+    const roleDiff = (a, b) => [['Role', a ? ROLES[a[0]] : 'No access', b ? ROLES[b[0]] : 'No access'], ['Reviews as', inOrder(a), inOrder(b)]].filter(d => d[1] !== d[2]);
     let scope = 'project', wasIn = false;
     const all = st => level(st) === 'platform' && scope === 'all';
 
@@ -130,7 +134,7 @@
     function listEvents(v) {
       retry(v);
       v.querySelectorAll('[data-scope]').forEach(b => { b.onclick = () => { scope = b.dataset.scope; render(); document.querySelector(`[data-scope=${scope}]`).focus(); }; });
-      v.querySelectorAll('[data-done]').forEach(b => { b.onclick = () => dialog({ title: `Finish onboarding ${b.dataset.done}?`, confirm: 'Finish onboarding', body: '<p>The initiator role ends. From then on, the project admins invite people. Nobody loses another role.</p>', onConfirm: () => { Object.assign(companies[b.dataset.done], { done: today, initiator: '' }); render(); toast(`${b.dataset.done} is onboarded.`); } }); });
+      v.querySelectorAll('[data-done]').forEach(b => { b.onclick = () => dialog({ title: `Finish onboarding ${b.dataset.done}?`, confirm: 'Finish onboarding', body: '<p>The initiator role ends. From then on, the project admins invite people. Nobody loses another role.</p>', onConfirm: () => { note(document.getElementById('mock').value, find(companies[b.dataset.done].initiator), `finished onboarding ${b.dataset.done}`, undefined, [['Initiator', 'Yes', 'No']]); Object.assign(companies[b.dataset.done], { done: today, initiator: '' }); render(); toast(`${b.dataset.done} is onboarded.`); } }); });
     }
 
     const roleForm = (code, r, off) => `<div class="field"><label for="role-${code}">Role in ${code}</label><select id="role-${code}" name="role-${code}" ${off}><option value="">No access</option>${Object.entries(ROLES).map(([k, n]) => `<option value="${k}" ${r?.[0] === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
@@ -162,6 +166,7 @@
         if (known && Object.keys(roles).some(c => known.roles[c])) return wrong(v, 'email', 'This person already has a role here. Change it on their page.');
         const p = known || { id: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name, email: mail, company: f.get('company'), status: 'Invited', sent: today, until: '29 Dec 2026, 10:30', roles: {}, unsent: st === 'Email not sent' };
         if (!known) { while (find(p.id)) p.id += '-2'; people.push(p); }
+        for (const [c, r] of Object.entries(roles)) note(st, p, `${known ? 'gave access to' : 'invited'} ${p.name}`, c, roleDiff(null, r));
         Object.assign(p.roles, roles); setDirty(false); location.hash = `#/access/${p.id}`; toast(known ? `${p.name} has access now.` : p.unsent ? `${p.name} is invited, but the email was not sent.` : `Invitation sent to ${mail}.`);
       };
     }
@@ -180,26 +185,36 @@
         ${p.platform && !me ? '<div class="note info"><div><b>Platform admin.</b> Can open and change every project.</div></div>' : ''}
         ${p.platform ? '' : `<form id="pr" novalidate>${list.map(x => `<section class="card"><h2>${esc(x.name)}</h2>${roleForm(x.code, p.roles[x.code], off)}</section>`).join('')}${off ? '' : `<p class="fail small" id="rolesh" role="alert"></p><button class="primary" style="margin-bottom:16px">Save roles</button>`}</form>`}
         <section class="card"><h2>Account</h2><dl class="kv"><dt>Company</dt><dd>${esc(p.company)}${p.company === OWN ? ' (own company)' : ''}</dd><dt>Last sign-in</dt><dd>${p.last || 'Not yet'}</dd>${firm && !firm.done ? `<dt>Initiator</dt><dd>${firm.initiator === p.id ? `Yes, of ${esc(p.company)}` : firm.initiator ? `No. It is ${esc(find(firm.initiator).name)}` : 'Nobody yet'}</dd>` : ''}</dl>
-        ${me ? '' : `<div class="row" style="margin-top:16px">${firm && !firm.done && firm.initiator !== p.id && p.status === 'Active' && level(st) !== 'initiator' ? '<button id="init">Make initiator</button>' : ''}${p.status === 'Active' ? '<button id="link">Send password link</button>' : ''}${top && p.company === OWN && p.status === 'Active' ? `<button id="plat">${p.platform ? 'Remove platform admin' : 'Make platform admin'}</button>` : ''}${top && p.status !== 'Blocked' ? '<button class="danger" id="block">Block account</button>' : ''}</div>`}</section>`;
+        ${me ? '' : `<div class="row" style="margin-top:16px">${firm && !firm.done && firm.initiator !== p.id && p.status === 'Active' && level(st) !== 'initiator' ? '<button id="init">Make initiator</button>' : ''}${p.status === 'Active' ? '<button id="link">Send password link</button>' : ''}${top && p.company === OWN && p.status === 'Active' ? `<button id="plat">${p.platform ? 'Remove platform admin' : 'Make platform admin'}</button>` : ''}${top && p.status !== 'Blocked' ? '<button class="danger" id="block">Block account</button>' : ''}</div>`}</section>${history(p, st)}`;
       return page;
     }
+    /* Who changed the access of this person. For admins only: an initiator does not see it */
+    function history(p, st) {
+      if (level(st) === 'initiator') return '';
+      const top = level(st) === 'platform', list = st === 'Empty' ? [] : activity.ofPerson(p.id, top ? null : [current()]);
+      return `<section class="card" id="history"><h2>History of access</h2><p class="muted small" style="margin-bottom:12px">${top ? 'All projects and the account, newest first.' : `Only changes in ${current()}, newest first. A platform admin also sees changes to the account, such as a block.`} ${sia ? 'These entries are also in <a href="#/activity">Activity</a>, for admins only.' : 'Only admins see this. It is not on the Activity page.'}</p>
+        ${list.length ? `<div class="scroll" tabindex="0" role="region" aria-label="History of access"><table><thead><tr><th>Time</th><th>Who</th><th>What</th><th>Before → after</th>${top ? '<th>Project</th>' : ''}</tr></thead><tbody>${list.map(e => `<tr><td>${e.at}</td><td>${esc(e.who)}<br><span class="muted">${esc(e.role)}</span></td><td>${esc(e.text)}</td><td>${(e.diff || []).map(([f, a, b]) => `<span class="muted">${esc(f)}:</span> ${esc(a)} → ${esc(b)}`).join('<br>') || '<span class="muted">–</span>'}</td>${top ? `<td>${e.project ? esc(e.project) : '<span class="muted">Account</span>'}</td>` : ''}</tr>`).join('')}</tbody></table></div>` : '<p>Nothing recorded yet.</p>'}</section>`;
+    }
+    // A link is sent for the account. The entry names the project of the admin who sent it
+    const sentFrom = (p, st) => level(st) === 'platform' ? undefined : mine(st).map(x => x.code).find(c => p.roles[c]);
     function personEvents(v, p, st) {
       retry(v); if (!p) return;
       const on = (id, fn) => { const b = v.querySelector('#' + id); if (b) b.onclick = fn; };
       const ask = (title, body, confirm, fn, text, danger) => dialog({ title, body: `<p>${body}</p>`, confirm, danger, onConfirm: () => { fn(); setDirty(false); render(); toast(text); } });
-      on('again', () => { p.unsent = st === 'Email not sent'; Object.assign(p, { sent: today, until: '29 Dec 2026, 10:30' }); render(); toast(p.unsent ? 'The email was not sent.' : 'Invitation sent again. The earlier link does not work any more.'); });
+      on('again', () => { p.unsent = st === 'Email not sent'; Object.assign(p, { sent: today, until: '29 Dec 2026, 10:30' }); note(st, p, `sent the invitation of ${p.name} again`, sentFrom(p, st)); render(); toast(p.unsent ? 'The email was not sent.' : 'Invitation sent again. The earlier link does not work any more.'); });
       on('copy', () => toast('Link copied. It works once, for 72 hours.'));
-      on('link', () => toast(`A link to choose a new password was sent to ${p.email}.`));
-      on('block', () => ask(`Block ${p.name}?`, `They are signed out at once and cannot sign in to ${app}. Everything they did stays, with their name.${alone(p).length ? ` ${alone(p).join(', ')} then has no active project admin. Give someone else the role.` : ''}`, 'Block account', () => { p.status = 'Blocked'; }, `${p.name} is blocked.`, true));
-      on('unblock', () => { p.status = p.last ? 'Active' : 'Invited'; render(); toast(`${p.name} can sign in again.`); });
-      on('plat', () => ask(p.platform ? `Remove platform admin from ${p.name}?` : `Make ${p.name} a platform admin?`, p.platform ? 'They then have only their roles in projects.' : 'They can open and change every project, approve projects and block accounts.', p.platform ? 'Remove platform admin' : 'Make platform admin', () => { p.platform = !p.platform; }, `The role of ${p.name} is changed.`));
-      on('init', () => { const c = companies[p.company], old = find(c.initiator); ask(`Make ${p.name} the initiator of ${p.company}?`, `${old ? `${esc(old.name)} is then no longer the initiator. ` : ''}The initiator can invite people of ${esc(p.company)} with any role except platform admin.`, 'Make initiator', () => { c.initiator = p.id; }, `${p.name} is the initiator of ${p.company}.`); });
+      on('link', () => { note(st, p, `sent ${p.name} a link for a new password`, sentFrom(p, st)); render(); toast(`A link to choose a new password was sent to ${p.email}.`); });
+      on('block', () => ask(`Block ${p.name}?`, `They are signed out at once and cannot sign in to ${app}. Everything they did stays, with their name.${alone(p).length ? ` ${alone(p).join(', ')} then has no active project admin. Give someone else the role.` : ''}`, 'Block account', () => { note(st, p, `blocked the account of ${p.name}`, undefined, [['Status', p.status, 'Blocked']]); p.status = 'Blocked'; }, `${p.name} is blocked.`, true));
+      on('unblock', () => { p.status = p.last ? 'Active' : 'Invited'; note(st, p, `unblocked the account of ${p.name}`, undefined, [['Status', 'Blocked', p.status]]); render(); toast(`${p.name} can sign in again.`); });
+      on('plat', () => ask(p.platform ? `Remove platform admin from ${p.name}?` : `Make ${p.name} a platform admin?`, p.platform ? 'They then have only their roles in projects.' : 'They can open and change every project, approve projects and block accounts.', p.platform ? 'Remove platform admin' : 'Make platform admin', () => { p.platform = !p.platform; note(st, p, p.platform ? `made ${p.name} a platform admin` : `removed platform admin from ${p.name}`, undefined, [['Platform admin', p.platform ? 'No' : 'Yes', p.platform ? 'Yes' : 'No']]); }, `The role of ${p.name} is changed.`));
+      on('init', () => { const c = companies[p.company], old = find(c.initiator); ask(`Make ${p.name} the initiator of ${p.company}?`, `${old ? `${esc(old.name)} is then no longer the initiator. ` : ''}The initiator can invite people of ${esc(p.company)} with any role except platform admin.`, 'Make initiator', () => { if (old) note(st, old, `ended the initiator role of ${old.name}`, undefined, [['Initiator', 'Yes', 'No']]); c.initiator = p.id; note(st, p, `made ${p.name} the initiator of ${p.company}`, undefined, [['Initiator', 'No', 'Yes']]); }, `${p.name} is the initiator of ${p.company}.`); });
       const form = v.querySelector('#pr'); if (!form) return;
       form.addEventListener('input', () => { setDirty(true); v.querySelector('#rolesh').textContent = ''; });
       form.onsubmit = e => {
         e.preventDefault(); const list = readRoles(form, mine(st));
         for (const [c, r] of list) if (p.roles[c]?.[0] === 'admin' && r?.[0] !== 'admin' && !people.some(x => x !== p && x.status === 'Active' && x.roles[c]?.[0] === 'admin')) { v.querySelector('#rolesh').textContent = `${p.name} is the only project admin of ${c}. Name another one first.`; return; }
         const left = !p.platform && list.every(([c, r]) => !r) && Object.keys(p.roles).every(c => list.some(x => x[0] === c));
+        list.forEach(([c, r]) => { const diff = roleDiff(p.roles[c], r); if (diff.length) note(st, p, r ? `changed the roles of ${p.name}` : `took away the access of ${p.name}`, c, diff); });
         list.forEach(([c, r]) => { if (r) p.roles[c] = r; else delete p.roles[c]; });
         setDirty(false); if (level(st) === 'project' && !p.roles[current()]) location.hash = '#/access'; else render();
         toast(left ? `${p.name} has no access to a project any more.` : `Roles of ${p.name} saved.`);

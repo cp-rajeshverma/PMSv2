@@ -97,10 +97,24 @@ Text of the email:
 | Block account | Platform admin | Signed out at once, cannot sign in. Roles are kept, and "Unblock" brings them back |
 | Make or remove platform admin | Platform admin | Only for people of the own company |
 
-- Roles have one "Save roles" button and no revisions. The activity log keeps every change.
+- Roles have one "Save roles" button and no revisions. The [history of access](#history-of-access) keeps every change.
 - Nobody changes their own roles. This also keeps one platform admin at all times.
 - The role of a project's only active project admin cannot be taken away. Blocking the account is still possible at once. The platform admin then sees which projects have no project admin.
 - An account is never deleted, because the activity log names the person.
+
+### History of access
+
+The page of each person ends with "History of access": who changed their access, when, and the values before and after. Newest first. Page buttons above and below the list appear when it is longer than one page.
+
+| Reader | What they see |
+|---|---|
+| Project admin | Changes in their project |
+| Platform admin | Changes in all projects, and to the account itself, such as a block |
+| Initiator, team member | No history |
+
+- In RAM this is the only place for these entries. They are not on the Activity page, because customers read that one.
+- In SIA the same entries are also in Activity, for admins only.
+- After "No access", the person is no longer listed for the project admin. A platform admin still finds the person and the full history under "Everyone".
 
 ## A new company
 
@@ -122,7 +136,7 @@ The bar at the bottom of the mockup switches between them.
 | Link expired | What to do instead: ask for a new invitation, or send a new link |
 | Session ended | "Sign in again" on top of the page |
 | Email not sent | A red notice on the page of the person, with "Copy link" and "Send again" |
-| Empty | "Nobody else yet", with "Invite a person" |
+| Empty | "Nobody else yet", with "Invite a person". In the history: "Nothing recorded yet" |
 | No permission, as team member | Who can help |
 | As initiator | Only People and roles, only the own company |
 | Account blocked | After the right password: "Your account is blocked. Ask an admin." Not drawn in the mockup |
@@ -155,6 +169,7 @@ Made by Rajesh Verma on 26 December 2026.
 | Only a person with the reviewer role sponsor or product owner records go or no-go in RAM. An admin needs one of these roles too | [Roles](#roles) |
 | A mail server is set at installation. Without one, an admin copies the link | [Inviting](#inviting) |
 | A company is onboarded when its initiator or a platform admin says so | [A new company](#a-new-company) |
+| In RAM, admins see changes to people and roles on the page of the person, not in Activity | [History of access](#history-of-access) |
 | Everyone in the platform's own company and platform admins see tokens and cost. Customers never do | [Roles](#roles) |
 
 ## Open questions

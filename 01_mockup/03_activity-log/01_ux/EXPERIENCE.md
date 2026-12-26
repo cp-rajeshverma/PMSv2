@@ -116,7 +116,7 @@ RAM shows the history that a sponsor, a product owner or a customer needs. It ha
 
 - The line under the title says when SIA published its part. Entries made in RAM have the tag "Recorded in RAM".
 - Validating a chunk is a review. It is not listed a second time as a status change.
-- Never shown in RAM: single saves, people and roles, and configuration of the platform.
+- Never shown here: single saves, people and roles, and configuration of the platform. Admins see changes to people and roles in RAM on the [page of the person](../../04_user-access/01_ux/EXPERIENCE.md#history-of-access).
 - Working sessions show no tokens or cost. Those are in Usage, for the platform's own company only (USE-07).
 
 ## States
