@@ -143,7 +143,7 @@ A module may use a module with a lower or equal build order. It never uses one t
 - **Applies to:** publishing, go or no-go decisions
 - **Prevents:** RAM showing a mix of old and new, or SIA waiting for RAM
 - **Rule:** a publish is one complete JSON file with the next number. It is written under a temporary name and then renamed, so it appears complete or not at all. A published file is never changed. The reader takes the highest number, checks format and content, and copies it into its own database. A file it cannot read is reported, and the last good data stays.
-- **What SIA writes:** published runs, and the list of approved and archived projects (code, title, status), so that an archived project leaves RAM. **What RAM writes:** go or no-go decisions.
+- **What SIA writes:** published runs, and the list of approved and archived projects (code, title, customer, status), so that an archived project leaves RAM and people of a customer get roles only in its projects. **What RAM writes:** go or no-go decisions.
 - **Record:** [ADR-003](../04_adr/ADR-003-exchange-by-files.md)
 
 ### AD-7 — Closed unless opened
@@ -208,6 +208,7 @@ A module may use a module with a lower or equal build order. It never uses one t
 | Addresses of the API | `/api/v1/projects/SIARAM/runs/RUN-003` |
 | Answers of the API | JSON with `data` and `can` (allowed actions, with a reason when off) |
 | Errors | JSON with `code`, `message` in plain words, and `fields` when a field is wrong. 400 wrong input, 401 not signed in, 403 not allowed, 404 not found or not visible, 409 changed by someone else, 422 rule not met |
+| Requests without a person | A page that asks again by itself sends the header `Unattended: 1`. Such a request does not keep the session alive |
 | Contract first | A capability's API is written as OpenAPI 3.1 in `02_contracts/` and approved before code |
 | Settings of the server | Environment variables. The server refuses to start when a needed one is missing |
 | Server log | One JSON line for each event, with request number. Never passwords, keys, prompts or document text |
@@ -224,6 +225,8 @@ Checked on 26 December 2026.
 | Fastify | 5.12.10 | API: routes, input checks, answer format |
 | LowDB | 7.0.1, not 8 | Browser storage. See [ADR-004](../04_adr/ADR-004-lowdb-in-browser.md) |
 | esbuild | 0.28.2 | Minifying browser scripts, at build time only |
+| Nodemailer | 11.4.0 | Sending email. See [ADR-008](../04_adr/ADR-008-mail-with-nodemailer.md) |
+| Git | Installed on the server of SIA | Reading the commits of a project for its history in RAM |
 | Node.js test runner | Built in | Tests |
 | JavaScript modules | No framework, no TypeScript | Browser and server |
 
@@ -281,6 +284,7 @@ To give a project its own place: stop work on it, move its folder, and enter the
 |---|---|
 | Environments | Development on a person's computer; test; live. The same build, other settings |
 | Secure connection | HTTPS everywhere except on a development computer. A web server in front handles the certificate |
+| Addresses | SIA and RAM have different host names, also on the same computer. Browsers do not separate cookies by port |
 | Backup | Every night, and before each update: a copy of the database made while it is in use, kept for 30 days on another disk or computer. A restore is tested before go-live and then every quarter |
 | Health | `/health` says whether database, folders and exchange folder can be used. It names no details |
 | Update | Stop, back up, replace `dist`, start. A few minutes outside working hours are accepted |
@@ -312,9 +316,10 @@ Activity and usage keep the number of a run as text, so they stay when the run i
 |---|---|---|---|---|
 | Published project list | SIA | RAM | Approved | `02_design/01_project/02_contracts/` |
 | Published run | SIA | RAM | Approved | `02_design/02_run/02_contracts/` |
+| History of a project, a part of the published run | SIA | RAM | Approved | `02_design/03_activity-log/02_contracts/` |
 | Go or no-go decision | RAM | SIA | To be written | `02_design/15_quality/02_contracts/` |
 | Parts shared by all APIs | – | All APIs | Approved | `02_design/00_foundation/05_contracts/common.yaml` |
-| API of each capability | Its server | Its browser pages | `01_project` and `02_run` approved, others with the capability | `02_design/<capability>/02_contracts/` |
+| API of each capability | Its server | Its browser pages | `01_project` to `04_user-access` approved, others with the capability | `02_design/<capability>/02_contracts/` |
 
 Every exchanged file starts with format number, sequence number, time and project code. A new field that a reader may ignore keeps the format number. Any other change raises it, and RAM reads the current and the one before.
 
@@ -356,7 +361,7 @@ None. Answered on 26 December 2026:
 | A document file that someone changed by hand | Overwritten only after a person chooses |
 | Where new questions and decisions about sdlcpipe go once SIA runs | They become records of the project SIARAM (AD-13). The documents here stay |
 
-Changed after approval, on 26 December 2026, as asked by Rajesh Verma: [workspace and runtime](#folders-workspace-and-runtime), and whose record a question is (AD-13).
+Changed after approval, on 26 December 2026, as asked by Rajesh Verma: [workspace and runtime](#folders-workspace-and-runtime), and whose record a question is (AD-13). With the designs of `03_activity-log` and `04_user-access`: Nodemailer and Git, host names, the header `Unattended`, the customer in the project list, and the history as a contract.
 
 ## Approval
 

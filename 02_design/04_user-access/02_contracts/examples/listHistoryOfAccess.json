@@ -1,0 +1,66 @@
+{
+  "data": [
+    {
+      "at": "2026-12-26T03:12:00Z",
+      "by": "Meera Shah",
+      "role": "Platform admin",
+      "text": "blocked the account of Omar Haddad",
+      "reason": "",
+      "project": null,
+      "changed": [
+        {
+          "field": "Status",
+          "before": "Active",
+          "after": "Blocked"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-25T05:33:00Z",
+      "by": "SIA",
+      "role": null,
+      "text": "made Omar Haddad wait 15 minutes",
+      "reason": "5 wrong passwords",
+      "project": null,
+      "changed": []
+    },
+    {
+      "at": "2026-12-02T05:50:00Z",
+      "by": "Omar Haddad",
+      "role": "Team member",
+      "text": "accepted the invitation",
+      "reason": "",
+      "project": "SIARAM",
+      "changed": [
+        {
+          "field": "Status",
+          "before": "Invited",
+          "after": "Active"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-02T04:10:00Z",
+      "by": "Rajesh V",
+      "role": "Project admin",
+      "text": "invited Omar Haddad",
+      "reason": "",
+      "project": "SIARAM",
+      "changed": [
+        {
+          "field": "Role",
+          "before": "No access",
+          "after": "Team member"
+        },
+        {
+          "field": "Reviews as",
+          "before": "Nothing",
+          "after": "QA"
+        }
+      ]
+    }
+  ],
+  "page": 1,
+  "pages": 1,
+  "total": 4
+}

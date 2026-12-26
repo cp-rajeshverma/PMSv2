@@ -1,0 +1,232 @@
+{
+  "data": [
+    {
+      "at": "2026-12-25T10:35:00Z",
+      "by": "Rajesh V",
+      "role": "Project admin",
+      "text": "invited Nina Park",
+      "reason": "",
+      "area": {
+        "id": "people",
+        "name": "People and roles"
+      },
+      "configuration": false,
+      "project": "SIARAM",
+      "run": null,
+      "item": null,
+      "changed": [
+        {
+          "field": "Role",
+          "before": "No access",
+          "after": "Team member"
+        },
+        {
+          "field": "Reviews as",
+          "before": "Nothing",
+          "after": "Experience designer"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-25T04:42:00Z",
+      "by": "Rajesh V",
+      "role": "Business analyst",
+      "text": "saved BRD chunk B in r0.3",
+      "reason": "",
+      "area": {
+        "id": "stage_2",
+        "name": "2 Business Requirements"
+      },
+      "configuration": false,
+      "project": "SIARAM",
+      "run": {
+        "code": "RUN-003",
+        "deleted": false
+      },
+      "item": {
+        "kind": "document",
+        "code": "SIARAM-BRD-PROJECT",
+        "open": true
+      },
+      "changed": []
+    },
+    {
+      "at": "2026-12-25T04:01:00Z",
+      "by": "Tom Berg",
+      "role": "Dev lead",
+      "text": "sent BRD chunk C back",
+      "reason": "Say what happens to open reviews.",
+      "area": {
+        "id": "stage_2",
+        "name": "2 Business Requirements"
+      },
+      "configuration": false,
+      "project": "SIARAM",
+      "run": {
+        "code": "RUN-003",
+        "deleted": false
+      },
+      "item": {
+        "kind": "document",
+        "code": "SIARAM-BRD-PROJECT",
+        "open": true
+      },
+      "changed": [
+        {
+          "field": "Status",
+          "before": "In review",
+          "after": "Needs regeneration"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-24T13:00:00Z",
+      "by": "Rajesh V",
+      "role": "Project admin",
+      "text": "published the run",
+      "reason": "",
+      "area": {
+        "id": "runs",
+        "name": "Runs"
+      },
+      "configuration": false,
+      "project": "SIARAM",
+      "run": {
+        "code": "RUN-003",
+        "deleted": false
+      },
+      "item": null,
+      "changed": []
+    },
+    {
+      "at": "2026-12-24T12:10:00Z",
+      "by": "Ravi Menon",
+      "role": "Product owner",
+      "text": "validated journey UJ-02",
+      "reason": "",
+      "area": {
+        "id": "stage_1",
+        "name": "1 Discovery & UX"
+      },
+      "configuration": false,
+      "project": "SIARAM",
+      "run": {
+        "code": "RUN-003",
+        "deleted": false
+      },
+      "item": {
+        "kind": "document",
+        "code": "SIARAM-UXJ-PROJECT",
+        "open": true
+      },
+      "changed": [
+        {
+          "field": "Status",
+          "before": "In review",
+          "after": "Validated"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-22T04:25:00Z",
+      "by": "Rajesh V",
+      "role": "Project admin",
+      "text": "changed the project and saved it as r0.2",
+      "reason": "",
+      "area": {
+        "id": "setup",
+        "name": "Project setup"
+      },
+      "configuration": true,
+      "project": "SIARAM",
+      "run": null,
+      "item": {
+        "kind": "project",
+        "code": "SIARAM",
+        "open": true
+      },
+      "changed": [
+        {
+          "field": "Compliance packs",
+          "before": "DPDP",
+          "after": "DPDP, ISO27001"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-18T03:35:00Z",
+      "by": "Rajesh V",
+      "role": "Project admin",
+      "text": "deactivated the run, because RUN-003 was started",
+      "reason": "",
+      "area": {
+        "id": "runs",
+        "name": "Runs"
+      },
+      "configuration": false,
+      "project": "SIARAM",
+      "run": {
+        "code": "RUN-002",
+        "deleted": true
+      },
+      "item": null,
+      "changed": [
+        {
+          "field": "Status",
+          "before": "Active",
+          "after": "Inactive"
+        }
+      ]
+    }
+  ],
+  "page": 1,
+  "pages": 1,
+  "total": 7,
+  "hidden": 0,
+  "filters": {
+    "text": "",
+    "area": null,
+    "run": null,
+    "configuration": false,
+    "before": null
+  },
+  "choices": {
+    "areas": [
+      {
+        "id": "stage_1",
+        "name": "1 Discovery & UX",
+        "count": 1
+      },
+      {
+        "id": "stage_2",
+        "name": "2 Business Requirements",
+        "count": 2
+      },
+      {
+        "id": "people",
+        "name": "People and roles",
+        "count": 1
+      },
+      {
+        "id": "setup",
+        "name": "Project setup",
+        "count": 1
+      },
+      {
+        "id": "runs",
+        "name": "Runs",
+        "count": 2
+      }
+    ],
+    "runs": [
+      "RUN-003",
+      "RUN-002"
+    ]
+  },
+  "can": {
+    "whole_platform": {
+      "ok": false,
+      "why": "Only a platform admin sees the whole platform."
+    }
+  }
+}

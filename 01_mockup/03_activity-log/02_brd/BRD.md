@@ -222,18 +222,18 @@ The design lane fills in the design column. The test and ticket columns follow w
 
 | Requirement | Rules | Feature | UX | Design | Test | Ticket |
 |---|---|---|---|---|---|---|
-| BR-ACT-01 | 01, 05, 08, 09 | ACT-01 | [One entry](../01_ux/EXPERIENCE.md#one-entry) | | | |
-| BR-ACT-02 | 02 | ACT-01 | [What the log is for](../01_ux/EXPERIENCE.md#what-the-log-is-for) | | | |
-| BR-ACT-03 | 04, 05, 16 | ACT-01 | [One entry](../01_ux/EXPERIENCE.md#one-entry) | | | |
-| BR-ACT-04 | 06, 07 | ACT-01, ACT-02 | [One entry](../01_ux/EXPERIENCE.md#one-entry) | | | |
-| BR-ACT-05 | 03, 11, 13 | ACT-01 | [What the log is for](../01_ux/EXPERIENCE.md#what-the-log-is-for) | | | |
-| BR-ACT-06 | 11, 12 | ACT-01, RUN-10 | [One entry](../01_ux/EXPERIENCE.md#one-entry) | | | |
-| BR-ACT-07 | 16 | ACT-02 | [Activity in SIA](../01_ux/EXPERIENCE.md#activity-in-sia) | | | |
-| BR-ACT-08 | 06 | ACT-02, RUN-05 | [Activity in SIA](../01_ux/EXPERIENCE.md#activity-in-sia) | | | |
-| BR-ACT-09 | 14, 15 | ACT-02, ACC-01 | [Activity in SIA](../01_ux/EXPERIENCE.md#activity-in-sia) | | | |
-| BR-ACT-10 | 19, 20, 21 | ACT-03 | [Activity in RAM](../01_ux/EXPERIENCE.md#activity-in-ram) | | | |
-| BR-ACT-11 | 17, 18, 22 | ACT-03, RUN-11 | [Activity in RAM](../01_ux/EXPERIENCE.md#activity-in-ram) | | | |
-| BR-ACT-12 | 10, 20, 21 | ACT-01, USE-07 | [What the log is for](../01_ux/EXPERIENCE.md#what-the-log-is-for) | | | |
+| BR-ACT-01 | 01, 05, 08, 09 | ACT-01 | [One entry](../01_ux/EXPERIENCE.md#one-entry) | [Writing](../../../02_design/03_activity-log/01_solution/solution.md#writing) | | |
+| BR-ACT-02 | 02 | ACT-01 | [What the log is for](../01_ux/EXPERIENCE.md#what-the-log-is-for) | [Writing](../../../02_design/03_activity-log/01_solution/solution.md#writing) | | |
+| BR-ACT-03 | 04, 05, 16 | ACT-01 | [One entry](../01_ux/EXPERIENCE.md#one-entry) | [Data](../../../02_design/03_activity-log/01_solution/solution.md#data) | | |
+| BR-ACT-04 | 06, 07 | ACT-01, ACT-02 | [One entry](../01_ux/EXPERIENCE.md#one-entry) | [Data](../../../02_design/03_activity-log/01_solution/solution.md#data) | | |
+| BR-ACT-05 | 03, 11, 13 | ACT-01 | [What the log is for](../01_ux/EXPERIENCE.md#what-the-log-is-for) | [Rules](../../../02_design/03_activity-log/01_solution/solution.md#how-each-rule-is-kept) | | |
+| BR-ACT-06 | 11, 12 | ACT-01, RUN-10 | [One entry](../01_ux/EXPERIENCE.md#one-entry) | [Data](../../../02_design/03_activity-log/01_solution/solution.md#data) | | |
+| BR-ACT-07 | 16 | ACT-02 | [Activity in SIA](../01_ux/EXPERIENCE.md#activity-in-sia) | [Reading in SIA](../../../02_design/03_activity-log/01_solution/solution.md#reading-in-sia) | | |
+| BR-ACT-08 | 06 | ACT-02, RUN-05 | [Activity in SIA](../01_ux/EXPERIENCE.md#activity-in-sia) | [Data](../../../02_design/03_activity-log/01_solution/solution.md#data) | | |
+| BR-ACT-09 | 14, 15 | ACT-02, ACC-01 | [Activity in SIA](../01_ux/EXPERIENCE.md#activity-in-sia) | [Misuse](../../../02_design/03_activity-log/01_solution/solution.md#what-could-be-misused) | | |
+| BR-ACT-10 | 19, 20, 21 | ACT-03 | [Activity in RAM](../01_ux/EXPERIENCE.md#activity-in-ram) | [Publishing](../../../02_design/03_activity-log/01_solution/solution.md#publishing) | | |
+| BR-ACT-11 | 17, 18, 22 | ACT-03, RUN-11 | [Activity in RAM](../01_ux/EXPERIENCE.md#activity-in-ram) | [Publishing](../../../02_design/03_activity-log/01_solution/solution.md#publishing) | | |
+| BR-ACT-12 | 10, 20, 21 | ACT-01, USE-07 | [What the log is for](../01_ux/EXPERIENCE.md#what-the-log-is-for) | [Rules](../../../02_design/03_activity-log/01_solution/solution.md#how-each-rule-is-kept) | | |
 
 ## Open questions
 

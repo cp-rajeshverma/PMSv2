@@ -132,9 +132,14 @@ First letters of the words, then the next consonants of the last word, up to thr
 2. SIA creates missing folders. A repository folder that SIA created, or that is empty, gets `01_mockup`, `02_design`, `03_coding` and `docs`.
 3. If that fails, the project stays saved, the folder line says what went wrong, and sending for approval is off until the check passes.
 
+### Customer and people
+
+- Every save tells the access service code, title and customer (`placeProject`), in the same transaction. Creating a project also makes the creator its project admin (`addProjectAdmin`).
+- Access refuses two cases, and the page shows the message at the field Customer: the customer changes while its people have a role in the project, or a person from a customer creates a project for another company or for none. More in [user access](../../04_user-access/01_solution/solution.md#customer-of-a-project).
+
 ### Project list for RAM
 
-Approving, archiving, restoring, and a new title of an approved project start a job that writes the complete list. RAM uses it to take archived projects out of its selector. A project appears in RAM when its first run is published.
+Approving, archiving, restoring, and a new title or customer of an approved project start a job that writes the complete list. RAM uses it to take archived projects out of its selector. A project appears in RAM when its first run is published.
 
 ## What could be misused
 
@@ -174,6 +179,8 @@ Made by Rajesh Verma on 26 December 2026.
 | One shared database, and a dedicated one for a customer who asks | [ADR-006](../../00_foundation/04_adr/ADR-006-one-database-for-all-projects.md) |
 | A person copies approved documents from `sia/` into the lane folders of the project. SIA writes only in `sia/` | RULE-PRJ-13 |
 | A platform admin may create projects, and anyone who is project admin of a project or was invited as one. The creator becomes its project admin | Access service, `04_user-access` |
+
+Changed after approval, on 26 December 2026, as approved by Rajesh Verma with the design of `04_user-access`: [customer and people](#customer-and-people), and the customer in the project list for RAM.
 
 ## Approval
 

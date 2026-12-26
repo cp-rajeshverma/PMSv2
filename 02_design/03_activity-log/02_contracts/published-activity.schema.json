@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sdlcpipe/published-run/part/activity/1",
+  "title": "The part 'activity' of a published run, written by SIA for RAM",
+  "description": "In parts.activity of the file described in 02_run/02_contracts/published-run.schema.json. Always the complete history of the project: it replaces what RAM had from SIA. It never contains single saves, people and roles, configuration, email addresses, tokens or cost.",
+  "type": "object",
+  "required": ["format", "entries"],
+  "properties": {
+    "format": { "const": 1 },
+    "entries": {
+      "type": "array",
+      "description": "Oldest first. Entries of the same second are in the order in which they were made.",
+      "items": {
+        "type": "object",
+        "required": ["at", "from", "type", "by", "role", "text", "reason", "item"],
+        "properties": {
+          "at": { "$ref": "#/$defs/time" },
+          "from": { "anyOf": [{ "$ref": "#/$defs/time" }, { "type": "null" }], "description": "Start of a working session, whose end is in at. Null for every other type" },
+          "type": { "enum": ["commit", "decision", "status_change", "working_session", "review"] },
+          "by": { "type": ["string", "null"], "description": "Null when SIA acted by itself" },
+          "role": { "type": ["string", "null"] },
+          "text": { "type": "string", "minLength": 1, "maxLength": 300 },
+          "reason": { "type": "string", "maxLength": 1000 },
+          "item": {
+            "anyOf": [
+              { "type": "null" },
+              {
+                "type": "object",
+                "required": ["kind", "code"],
+                "properties": {
+                  "kind": { "enum": ["project", "document", "run", "stage", "decision", "commit"] },
+                  "code": { "type": "string", "description": "A commit has its full number here" }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "time": { "type": "string", "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$" }
+  }
+}

@@ -52,7 +52,7 @@ A module that is built later registers what it adds. The run module asks all of 
 |---|---|
 | Facts on the run page and in the comparison | Tokens and cost, only for internal roles |
 | Notices on the run page | No-go in RAM |
-| A part of a publish, with its own schema | Reviews, open questions |
+| A part of a publish, with its own schema. It may have a [second step](#publishing) | Reviews, open questions, [activity](../../03_activity-log/01_solution/solution.md#publishing) |
 | Work inside the deleting transaction | Reviews go with the run |
 
 Until `06_usage` exists, a run shows no usage.
@@ -144,6 +144,9 @@ sequenceDiagram
 - The content is frozen, so work can go on while the file is written.
 - After three failed attempts the publish is "failed" and the page offers "Try again". RAM still shows the earlier data. A failed number is not used again; RAM only looks for the highest.
 - One publish of a project is on its way at a time.
+- The activity entry is written before the run is frozen, so the published history contains it.
+- Freezing a part gets the earlier publishes that were written, with their run and number.
+- A part may have a second step for something slow, for example reading commits. The job runs it before it writes the file. If it fails, the file is written without its result, and a notice on the run page says so.
 - "Published" in SIA means that the file is written. RAM shows it some seconds later, or when it runs again.
 
 ### Deleting
@@ -203,6 +206,8 @@ Made by Rajesh Verma on 26 December 2026.
 | Every document of a run has a "Read" link that opens its text, also in an inactive run | `readDocument` in the [API](../02_contracts/api.yaml) |
 | A file that someone changed by hand stays when its run is deleted, and the page names it | [Deleting](#deleting) |
 | The run module holds the documents of all stages | [ADR-007](../../00_foundation/04_adr/ADR-007-run-module-holds-documents.md) |
+
+Changed after approval, on 26 December 2026, as approved by Rajesh Verma with the design of `03_activity-log`: the second step of a part, and what freezing a part gets.
 
 ## Open questions
 

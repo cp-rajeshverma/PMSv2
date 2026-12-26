@@ -1,0 +1,69 @@
+{
+  "data": {
+    "person": "omar-haddad",
+    "name": "Omar Haddad",
+    "email": "omar.haddad@softsmith.example",
+    "company": {
+      "company": "softsmith",
+      "name": "SOFTSMITH",
+      "own": true
+    },
+    "status": "active",
+    "version": 5,
+    "this_is_you": false,
+    "platform_admin": false,
+    "roles": [
+      {
+        "project": "SIARAM",
+        "title": "AI SDLC Pipe Platform",
+        "level": "team_member",
+        "reviews_as": [
+          "qa"
+        ]
+      },
+      {
+        "project": "SDC",
+        "title": "Software Development Center",
+        "level": null,
+        "reviews_as": []
+      }
+    ],
+    "last_sign_in_at": "2026-12-02T05:50:00Z",
+    "invited_at": "2026-12-02T04:10:00Z",
+    "link": null,
+    "initiator": null,
+    "only_admin_of": []
+  },
+  "can": {
+    "save_roles": {
+      "ok": true
+    },
+    "send_link": {
+      "ok": true
+    },
+    "copy_link": {
+      "ok": true
+    },
+    "block": {
+      "ok": true
+    },
+    "unblock": {
+      "ok": false,
+      "why": "The account is not blocked."
+    },
+    "make_platform_admin": {
+      "ok": true
+    },
+    "remove_platform_admin": {
+      "ok": false,
+      "why": "This person is not a platform admin."
+    },
+    "make_initiator": {
+      "ok": false,
+      "why": "The company of this person is not being onboarded."
+    },
+    "history": {
+      "ok": true
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "data": {
+    "purpose": "invitation",
+    "email": "nina.park@softsmith.example",
+    "name": "Nina Park",
+    "invited_by": "Rajesh V",
+    "roles": [
+      {
+        "project": "SIARAM",
+        "title": "AI SDLC Pipe Platform",
+        "level": "team_member",
+        "reviews_as": [
+          "experience_designer"
+        ]
+      }
+    ],
+    "until": "2026-12-28T04:30:00Z"
+  }
+}

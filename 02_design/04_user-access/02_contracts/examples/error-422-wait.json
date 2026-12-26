@@ -1,0 +1,5 @@
+{
+  "code": "RULE-ACC-18",
+  "message": "Too many attempts. Try again in 15 minutes, or set a new password.",
+  "request": "req-41it"
+}

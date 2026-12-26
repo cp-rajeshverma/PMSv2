@@ -1,0 +1,53 @@
+{
+  "data": {
+    "person": "rajesh-v",
+    "name": "Rajesh V",
+    "email": "rajesh.v@softsmith.example",
+    "company": {
+      "company": "softsmith",
+      "name": "SOFTSMITH",
+      "own": true
+    },
+    "platform_admin": false,
+    "initiator": false,
+    "roles": [
+      {
+        "project": "SIARAM",
+        "title": "AI SDLC Pipe Platform",
+        "level": "project_admin",
+        "reviews_as": [
+          "business_analyst"
+        ]
+      },
+      {
+        "project": "SDC",
+        "title": "Software Development Center",
+        "level": "project_admin",
+        "reviews_as": []
+      }
+    ],
+    "signed_in": [
+      {
+        "since": "2026-12-26T03:42:00Z",
+        "this_browser": true
+      },
+      {
+        "since": "2026-12-25T11:10:00Z",
+        "this_browser": false
+      }
+    ],
+    "session_ends_at": "2026-12-26T11:42:00Z"
+  },
+  "can": {
+    "people": {
+      "ok": true
+    },
+    "invite": {
+      "ok": true
+    },
+    "platform": {
+      "ok": false,
+      "why": "Only a platform admin changes platform settings."
+    }
+  }
+}
