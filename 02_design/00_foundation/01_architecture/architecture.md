@@ -1,0 +1,341 @@
+---
+title: "sdlcpipe architecture"
+template: arch-spine
+status: final
+created: 2026-12-26
+updated: 2026-12-26
+sources:
+  - ../../../docs/feature-list.md
+  - ../../../01_mockup/00_foundation/EXPERIENCE.md
+  - ../../../01_mockup/00_foundation/ux-system-siaram.md
+  - ../../../01_mockup/01_project/02_brd/BRD.md
+  - ../../../01_mockup/02_run/02_brd/BRD.md
+---
+
+# sdlcpipe architecture
+
+## Table of Contents
+
+- [Context](#context): what is settled, size, qualities
+- [Design and boundaries](#design-and-boundaries): the parts and what each owns
+- [Boundaries for AI models](#boundaries-for-ai-models)
+- [Rules every capability follows](#rules-every-capability-follows): AD-1 to AD-14
+- [Conventions](#conventions)
+- [Technology](#technology): versions
+- [Structure and operations](#structure-and-operations): folders, deployment, backup, data
+- [Contracts](#contracts)
+- [Capabilities](#capabilities): which rules matter where
+- [Left to later](#left-to-later)
+- [Open questions](#open-questions)
+- [Approval](#approval)
+
+## Context
+
+SIA runs the software lifecycle of an application in small chunks. RAM shows and judges what SIA publishes. This document fixes only what two people building separately could get incompatibly wrong. Everything else belongs to the design of a capability, in `02_design/<capability>/`.
+
+Approved on 26 December 2026.
+
+**Already decided**
+
+| Decision | Source |
+|---|---|
+| HTML, CSS and JavaScript in the browser, Node.js on the server | [UX decisions](../../../01_mockup/00_foundation/ux-system-siaram.md#decisions) |
+| SQLite on the server for everything that counts. LowDB in the browser for settings and unsaved text | [UX decisions](../../../01_mockup/00_foundation/ux-system-siaram.md#decisions) |
+| SIA and RAM are deployed separately and share no pages, code at run time or data files | [Separate applications](../../../docs/feature-list.md#sia-and-ram-are-separate-applications) |
+| Rules, prompts, scoring and keys stay on the server | [Handoffs](../../../01_mockup/00_foundation/ux-system-siaram.md#artifacts-and-handoffs) |
+| All project folders are on the server, inside one area | [Project BRD](../../../01_mockup/01_project/02_brd/BRD.md#business-rules) |
+
+**Size it is built for:** up to 50 people, 20 at the same time; 50 projects; 20 runs for each project; 2,000 chunks for each project. One server computer for each application is enough. Nothing here is built for more.
+
+**Qualities it must reach**
+
+| Quality | Target |
+|---|---|
+| Speed | A page or a save answers within 1 second for 95 of 100 requests. Model calls are not included |
+| No lost work | After a crash, everything a person saw confirmed as saved is still there |
+| Recovery | After the loss of the server, at most 24 hours of work are missing, and service is back within 4 hours |
+| Independence | Stopping RAM changes nothing in SIA, and the other way round, except the date of the data |
+
+## Design and boundaries
+
+Each application is **one Node.js process with modules inside, one for each capability**. There are no separate services, no message broker and no cache. At this size they would add work and failures without a benefit.
+
+```mermaid
+flowchart LR
+  subgraph S[SIA server]
+    SB[Browser pages] --> SA[API]
+    SA --> SM[Capability modules]
+    SM --> SD[(SIA database)]
+    SM --> SF[Folders module]
+    SM --> SL[Model module]
+  end
+  subgraph R[RAM server]
+    RB[Browser pages] --> RA[API]
+    RA --> RM[Capability modules]
+    RM --> RD[(RAM database)]
+  end
+  SF --> P[Project folders]
+  SL --> M[Model providers]
+  SM -- writes --> X1[Exchange folder: from SIA]
+  X1 -- reads --> RM
+  RM -- writes --> X2[Exchange folder: from RAM]
+  X2 -- reads --> SM
+```
+
+| Part | Owns | May use |
+|---|---|---|
+| Browser pages | How things look; unsaved text | The API of its own application only |
+| API | Sign-in check, input check, answer format | Modules |
+| Capability module | Its rules and its tables | Services of other modules, never their tables |
+| Folders module | Every access to project folders | The server's file system |
+| Model module | Every call to a model provider | The network |
+| Exchange folder | Published files. Each side writes only its own half | – |
+
+A module may use a module with a lower or equal build order. It never uses one that is built later.
+
+## Boundaries for AI models
+
+- **A model only writes text.** It has no tools, no access to files or the database, and never decides a status. Code checks the answer, and a person saves it.
+- **One path for both modes.** Copy and paste and API key use the same chunk definition, prompt, reading of the answer and checks. Only the way the answer arrives differs.
+- **Answers are not trusted.** They are read strictly, shown as text and never run or inserted as HTML.
+- **When a call fails:** at most two more attempts, then the next model in the routing rules, then copy and paste. Work never depends on a provider being available.
+- **Limits:** every call has a time limit and a largest prompt size from the model profile. One person runs one call at a time.
+- **Keys** are read from the server's environment by name. They are never stored, logged or sent to the browser.
+- **Project data leaves the server only in a prompt.** The page shows which provider receives it before the call.
+
+## Rules every capability follows
+
+### AD-1 — Two applications, nothing shared at run time
+
+- **Applies to:** everything
+- **Prevents:** SIA breaking because RAM changed
+- **Rule:** SIA and RAM each have their own process, database, sign-in and copy of shared packages (theme, contract checks). A script compares the copies. Neither calls the other over the network.
+
+### AD-2 — A module owns its tables
+
+- **Applies to:** all server code
+- **Prevents:** two capabilities changing the same data in different ways
+- **Rule:** only the owning module reads or writes a table. Others call its service. Table names start with the capability, for example `run_run`, `run_publish`.
+
+### AD-3 — The server decides, the browser shows
+
+- **Applies to:** all pages
+- **Prevents:** rules that exist twice, and valuable logic in a readable script
+- **Rule:** every answer of the API includes what this person may do now, and the reason when something is off. The browser holds no rule about roles, statuses, checks or suggestions. Suggestions and checks are requests to the server. Browser scripts are minified, without source maps, and sent only after sign-in; the sign-in page has its own small script.
+
+### AD-4 — SQLite is the truth, one process writes
+
+- **Applies to:** all stored data
+- **Prevents:** damaged or contradicting data
+- **Rule:** each application has one database file, opened by one server process. A change is one transaction. Rules that must never break are also constraints in the database, for example one active run for each project. Structure changes are numbered scripts that run once at start, after a backup.
+- **Record:** [ADR-001](../04_adr/ADR-001-sqlite-in-node.md)
+
+### AD-5 — Document text lives in the database, files are copies
+
+- **Applies to:** every stage, review, compare, publish
+- **Prevents:** a file and a status that disagree
+- **Rule:** the text of each chunk and revision is stored in SQLite. After a save, SIA writes the document to the output folder as a Markdown file. SIA does not read these files back as the truth. If a file was changed by hand, SIA says so and does not overwrite it until a person chooses.
+- **Folders:** `<output folder>/runs/<run>/<document id>-<revision>.md`
+- **Record:** [ADR-002](../04_adr/ADR-002-document-text-in-database.md)
+
+### AD-6 — SIA and RAM exchange numbered files
+
+- **Applies to:** publishing, go or no-go decisions
+- **Prevents:** RAM showing a mix of old and new, or SIA waiting for RAM
+- **Rule:** a publish is one complete JSON file with the next number. It is written under a temporary name and then renamed, so it appears complete or not at all. A published file is never changed. The reader takes the highest number, checks format and content, and copies it into its own database. A file it cannot read is reported, and the last good data stays.
+- **What SIA writes:** published runs, and the list of approved and archived projects (code, title, status), so that an archived project leaves RAM. **What RAM writes:** go or no-go decisions.
+- **Record:** [ADR-003](../04_adr/ADR-003-exchange-by-files.md)
+
+### AD-7 — Closed unless opened
+
+- **Applies to:** every request
+- **Prevents:** a hidden button being the only protection
+- **Rule:** the server refuses a request unless the route names the roles that may use it and the person has one of them in that project. The session is a cookie that scripts cannot read and other sites cannot send. Passwords are stored as salted `scrypt` hashes. A request that changes something must come from the application's own address.
+
+### AD-8 — No change without a log entry
+
+- **Applies to:** every change
+- **Prevents:** a change nobody can explain
+- **Rule:** the change and its activity entry are in the same transaction. The entry holds person, role, project, run, action, item and time. Entries are never changed or deleted.
+
+### AD-9 — Nobody overwrites someone else
+
+- **Applies to:** every change to an existing item
+- **Prevents:** a lost update when two people work on the same item
+- **Rule:** the browser sends the version it saw. If the item changed since, the server refuses and answers who changed it and when. The typed text stays in the browser.
+
+### AD-10 — Slow work runs in the background
+
+- **Applies to:** model calls, writing files, publishing, backups
+- **Prevents:** pages that hang, and work lost at a restart
+- **Rule:** slow work is a job in the database with status, attempts and last error. The request that starts it answers at once. After a restart, open jobs continue. A model call that was running is marked as failed instead, because repeating it costs money.
+
+### AD-11 — One door to the file system
+
+- **Applies to:** project folders, exchange folder
+- **Prevents:** reading or writing outside the agreed folders
+- **Rule:** only the folders module touches files. It resolves links and checks the real path against the area for projects on every access, not only during setup. It can write only to output folders and SIA's half of the exchange folder. The one exception is creating a missing project folder.
+
+### AD-12 — The browser keeps little
+
+- **Applies to:** all pages
+- **Prevents:** data that exists only on one computer, and confidential text left behind
+- **Rule:** one small script, `keep`, is the only code that stores data in the browser. It holds settings, and unsaved text for each person and item. Unsaved text is removed when it is saved or discarded, or after 7 days. Signing out asks first if there is any.
+- **Record:** [ADR-004](../04_adr/ADR-004-lowdb-in-browser.md)
+
+### AD-13 — Open questions, decisions and risks are records
+
+- **Applies to:** every document
+- **Prevents:** questions hidden in the text of documents
+- **Rule:** a question has a record with document, text, owner, answer used for now, what it blocks, date and status. The document shows it from there. Published runs contain these records, so RAM can list them together (TRC-05, DSH-17).
+- **Whose record it is:** a record belongs to exactly one project, the application that is being built with sdlcpipe. Questions and decisions about sdlcpipe itself are not records in its database. They stay in the documents of this repository: open questions in the document that raises them, decisions in `03_decisions/` of a capability or in `04_adr/`.
+
+### AD-14 — The library fills the database once
+
+- **Applies to:** templates, compliance packs, rubrics, metrics, model profiles
+- **Prevents:** two versions of the same template in force
+- **Rule:** files in `library/` are loaded when the platform is installed or when a platform admin imports a new version. After that the database is the truth. Every item has revisions, and a run records which ones it used.
+
+## Conventions
+
+| Topic | Convention |
+|---|---|
+| Ids | People see `LLN`, `RUN-003`, `LLN-BRD-LOANS`, `r0.3`. Tables also have an internal number, which never leaves the server |
+| Table and column names | Lower case with underscores, singular: `project`, `started_at` |
+| Tables | `STRICT`, with foreign keys on |
+| Time | Stored in UTC as `2026-12-26T10:30:00Z`. Shown in the person's time zone |
+| Money | Whole millionths of a US dollar, never a decimal fraction |
+| Addresses of the API | `/api/v1/projects/LLN/runs/RUN-003` |
+| Answers of the API | JSON with `data` and `can` (allowed actions, with a reason when off) |
+| Errors | JSON with `code`, `message` in plain words, and `fields` when a field is wrong. 400 wrong input, 401 not signed in, 403 not allowed, 404 not found or not visible, 409 changed by someone else, 422 rule not met |
+| Contract first | A capability's API is written as OpenAPI 3.1 in `02_contracts/` and approved before code |
+| Settings of the server | Environment variables. The server refuses to start when a needed one is missing |
+| Server log | One JSON line for each event, with request number. Never passwords, keys, prompts or document text |
+| Texts on screen | As in the [voice rules](../../../01_mockup/00_foundation/EXPERIENCE.md#voice-and-tone) |
+
+## Technology
+
+Checked on 26 December 2026.
+
+| Name | Version | Used for |
+|---|---|---|
+| Node.js | 26 LTS (26.15.1), supported until April 2029 | Server |
+| SQLite | The one inside Node.js, module `node:sqlite` | Database |
+| Fastify | 5.12.10 | API: routes, input checks, answer format |
+| LowDB | 7.0.1, not 8 | Browser storage. See [ADR-004](../04_adr/ADR-004-lowdb-in-browser.md) |
+| esbuild | 0.28.2 | Minifying browser scripts, at build time only |
+| Node.js test runner | Built in | Tests |
+| JavaScript modules | No framework, no TypeScript | Browser and server |
+
+Fastify is chosen in [ADR-005](../04_adr/ADR-005-api-with-fastify.md). A new package needs a decision record. The aim is few packages, each with a clear use.
+
+## Structure and operations
+
+**Code.** Each capability keeps its code in its own folder. A build puts the parts of one application together, so SIA is delivered without RAM's code and the other way round.
+
+```text
+03_coding/
+  00_foundation/02_code/
+    sia/  ram/          server start, API frame, database, jobs, sign-in frame
+    packages/           theme, contract checks: copied into each application
+    build.mjs           writes dist/sia and dist/ram
+  01_project/02_code/sia/
+    server/             routes, service, store, database scripts
+    browser/            page scripts
+  03_activity-log/02_code/
+    sia/  ram/          a shared capability has a part for each
+```
+
+**On the server**
+
+```text
+D:\sdlcpipe\sia\        dist/sia, sia.db, backups
+D:\sdlcpipe\ram\        dist/ram, ram.db, backups
+D:\sdlcpipe\exchange\   from-sia\  from-ram\
+D:\Apps\                the area for projects
+```
+
+The paths are examples and are set for each installation. If RAM runs on another computer, only the exchange folder has to be reachable from both.
+
+| Topic | Choice |
+|---|---|
+| Environments | Development on a person's computer; test; live. The same build, other settings |
+| Secure connection | HTTPS everywhere except on a development computer. A web server in front handles the certificate |
+| Backup | Every night, and before each update: a copy of the database made while it is in use, kept for 30 days on another disk or computer. A restore is tested before go-live and then every quarter |
+| Health | `/health` says whether database, folders and exchange folder can be used. It names no details |
+| Update | Stop, back up, replace `dist`, start. A few minutes outside working hours are accepted |
+| Cost | No licence cost. Model calls are the only cost that depends on use. They are recorded in `06_usage` |
+
+**Main records.** Names and relations only. Columns belong to each capability.
+
+```mermaid
+erDiagram
+  PROJECT ||--o{ PROJECT_REVISION : "is described by"
+  PROJECT ||--o{ RUN : has
+  RUN ||--o{ DOCUMENT : contains
+  DOCUMENT ||--o{ CHUNK : "is split into"
+  CHUNK ||--o{ CHUNK_REVISION : "has text in"
+  CHUNK_REVISION ||--o{ REVIEW : receives
+  DOCUMENT ||--o{ OPEN_QUESTION : raises
+  RUN ||--o{ PUBLISH : "is shown by"
+  RUN ||--o{ USAGE : costs
+  PERSON ||--o{ MEMBERSHIP : has
+  PROJECT ||--o{ MEMBERSHIP : grants
+  PROJECT ||--o{ ACTIVITY : records
+```
+
+Activity and usage keep the number of a run as text, so they stay when the run is deleted.
+
+## Contracts
+
+| Contract | Written by | Read by | Status | Place |
+|---|---|---|---|---|
+| Published project list | SIA | RAM | To be written | `02_design/01_project/02_contracts/` |
+| Published run | SIA | RAM | To be written | `02_design/02_run/02_contracts/` |
+| Go or no-go decision | RAM | SIA | To be written | `02_design/15_quality/02_contracts/` |
+| API of each capability | Its server | Its browser pages | To be written with the capability | `02_design/<capability>/02_contracts/` |
+
+Every exchanged file starts with format number, sequence number, time and project code. A new field that a reader may ignore keeps the format number. Any other change raises it, and RAM reads the current and the one before.
+
+## Capabilities
+
+Every capability follows all rules. These need the most attention:
+
+| Capability | Watch |
+|---|---|
+| `01_project` | AD-3 for suggestions, AD-11 for folders, AD-6 for the project list |
+| `02_run` | AD-4 for one active run, AD-5 for compare and delete, AD-6 for publishing, AD-9 |
+| `03_activity-log` | AD-8. It is needed by the first change of `01_project`, so its writing part is built with the foundation |
+| `04_user-access` | AD-7. Its basic part is needed before any other page |
+| `05_vision`, `09_discovery`, `11_requirement`, `12_solution` | [Boundaries for AI models](#boundaries-for-ai-models), AD-5, AD-10, AD-13 |
+| `06_usage` | AD-10 for calls, money convention |
+| `07_dashboard`, `13_artifact` to `17_decision-risk` | AD-1, AD-6. They read only RAM's database |
+| `08_configuration` | AD-14 |
+
+## Left to later
+
+| Topic | Decided in | When |
+|---|---|---|
+| Columns and API of a capability | Its own design | When the capability starts |
+| Spending limits for model calls | `06_usage` | Before API key mode is used by a team |
+| Company sign-in | `04_user-access` | When a customer asks for it (ACC-03) |
+| Checks of prompt quality after a template or model changes | `08_configuration` | Before templates can be edited |
+| Another database or more than one server | New decision record | When the size in [Context](#context) is exceeded |
+
+## Open questions
+
+None. Answered on 26 December 2026:
+
+| Question | Answer |
+|---|---|
+| LowDB in the browser | Version 7.0.1, behind one script |
+| Accounts for a person who uses SIA and RAM | Two, until company sign-in exists |
+| Size and recovery | As in [Context](#context) |
+| Where SIA and RAM run at first | On the same computer, with one exchange folder |
+| A document file that someone changed by hand | Overwritten only after a person chooses |
+
+## Approval
+
+| Role | Name | Decision | Date |
+|---|---|---|---|
+| Owner of the MVP scope | Rajesh Verma | Approved | 26 Dec 2026 |

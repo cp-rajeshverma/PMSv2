@@ -114,6 +114,7 @@ Every document in SIA can have open questions: what is asked, who answers, the a
 - The RAM overview shows the ones that block work soonest, with their number, on one card (DSH-17). "All open questions" opens the full list in Reviews and gaps.
 - An answered question leaves the card with the next publish. It stays in the list with its answer.
 - A question without an owner or without what it blocks is shown as such. It is never hidden.
+- The questions, decisions and risks shown in SIA and RAM belong to the selected project, the application being built. Those about sdlcpipe itself stay in the documents of its own repository.
 
 ## Voice and Tone
 
