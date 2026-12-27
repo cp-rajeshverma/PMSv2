@@ -45,6 +45,10 @@ function refuseOpenRoute({ method, url, config, schema }) {
   if (!Array.isArray(roles) || roles.length === 0) throw new Error(`S05-1 the route ${route} names no roles`);
   const word = roles.find((role) => role === EVERYONE || role === SIGNED_IN);
   if (word && roles.length > 1) throw new Error(`S05-1 the route ${route} names "${word}", which stands alone`);
+  // Otherwise the role would be checked without the project, see projectOf.
+  if (/^\/api\/v1\/projects\/:(?!code(\/|$))/.test(url)) {
+    throw new Error(`AD-7 the route ${route} has to call its project ":code"`);
+  }
   if (!schema?.params || !schema.querystring || (!READING.includes(method) && !schema.body)) {
     throw new Error(`ADR-005 the route ${route} has no schema for its input`);
   }

@@ -17,14 +17,23 @@ export function createServer({ log, health, address, check, database, now, apis 
     const { status, code, message, more } = refusalFor(error, request, log);
     return reply.code(status).send({ code, message, ...more, request: request.id });
   };
-  // These two reach no route and no hook, so their line in the log is written here.
+  // What reaches no route and no hook gets its line in the log here.
   const logUnread = (request, status, method) =>
     log.info('server', 'request', { request, method, route: 'unknown', duration: 0, status });
+  const refuseUnread = (socket, method) => {
+    const request = newNumber();
+    logUnread(request, 400, method);
+    const { code, message } = unreadable();
+    const body = JSON.stringify({ code, message, request });
+    const head = `Content-Type: application/json; charset=utf-8\r\nContent-Length: ${Buffer.byteLength(body)}`;
+    socket.end(`HTTP/1.1 400 Bad Request\r\nConnection: close\r\n${head}\r\n\r\n${body}`, () => socket.destroy());
+  };
   const inRequest = new WeakSet();
   const server = fastify({
     logger: false,
     genReqId: newNumber,
     return503OnClosing: false, // the hook below answers instead, in the format of all errors
+    http: { requireHostHeader: false }, // otherwise Node.js answers such a request itself, without a line in the log
     frameworkErrors: (_error, request, reply) => {
       logUnread(request.id, 404, request.method);
       return answerError(notFound(), request, reply);
@@ -32,13 +41,16 @@ export function createServer({ log, health, address, check, database, now, apis 
     clientErrorHandler: (error, socket) => {
       // In the middle of a request, that request gets the line in the log.
       if (error.code === 'ECONNRESET' || !socket.writable || inRequest.has(socket)) return socket.destroy();
-      const request = newNumber();
-      logUnread(request, 400);
-      const { code, message } = unreadable();
-      const body = JSON.stringify({ code, message, request });
-      const head = `Content-Type: application/json; charset=utf-8\r\nContent-Length: ${Buffer.byteLength(body)}`;
-      socket.end(`HTTP/1.1 400 Bad Request\r\nConnection: close\r\n${head}\r\n\r\n${body}`, () => socket.destroy());
+      // Browsers open a connection in advance and may never use it.
+      if (error.code === 'ERR_HTTP_REQUEST_TIMEOUT' && socket.bytesRead === 0) return socket.destroy();
+      refuseUnread(socket);
     },
+  });
+  // Node.js would answer these two itself, or only close the connection. "Expect" is a wish that a server may ignore.
+  server.server.on('checkExpectation', (request, response) => server.server.emit('request', request, response));
+  server.server.on('connect', ({ method }, socket) => {
+    socket.on('error', () => socket.destroy()); // Node.js no longer listens here, and the error would end the server
+    refuseUnread(socket, method);
   });
   server.setValidatorCompiler(inputCheck);
   server.setErrorHandler(answerError);
@@ -56,7 +68,8 @@ export function createServer({ log, health, address, check, database, now, apis 
     const { socket } = request.raw;
     inRequest.add(socket);
     reply.raw.once('close', () => {
-      inRequest.delete(socket);
+      // When it was refused before its content had arrived, the rest still comes. That is no new request.
+      if (request.raw.complete) inRequest.delete(socket);
       if (!request.answered) log.info('server', 'request_aborted', about(request, reply));
     });
   });

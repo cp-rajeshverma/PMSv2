@@ -225,6 +225,90 @@ test('S06-6: a request that is no correct HTTP gets the one error format and a l
   }
 });
 
+test('S06-2: a request that is refused before its content has arrived has one line', async (t) => {
+  const { server, lines } = serverWith(t);
+  const schema = { params: {}, querystring: {}, body: {} };
+  server.post('/form', { config: { roles: ['everyone'] }, schema }, async () => ({}));
+  const { port, hostname } = new URL(await listen(server));
+  const socket = connect(Number(port), hostname);
+  const answered = new Promise((done) => socket.once('data', done));
+  const head = 'POST /form HTTP/1.1\r\nHost: x\r\nOrigin: https://other.example.com\r\n';
+  socket.write(`${head}Content-Type: application/json\r\nContent-Length: 100\r\n\r\n{"a"`);
+  assert.match(String(await answered), /^HTTP\/1\.1 403 /);
+  socket.end();
+  await new Promise((done) => socket.on('close', done));
+  await new Promise((done) => setTimeout(done, 50));
+  assert.deepEqual(
+    lines.map(({ event, status }) => [event, status]),
+    [['request', 403]],
+  );
+});
+
+test('S06-6: wrong HTTP after a request that was answered has a line of its own', async (t) => {
+  const { server, lines } = serverWith(t);
+  const { port, hostname } = new URL(await listen(server));
+  const socket = connect(Number(port), hostname);
+  const answered = new Promise((done) => socket.once('data', done));
+  const closed = new Promise((done) => socket.on('close', done));
+  socket.write('GET /health HTTP/1.1\r\nHost: x\r\n\r\n');
+  await answered;
+  socket.write('nonsense\r\n\r\n');
+  await closed;
+  assert.deepEqual(
+    lines.map(({ status }) => status),
+    [200, 400],
+  );
+});
+
+test('S06-2, S06-6: requests that Node.js would answer by itself have a line and the one error format', async (t) => {
+  const { server, lines } = serverWith(t);
+  const address = await listen(server);
+  const requests = [
+    ['GET /health HTTP/1.1\r\nConnection: close\r\n\r\n', 200], // without Host
+    ['GET /health HTTP/1.1\r\nHost: x\r\nExpect: x\r\nConnection: close\r\n\r\n', 200],
+    ['CONNECT other.example.com:443 HTTP/1.1\r\nHost: x\r\n\r\n', 400],
+  ];
+  for (const [index, [text, status]] of requests.entries()) {
+    const answer = await talk(address, text);
+    assert.match(answer, new RegExp(`^HTTP/1\\.1 ${status} `), text);
+    const body = JSON.parse(answer.split('\r\n\r\n')[1]);
+    assert.equal(lines.length, index + 1);
+    assert.equal(lines.at(-1).status, status);
+    if (status === 400) {
+      assert.equal(body.code, 'wrong_input');
+      assert.equal(body.request, lines.at(-1).request);
+    }
+  }
+});
+
+test('a connection that breaks after CONNECT does not end the server', async (t) => {
+  const { server } = serverWith(t);
+  const address = await listen(server);
+  // Node.js takes its own listeners away with this event, and an error without a listener ends the process.
+  server.server.on('connect', (_request, socket) =>
+    socket.emit('error', Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' })),
+  );
+  await talk(address, 'CONNECT other.example.com:443 HTTP/1.1\r\nHost: x\r\n\r\n');
+  assert.equal((await fetch(`${address}/health`)).status, 200);
+});
+
+test('S06-3: a connection that never sends anything is closed without a line', async (t) => {
+  const { server, lines } = serverWith(t);
+  const { port, hostname } = new URL(await listen(server));
+  const arrived = new Promise((done) => server.server.once('connection', done));
+  const socket = connect(Number(port), hostname);
+  const closed = new Promise((done) => socket.on('close', done));
+  let answer = '';
+  socket.on('data', (data) => {
+    answer += data;
+  });
+  // What Node.js does after 60 seconds.
+  const late = Object.assign(new Error('Request timeout'), { code: 'ERR_HTTP_REQUEST_TIMEOUT' });
+  server.server.emit('clientError', late, await arrived);
+  await closed;
+  assert.deepEqual([answer, lines], ['', []]);
+});
+
 test('S08-4: a connection with wrong HTTP is closed, also when the other side never closes it', async (t) => {
   const { server, log } = serverWith(t);
   const { port, hostname } = new URL(await listen(server));

@@ -16,7 +16,15 @@ const CONTRACTS = [
 /** All contracts by their path. They refer to each other. */
 export function readContracts(root) {
   const files = globSync('02_design/*/0?_contracts/*.yaml', { cwd: root }).map((file) => file.replaceAll('\\', '/'));
-  return new Map(files.sort().map((file) => [file, parse(readFileSync(join(root, file), 'utf8'))]));
+  return new Map(files.sort().map((file) => [file, readContract(root, file)]));
+}
+
+function readContract(root, file) {
+  try {
+    return parse(readFileSync(join(root, file), 'utf8'));
+  } catch (error) {
+    throw new Error(`${file} cannot be read: ${error.message}`);
+  }
 }
 
 /** The routes of a contract with what the server checks (S03-2). Answers are checked in tests, so they are not in it. */

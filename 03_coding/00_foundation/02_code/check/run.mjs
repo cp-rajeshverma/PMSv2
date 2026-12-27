@@ -42,7 +42,10 @@ const parts = {
     }),
   'Tables and SQL': () => tables({ root, files }),
   Tests: () => program('--test', '--test-timeout=30000', '*/01_tests/**/*.test.mjs'),
-  'Contracts and examples': () => [...contracts({ root, files }), ...outdatedContracts(root)],
+  'Contracts and examples': () => {
+    const problems = contracts({ root, files });
+    return problems.length > 0 ? problems : outdatedContracts(root); // which needs contracts that can be read
+  },
   'Links in documents': () => links({ root, files }),
   'Words in documents': () => earlierApplications({ root, files }),
   'Search for keys': () => secrets({ root, files }),

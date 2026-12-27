@@ -79,6 +79,10 @@ test('ADR-009: a contract becomes routes with roles, status and closed schemas w
   });
 });
 
+test('a contract that cannot be read is named', (t) => {
+  assert.throws(() => convert(t, 'sia', 'openapi: [3.1.0'), new RegExp(`${API}.*cannot be read`));
+});
+
 test('AD-1: an application gets only its own operations', (t) => {
   assert.deepEqual(Object.keys(convert(t, 'ram').operations), ['listRuns']);
   const siaOnly = good[API].replace('openapi: 3.1.0', 'openapi: 3.1.0\nx-only: sia');

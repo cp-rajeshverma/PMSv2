@@ -299,6 +299,10 @@ test('S05-1: a route without roles or without a schema stops the start', async (
   assert.throws(startWith({ ...listPeople, roles: ['everyone', 'platform_admin'] }), /S05-1.*alone/);
   assert.throws(startWith({ ...inviteRoute, roles: ['everyone'] }), /person/);
   assert.throws(() => frame.server.get('/by-hand', async () => ({})), /S05-1/);
+  // The role is checked in the project that is called "code" in the address. With another name it would be in none.
+  for (const address of ['/api/v1/projects/:project/people', '/api/v1/projects/:codes']) {
+    assert.throws(startWith({ ...listPeople, address }), /AD-7.*:code/, address);
+  }
 });
 
 test('ADR-005: code for a route that is in no contract stops the start', async (t) => {
@@ -440,6 +444,44 @@ test('S03-5: the same key with other content is refused, also at the same time o
     transaction.run("UPDATE foundation_request SET route = 'createProject'"),
   );
   assertError(await invite(frame, { name: frame.things()[0] }), 422, 'request_key_used');
+});
+
+test('S03-5: the same key and content in another project is refused, and not answered with the first project', async (t) => {
+  const runs = serverContract(DOCUMENTS, '02_design/02_run/02_contracts/api.yaml', 'sia');
+  const startRun = async ({ path, change }) =>
+    change((transaction) => {
+      transaction.run('INSERT INTO test_thing (name) VALUES (?)', [path.code]);
+      transaction.entryWritten();
+      return { data: { project: path.code } };
+    });
+  const frame = await place(t, {}, { apis: [{ contract: runs, handlers: { startRun } }] });
+  const startIn = (code) =>
+    frame.send('POST', `/projects/${code}/runs`, {
+      headers: { 'request-key': KEY },
+      body: { purpose: 'Shorter chunks', replaces: null },
+    });
+  assert.equal((await startIn('AAA')).status, 201);
+  assertError(await startIn('BBB'), 422, 'request_key_used');
+  assert.deepEqual(frame.things(), ['AAA']);
+  assert.equal(frame.keys().length, 1);
+});
+
+test('S03-5: a handler that saves twice with one key fails, and only the first is saved', async (t) => {
+  const frame = await place(t, {
+    invite: async ({ change }) => {
+      for (const name of ['one', 'two']) {
+        change((transaction) => {
+          transaction.run('INSERT INTO test_thing (name) VALUES (?)', [name]);
+          transaction.entryWritten();
+          return { data: name };
+        });
+      }
+    },
+  });
+  assertError(await invite(frame), 500, 'failed');
+  assert.match(frame.lines.find((line) => line.event === 'request_failed').error, /only once/);
+  assert.deepEqual(frame.things(), ['one']);
+  assert.equal(frame.keys().length, 1);
 });
 
 test('S03-5: a key belongs to one person', async (t) => {
