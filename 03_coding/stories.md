@@ -19,8 +19,8 @@ No feature is visible after these stories. Every capability needs them.
 | 2 | Server: settings, health, log, clean stop | Every page and API | Done, `760ac16` |
 | 3 | Database: numbered scripts, backup before an update, changes in one transaction | Everything that is saved (AD-4), "no lost work" | Done, `00a8d73` |
 | 4 | Activity log, writing part | ACT-01, and no change without an entry (AD-8) | Done, `3e23578` |
-| 5 | API frame: input check, roles for each route, error format, request key | Every API (AD-3, AD-7) | In review |
-| 6 | Jobs, with the nightly backup kept for 30 days | Publishing, email, model calls (AD-10), recovery within 24 hours | Open |
+| 5 | API frame: input check, roles for each route, error format, request key | Every API (AD-3, AD-7) | Done, `667e06a` |
+| 6 | Jobs, with the nightly backup kept for 30 days | Publishing, email, model calls (AD-10), recovery within 24 hours | Next |
 | 7 | Folders module and exchange folder | Project folders, and publishing from SIA to RAM (AD-6, AD-11) | Open |
 
 ## After the foundation
