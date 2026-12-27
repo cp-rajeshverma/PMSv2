@@ -11,6 +11,7 @@
     "build": "node 00_foundation/02_code/build.mjs",
     "sia": "node --env-file-if-exists=.env.sia 00_foundation/02_code/sia/start.mjs",
     "ram": "node --env-file-if-exists=.env.ram 00_foundation/02_code/ram/start.mjs",
+    "contracts": "node 00_foundation/02_code/contract-files.mjs",
     "check": "node 00_foundation/02_code/check/run.mjs",
     "test": "node --test --test-timeout=30000 \"*/01_tests/**/*.test.mjs\"",
     "format": "biome check --write .",

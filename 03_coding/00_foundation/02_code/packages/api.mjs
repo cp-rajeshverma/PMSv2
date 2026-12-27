@@ -1,0 +1,97 @@
+// The API frame: every route comes from a contract, and nobody gets in unless the route says so (AD-7).
+import { Refusal } from './refusal.mjs';
+import { requestKeys } from './request-key.mjs';
+
+const READING = ['GET', 'HEAD'];
+// Two words that are allowed instead of roles.
+const EVERYONE = 'everyone';
+const SIGNED_IN = 'signed_in';
+
+/**
+ * Prepares the server: closed routes only, and who may use them.
+ * address: where people open this application, for example https://sia.example.com
+ * check(request, roles, project): gives the person, { id, name, role }, or throws a Refusal with 401, 403 or 404.
+ */
+export function guard(server, { address, check = nobody }) {
+  server.addHook('onRoute', refuseOpenRoute);
+  server.decorateRequest('person', null);
+  server.addHook('onRequest', async (request) => {
+    if (request.is404) return;
+    // Browsers send the origin with every change. It is not needed for reading, and a link from outside has none.
+    if (!READING.includes(request.method) && request.headers.origin !== address) {
+      throw new Refusal(403, 'wrong_origin', 'This request did not come from a page of this application.');
+    }
+    const { roles } = request.routeOptions.config;
+    if (roles.includes(EVERYONE)) return;
+    const { cookie, unattended } = request.headers;
+    const person = await check({ cookie, unattended: unattended === '1' }, roles, projectOf(request));
+    if (!person?.id) throw new Error('The check gave no person');
+    request.person = person;
+  });
+}
+
+/** Until 04_user-access connects its check, nobody can be signed in. */
+function nobody() {
+  throw new Refusal(401, 'not_signed_in', 'Sign in to continue.');
+}
+
+const projectOf = ({ params, routeOptions }) =>
+  routeOptions.url.startsWith('/api/v1/projects/:code') ? params.code : undefined;
+
+/** Stops the start (S05-1, ADR-005). Fastify calls it for every route, also for one that was added by hand. */
+function refuseOpenRoute({ method, url, config, schema }) {
+  const route = `${method} ${url}`;
+  const roles = config?.roles;
+  if (!Array.isArray(roles) || roles.length === 0) throw new Error(`S05-1 the route ${route} names no roles`);
+  const word = roles.find((role) => role === EVERYONE || role === SIGNED_IN);
+  if (word && roles.length > 1) throw new Error(`S05-1 the route ${route} names "${word}", which stands alone`);
+  if (!schema?.params || !schema.querystring || (!READING.includes(method) && !schema.body)) {
+    throw new Error(`ADR-005 the route ${route} has no schema for its input`);
+  }
+  if (schema.headers && word === EVERYONE) throw new Error(`S03-5 the route ${route} has a request key, but no person`);
+}
+
+/** An operation of a contract.json as Fastify wants it, without the handler. */
+export const routeOf = ({ method, address, roles, path, query, body, requestKey }) => ({
+  method,
+  url: address,
+  config: { roles },
+  schema: {
+    params: path,
+    querystring: query,
+    ...(body ? { body } : {}),
+    ...(requestKey
+      ? { headers: { type: 'object', required: ['request-key'], properties: { 'request-key': requestKey } } }
+      : {}),
+  },
+});
+
+/**
+ * Adds the routes of the capabilities. apis: [{ contract, handlers: { operationId: handler } }]
+ * A handler gets { person, path, query, body } as plain values and gives the answer. In a route with a request key it
+ * also gets "change", in which it makes its change and gives the answer. An operation without a handler is not built yet.
+ */
+export function addApis(server, { apis, database, now }) {
+  const once = database && requestKeys({ database, now });
+  for (const { contract, handlers } of apis) {
+    for (const [name, handler] of Object.entries(handlers)) {
+      const operation = contract.operations[name];
+      if (!operation) throw new Error(`ADR-005 "${name}" is not in ${contract.source}`);
+      server.route({
+        ...routeOf(operation),
+        handler: async ({ person, params, query, body, headers }, reply) => {
+          const input = { person, path: params, query, body };
+          if (operation.requestKey) {
+            const content = [params, query, body];
+            const request = { person: person.id, key: headers['request-key'], route: name, content };
+            const { status, answer } = await once(request, operation.status, (change) => handler({ ...input, change }));
+            return reply.code(status).send(answer);
+          }
+          const answer = await handler(input);
+          if (answer === null || typeof answer !== 'object') throw new Error(`${name} gave no answer`);
+          return reply.code(operation.status).send(answer);
+        },
+      });
+    }
+  }
+}

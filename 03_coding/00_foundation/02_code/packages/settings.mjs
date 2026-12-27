@@ -38,6 +38,17 @@ export function absolutePath(value) {
   return normalize(value);
 }
 
+/** Where people open the application, for example https://sia.example.com. Without HTTPS only on this computer. */
+export function webAddress(value) {
+  const { protocol, hostname, origin, href } = URL.parse(value) ?? {};
+  const isHere = ['localhost', '127.0.0.1', '[::1]'].includes(hostname) || hostname?.endsWith('.localhost');
+  if (protocol !== 'https:' && !(protocol === 'http:' && isHere)) {
+    throw new Error('must start with https://, or http:// for an address of this computer like localhost');
+  }
+  if (href !== `${origin}/`) throw new Error('must be only the address of the server, without anything after it');
+  return origin;
+}
+
 /** 0 takes any free port. */
 export function port(value) {
   if (!/^\d{1,5}$/.test(value) || Number(value) > 65535) throw new Error('must be a whole number from 0 to 65535');

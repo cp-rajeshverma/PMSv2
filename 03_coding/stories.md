@@ -19,7 +19,7 @@ No feature is visible after these stories. Every capability needs them.
 | 2 | Server: settings, health, log, clean stop | Every page and API | Done, `760ac16` |
 | 3 | Database: numbered scripts, backup before an update, changes in one transaction | Everything that is saved (AD-4), "no lost work" | Done, `00a8d73` |
 | 4 | Activity log, writing part | ACT-01, and no change without an entry (AD-8) | Done, `3e23578` |
-| 5 | API frame: input check, roles for each route, error format, request key | Every API (AD-3, AD-7) | Next |
+| 5 | API frame: input check, roles for each route, error format, request key | Every API (AD-3, AD-7) | In review |
 | 6 | Jobs, with the nightly backup kept for 30 days | Publishing, email, model calls (AD-10), recovery within 24 hours | Open |
 | 7 | Folders module and exchange folder | Project folders, and publishing from SIA to RAM (AD-6, AD-11) | Open |
 
@@ -35,11 +35,13 @@ The order inside a capability is in its design. The capabilities after these fol
 
 ## Agreed for the stories to come
 
-By Rajesh Verma, on 27 December 2026, with the plan of the foundation. It is in no design document.
+By Rajesh Verma, on 27 December 2026, with the plan of the foundation and before story 5. It is in no design document.
 
 | Story | Agreed |
 |---|---|
-| 5 | Table `foundation_request`: request key, person, route, first answer, created at. Removed after 24 hours (S03-5) |
+| 5 | Table `foundation_request`: request key, person, route, hash of the content, status, first answer, created at, saved in the same transaction as the change (S03-5) |
+| 5 | The same key with other content is refused with 422. A refused or failed attempt stores nothing |
+| 5, 6 | Keys older than 24 hours are removed at each start and with each new key. Story 6 adds the nightly removal |
 | 5 | Until `04_user-access` exists, every route that needs a person answers 401. Tests use an invented person |
 | 6 | Table `foundation_job`: kind, input, status (waiting, running, done, failed), attempts, most attempts, repeatable or not, next attempt at, last error, created, started and ended at |
 
@@ -49,6 +51,8 @@ By Rajesh Verma, on 27 December 2026, with the plan of the foundation. It is in 
 |---|---|
 | Each failed start with a broken new script leaves one more complete backup | Story 6 |
 | The command for the first platform admin works only while SIA is stopped, because the server locks its database. Recommended: keep it so | `04_user-access` |
+| The texts for wrong fields are general, for example "Fill this in". The example in the contract of `01_project` says "Give your idea a title" | `01_project` |
+| A handler of the API frame cannot set or read a cookie and does not know the network address. Signing in and out and the limit of 60 attempts need this | `04_user-access` |
 | How the server is stopped on Windows without cutting off work | Before go-live |
 
 ## Approval

@@ -12,7 +12,13 @@ const code = resolve(import.meta.dirname, '../02_code');
 /** The settings of an installation of its own, in a temporary folder. */
 function settings(t, app, changes = {}) {
   const root = folderWith(t, { 'backup/.keep': '' });
-  return { PORT: '0', DATABASE_FILE: join(root, `${app}.db`), BACKUP_DIR: join(root, 'backup'), ...changes };
+  return {
+    PORT: '0',
+    ADDRESS: 'https://sia.example.com',
+    DATABASE_FILE: join(root, `${app}.db`),
+    BACKUP_DIR: join(root, 'backup'),
+    ...changes,
+  };
 }
 
 function start(t, app, env, execArgv = []) {
@@ -71,7 +77,7 @@ test('S08-5: without a needed setting it does not start, and names it', async (t
   assert.equal(sia.lines.length, 1);
   assert.equal(sia.lines[0].level, 'error');
   assert.equal(sia.lines[0].event, 'settings_wrong');
-  for (const name of ['PORT', 'DATABASE_FILE', 'BACKUP_DIR'])
+  for (const name of ['PORT', 'ADDRESS', 'DATABASE_FILE', 'BACKUP_DIR'])
     assert.ok(sia.lines[0].problems.includes(`${name} is missing`));
 });
 

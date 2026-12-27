@@ -1,4 +1,15 @@
 # Parts that the API contract of every capability uses. SIA and RAM each have a copy at run time (AD-1).
+#
+# Every route can also give these errors, with the schema Error. A contract does not have to repeat them.
+#   400 wrong_input       A field is missing, wrong or not known, or the content cannot be read
+#   401 not_signed_in     The route needs a person
+#   403 not_allowed       The person has none of the roles. wrong_origin: a change that no page of this application sent (AD-7)
+#   404 not_found         The address does not exist, also when a part of it has a wrong form, or the person may not see it (S03-8)
+#   422 request_key_used  Only with a Request-Key: it was used before with other content (S03-5)
+#   500 failed            A mistake of the server. The details are only in its log
+#   503 not_available     Something that the route needs cannot be used at the moment (S08-6)
+#
+# x-only: sia or ram, at a contract or an operation: the other application does not have it.
 components:
   schemas:
     Code: { type: string, pattern: '^[A-Z]{3,6}$', description: Code of a project }
@@ -20,6 +31,6 @@ components:
       properties:
         code: { type: string, description: 'A short fixed word, or the id of the rule that was not met' }
         message: { type: string }
-        fields: { type: object, additionalProperties: { type: string } }
+        fields: { type: object, additionalProperties: { type: string }, description: 'By name of the field. Inside a list with its place, counted from 0: roles.0.level' }
         changed: { type: object, additionalProperties: false, required: [at, by], properties: { at: { $ref: '#/components/schemas/Time' }, by: { type: string } }, description: Only with 409 }
         request: { type: string, description: Number of the request (S06-6) }

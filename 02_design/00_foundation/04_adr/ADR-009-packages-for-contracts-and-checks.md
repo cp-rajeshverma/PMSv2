@@ -26,7 +26,7 @@ Each does one thing that would otherwise be written and maintained here. Only `a
 
 ## Consequences
 
-- `yaml` is used by the check command and the build. The servers never read YAML.
+- `yaml` is used by the check command and the build. The servers never read YAML. `npm run contracts` writes what a server needs into a `contract.json` next to its code. That file is in Git and never edited by hand, and the check command compares it with the contract (27 December 2026).
 - `ajv` has the version that Fastify uses, so it is installed once. Both are updated together.
 - Biome contains a compiled part for each operating system. It is not part of a delivered application.
 - Versions and licences (ISC, MIT, MIT or Apache 2.0) were read from the package register on 27 December 2026.

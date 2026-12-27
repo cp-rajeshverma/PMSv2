@@ -8,7 +8,7 @@ import { parse } from 'yaml';
 const METHODS = ['get', 'put', 'post', 'delete', 'patch'];
 // An unknown word or format in a schema is a mistake in the contract, not something to skip.
 const STRICT = { strictSchema: true, strictTypes: false, strictTuples: false, strictRequired: false };
-const OPENAPI = ['openapi', 'info', 'servers', 'security', 'paths', 'components'];
+const OPENAPI = ['openapi', 'x-only', 'info', 'servers', 'security', 'paths', 'components'];
 const idOf = (file) => `contract:///${file}`;
 
 export function contracts({ root, files }) {
@@ -64,7 +64,7 @@ function brokenReferences(documents) {
 }
 
 /** Follows references until something else is found. Gives the place and what is there. */
-function follow(documents, file, reference) {
+export function follow(documents, file, reference) {
   const [target, pointer = ''] = reference.split('#');
   const place = target ? posix.join(posix.dirname(file), target) : file;
   let value = documents.get(place);
@@ -104,7 +104,7 @@ function wrongSchemas(ajv, documents) {
   return [...problems];
 }
 
-function operationsOf(document) {
+export function operationsOf(document) {
   return Object.entries(document.paths ?? {}).flatMap(([path, item]) =>
     METHODS.filter((method) => item[method]).map((method) => ({ path, method, operation: item[method] })),
   );

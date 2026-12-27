@@ -23,7 +23,17 @@ BEGIN SELECT RAISE(ABORT, 'RULE-ACC-24'); END;
 -- RULE-ACC-27
 CREATE TRIGGER access_onboarding_finished BEFORE UPDATE ON access_onboarding WHEN old.finished_at IS NOT NULL
 BEGIN SELECT RAISE(ABORT, 'RULE-ACC-27'); END;
--- RULE-ACC-27: only a company with an initiator can be finished
+-- RULE-ACC-27: a new onboarding is never finished already
+CREATE TRIGGER access_onboarding_starts_open BEFORE INSERT ON access_onboarding WHEN new.finished_at IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'RULE-ACC-27'); END;
+-- RULE-ACC-27: only a company with an initiator can be finished, and not while this person is blocked
 CREATE TRIGGER access_onboarding_needs_initiator BEFORE UPDATE OF finished_at ON access_onboarding
-WHEN new.finished_at IS NOT NULL AND old.initiator_id IS NULL
+WHEN new.finished_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM access_person WHERE id = old.initiator_id AND status = 'active')
+BEGIN SELECT RAISE(ABORT, 'RULE-ACC-27'); END;
+-- An onboarding stays with its company and is not started again
+CREATE TRIGGER access_onboarding_same_company BEFORE UPDATE OF id ON access_onboarding WHEN new.id <> old.id
+BEGIN SELECT RAISE(ABORT, 'RULE-ACC-24'); END;
+CREATE TRIGGER access_onboarding_no_delete BEFORE DELETE ON access_onboarding
+BEGIN SELECT RAISE(ABORT, 'RULE-ACC-27'); END;
+CREATE TRIGGER access_onboarding_no_replace BEFORE INSERT ON access_onboarding WHEN EXISTS (SELECT 1 FROM access_onboarding WHERE id = new.id)
 BEGIN SELECT RAISE(ABORT, 'RULE-ACC-27'); END;

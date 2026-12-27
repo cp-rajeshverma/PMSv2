@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { absolutePath, ipAddress, port, readSettings } from '../02_code/packages/settings.mjs';
+import { absolutePath, ipAddress, port, readSettings, webAddress } from '../02_code/packages/settings.mjs';
 
 const text = (value) => value;
 const wanted = { PORT: { read: port }, HOST: { read: text, default: '127.0.0.1' }, OWN_COMPANY: { read: text } };
@@ -46,4 +46,15 @@ test('a path is complete, because the folder in which the server starts can chan
   }
   const here = import.meta.filename;
   assert.equal(readSettings({ DATABASE_FILE: here }, only).DATABASE_FILE, here);
+});
+
+test('AD-7: the address is compared with what a browser sends, and is secure except on this computer', () => {
+  const read = (ADDRESS) => readSettings({ ADDRESS }, { ADDRESS: { read: webAddress } }).ADDRESS;
+  assert.equal(read('https://SIA.example.com:443/'), 'https://sia.example.com');
+  for (const address of ['https://sia.example.com:8443', 'http://sia.localhost:3001', 'http://127.0.0.1:3001']) {
+    assert.equal(read(address), address);
+  }
+  const wrong = ['sia.example.com', 'http://sia.example.com', 'ftp://localhost', 'http://localhost.example.com', 'x'];
+  const more = ['https://sia.example.com/sia', 'https://a:b@sia.example.com', 'https://sia.example.com/?a', '*'];
+  for (const address of [...wrong, ...more]) assert.throws(() => read(address), undefined, address);
 });

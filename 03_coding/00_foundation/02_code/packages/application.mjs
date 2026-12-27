@@ -3,12 +3,13 @@ import { buildNumber } from './build-number.mjs';
 import { findScripts, openDatabase } from './database.mjs';
 import { createLog } from './log.mjs';
 import { createServer, stopServer } from './server.mjs';
-import { absolutePath, ipAddress, port, readSettings } from './settings.mjs';
+import { absolutePath, ipAddress, port, readSettings, webAddress } from './settings.mjs';
 
 const SETTINGS = {
   PORT: { read: port },
   // Only this computer by default: a web server in front handles the secure connection.
   HOST: { read: ipAddress, default: '127.0.0.1' },
+  ADDRESS: { read: webAddress },
   DATABASE_FILE: { read: absolutePath },
   BACKUP_DIR: { read: absolutePath },
 };
@@ -39,7 +40,13 @@ export async function runApplication(app) {
       now,
       log,
     });
-    server = createServer({ log, health: { database: database.check } });
+    server = createServer({
+      log,
+      health: { database: database.check },
+      address: settings.ADDRESS,
+      database,
+      now,
+    });
     const address = await server.listen({ port: settings.PORT, host: settings.HOST });
     log.info('server', 'started', { app, build, address });
   } catch (error) {

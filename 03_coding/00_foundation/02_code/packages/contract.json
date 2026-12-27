@@ -1,0 +1,25 @@
+{
+  "source": "02_design/00_foundation/05_contracts/health.yaml",
+  "operations": {
+    "getHealth": {
+      "method": "GET",
+      "address": "/health",
+      "roles": [
+        "everyone"
+      ],
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    }
+  }
+}

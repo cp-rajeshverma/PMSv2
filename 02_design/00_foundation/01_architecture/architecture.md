@@ -207,10 +207,11 @@ A module may use a module with a lower or equal build order. It never uses one t
 | Money | Whole millionths of a US dollar, never a decimal fraction |
 | Addresses of the API | `/api/v1/projects/SIARAM/runs/RUN-003` |
 | Answers of the API | JSON with `data` and `can` (allowed actions, with a reason when off) |
-| Errors | JSON with `code`, `message` in plain words, and `fields` when a field is wrong. 400 wrong input, 401 not signed in, 403 not allowed, 404 not found or not visible, 409 changed by someone else, 422 rule not met |
+| Errors | JSON with `code`, `message` in plain words, and `fields` when a field is wrong. 400 wrong input, 401 not signed in, 403 not allowed, 404 not found or not visible, 409 changed by someone else, 422 rule not met, 500 a mistake of the server, 503 something is not available |
+| Request key | A `POST` that creates has the header `Request-Key`. The key, a hash of the content and the first answer are saved in the same transaction as the change, for 24 hours. The same key with other content is refused with 422 |
 | Requests without a person | A page that asks again by itself sends the header `Unattended: 1`. Such a request does not keep the session alive |
 | Contract first | A capability's API is written as OpenAPI 3.1 in `02_contracts/` and approved before code |
-| Settings of the server | Environment variables. The server refuses to start when a needed one is missing |
+| Settings of the server | Environment variables. The server refuses to start when a needed one is missing. `ADDRESS` is the address of the application in the browser, which AD-7 compares |
 | Server log | One JSON line for each event, with request number. Never passwords, keys, prompts or document text |
 | Texts on screen | As in the [voice rules](../../../01_mockup/00_foundation/EXPERIENCE.md#voice-and-tone) |
 
@@ -368,7 +369,7 @@ None. Answered on 26 December 2026:
 
 Changed after approval, on 26 December 2026, as asked by Rajesh Verma: [workspace and runtime](#folders-workspace-and-runtime), and whose record a question is (AD-13). With the designs of `03_activity-log` and `04_user-access`: Nodemailer and Git, host names, the header `Unattended`, the customer in the project list, and the history as a contract.
 
-Changed on 27 December 2026, as approved by Rajesh Verma with the plan of the coding foundation: the folder `database`, shared server code in `packages/`, `/health`, and the packages of ADR-009.
+Changed on 27 December 2026, as approved by Rajesh Verma with the plan of the coding foundation: the folder `database`, shared server code in `packages/`, `/health`, and the packages of ADR-009. With story 5 of the foundation: the request key, the setting `ADDRESS`, and the errors 500 and 503.
 
 ## Approval
 
