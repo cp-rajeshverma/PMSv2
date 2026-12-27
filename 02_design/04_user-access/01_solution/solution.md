@@ -42,7 +42,7 @@ flowchart LR
 
 | Function | Gives | First used by |
 |---|---|---|
-| `check(request, roles, project)` | Who is asking and in which role, or 401, 403, 404. The API frame calls it for every route | Every route |
+| `check(request, roles, project)` | Who is asking and in which role, or 401, 403, 404. The API frame calls it for every route except `everyone`. `request` holds only the cookie, and whether a page asks by itself | Every route |
 | `placeProject(transaction, project)` | Notes code, title and customer of a project | `01_project`; in RAM the import |
 | `addProjectAdmin(transaction, project, person)` | The creator becomes project admin | `01_project` |
 | `mayCreateProject(person)` | Platform admin, or project admin of any project | `01_project` |
@@ -71,7 +71,7 @@ erDiagram
 - **Secrets are stored only as hashes:** passwords, links and sessions. A stolen copy of the database signs nobody in.
 - `version` of a person also goes up when a role changes, and is what the browser sends back (AD-9).
 
-**Personal data (S04-9):** name, email, company, last sign-in, who invited whom. Wrong attempts are stored under a hash of the email for one day. Network addresses are not stored in the database.
+**Personal data (S04-9):** name, email, company, last sign-in, who invited whom. Wrong attempts are stored under a hash of the email for one day. Network addresses are not stored in the database. The first answer to an invitation, with name and email, is kept with its request key for 24 hours (S03-5), and so also in the backups made in that time.
 
 ## How each rule is kept
 
@@ -105,7 +105,7 @@ erDiagram
 | 24 Initiator | Active, of this company, one for each | Yes |
 | 25 What an initiator may do | The projects of the company, any level and reviewer role | – |
 | 26 Another initiator | One transaction, with an entry for each of the two people | – |
-| 27 End of onboarding | The role ends with it, and it cannot be reopened | Yes |
+| 27 End of onboarding | Only with an initiator, who is named in the activity entry. The role ends with it, and it cannot be reopened | Yes |
 | 28 First person | [The first person](#the-first-person) | – |
 
 ## Details worth fixing now
@@ -229,6 +229,13 @@ Made by Rajesh Verma on 26 December 2026.
 | Only a platform admin may copy a link for a new password. An invitation may be copied by whoever manages all projects of the person | [Links](#links) |
 | A person can correct their name when accepting the invitation. For a wrong email, the account is blocked and the person invited again | [Correcting name and email](#correcting-name-and-email) |
 | The command for the first person may also be used when no platform admin is left | [The first person](#the-first-person) |
+
+On 27 December 2026:
+
+| Decision | Described in |
+|---|---|
+| The database also refuses a new onboarding that is already finished, an end while the initiator is blocked, and starting an onboarding again | [How each rule is kept](#how-each-rule-is-kept), rule 27 |
+| A company must have an initiator, its primary contact, before its onboarding can be finished | [How each rule is kept](#how-each-rule-is-kept), rule 27 |
 
 ## Open questions
 

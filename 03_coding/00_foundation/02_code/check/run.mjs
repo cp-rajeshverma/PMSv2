@@ -2,9 +2,11 @@
 import { execFile, execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { outdatedContracts } from '../contract-files.mjs';
 import { borders, buildOrder } from './borders.mjs';
 import { contracts } from './contracts.mjs';
 import { earlierApplications, links } from './documents.mjs';
+import { fileAccess } from './files.mjs';
 import { secrets } from './secrets.mjs';
 import { housekeepingUses, tables } from './tables.mjs';
 import { versions } from './versions.mjs';
@@ -39,9 +41,13 @@ const parts = {
       order: buildOrder(read('docs/feature-list.md')),
       packages: JSON.parse(read('03_coding/package.json')),
     }),
+  'Access to files': () => fileAccess({ root, files }),
   'Tables and SQL': () => tables({ root, files }),
   Tests: () => program('--test', '--test-timeout=30000', '*/01_tests/**/*.test.mjs'),
-  'Contracts and examples': () => contracts({ root, files }),
+  'Contracts and examples': () => {
+    const problems = contracts({ root, files });
+    return problems.length > 0 ? problems : outdatedContracts(root); // which needs contracts that can be read
+  },
   'Links in documents': () => links({ root, files }),
   'Words in documents': () => earlierApplications({ root, files }),
   'Search for keys': () => secrets({ root, files }),

@@ -92,7 +92,7 @@ erDiagram
 | 07 A decision is kept | Removed packs are stored as `pack_removed` and sent with each suggestion request | – |
 | 08 Packs are checklists | `not_covered` in the answer; fixed text on the page | – |
 | 09 Default folder | [Default folders](#default-folders) | – |
-| 10 One repository each | Real paths of all projects are compared: same, inside or above. Both folders of every project count, also archived ones | Same folder only |
+| 10 One repository each | Real paths of all projects are compared: same, inside or above. Both folders of every project count, also archived ones. The folder of the platform is that of the running code, the database, the backups and the exchange, not a clone of its repository in the workspace | Same folder only |
 | 11 Folders on the server | Every path goes through the folders module (AD-11) | – |
 | 12 Folders of the server only | The page has no other way to choose a folder | – |
 | 13 Output folder | Not the repository and not above it. Writing goes only through the folders module | – |
@@ -129,8 +129,9 @@ First letters of the words, then the next consonants of the last word, up to thr
 ### Creating folders
 
 1. The save is written to the database. This is what counts.
-2. SIA creates missing folders. A repository folder that SIA created, or that is empty, gets `01_mockup`, `02_design`, `03_coding` and `docs`.
-3. If that fails, the project stays saved, the folder line says what went wrong, and sending for approval is off until the check passes.
+2. SIA creates missing folders. A repository folder that SIA created, or that is empty, gets `01_mockup`, `02_design`, `03_coding` and `docs`. One that holds only some of these, all empty, is completed: an earlier attempt ended halfway.
+3. The project keeps the real paths. If one leads somewhere else later, every access is refused.
+4. If that fails, the project stays saved, the folder line says what went wrong, and sending for approval is off until the check passes.
 
 ### Customer and people
 
@@ -139,7 +140,11 @@ First letters of the words, then the next consonants of the last word, up to thr
 
 ### Project list for RAM
 
-Approving, archiving, restoring, and a new title or customer of an approved project start a job that writes the complete list. RAM uses it to take archived projects out of its selector. A project appears in RAM when its first run is published.
+Approving, archiving, restoring, and a new title or customer of an approved project start a job that writes the complete list. RAM uses it to take archived projects out of its selector. A project appears in RAM when its first run is published. The number of the list is the highest one in the exchange folder plus 1. These jobs run one after the other, so no number is used twice.
+
+### Checking the output folder
+
+Only a real attempt shows whether SIA can write in a folder. If the output folder exists, the check writes an empty file and removes it at once. If not, the line says that SIA will create the folder.
 
 ## What could be misused
 
@@ -150,6 +155,7 @@ Approving, archiving, restoring, and a new title or customer of an approved proj
 | The folder list shows names of other customers | Folders of projects a person may not open are left out, and so is a customer folder that holds only those |
 | A path with `..`, a link or a network address leads out of the workspace | The real path is checked on every access, not only at setup (AD-11) |
 | A folder is replaced by a link after the check | The same: checked again before every write |
+| A network address makes SIA contact a computer of the person's choice | Refused before anything is contacted, except the share of the workspace |
 | Trying titles, codes or folders to find out about other projects | The answer only says "already used", without a name. This remains visible and is accepted |
 | Script text in a title or description | Shown as text everywhere (S05-6) |
 | Instructions for a model hidden in the description | The prompt marks project text as data (S05-9) |
@@ -181,6 +187,8 @@ Made by Rajesh Verma on 26 December 2026.
 | A platform admin may create projects, and anyone who is project admin of a project or was invited as one. The creator becomes its project admin | Access service, `04_user-access` |
 
 Changed after approval, on 26 December 2026, as approved by Rajesh Verma with the design of `04_user-access`: [customer and people](#customer-and-people), and the customer in the project list for RAM.
+
+Changed on 27 December 2026, as approved by Rajesh Verma with story 7 of the coding foundation: what the folder of the platform is, half-made repositories, the number of the project list, and [checking the output folder](#checking-the-output-folder).
 
 ## Approval
 

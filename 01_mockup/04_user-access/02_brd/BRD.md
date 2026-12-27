@@ -170,7 +170,7 @@ Owner: the project admin for rules 05, 12 and 14; the platform admin for the oth
 - **RULE-ACC-24 — Initiator:** one for each company that is not onboarded, in SIA only. The person has an active account and belongs to the company.
 - **RULE-ACC-25 — What an initiator may do:** invite people of their company, and give any role except platform admin in the company's projects. The initiator role alone does not open a project.
 - **RULE-ACC-26 — Another initiator:** a platform admin, or a project admin of one of the company's projects, can name another person until onboarding ends. The earlier initiator loses the role.
-- **RULE-ACC-27 — End of onboarding:** the initiator or a platform admin finishes it. The initiator role ends. Nobody loses another role.
+- **RULE-ACC-27 — End of onboarding:** the initiator or a platform admin finishes it. This needs an initiator: a company whose contact has not accepted, or was blocked, names another person first. The initiator role ends. Nobody loses another role.
 - **RULE-ACC-28 — First person:** the installation gives one link, shown once, for the first platform admin.
 
 ### Account statuses

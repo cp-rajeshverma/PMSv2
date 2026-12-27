@@ -11,6 +11,9 @@
 - [ ] **Verify orchestrator package:** Confirm `bmad-loop` (`v0.13.2+`) is installed via `uv tool list` and `bmad-loop --version`.
 - [ ] **Initialize Git repository:** Run `git init` and create an initial baseline commit in the platform repo before running automated `bmad-loop` workflows.
 - [ ] **Install Windows multiplexer & shell prerequisites:** Ensure PowerShell 7+ (`pwsh`) and `psmux` are installed and available on `PATH` (verify via `bmad-loop mux`).
+- [ ] **Call Node.js and Python by their full path, not through `PATH`:** plain `node` is another version on this computer, and `python` is not in `PATH`.
+  - [ ] Node.js 26.15.1: `D:\RV\Tools\Node\node-v26.15.1-win-x64\node.exe`
+  - [ ] Python 3.14: `C:\Program Files\Python314\python.exe` (3.13 is also installed, in `C:\Program Files\Python313`, and not used)
 - [ ] **Verify coding CLI hooks & versions:**
   - [ ] Confirm `antigravity` (`agy >= 1.1.3`), `claude` (`>= 2.1.78` if used, for `StopFailure` hook support), and/or `gemini` (`>= 0.46`) are installed on `PATH`.
   - [ ] Complete one-time interactive trust/authentication per CLI (`agy`, `claude`, `gemini`) so headless/spawned sessions do not hang on first-run dialogs.

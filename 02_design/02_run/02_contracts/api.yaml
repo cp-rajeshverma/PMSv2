@@ -1,4 +1,5 @@
 openapi: 3.1.0
+x-only: sia
 info:
   title: SIA, runs
   version: 0.1.0
@@ -7,12 +8,13 @@ info:
     An example of every answer is in `examples/`. Every route needs a signed-in person.
     A run of a project that this person may not see answers 404 on every route.
 servers:
-  - url: /api/v1/projects/{code}
-    variables: { code: { default: SIARAM, description: Code of the project } }
+  - url: /api/v1
 security:
   - session: []
 paths:
-  /runs:
+  /projects/{code}/runs:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
     get:
       operationId: listRuns
       summary: All runs, newest first
@@ -35,8 +37,9 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
-  /runs/{run}:
+  /projects/{code}/runs/{run}:
     parameters:
+      - { $ref: '#/components/parameters/Code' }
       - { $ref: '#/components/parameters/Run' }
     get:
       operationId: getRun
@@ -57,8 +60,9 @@ paths:
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
-  /runs/{run}/activate:
+  /projects/{code}/runs/{run}/activate:
     parameters:
+      - { $ref: '#/components/parameters/Code' }
       - { $ref: '#/components/parameters/Run' }
     post:
       operationId: activateRun
@@ -71,8 +75,9 @@ paths:
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
-  /runs/{run}/deactivate:
+  /projects/{code}/runs/{run}/deactivate:
     parameters:
+      - { $ref: '#/components/parameters/Code' }
       - { $ref: '#/components/parameters/Run' }
     post:
       operationId: deactivateRun
@@ -84,8 +89,9 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
-  /runs/{run}/publish:
+  /projects/{code}/runs/{run}/publish:
     parameters:
+      - { $ref: '#/components/parameters/Code' }
       - { $ref: '#/components/parameters/Run' }
     post:
       operationId: publishRun
@@ -98,8 +104,9 @@ paths:
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
-  /runs/{run}/documents/{document}:
+  /projects/{code}/runs/{run}/documents/{document}:
     parameters:
+      - { $ref: '#/components/parameters/Code' }
       - { $ref: '#/components/parameters/Run' }
       - { $ref: '#/components/parameters/Document' }
     get:
@@ -111,8 +118,9 @@ paths:
       responses:
         '200': { description: The document, content: { application/json: { schema: { $ref: '#/components/schemas/DocumentAnswer' } } } }
         '404': { $ref: '#/components/responses/Error' }
-  /run-comparisons/{left}/{right}:
+  /projects/{code}/run-comparisons/{left}/{right}:
     parameters:
+      - { $ref: '#/components/parameters/Code' }
       - { $ref: '#/components/parameters/Left' }
       - { $ref: '#/components/parameters/Right' }
     get:
@@ -123,8 +131,9 @@ paths:
         '200': { description: The comparison, content: { application/json: { schema: { $ref: '#/components/schemas/ComparisonAnswer' } } } }
         '404': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
-  /run-comparisons/{left}/{right}/documents/{document}/chunks/{chunk}:
+  /projects/{code}/run-comparisons/{left}/{right}/documents/{document}/chunks/{chunk}:
     parameters:
+      - { $ref: '#/components/parameters/Code' }
       - { $ref: '#/components/parameters/Left' }
       - { $ref: '#/components/parameters/Right' }
       - { $ref: '#/components/parameters/Document' }
@@ -140,6 +149,7 @@ components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: sia_session }
   parameters:
+    Code: { name: code, in: path, required: true, schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' } }
     Run: { name: run, in: path, required: true, schema: { $ref: '#/components/schemas/RunCode' } }
     Left: { name: left, in: path, required: true, schema: { $ref: '#/components/schemas/RunCode' } }
     Right: { name: right, in: path, required: true, schema: { $ref: '#/components/schemas/RunCode' } }

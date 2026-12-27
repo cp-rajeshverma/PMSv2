@@ -2,6 +2,8 @@
 
 Code of SIA and RAM. The rules are in the [architecture](../02_design/00_foundation/01_architecture/architecture.md) and the [standards](../02_design/00_foundation/03_standards/README.md).
 
+What is built and what comes next is in the [stories](stories.md).
+
 ## Commands
 
 Node.js 26.15.1 is needed (`.nvmrc`). Run the commands in this folder.
@@ -12,6 +14,7 @@ Node.js 26.15.1 is needed (`.nvmrc`). Run the commands in this folder.
 | `npm run check` | Everything that has to be right before a merge |
 | `npm test` | Only the tests |
 | `npm run sia`, `npm run ram` | Starts the application from the source, with the settings in `.env.sia` or `.env.ram` in this folder. Git ignores these files. Ctrl+C stops it |
+| `npm run contracts` | Writes `contract.json` next to the code, from the approved contracts. Run it after a contract changed |
 | `npm run format` | Corrects the format |
 | `npm run build` | Writes `dist/sia` and `dist/ram`. `npm run build -- sia` builds only one |
 | `npm run audit` | Looks for known weaknesses in packages. Needs the network. Run it before each release |
@@ -26,10 +29,48 @@ Environment variables. The server does not start when a needed one is missing or
 |---|---|---|
 | `PORT` | Yes | Port of the server. `0` takes any free one |
 | `HOST` | No, `127.0.0.1` | IP address it listens on, not a name. The default is only reachable from the same computer |
+| `ADDRESS` | Yes | Address of the application in the browser, for example `https://sia.example.com`, or `http://localhost:3001` on a development computer. A change that comes from another address is refused (AD-7) |
 | `DATABASE_FILE` | Yes | Complete path of the database, for example `...\database\sia\sia.db`. The folder must exist, the file is made at the first start |
-| `BACKUP_DIR` | Yes | Complete path of the folder for backups. Without it, an update that changes the structure of the database does not start |
+| `BACKUP_DIR` | Yes | Complete path of the folder for backups, on another disk or computer. When it is missing, the server starts with a warning, but an update that changes the structure of the database does not start |
+| `EXCHANGE_DIR` | Yes | Complete path of the folder in which SIA and RAM exchange files, the same for both. Each makes its own half in it, `from-sia` or `from-ram`. When it is missing, the server starts with a warning, and only publishing waits |
+| `WORKSPACE_DIR` | SIA | Complete path of the folder with all project folders. When it is missing, SIA starts with a warning, and only what needs project folders is off. It must be apart from the code, the database, the backups and the exchange folder: not the same, not inside and not above. Otherwise SIA does not start |
 
 The server log goes to the standard output, one line of JSON for each event. Whoever installs the server directs it into the `logs` folder and keeps it for 30 days (S06-7). `GET /health` says whether each part can be used.
+
+## Backup
+
+Every night at 02:00 on the clock of the server, or after the start when that one was missed, and before each update. The names are in UTC, for example `sia-20261227-203000-nightly.db`.
+
+- After a new nightly backup, the server removes the ones of the same application that are older than 30 days. It knows them by their name, so a backup that is to stay gets another name.
+- SIA and RAM of one project can share the folder. Two installations of the same application, for example test and live, cannot.
+- A backup holds everything, also personal data. Only the account of the server and the technicians may read the folder.
+
+**To restore:** stop the server and move `sia.db`, and `sia.db-wal` and `sia.db-shm` if they are there, to another place. An earlier `-wal` file next to a restored database damages it. Copy the backup to the place of `sia.db` and start. Jobs that were open in the backup run again, except one that was running and has `repeatable: false`.
+
+## Project folders and exchange folder
+
+The folders module is the only way to these files (AD-11). Modules import `folders.mjs` (only SIA has a workspace) and `exchange.mjs`, never `files.mjs` or `paths.mjs`. Both throw a `FolderProblem` with a `reason`. Its message never holds a path.
+
+| Of `folders` | Does |
+|---|---|
+| `list(near)` | Folders for choosing, without rights and without a limit. The caller filters, then cuts |
+| `inspect(path)` | Gives the real path and whether it exists. Creates nothing |
+| `create({ repository, output })` | Makes what is missing, and gives the real paths. The project keeps these |
+| `tryOutput(output)` | Fails when SIA cannot write there |
+| `write`, `read`, `remove` | One file in an output folder. `known` are the hashes of what SIA wrote. Another content gives `changed_by_hand` |
+
+| Of `exchange` | Does |
+|---|---|
+| `highest(kind, project)`, `write(content, schemas)` | In the own half. A used number with other content is refused, the same content counts as done. The last 20 stay |
+| `newest(kind)`, `read(file, schemas)` | From the other half. A reader compares `mark` with the one it copied last, and copies when it differs. A wrong file is in the log once |
+
+`schemas` holds one schema for each format number, for example `{ 1: schema }`. `project` is `null` for a file about all projects.
+
+Folders are compared by their real paths. The same folder under a network name, for example `\\localhost\C$\...`, looks like another one. So write all settings of folders in the same way.
+
+A path on another computer is refused without looking there, except on the share of `WORKSPACE_DIR`.
+
+Two installations, for example test and live, never share an exchange folder. Only the accounts of the two servers may open it.
 
 ## Folders
 
@@ -44,6 +85,44 @@ Database scripts are in a folder `database`: `001_tables.sql`, `002_...`. They r
 
 A capability offers its service in `service.mjs`. Others import only that file.
 
+## Routes
+
+The routes of a capability come from its contract. `contract-files.mjs` has one line for each contract that has code. The start gives the frame the contract with its handlers, named like the operations:
+
+```js
+createServer({ ..., check, apis: [{ contract, handlers: { createProject: async ({ person, body, change }) => { ... } } }] })
+```
+
+| Topic | Rule |
+|---|---|
+| Input | `{ person, path, query, body }`, checked and as plain values |
+| Answer | What the handler gives. The status comes from the contract |
+| Saying no | `throw new Refusal(422, 'RULE-PRJ-01', 'Another project already has this title.')` |
+| Request key | The handler also gets `change`. It is `change` of the database, and what it gives inside is the answer. Rules that read the database belong inside, so a repeat gets the first answer and not a refusal |
+| Not built yet | An operation without a handler answers 404. A handler without an operation stops the start |
+| Who is asking | `check` comes with `04_user-access`. Without it every route that needs a person answers 401 |
+
+## Jobs
+
+Slow work is a job (AD-10). A module makes its kinds of job known before the start opens them, and starts a job inside its change, so both are saved or neither:
+
+```js
+jobs.declare({ kind: 'run_publish', run: async ({ input, attempt, lastAttempt, signal, change }) => { ... } });
+database.change((transaction) => { ...; jobs.start(transaction, 'run_publish', { publish: 7 }); });
+```
+
+| Topic | Rule |
+|---|---|
+| Input | Ids only. Never names, emails or text, because it stays for 30 days after the end |
+| Failing | The work throws. The message gets into the table and the server log, so it holds no personal data (S06-4) |
+| Attempts | Three, after 1 and 5 minutes. `waits: [1, 5, 25]` means four, with these minutes in between |
+| `repeatable: false` | For work that costs money. When the server ends while it runs, it is failed. After an error it still gets its further attempts |
+| Changing data | With `change`, once, as the last step. It is `change` of the database and also ends the job, so a job that is repeated has not changed anything. The entry has no person and gives a reason (RULE-ACT-05) |
+| Activity log | What a person starts is recorded in the change that starts the job. The state of a job is only in the server log |
+| Order | Jobs of one kind run one after the other, different kinds side by side |
+| Stopping | The server waits 10 seconds. Then `signal` is aborted, and the job runs again after the next start. With `repeatable: false` it is failed |
+| `hour: 2` | Starts the job every day at this hour of the server, or after the start when it was missed |
+
 ## What `npm run check` proves today
 
 | Part | Rules |
@@ -51,15 +130,16 @@ A capability offers its service in `service.mjs`. Others import only that file.
 | Versions | S10-4 |
 | Format and lint | S02-9 |
 | Module borders | S01-3, S01-4, S01-5, S02-1, S02-7, and that only delivered packages are used |
+| Access to files | S08-3, and AD-11 for who may use the file system or start a program. It knows the usual ways to import. A program that hides what it does is seen by the reviewer |
 | Tables and SQL | S04-1, S04-5, S04-8, AD-2 for the names of tables and for scripts that change a table of another module, ADR-001. It also lists every use of `housekeeping`. The search for SQL that is put together knows texts that begin with a word like `SELECT`, `WHERE` or `AND` in capital letters. Other forms, and rows that a script writes into a table of another module, are seen by the reviewer |
 | Tests | S10-6 and AD-1 for the build, and every rule that has a test |
-| Contracts and examples | S03-10 for good answers and exchanged files, S05-1 in the contracts |
+| Contracts and examples | S03-10 for good answers and exchanged files, S05-1 in the contracts, and that every `contract.json` fits its contract |
 | Links and words in documents | S12-2, S12-7 (links) |
 | Search for keys | S05-8 |
 
-An edited script (S04-6) stops the start of the server. Whether a table needs `version` and `created_at` (S04-4) is seen by the reviewer, because only the design says which tables people change.
+An edited script (S04-6) and a route without roles or schema (S05-1) stop the start of the server. Whether a table needs `version` and `created_at` (S04-4) is seen by the reviewer, because only the design says which tables people change.
 
-Other rules marked "Auto" are added by the story that builds what they are about: S05-1 in the code with the API frame, S08-3 with the folders module, S05-7 and S11 with the first page, S09-2 with the first complete capability, and the test that goes through all declared actions (BR-ACT-01) with the first module that declares some. Until then the reviewer checks them.
+Other rules marked "Auto" are added by the story that builds what they are about: S05-7 and S11 with the first page, S09-2 with the first complete capability, and the test that goes through all declared actions (BR-ACT-01) with the first module that declares some. Until then the reviewer checks them.
 
 ## Deviation
 

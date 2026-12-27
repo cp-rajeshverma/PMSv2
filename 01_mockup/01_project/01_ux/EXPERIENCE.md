@@ -87,6 +87,7 @@ All project folders are on the server, inside one **workspace**, for example `D:
 | Another project uses the folder, or one inside or above it | One application has one repository, and no project can reach the files of another |
 | The output folder is the repository itself | SIA may only write in a folder of its own. A folder inside the repository is fine |
 | The folder cannot be reached or read | Shown with what to check |
+| SIA cannot write in the output folder | Shown with what to check. A folder that does not exist yet passes, and the line says that SIA will create it |
 
 Changing a path clears the result. The project can be saved without a passed check, but not sent for approval.
 

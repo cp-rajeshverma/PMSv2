@@ -76,10 +76,11 @@ flowchart LR
   end
   SF --> P[Project folders]
   SL --> M[Model providers]
-  SM -- writes --> X1[Exchange folder: from SIA]
-  X1 -- reads --> RM
-  RM -- writes --> X2[Exchange folder: from RAM]
-  X2 -- reads --> SM
+  RM --> RF[Folders module]
+  SF -- writes --> X1[Exchange folder: from SIA]
+  X1 -- reads --> RF
+  RF -- writes --> X2[Exchange folder: from RAM]
+  X2 -- reads --> SF
 ```
 
 | Part | Owns | May use |
@@ -87,7 +88,7 @@ flowchart LR
 | Browser pages | How things look; unsaved text | The API of its own application only |
 | API | Sign-in check, input check, answer format | Modules |
 | Capability module | Its rules and its tables | Services of other modules, never their tables |
-| Folders module | Every access to project folders | The server's file system |
+| Folders module | Every access to project folders and the exchange folder | The server's file system |
 | Model module | Every call to a model provider | The network |
 | Exchange folder | Published files. Each side writes only its own half | – |
 
@@ -142,7 +143,7 @@ A module may use a module with a lower or equal build order. It never uses one t
 
 - **Applies to:** publishing, go or no-go decisions
 - **Prevents:** RAM showing a mix of old and new, or SIA waiting for RAM
-- **Rule:** a publish is one complete JSON file with the next number. It is written under a temporary name and then renamed, so it appears complete or not at all. A published file is never changed. The reader takes the highest number, checks format and content, and copies it into its own database. A file it cannot read is reported, and the last good data stays.
+- **Rule:** a publish is one complete JSON file with the next number. It is written under a temporary name and then gets its own, so it appears complete or not at all. A published file is never changed. The reader takes the highest number, checks format and content, and copies it into its own database. A file it cannot read is reported, and the last good data stays.
 - **What SIA writes:** published runs, and the list of approved and archived projects (code, title, customer, status), so that an archived project leaves RAM and people of a customer get roles only in its projects. **What RAM writes:** go or no-go decisions.
 - **Record:** [ADR-003](../04_adr/ADR-003-exchange-by-files.md)
 
@@ -174,7 +175,9 @@ A module may use a module with a lower or equal build order. It never uses one t
 
 - **Applies to:** project folders, exchange folder
 - **Prevents:** reading or writing outside the agreed folders
-- **Rule:** only the folders module touches files. It resolves links and checks the real path against the workspace on every access, not only during setup. It can write only to output folders and SIA's half of the exchange folder. The one exception is creating a missing project folder with its standard folders.
+- **Rule:** only the folders module touches files in the workspace and the exchange folder. It resolves links and checks the real path on every access, not only during setup: it must be inside the workspace, and exactly the path that the project keeps. Links below an output folder are refused.
+- **What it may write and delete:** SIA in output folders and in `from-sia`, RAM only in `from-ram`. RAM has no workspace. The one exception is creating a missing project folder with its standard folders. It deletes only files that it wrote, and a folder of a run when it is empty.
+- **Not covered:** files of the installation itself, which are the database, its backups and the build. The check command has the list of server files that may use the file system.
 
 ### AD-12 — The browser keeps little
 
@@ -207,10 +210,11 @@ A module may use a module with a lower or equal build order. It never uses one t
 | Money | Whole millionths of a US dollar, never a decimal fraction |
 | Addresses of the API | `/api/v1/projects/SIARAM/runs/RUN-003` |
 | Answers of the API | JSON with `data` and `can` (allowed actions, with a reason when off) |
-| Errors | JSON with `code`, `message` in plain words, and `fields` when a field is wrong. 400 wrong input, 401 not signed in, 403 not allowed, 404 not found or not visible, 409 changed by someone else, 422 rule not met |
+| Errors | JSON with `code`, `message` in plain words, and `fields` when a field is wrong. 400 wrong input, 401 not signed in, 403 not allowed, 404 not found or not visible, 409 changed by someone else, 422 rule not met, 500 a mistake of the server, 503 something is not available |
+| Request key | A `POST` that creates has the header `Request-Key`. The key, a hash of the content and the first answer are saved in the same transaction as the change, for 24 hours. The same key with other content is refused with 422 |
 | Requests without a person | A page that asks again by itself sends the header `Unattended: 1`. Such a request does not keep the session alive |
 | Contract first | A capability's API is written as OpenAPI 3.1 in `02_contracts/` and approved before code |
-| Settings of the server | Environment variables. The server refuses to start when a needed one is missing |
+| Settings of the server | Environment variables. The server refuses to start when a needed one is missing. `ADDRESS` is the address of the application in the browser, which AD-7 compares |
 | Server log | One JSON line for each event, with request number. Never passwords, keys, prompts or document text |
 | Texts on screen | As in the [voice rules](../../../01_mockup/00_foundation/EXPERIENCE.md#voice-and-tone) |
 
@@ -270,7 +274,6 @@ D:\sdlcpipe\
       ram\        dist, logs
       database\   sia\sia.db, ram\ram.db
       exchange\   from-sia, from-ram
-      backup\     copied to another disk every night
     aismith\software-development-center\  its test copy, once it is built
 ```
 
@@ -278,7 +281,7 @@ D:\sdlcpipe\
 |---|---|
 | Each project in the workspace is its own Git repository. This repository ignores both folders | A project can be moved out at any time |
 | Names are written in lower case with hyphens: `RV Tech` becomes `rv-tech` | The same path works on Windows and Linux |
-| The roots are settings: `WORKSPACE_DIR` for SIA, and one runtime folder for each application | Workspace and runtime can go to different disks or computers without a code change |
+| The places are settings: `WORKSPACE_DIR` for SIA, and `DATABASE_FILE`, `BACKUP_DIR` and `EXCHANGE_DIR` for each application. The workspace is apart from the others and from the running code, otherwise SIA does not start | Workspace and runtime can go to different disks or computers without a code change |
 | Databases are in `database\`, with a folder for each application. Each server opens exactly one file, named in its settings | A build can be replaced without touching data, and there is room for further databases |
 | SIA can write in the output folders of the workspace, never in the runtime of another project | A mistake in one project cannot stop another |
 | No path in code or in a document of a project starts at the root. Paths are relative to the project | The folder of a project works anywhere |
@@ -290,7 +293,7 @@ To give a project its own place: stop work on it, move its folder, and enter the
 | Environments | Development on a person's computer; test; live. The same build, other settings |
 | Secure connection | HTTPS everywhere except on a development computer. A web server in front handles the certificate |
 | Addresses | SIA and RAM have different host names, also on the same computer. Browsers do not separate cookies by port |
-| Backup | Every night, and before each update: a copy of the database made while it is in use, kept for 30 days on another disk or computer. A restore is tested before go-live and then every quarter |
+| Backup | Every night at 02:00 on the clock of the server, and before each update: a copy of the database made while it is in use, kept for 30 days. If the server was off at 02:00, the copy is made after the start. `BACKUP_DIR` is a folder on another disk or computer, so it is not in the folders above. SIA and RAM of one project can share it. A restore is tested before go-live and then every quarter |
 | Health | `/health` says whether database, folders and exchange folder can be used. Only yes or no for each part. The details, such as failed jobs and the last backup, are in the server log until a platform admin has a page for them (S06-8) |
 | Update | Stop, back up, replace `dist`, start. A few minutes outside working hours are accepted |
 | Cost | No licence cost. Model calls are the only cost that depends on use. They are recorded in `06_usage` |
@@ -368,7 +371,7 @@ None. Answered on 26 December 2026:
 
 Changed after approval, on 26 December 2026, as asked by Rajesh Verma: [workspace and runtime](#folders-workspace-and-runtime), and whose record a question is (AD-13). With the designs of `03_activity-log` and `04_user-access`: Nodemailer and Git, host names, the header `Unattended`, the customer in the project list, and the history as a contract.
 
-Changed on 27 December 2026, as approved by Rajesh Verma with the plan of the coding foundation: the folder `database`, shared server code in `packages/`, `/health`, and the packages of ADR-009.
+Changed on 27 December 2026, as approved by Rajesh Verma with the plan of the coding foundation: the folder `database`, shared server code in `packages/`, `/health`, and the packages of ADR-009. With story 5 of the foundation: the request key, the setting `ADDRESS`, and the errors 500 and 503. With story 6: the time of the nightly backup, and its folder on another disk or computer. With story 7: what AD-11 covers, what each application may write and delete, and the settings of the folders.
 
 ## Approval
 

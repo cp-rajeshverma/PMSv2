@@ -1,7 +1,7 @@
 // The only door to SQLite (ADR-001). One process, one file, every change in one transaction (AD-4).
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { backup, constants, Database } from 'node:sqlite';
 
 const SCRIPT_TABLE = `CREATE TABLE foundation_script (
@@ -47,24 +47,58 @@ function allowed(connection, rule, message, work) {
 
 /**
  * Opens the database and installs the new scripts. When the structure changes, it makes a backup before.
- * Gives { get, all, change, housekeeping, check, close }.
+ * Gives { get, all, change, housekeeping, backup, check, close }.
  */
 export async function openDatabase({ app, file, backupFolder, scripts, now, log }) {
   const { connection, empty } = connect(app, file);
+  const backupNow = async (reason, { signal } = {}) => {
+    const name = `${app}-${now().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-')}-${reason}.db`;
+    await makeBackup(connection, backupFolder, name, signal);
+    log.info('database', 'backup_made', { file: name });
+    return name;
+  };
   try {
-    const missing = missingScripts(empty ? [] : installedScripts(connection), scripts);
-    if (!empty && missing.length > 0) {
-      const name = `${app}-${now().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-')}-before-update.db`;
-      await makeBackup(connection, backupFolder, name);
-      log.info('database', 'backup_made', { file: name });
+    const installed = empty ? [] : installedScripts(connection);
+    const missing = missingScripts(installed, scripts);
+    const name = !empty && missing.length > 0 ? await backupNow('before-update') : undefined;
+    try {
+      if (empty || missing.length > 0) install(connection, { app, empty, missing, now });
+    } catch (error) {
+      if (name && isAsBefore(connection, installed)) removeUnneeded(join(backupFolder, name), log);
+      throw error;
     }
-    if (empty || missing.length > 0) install(connection, { app, empty, missing, now });
     for (const { module, name } of missing) log.info('database', 'script_installed', { script: `${module} ${name}` });
   } catch (error) {
     connection.close();
     throw error;
   }
-  return access(connection);
+  return access(connection, backupNow);
+}
+
+/** After an update that failed: was everything taken back? */
+function isAsBefore(connection, installed) {
+  try {
+    if (connection.isTransaction || damage(connection)) return false;
+    return JSON.stringify(installedScripts(connection)) === JSON.stringify(installed);
+  } catch {
+    return false; // the caller passes on the error of the update. The backup stays
+  }
+}
+
+/** Without this, each start with a broken script would leave one more complete backup. */
+function removeUnneeded(file, log) {
+  try {
+    rmSync(file);
+    log.info('database', 'backup_removed', { file: basename(file) });
+  } catch (error) {
+    log.warn('database', 'backup_not_removed', { file: basename(file), error: error.message });
+  }
+}
+
+/** What SQLite finds wrong with the file, or nothing. */
+function damage(connection) {
+  const [first] = connection.prepare('PRAGMA quick_check(1)').all();
+  return first.quick_check === 'ok' ? undefined : first.quick_check;
 }
 
 function connect(app, file) {
@@ -77,9 +111,11 @@ function connect(app, file) {
     const empty = connection.prepare('SELECT count(*) AS objects FROM sqlite_schema').get().objects === 0;
     if (!empty) checkOwner(connection, app); // before anything is written, because the path can be wrong
     connection.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;');
+    // Otherwise a deleted text stays in the file, and gets into every backup.
+    connection.exec('PRAGMA secure_delete = ON;');
     connection.exec('BEGIN IMMEDIATE; COMMIT;');
-    const [first] = connection.prepare('PRAGMA quick_check(1)').all();
-    if (first.quick_check !== 'ok') throw new Error(`it is damaged: ${first.quick_check}`);
+    const damaged = damage(connection);
+    if (damaged) throw new Error(`it is damaged: ${damaged}`);
     return { connection, empty };
   } catch (error) {
     connection?.close();
@@ -127,19 +163,32 @@ const label = ({ module, name }) => `${module} ${name}`;
 const checksum = ({ sql }) => createHash('sha256').update(sql.replaceAll('\r\n', '\n')).digest('hex');
 
 /** Under a temporary name first, so a backup is complete or not there (S08-3). */
-async function makeBackup(connection, folder, name) {
+async function makeBackup(connection, folder, name, signal) {
   const unfinished = join(folder, `${name}.unfinished`);
   try {
     if (!existsSync(folder)) throw new Error('the folder does not exist');
-    await backup(connection, unfinished);
-    const copy = new Database(unfinished);
-    const [first] = copy.prepare('PRAGMA quick_check(1)').all();
-    copy.close();
-    if (first.quick_check !== 'ok') throw new Error(`the copy is damaged: ${first.quick_check}`);
+    signal?.throwIfAborted();
+    await backup(connection, unfinished, { progress: () => signal?.throwIfAborted() });
+    signal?.throwIfAborted();
+    checkCopy(unfinished);
     renameSync(unfinished, join(folder, name));
   } catch (error) {
-    rmSync(unfinished, { force: true });
-    throw new Error(`The backup in ${folder} could not be made, so nothing was changed: ${error.message}`);
+    try {
+      rmSync(unfinished, { force: true });
+    } catch {} // the reason below counts. The next nightly backup removes what is left
+    throw new Error(`The backup in ${folder} could not be made: ${error.message}`);
+  }
+}
+
+function checkCopy(file) {
+  const copy = new Database(file);
+  try {
+    // Without it SQLite needs memory that is shared between programs. A folder on another computer does not have that.
+    copy.exec('PRAGMA locking_mode = EXCLUSIVE;');
+    const damaged = damage(copy);
+    if (damaged) throw new Error(`the copy is damaged: ${damaged}`);
+  } finally {
+    copy.close();
   }
 }
 
@@ -192,6 +241,8 @@ function install(connection, { app, empty, missing, now }) {
 /** A moment as it is stored: UTC, whole seconds (S04-8). */
 export const timeText = (time) => `${time.toISOString().slice(0, 19)}Z`;
 
+export const daysBefore = (time, days) => new Date(time.getTime() - days * 24 * 60 * 60 * 1000);
+
 /** SQLite prepares only the first statement of a text and says nothing about the rest. */
 function prepareOne(connection, sql) {
   const statement = connection.prepare(sql);
@@ -201,7 +252,7 @@ function prepareOne(connection, sql) {
 }
 
 /** What modules get. They read directly, and write only inside change or housekeeping. */
-function access(connection) {
+function access(connection, backupNow) {
   const prepared = (rule, message) => {
     const statements = new Map();
     return (sql) => {
@@ -270,6 +321,8 @@ function access(connection) {
     change: (work) => transact(work, true),
     /** The same without an entry. Only for jobs, sessions and imports. The check command lists every use. */
     housekeeping: (work) => transact(work, false),
+    /** A copy in the folder for backups, made while the database is in use. Gives the name of the file. */
+    backup: backupNow,
     /** Throws when the database cannot be used. */
     check: () => connection.prepare('SELECT count(*) FROM foundation_script').get(),
     close: () => {
