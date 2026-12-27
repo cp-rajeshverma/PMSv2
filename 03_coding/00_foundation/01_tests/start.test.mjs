@@ -71,6 +71,31 @@ test('S10-6: SIA and RAM run side by side, and one stops without the other', asy
   assert.equal(await sia.ended, 0);
 });
 
+test('Backup: after the start each application makes the backup it has missed, in the same folder', async (t) => {
+  const env = settings(t, 'sia');
+  const apps = [start(t, 'sia', env), start(t, 'ram', { ...settings(t, 'ram'), BACKUP_DIR: env.BACKUP_DIR })];
+  for (const app of apps) assert.equal((await app.line('job_done')).kind, 'foundation_backup');
+  const names = readdirSync(env.BACKUP_DIR).filter((name) => name !== '.keep');
+  assert.deepEqual(names.map((name) => name.replace(/\d+-\d+/, 'time')).sort(), [
+    'ram-time-nightly.db',
+    'sia-time-nightly.db',
+  ]);
+  for (const app of apps) {
+    app.child.send('stop');
+    assert.equal(await app.ended, 0);
+  }
+});
+
+test('S08-5: a missing folder for backups is a warning, and the server works', async (t) => {
+  const env = settings(t, 'sia');
+  const sia = start(t, 'sia', { ...env, BACKUP_DIR: join(env.BACKUP_DIR, 'gone') });
+  assert.equal((await sia.line('folder_missing')).level, 'warn');
+  assert.match((await sia.line('job_repeats')).error, /gone.*does not exist/);
+  assert.equal((await fetch(`${(await sia.line('started')).address}/health`)).status, 200);
+  sia.child.send('stop');
+  assert.equal(await sia.ended, 0);
+});
+
 test('S08-5: without a needed setting it does not start, and names it', async (t) => {
   const sia = start(t, 'sia', {});
   assert.equal(await sia.ended, 1);

@@ -1,21 +1,22 @@
 // Something is not started twice by accident: a repeat with the same request key gets the first answer (S03-5).
 import { createHash } from 'node:crypto';
-import { timeText } from './database.mjs';
+import { daysBefore, timeText } from './database.mjs';
 import { Refusal } from './refusal.mjs';
 
-const MILLISECONDS = 24 * 60 * 60 * 1000;
+const oldest = (now) => timeText(daysBefore(now, 1));
+
+/** At each start, with each new key and every night. */
+export const removeOldKeys = (transaction, now) =>
+  transaction.run('DELETE FROM foundation_request WHERE created_at <= ?', [oldest(now)]);
 
 export function requestKeys({ database, now }) {
-  const oldest = () => timeText(new Date(now().getTime() - MILLISECONDS));
-  const removeOld = (transaction) =>
-    transaction.run('DELETE FROM foundation_request WHERE created_at <= ?', [oldest()]);
-  database.housekeeping(removeOld);
+  database.housekeeping((transaction) => removeOldKeys(transaction, now()));
 
   const find = (source, { person, key, route, hash }) => {
     const row = source.get(
       `SELECT route, content_hash, status, answer FROM foundation_request
        WHERE person_id = ? AND request_key = ? AND created_at > ?`,
-      [person, key, oldest()],
+      [person, key, oldest(now())],
     );
     if (!row) return undefined;
     if (row.route !== route || row.content_hash !== hash) {
@@ -51,7 +52,7 @@ export function requestKeys({ database, now }) {
         if (earlier) throw new Error('This request was already done'); // ends the work. The person gets the first answer
         const answer = make(transaction);
         if (answer === null || typeof answer !== 'object') throw new Error(`${request.route} gave no answer to save`);
-        removeOld(transaction);
+        removeOldKeys(transaction, now());
         first = { status, answer };
         save(transaction, request, first);
         return answer; // the database refuses one that has to be waited for

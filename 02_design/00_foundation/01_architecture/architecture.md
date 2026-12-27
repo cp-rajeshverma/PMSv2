@@ -271,7 +271,6 @@ D:\sdlcpipe\
       ram\        dist, logs
       database\   sia\sia.db, ram\ram.db
       exchange\   from-sia, from-ram
-      backup\     copied to another disk every night
     aismith\software-development-center\  its test copy, once it is built
 ```
 
@@ -291,7 +290,7 @@ To give a project its own place: stop work on it, move its folder, and enter the
 | Environments | Development on a person's computer; test; live. The same build, other settings |
 | Secure connection | HTTPS everywhere except on a development computer. A web server in front handles the certificate |
 | Addresses | SIA and RAM have different host names, also on the same computer. Browsers do not separate cookies by port |
-| Backup | Every night, and before each update: a copy of the database made while it is in use, kept for 30 days on another disk or computer. A restore is tested before go-live and then every quarter |
+| Backup | Every night at 02:00 on the clock of the server, and before each update: a copy of the database made while it is in use, kept for 30 days. If the server was off at 02:00, the copy is made after the start. `BACKUP_DIR` is a folder on another disk or computer, so it is not in the folders above. SIA and RAM of one project can share it. A restore is tested before go-live and then every quarter |
 | Health | `/health` says whether database, folders and exchange folder can be used. Only yes or no for each part. The details, such as failed jobs and the last backup, are in the server log until a platform admin has a page for them (S06-8) |
 | Update | Stop, back up, replace `dist`, start. A few minutes outside working hours are accepted |
 | Cost | No licence cost. Model calls are the only cost that depends on use. They are recorded in `06_usage` |
@@ -369,7 +368,7 @@ None. Answered on 26 December 2026:
 
 Changed after approval, on 26 December 2026, as asked by Rajesh Verma: [workspace and runtime](#folders-workspace-and-runtime), and whose record a question is (AD-13). With the designs of `03_activity-log` and `04_user-access`: Nodemailer and Git, host names, the header `Unattended`, the customer in the project list, and the history as a contract.
 
-Changed on 27 December 2026, as approved by Rajesh Verma with the plan of the coding foundation: the folder `database`, shared server code in `packages/`, `/health`, and the packages of ADR-009. With story 5 of the foundation: the request key, the setting `ADDRESS`, and the errors 500 and 503.
+Changed on 27 December 2026, as approved by Rajesh Verma with the plan of the coding foundation: the folder `database`, shared server code in `packages/`, `/health`, and the packages of ADR-009. With story 5 of the foundation: the request key, the setting `ADDRESS`, and the errors 500 and 503. With story 6: the time of the nightly backup, and its folder on another disk or computer.
 
 ## Approval
 

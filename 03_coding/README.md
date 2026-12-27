@@ -31,9 +31,19 @@ Environment variables. The server does not start when a needed one is missing or
 | `HOST` | No, `127.0.0.1` | IP address it listens on, not a name. The default is only reachable from the same computer |
 | `ADDRESS` | Yes | Address of the application in the browser, for example `https://sia.example.com`, or `http://localhost:3001` on a development computer. A change that comes from another address is refused (AD-7) |
 | `DATABASE_FILE` | Yes | Complete path of the database, for example `...\database\sia\sia.db`. The folder must exist, the file is made at the first start |
-| `BACKUP_DIR` | Yes | Complete path of the folder for backups. Without it, an update that changes the structure of the database does not start |
+| `BACKUP_DIR` | Yes | Complete path of the folder for backups, on another disk or computer. When it is missing, the server starts with a warning, but an update that changes the structure of the database does not start |
 
 The server log goes to the standard output, one line of JSON for each event. Whoever installs the server directs it into the `logs` folder and keeps it for 30 days (S06-7). `GET /health` says whether each part can be used.
+
+## Backup
+
+Every night at 02:00 on the clock of the server, or after the start when that one was missed, and before each update. The names are in UTC, for example `sia-20261227-203000-nightly.db`.
+
+- After a new nightly backup, the server removes the ones of the same application that are older than 30 days. It knows them by their name, so a backup that is to stay gets another name.
+- SIA and RAM of one project can share the folder. Two installations of the same application, for example test and live, cannot.
+- A backup holds everything, also personal data. Only the account of the server and the technicians may read the folder.
+
+**To restore:** stop the server and move `sia.db`, and `sia.db-wal` and `sia.db-shm` if they are there, to another place. An earlier `-wal` file next to a restored database damages it. Copy the backup to the place of `sia.db` and start. Jobs that were open in the backup run again, except one that was running and has `repeatable: false`.
 
 ## Folders
 
@@ -64,6 +74,27 @@ createServer({ ..., check, apis: [{ contract, handlers: { createProject: async (
 | Request key | The handler also gets `change`. It is `change` of the database, and what it gives inside is the answer. Rules that read the database belong inside, so a repeat gets the first answer and not a refusal |
 | Not built yet | An operation without a handler answers 404. A handler without an operation stops the start |
 | Who is asking | `check` comes with `04_user-access`. Without it every route that needs a person answers 401 |
+
+## Jobs
+
+Slow work is a job (AD-10). A module makes its kinds of job known before the start opens them, and starts a job inside its change, so both are saved or neither:
+
+```js
+jobs.declare({ kind: 'run_publish', run: async ({ input, attempt, lastAttempt, signal, change }) => { ... } });
+database.change((transaction) => { ...; jobs.start(transaction, 'run_publish', { publish: 7 }); });
+```
+
+| Topic | Rule |
+|---|---|
+| Input | Ids only. Never names, emails or text, because it stays for 30 days after the end |
+| Failing | The work throws. The message gets into the table and the server log, so it holds no personal data (S06-4) |
+| Attempts | Three, after 1 and 5 minutes. `waits: [1, 5, 25]` means four, with these minutes in between |
+| `repeatable: false` | For work that costs money. When the server ends while it runs, it is failed. After an error it still gets its further attempts |
+| Changing data | With `change`, once, as the last step. It is `change` of the database and also ends the job, so a job that is repeated has not changed anything. The entry has no person and gives a reason (RULE-ACT-05) |
+| Activity log | What a person starts is recorded in the change that starts the job. The state of a job is only in the server log |
+| Order | Jobs of one kind run one after the other, different kinds side by side |
+| Stopping | The server waits 10 seconds. Then `signal` is aborted, and the job runs again after the next start. With `repeatable: false` it is failed |
+| `hour: 2` | Starts the job every day at this hour of the server, or after the start when it was missed |
 
 ## What `npm run check` proves today
 

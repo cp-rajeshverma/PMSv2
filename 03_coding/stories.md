@@ -20,7 +20,7 @@ No feature is visible after these stories. Every capability needs them.
 | 3 | Database: numbered scripts, backup before an update, changes in one transaction | Everything that is saved (AD-4), "no lost work" | Done, `00a8d73` |
 | 4 | Activity log, writing part | ACT-01, and no change without an entry (AD-8) | Done, `3e23578` |
 | 5 | API frame: input check, roles for each route, error format, request key | Every API (AD-3, AD-7) | Done, `667e06a` |
-| 6 | Jobs, with the nightly backup kept for 30 days | Publishing, email, model calls (AD-10), recovery within 24 hours | Next |
+| 6 | Jobs, with the nightly backup kept for 30 days | Publishing, email, model calls (AD-10), recovery within 24 hours | Built, waits for approval |
 | 7 | Folders module and exchange folder | Project folders, and publishing from SIA to RAM (AD-6, AD-11) | Open |
 
 ## After the foundation
@@ -44,15 +44,23 @@ By Rajesh Verma, on 27 December 2026, with the plan of the foundation and before
 | 5, 6 | Keys older than 24 hours are removed at each start and with each new key. Story 6 adds the nightly removal |
 | 5 | Until `04_user-access` exists, every route that needs a person answers 401. Tests use an invented person |
 | 6 | Table `foundation_job`: kind, input, status (waiting, running, done, failed), attempts, most attempts, repeatable or not, next attempt at, last error, created, started and ended at |
+| 6 | The nightly backup runs at 02:00 on the clock of the server. When it was missed, one runs after the start |
+| 6 | The 30-day rule removes only backups of the same application, known by their name, and only after a new one was made |
+| 6 | The state of a job, the backup and the removal of keys have no activity entry. A job that changes data writes its own entry, in the transaction that also ends the job |
+| 6 | Three attempts, after 1 and 5 minutes. The backup has five, after 1, 5, 25 and 125 minutes |
+| 6 | When an update was taken back completely, the backup made for it is removed |
+| 6 | Ended jobs are removed after 30 days. Their input holds only ids |
+| 6 | When the server ends because of an error or is killed, the attempt of a running job counts. After a normal stop it does not |
 
 ## Open points
 
 | Point | Decide with |
 |---|---|
-| Each failed start with a broken new script leaves one more complete backup | Story 6 |
+| After a restore, jobs that were open in the backup run again. An email could be sent twice, or the number of a publish used twice | Email and publishing |
 | The command for the first platform admin works only while SIA is stopped, because the server locks its database. Recommended: keep it so | `04_user-access` |
 | The texts for wrong fields are general, for example "Fill this in". The example in the contract of `01_project` says "Give your idea a title" | `01_project` |
 | A handler of the API frame cannot set or read a cookie and does not know the network address. Signing in and out and the limit of 60 attempts need this | `04_user-access` |
+| The server does nothing else while it checks a finished backup: about half a second for 300 MB on a local disk. Measure it with the real folder on the other disk or computer | Before go-live |
 | How the server is stopped on Windows without cutting off work | Before go-live |
 
 ## Approval

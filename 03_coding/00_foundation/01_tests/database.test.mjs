@@ -85,6 +85,19 @@ test('a script that fails takes back all scripts of this start, and is named', a
   assert.throws(() => database.get('SELECT * FROM project_more'), /project_more/);
 });
 
+test('Backup: failed starts leave no backups, because nothing was changed. A good one keeps its backup', async (t) => {
+  const { open, backups, events } = place(t);
+  const before = await open([THINGS]);
+  add(before, 'one');
+  before.close();
+  const broken = script(3, 'INSERT INTO nowhere VALUES (1);');
+  for (let start = 0; start < 3; start++) await assert.rejects(open([THINGS, COLOUR, broken]), /nowhere/);
+  assert.deepEqual(backups(), []);
+  assert.equal(events.filter((line) => line.event === 'backup_removed').length, 3);
+  (await open([THINGS, COLOUR])).close();
+  assert.equal(backups().length, 1);
+});
+
 test('S04-6: an installed script that was edited stops the start. Other line ends are not an edit', async (t) => {
   const { open } = place(t);
   const lines = script(1, 'CREATE TABLE project_thing (\n  id INTEGER PRIMARY KEY\n) STRICT;');
