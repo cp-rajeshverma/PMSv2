@@ -1,8 +1,11 @@
 import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { buildNumber } from './build-number.mjs';
 import { findScripts, openDatabase } from './database.mjs';
+import { createExchange } from './exchange.mjs';
+import { createFolders, overlaps } from './folders.mjs';
 import { createJobs } from './jobs.mjs';
+import { withLimit } from './limit.mjs';
 import { createLog } from './log.mjs';
 import { nightlyBackup } from './nightly.mjs';
 import { createServer, stopServer } from './server.mjs';
@@ -15,7 +18,11 @@ const SETTINGS = {
   ADDRESS: { read: webAddress },
   DATABASE_FILE: { read: absolutePath },
   BACKUP_DIR: { read: absolutePath },
+  EXCHANGE_DIR: { read: absolutePath },
 };
+// RAM reads only what SIA publishes, so it has no workspace.
+const MORE_SETTINGS = { sia: { WORKSPACE_DIR: { read: absolutePath } }, ram: {} };
+const TIME_FOR_FOLDERS = 5000; // milliseconds
 const SECONDS_TO_STOP = 10;
 const CRASH = 'crash';
 // The capabilities are here, in the source and in a build.
@@ -30,7 +37,7 @@ export async function runApplication(app) {
     process.exitCode = 1;
   };
   process.on('uncaughtException', crashed);
-  const settings = settingsOrNothing(log);
+  const settings = await settingsOrNothing(app, log);
   if (!settings) return;
   let database;
   let server;
@@ -46,12 +53,13 @@ export async function runApplication(app) {
       log,
     });
     if (!existsSync(settings.BACKUP_DIR)) log.warn('server', 'folder_missing', { setting: 'BACKUP_DIR' });
+    const parts = await openFolders(app, settings, log);
     const { DATABASE_FILE: databaseFile, BACKUP_DIR: backupFolder } = settings;
     jobs = createJobs({ database, now, log });
     jobs.declare(nightlyBackup({ app, database, databaseFile, backupFolder, now, log }));
     server = createServer({
       log,
-      health: { database: database.check },
+      health: { database: database.check, ...parts },
       address: settings.ADDRESS,
       database,
       now,
@@ -74,9 +82,44 @@ export async function runApplication(app) {
   });
 }
 
-function settingsOrNothing(log) {
+/** The project folders and the exchange folder. A missing one is a warning (S08-5). Gives their checks for /health. */
+async function openFolders(app, settings, log) {
+  const exchange = createExchange({ folder: settings.EXCHANGE_DIR, app, log });
+  const starts = { EXCHANGE_DIR: exchange.open };
+  const parts = { exchange: withLimit(exchange.check, TIME_FOR_FOLDERS) };
+  if (app === 'sia') {
+    const folders = createFolders({ workspace: settings.WORKSPACE_DIR, platform: Object.values(platformOf(settings)) });
+    starts.WORKSPACE_DIR = folders.check;
+    parts.folders = withLimit(folders.check, TIME_FOR_FOLDERS);
+  }
+  await Promise.all(
+    Object.entries(starts).map(([setting, start]) =>
+      withLimit(start, TIME_FOR_FOLDERS)().catch((error) =>
+        log.warn('server', 'folder_missing', { setting, reason: error.message }),
+      ),
+    ),
+  );
+  return parts;
+}
+
+/** Where the platform itself runs. No project may use these folders (RULE-PRJ-10). */
+const platformOf = ({ DATABASE_FILE, BACKUP_DIR, EXCHANGE_DIR }) => ({
+  'the code of the platform': CODE,
+  DATABASE_FILE: dirname(DATABASE_FILE),
+  BACKUP_DIR,
+  EXCHANGE_DIR,
+});
+
+async function settingsOrNothing(app, log) {
   try {
-    return readSettings(process.env, SETTINGS);
+    const settings = readSettings(process.env, { ...SETTINGS, ...MORE_SETTINGS[app] });
+    if (app === 'sia') {
+      const problems = (await overlaps(settings.WORKSPACE_DIR, platformOf(settings))).map(
+        (name) => `WORKSPACE_DIR must be apart from ${name}: neither the same folder, nor inside or above it`,
+      );
+      if (problems.length > 0) throw Object.assign(new Error('The settings are wrong'), { problems });
+    }
+    return settings;
   } catch (error) {
     if (!error.problems) throw error;
     log.error('server', 'settings_wrong', { problems: error.problems });

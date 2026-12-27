@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -14,4 +14,17 @@ export function folderWith(t, files) {
     );
   }
   return root;
+}
+
+/** Renames a folder. On Windows a virus scanner can hold a new one for a moment, so this tries again. */
+export async function move(from, to) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      renameSync(from, to);
+      return;
+    } catch (error) {
+      if (error.code !== 'EPERM' || attempt === 50) throw error;
+      await new Promise((done) => setTimeout(done, 50));
+    }
+  }
 }

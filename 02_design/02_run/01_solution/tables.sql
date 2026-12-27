@@ -91,9 +91,24 @@ CREATE TABLE run_file (
   document_id INTEGER NOT NULL REFERENCES run_document (id) ON DELETE CASCADE,
   revision    INTEGER NOT NULL,
   path        TEXT NOT NULL,                          -- inside the output folder
-  hash        TEXT NOT NULL,
-  written_at  TEXT NOT NULL,
-  UNIQUE (document_id, revision)
+  hash        TEXT,                                   -- of what was written last, with even line endings
+  next_hash   TEXT,                                   -- saved before writing, so that a stop in between is no change by hand
+  written_at  TEXT,
+  UNIQUE (document_id, revision),
+  CHECK ((hash IS NULL) = (written_at IS NULL)),
+  CHECK (hash IS NOT NULL OR next_hash IS NOT NULL)
+) STRICT;
+
+-- Files of a deleted run, until the job has removed them. The run is gone by then, so there is no reference to it
+CREATE TABLE run_file_removal (
+  id          INTEGER PRIMARY KEY,
+  project_id  INTEGER NOT NULL,
+  run_number  INTEGER NOT NULL,
+  path        TEXT NOT NULL,                          -- inside the output folder
+  hash        TEXT,
+  next_hash   TEXT,
+  UNIQUE (project_id, run_number, path),
+  CHECK (hash IS NOT NULL OR next_hash IS NOT NULL)
 ) STRICT;
 
 -- Every publish. The number of the run stays, so there is no reference to run_run

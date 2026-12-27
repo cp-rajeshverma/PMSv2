@@ -1,6 +1,7 @@
 // Settings of the server come from environment variables. A wrong one stops the start (S08-5).
 import { isIP } from 'node:net';
-import { isAbsolute, normalize } from 'node:path';
+import { normalize } from 'node:path';
+import { isComplete } from './paths.mjs';
 
 /**
  * Reads the wanted settings, for example { PORT: { read: port }, HOST: { read: ipAddress, default: '127.0.0.1' } }.
@@ -32,9 +33,9 @@ export function ipAddress(value) {
   return value;
 }
 
-/** Not relative, because the folder in which the server starts can change. */
+/** Not relative, because the folder or the disk in which the server starts can change. */
 export function absolutePath(value) {
-  if (!isAbsolute(value)) throw new Error('must be a complete path');
+  if (!isComplete(value)) throw new Error('must be a complete path, on Windows with the letter of the disk');
   return normalize(value);
 }
 

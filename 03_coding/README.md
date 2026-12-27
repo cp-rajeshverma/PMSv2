@@ -32,6 +32,8 @@ Environment variables. The server does not start when a needed one is missing or
 | `ADDRESS` | Yes | Address of the application in the browser, for example `https://sia.example.com`, or `http://localhost:3001` on a development computer. A change that comes from another address is refused (AD-7) |
 | `DATABASE_FILE` | Yes | Complete path of the database, for example `...\database\sia\sia.db`. The folder must exist, the file is made at the first start |
 | `BACKUP_DIR` | Yes | Complete path of the folder for backups, on another disk or computer. When it is missing, the server starts with a warning, but an update that changes the structure of the database does not start |
+| `EXCHANGE_DIR` | Yes | Complete path of the folder in which SIA and RAM exchange files, the same for both. Each makes its own half in it, `from-sia` or `from-ram`. When it is missing, the server starts with a warning, and only publishing waits |
+| `WORKSPACE_DIR` | SIA | Complete path of the folder with all project folders. When it is missing, SIA starts with a warning, and only what needs project folders is off. It must be apart from the code, the database, the backups and the exchange folder: not the same, not inside and not above. Otherwise SIA does not start |
 
 The server log goes to the standard output, one line of JSON for each event. Whoever installs the server directs it into the `logs` folder and keeps it for 30 days (S06-7). `GET /health` says whether each part can be used.
 
@@ -44,6 +46,31 @@ Every night at 02:00 on the clock of the server, or after the start when that on
 - A backup holds everything, also personal data. Only the account of the server and the technicians may read the folder.
 
 **To restore:** stop the server and move `sia.db`, and `sia.db-wal` and `sia.db-shm` if they are there, to another place. An earlier `-wal` file next to a restored database damages it. Copy the backup to the place of `sia.db` and start. Jobs that were open in the backup run again, except one that was running and has `repeatable: false`.
+
+## Project folders and exchange folder
+
+The folders module is the only way to these files (AD-11). Modules import `folders.mjs` (only SIA has a workspace) and `exchange.mjs`, never `files.mjs` or `paths.mjs`. Both throw a `FolderProblem` with a `reason`. Its message never holds a path.
+
+| Of `folders` | Does |
+|---|---|
+| `list(near)` | Folders for choosing, without rights and without a limit. The caller filters, then cuts |
+| `inspect(path)` | Gives the real path and whether it exists. Creates nothing |
+| `create({ repository, output })` | Makes what is missing, and gives the real paths. The project keeps these |
+| `tryOutput(output)` | Fails when SIA cannot write there |
+| `write`, `read`, `remove` | One file in an output folder. `known` are the hashes of what SIA wrote. Another content gives `changed_by_hand` |
+
+| Of `exchange` | Does |
+|---|---|
+| `highest(kind, project)`, `write(content, schemas)` | In the own half. A used number with other content is refused, the same content counts as done. The last 20 stay |
+| `newest(kind)`, `read(file, schemas)` | From the other half. A reader compares `mark` with the one it copied last, and copies when it differs. A wrong file is in the log once |
+
+`schemas` holds one schema for each format number, for example `{ 1: schema }`. `project` is `null` for a file about all projects.
+
+Folders are compared by their real paths. The same folder under a network name, for example `\\localhost\C$\...`, looks like another one. So write all settings of folders in the same way.
+
+A path on another computer is refused without looking there, except on the share of `WORKSPACE_DIR`.
+
+Two installations, for example test and live, never share an exchange folder. Only the accounts of the two servers may open it.
 
 ## Folders
 
@@ -103,6 +130,7 @@ database.change((transaction) => { ...; jobs.start(transaction, 'run_publish', {
 | Versions | S10-4 |
 | Format and lint | S02-9 |
 | Module borders | S01-3, S01-4, S01-5, S02-1, S02-7, and that only delivered packages are used |
+| Access to files | S08-3, and AD-11 for who may use the file system or start a program. It knows the usual ways to import. A program that hides what it does is seen by the reviewer |
 | Tables and SQL | S04-1, S04-5, S04-8, AD-2 for the names of tables and for scripts that change a table of another module, ADR-001. It also lists every use of `housekeeping`. The search for SQL that is put together knows texts that begin with a word like `SELECT`, `WHERE` or `AND` in capital letters. Other forms, and rows that a script writes into a table of another module, are seen by the reviewer |
 | Tests | S10-6 and AD-1 for the build, and every rule that has a test |
 | Contracts and examples | S03-10 for good answers and exchanged files, S05-1 in the contracts, and that every `contract.json` fits its contract |
@@ -111,7 +139,7 @@ database.change((transaction) => { ...; jobs.start(transaction, 'run_publish', {
 
 An edited script (S04-6) and a route without roles or schema (S05-1) stop the start of the server. Whether a table needs `version` and `created_at` (S04-4) is seen by the reviewer, because only the design says which tables people change.
 
-Other rules marked "Auto" are added by the story that builds what they are about: S08-3 with the folders module, S05-7 and S11 with the first page, S09-2 with the first complete capability, and the test that goes through all declared actions (BR-ACT-01) with the first module that declares some. Until then the reviewer checks them.
+Other rules marked "Auto" are added by the story that builds what they are about: S05-7 and S11 with the first page, S09-2 with the first complete capability, and the test that goes through all declared actions (BR-ACT-01) with the first module that declares some. Until then the reviewer checks them.
 
 ## Deviation
 

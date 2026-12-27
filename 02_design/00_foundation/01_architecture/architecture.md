@@ -76,10 +76,11 @@ flowchart LR
   end
   SF --> P[Project folders]
   SL --> M[Model providers]
-  SM -- writes --> X1[Exchange folder: from SIA]
-  X1 -- reads --> RM
-  RM -- writes --> X2[Exchange folder: from RAM]
-  X2 -- reads --> SM
+  RM --> RF[Folders module]
+  SF -- writes --> X1[Exchange folder: from SIA]
+  X1 -- reads --> RF
+  RF -- writes --> X2[Exchange folder: from RAM]
+  X2 -- reads --> SF
 ```
 
 | Part | Owns | May use |
@@ -87,7 +88,7 @@ flowchart LR
 | Browser pages | How things look; unsaved text | The API of its own application only |
 | API | Sign-in check, input check, answer format | Modules |
 | Capability module | Its rules and its tables | Services of other modules, never their tables |
-| Folders module | Every access to project folders | The server's file system |
+| Folders module | Every access to project folders and the exchange folder | The server's file system |
 | Model module | Every call to a model provider | The network |
 | Exchange folder | Published files. Each side writes only its own half | – |
 
@@ -142,7 +143,7 @@ A module may use a module with a lower or equal build order. It never uses one t
 
 - **Applies to:** publishing, go or no-go decisions
 - **Prevents:** RAM showing a mix of old and new, or SIA waiting for RAM
-- **Rule:** a publish is one complete JSON file with the next number. It is written under a temporary name and then renamed, so it appears complete or not at all. A published file is never changed. The reader takes the highest number, checks format and content, and copies it into its own database. A file it cannot read is reported, and the last good data stays.
+- **Rule:** a publish is one complete JSON file with the next number. It is written under a temporary name and then gets its own, so it appears complete or not at all. A published file is never changed. The reader takes the highest number, checks format and content, and copies it into its own database. A file it cannot read is reported, and the last good data stays.
 - **What SIA writes:** published runs, and the list of approved and archived projects (code, title, customer, status), so that an archived project leaves RAM and people of a customer get roles only in its projects. **What RAM writes:** go or no-go decisions.
 - **Record:** [ADR-003](../04_adr/ADR-003-exchange-by-files.md)
 
@@ -174,7 +175,9 @@ A module may use a module with a lower or equal build order. It never uses one t
 
 - **Applies to:** project folders, exchange folder
 - **Prevents:** reading or writing outside the agreed folders
-- **Rule:** only the folders module touches files. It resolves links and checks the real path against the workspace on every access, not only during setup. It can write only to output folders and SIA's half of the exchange folder. The one exception is creating a missing project folder with its standard folders.
+- **Rule:** only the folders module touches files in the workspace and the exchange folder. It resolves links and checks the real path on every access, not only during setup: it must be inside the workspace, and exactly the path that the project keeps. Links below an output folder are refused.
+- **What it may write and delete:** SIA in output folders and in `from-sia`, RAM only in `from-ram`. RAM has no workspace. The one exception is creating a missing project folder with its standard folders. It deletes only files that it wrote, and a folder of a run when it is empty.
+- **Not covered:** files of the installation itself, which are the database, its backups and the build. The check command has the list of server files that may use the file system.
 
 ### AD-12 — The browser keeps little
 
@@ -278,7 +281,7 @@ D:\sdlcpipe\
 |---|---|
 | Each project in the workspace is its own Git repository. This repository ignores both folders | A project can be moved out at any time |
 | Names are written in lower case with hyphens: `RV Tech` becomes `rv-tech` | The same path works on Windows and Linux |
-| The roots are settings: `WORKSPACE_DIR` for SIA, and one runtime folder for each application | Workspace and runtime can go to different disks or computers without a code change |
+| The places are settings: `WORKSPACE_DIR` for SIA, and `DATABASE_FILE`, `BACKUP_DIR` and `EXCHANGE_DIR` for each application. The workspace is apart from the others and from the running code, otherwise SIA does not start | Workspace and runtime can go to different disks or computers without a code change |
 | Databases are in `database\`, with a folder for each application. Each server opens exactly one file, named in its settings | A build can be replaced without touching data, and there is room for further databases |
 | SIA can write in the output folders of the workspace, never in the runtime of another project | A mistake in one project cannot stop another |
 | No path in code or in a document of a project starts at the root. Paths are relative to the project | The folder of a project works anywhere |
@@ -368,7 +371,7 @@ None. Answered on 26 December 2026:
 
 Changed after approval, on 26 December 2026, as asked by Rajesh Verma: [workspace and runtime](#folders-workspace-and-runtime), and whose record a question is (AD-13). With the designs of `03_activity-log` and `04_user-access`: Nodemailer and Git, host names, the header `Unattended`, the customer in the project list, and the history as a contract.
 
-Changed on 27 December 2026, as approved by Rajesh Verma with the plan of the coding foundation: the folder `database`, shared server code in `packages/`, `/health`, and the packages of ADR-009. With story 5 of the foundation: the request key, the setting `ADDRESS`, and the errors 500 and 503. With story 6: the time of the nightly backup, and its folder on another disk or computer.
+Changed on 27 December 2026, as approved by Rajesh Verma with the plan of the coding foundation: the folder `database`, shared server code in `packages/`, `/health`, and the packages of ADR-009. With story 5 of the foundation: the request key, the setting `ADDRESS`, and the errors 500 and 503. With story 6: the time of the nightly backup, and its folder on another disk or computer. With story 7: what AD-11 covers, what each application may write and delete, and the settings of the folders.
 
 ## Approval
 

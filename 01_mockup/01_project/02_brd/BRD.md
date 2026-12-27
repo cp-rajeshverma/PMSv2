@@ -156,7 +156,7 @@ Owner: the platform admin for rules 01 to 04, 11 and 14 to 20; the compliance ow
 - **RULE-PRJ-11 — Folders on the server:** only folders inside the workspace, which the platform admin sets, can be listed or used.
 - **RULE-PRJ-12 — Folders of the server only:** the whole team uses the same folders on the server. Folders on a person's own computer are not used.
 - **RULE-PRJ-13 — Output folder:** it differs from the repository folder, but may be inside it. SIA only reads the repository and only writes in the output folder. The one exception: it creates either folder when it does not exist.
-- **RULE-PRJ-22 — Standard folders:** a repository folder that SIA creates gets the folders `01_mockup`, `02_design`, `03_coding` and `docs`. SIA adds nothing to a repository that already has content.
+- **RULE-PRJ-22 — Standard folders:** a repository folder that SIA creates, or that is empty, gets the folders `01_mockup`, `02_design`, `03_coding` and `docs`. If it holds only some of these, all empty, the others are added. SIA adds nothing to a repository that already has content.
 
 **Approval and change**
 
@@ -250,3 +250,4 @@ None.
 | Role | Name | Decision | Date |
 |---|---|---|---|
 | Owner of the MVP scope | Rajesh Verma | Approved | 25 Dec 2026 |
+| Owner of the MVP scope | Rajesh Verma | RULE-PRJ-22 changed: also an empty repository | 27 Dec 2026 |

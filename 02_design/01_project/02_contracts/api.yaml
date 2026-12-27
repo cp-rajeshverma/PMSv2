@@ -124,7 +124,7 @@ paths:
   /folder-checks:
     post:
       operationId: checkFolders
-      summary: Check both folders. Creates nothing
+      summary: Check both folders. Creates no folder. In an existing output folder it writes an empty file and removes it at once
       x-roles: [project_admin, platform_admin]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/FolderCheckRequest' } } } }
       responses:

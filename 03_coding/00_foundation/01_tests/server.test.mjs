@@ -68,6 +68,7 @@ test('S06-8: /health answers 503 without details, and the log has the reason onc
   const about = (event) => lines.filter((line) => line.event === event);
   assert.equal(about('part_unavailable').length, 1);
   assert.equal(about('part_unavailable')[0].reason, 'D:/exchange cannot be opened');
+  assert.equal(about('part_unavailable')[0].level, 'warn');
 
   broken = false;
   assert.equal((await server.inject('/health')).statusCode, 200);

@@ -114,7 +114,9 @@ In one transaction: the run is active, the chunk has the version the page saw, t
 2. "Save as revision" always starts the next revision.
 3. The chunk becomes a draft, `changes` goes up, the activity entry is written.
 
-After that, a job writes the file `runs/<run>/<document>-<revision>.md`. If the file on disk is not the one SIA wrote last, it is left alone and the document shows "changed by hand" (AD-5).
+After that, a job writes the file `runs/<run>/<document>-<revision>.md`. If the file on disk is not the one SIA wrote last, it is left alone and the document shows "changed by hand" (AD-5). Other line endings do not count, because Git can change them. A missing file is written again.
+
+The server can stop between writing the file and saving its hash. So the job saves the new hash as `next_hash` before it writes, and moves it to `hash` after. When it finds a `next_hash` of an earlier attempt, it first looks which of the two the file has. Otherwise SIA would take its own file for a change by hand.
 
 ### Configuration
 
@@ -142,6 +144,7 @@ sequenceDiagram
 
 - The request carries what the dialog described. If a chunk was saved since, SIA answers 409 and the dialog shows the new numbers. Nobody publishes something they did not see.
 - The content is frozen, so work can go on while the file is written.
+- The number is one higher than the highest in `run_publish` and in the exchange folder. After a restore the database can be behind. If the folder cannot be reached, the number of the database is used. If it turns out to be taken, the publish is "failed", and "Try again" takes a new one.
 - After three failed attempts the publish is "failed" and the page offers "Try again". RAM still shows the earlier data. A failed number is not used again; RAM only looks for the highest.
 - One publish of a project is on its way at a time.
 - The activity entry is written before the run is frozen, so the published history contains it.
@@ -152,8 +155,8 @@ sequenceDiagram
 ### Deleting
 
 1. SIA compares the files of the run with what it wrote last.
-2. In one transaction, the documents, chunks, texts and everything that later modules registered are deleted. The entry in the activity log stays and names the run.
-3. A job deletes the files. A file that someone changed by hand stays, and the page names it.
+2. In one transaction, the documents, chunks, texts and everything that later modules registered are deleted. The paths and hashes of the files go to `run_file_removal`, because the input of a job holds only ids. The entry in the activity log stays and names the run.
+3. A job deletes the files, then the folder of the run if it is empty, and then the rows. A file that someone changed by hand stays, and the page names it.
 
 ### Comparing
 
@@ -209,9 +212,13 @@ Made by Rajesh Verma on 26 December 2026.
 
 Changed after approval, on 26 December 2026, as approved by Rajesh Verma with the design of `03_activity-log`: the second step of a part, and what freezing a part gets.
 
+Changed on 27 December 2026, as approved by Rajesh Verma with story 7 of the coding foundation: `next_hash`, `run_file_removal`, and the number of a publish.
+
 ## Open questions
 
-None.
+| Question | Owner | Until then |
+|---|---|---|
+| After a restore, RAM can show a publish that SIA no longer knows. How does the run page notice it, and what does it say? RULE-RUN-18 depends on what RAM shows | Rajesh Verma, before publishing is built | The next publish gets a higher number and replaces it |
 
 ## Approval
 

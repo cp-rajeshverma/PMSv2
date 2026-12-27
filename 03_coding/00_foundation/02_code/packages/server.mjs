@@ -10,6 +10,7 @@ const newNumber = () => randomBytes(6).toString('hex');
 /**
  * The server with /health, the routes of the capabilities and a log line for each request.
  * health: one function for each part. It throws with the reason when the part cannot be used.
+ * A missing folder is a warning, because everything else works (S08-5).
  * address and check: who may use a route, see guard. apis: the routes and what they do, see addApis.
  */
 export function createServer({ log, health, address, check, database, now, apis = [] }) {
@@ -122,7 +123,7 @@ async function refresh(parts, part, check, log) {
   if (parts[part] === usable) return;
   parts[part] = usable;
   if (usable) log.info('server', 'part_available', { part });
-  else log.error('server', 'part_unavailable', { part, reason });
+  else log[part === 'database' ? 'error' : 'warn']('server', 'part_unavailable', { part, reason });
 }
 
 /**

@@ -44,6 +44,11 @@ test('a path is complete, because the folder in which the server starts can chan
   for (const DATABASE_FILE of ['sia.db', './sia.db', '../x/sia.db']) {
     assert.throws(() => readSettings({ DATABASE_FILE }, only), undefined, DATABASE_FILE);
   }
+  if (process.platform === 'win32') {
+    for (const DATABASE_FILE of ['\\data\\sia.db', '/data/sia.db', 'D:sia.db', '\\\\?\\D:\\sia.db']) {
+      assert.throws(() => readSettings({ DATABASE_FILE }, only), undefined, DATABASE_FILE);
+    }
+  }
   const here = import.meta.filename;
   assert.equal(readSettings({ DATABASE_FILE: here }, only).DATABASE_FILE, here);
 });
