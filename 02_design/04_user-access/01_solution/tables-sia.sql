@@ -23,3 +23,7 @@ BEGIN SELECT RAISE(ABORT, 'RULE-ACC-24'); END;
 -- RULE-ACC-27
 CREATE TRIGGER access_onboarding_finished BEFORE UPDATE ON access_onboarding WHEN old.finished_at IS NOT NULL
 BEGIN SELECT RAISE(ABORT, 'RULE-ACC-27'); END;
+-- RULE-ACC-27: only a company with an initiator can be finished
+CREATE TRIGGER access_onboarding_needs_initiator BEFORE UPDATE OF finished_at ON access_onboarding
+WHEN new.finished_at IS NOT NULL AND old.initiator_id IS NULL
+BEGIN SELECT RAISE(ABORT, 'RULE-ACC-27'); END;

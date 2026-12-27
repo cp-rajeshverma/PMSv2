@@ -2,6 +2,8 @@
 
 Code of SIA and RAM. The rules are in the [architecture](../02_design/00_foundation/01_architecture/architecture.md) and the [standards](../02_design/00_foundation/03_standards/README.md).
 
+What is built and what comes next is in the [stories](stories.md).
+
 ## Commands
 
 Node.js 26.15.1 is needed (`.nvmrc`). Run the commands in this folder.

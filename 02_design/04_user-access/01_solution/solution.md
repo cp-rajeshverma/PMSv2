@@ -105,7 +105,7 @@ erDiagram
 | 24 Initiator | Active, of this company, one for each | Yes |
 | 25 What an initiator may do | The projects of the company, any level and reviewer role | – |
 | 26 Another initiator | One transaction, with an entry for each of the two people | – |
-| 27 End of onboarding | The role ends with it, and it cannot be reopened | Yes |
+| 27 End of onboarding | Only with an initiator, who is named in the activity entry. The role ends with it, and it cannot be reopened | Yes |
 | 28 First person | [The first person](#the-first-person) | – |
 
 ## Details worth fixing now
@@ -229,6 +229,12 @@ Made by Rajesh Verma on 26 December 2026.
 | Only a platform admin may copy a link for a new password. An invitation may be copied by whoever manages all projects of the person | [Links](#links) |
 | A person can correct their name when accepting the invitation. For a wrong email, the account is blocked and the person invited again | [Correcting name and email](#correcting-name-and-email) |
 | The command for the first person may also be used when no platform admin is left | [The first person](#the-first-person) |
+
+On 27 December 2026:
+
+| Decision | Described in |
+|---|---|
+| A company must have an initiator, its primary contact, before its onboarding can be finished | [How each rule is kept](#how-each-rule-is-kept), rule 27 |
 
 ## Open questions
 
