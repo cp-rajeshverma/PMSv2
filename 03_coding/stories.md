@@ -46,7 +46,7 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 
 | No. | Story | Needed for | State |
 |---|---|---|---|
-| 15 | Tables, what `01_project` needs from user access, `findProject` and `projectWithId`, create and read a project. Server | RULE-PRJ-01 to 04, RULE-ACC-04 | In progress |
+| 15 | Tables, what `01_project` needs from user access, `findProject` and `projectWithId`, create and read a project. Server | RULE-PRJ-01 to 04, RULE-ACC-04 | Done, `312f7a0` |
 | 16 | List and save, revisions, conflict. Server. With `projectsOf` | PRJ-08, PRJ-10, RULE-PRJ-17, 18, AD-9 | Planned |
 | 17 | Project list as first page of SIA | PRJ-10 | Planned |
 | 18 | Project page with the part "Your idea" and a suggested code, unsaved text, and another person in the same browser | PRJ-01, PRJ-02, PRJ-11, PRJ-13, AD-12 | Planned |
