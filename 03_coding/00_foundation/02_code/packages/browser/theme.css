@@ -31,6 +31,10 @@
 .above {
   margin-bottom: var(--s3);
 }
+h3:not(:first-child) {
+  margin-top: var(--s4);
+}
+.list + p,
 .under,
 .card > p + .btn {
   margin-top: var(--s3);
@@ -46,4 +50,32 @@
 }
 .swatch.slate {
   background: var(--slate);
+}
+
+/* Long names and emails are broken, so that a narrow screen does not become wider. */
+.kv dd,
+.above {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.who b {
+  max-width: 30vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#account p {
+  overflow-wrap: anywhere;
+}
+
+/* Being sent. The button is not switched off, because it would lose the focus. */
+form[aria-busy="true"] .primary {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+/* Signing out changes something, so it is a button. In the menu it looks like the links above it. */
+#account .quiet {
+  padding: 0;
+  font-weight: 400;
+  text-decoration: underline;
 }

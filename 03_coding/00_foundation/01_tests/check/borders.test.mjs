@@ -39,6 +39,20 @@ const refused = [
     '../../../../01_project/02_code/sia/server/store.mjs',
   ],
   [
+    'S01-3: a file behind the pages of another module',
+    /S01-3.*pages\.mjs/,
+    '02_run',
+    'sia/browser/run.mjs',
+    '../../../../01_project/02_code/sia/browser/form.mjs',
+  ],
+  [
+    'S01-3: a file of the server that is called like the pages',
+    /S01-3/,
+    '02_run',
+    'sia/browser/run.mjs',
+    '../../../../01_project/02_code/sia/server/pages.mjs',
+  ],
+  [
     'S01-4: a module that is built later',
     /S01-4/,
     '01_project',

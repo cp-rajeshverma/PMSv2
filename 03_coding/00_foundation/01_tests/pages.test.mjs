@@ -43,12 +43,12 @@ test('AD-3: before sign-in the server gives the small script, and the applicatio
   assert.equal((await get(signIn)).statusCode, 200);
   assert.equal((await get(application)).statusCode, 401);
   assert.equal((await server.inject({ method: 'HEAD', url: application })).statusCode, 401);
-  assert.equal((await get(application, IN)).statusCode, 200);
+  assert.match((await get(application, IN)).body, /sign-out-elsewhere/);
   // Nothing in the open part comes from the application.
   const open = readdirSync(join(target, 'assets'), { withFileTypes: true }).filter((entry) => entry.isFile());
   for (const { name } of open) {
     const text = readFileSync(join(target, 'assets', name), 'utf8');
-    assert.ok(!text.includes('/account') && !text.includes('You are signed in'), name);
+    assert.ok(!text.includes('sign-out-elsewhere'), name);
   }
   assert.ok(asked.every(({ feature, unattended }) => feature === 'signed_in' && unattended === false));
 });
@@ -231,6 +231,7 @@ test('somebody who opens a wrong address gets a page, and a script gets the form
     assert.equal(statusCode, 404, url);
     assert.match(body, /This page does not exist.*href="\/"/s);
     assert.match(headers['content-type'], /^text\/html/);
+    assert.equal(headers['x-content-type-options'], 'nosniff');
     assert.match(headers['content-security-policy'], /script-src 'self'/);
     assert.equal(headers['cache-control'], 'no-store');
     assert.ok(!body.includes('type="module"'));
@@ -252,6 +253,6 @@ test('an error of the server is a page too, without the reason', async (t) => {
   });
   const { statusCode, body } = await server.inject({ url: '/', headers: { accept: 'text/html' } });
   assert.equal(statusCode, 500);
-  assert.match(body, /cannot be shown at the moment.*Try again/s);
-  assert.ok(!body.includes('disk'));
+  assert.match(body, /<title>This page cannot be shown at the moment · SIA<.*Reload this page in a minute/s);
+  assert.ok(!body.includes('disk') && !body.includes('href="/"'));
 });

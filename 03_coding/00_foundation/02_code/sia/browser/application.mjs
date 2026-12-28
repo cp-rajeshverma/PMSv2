@@ -1,5 +1,6 @@
 // SIA for somebody who is signed in.
-import { ask } from '../../packages/browser/api.mjs';
+import { accountPage, signInAgain, signOut } from '../../../../04_user-access/02_code/packages/browser/pages.mjs';
+import { ask, whenSessionEnds } from '../../packages/browser/api.mjs';
 import { openFrame } from '../../packages/browser/frame.mjs';
 import { html } from '../../packages/browser/html.mjs';
 
@@ -10,12 +11,6 @@ const roleOf = ({ platform_admin, initiator, organization }) => {
   if (platform_admin) return 'Platform admin';
   return initiator ? `Initiator, ${organization.name}` : organization.name;
 };
-// Until "Your account" is built.
-const first = () => ({
-  crumbs: ['Start'],
-  title: 'You are signed in',
-  content: html`<div class="card"><p>The first pages of SIA are not built yet.</p></div>`,
-});
 /** Instead of all pages. */
 const only = (title, text) =>
   openFrame({
@@ -35,10 +30,18 @@ const only = (title, text) =>
 try {
   const { data } = await ask('/account');
   if (location.search === AGAIN) history.replaceState(null, '', `/${location.hash}`);
-  const nav = [{ label: 'SIA', items: [{ href: '#/', label: 'Start' }] }];
-  openFrame({ ...SIA, user: { name: data.name, role: roleOf(data) }, nav, routes: [[/^\/$/, first]] });
+  whenSessionEnds(() => signInAgain(data.email));
+  const links = [{ href: '#/account', label: 'Your account' }];
+  openFrame({
+    ...SIA,
+    user: { name: data.name, role: roleOf(data) },
+    nav: [{ label: 'You', items: links }],
+    account: { links, signOut },
+    home: '#/account', // until 01_project has a first page
+    routes: [[/^\/account$/, accountPage]],
+  });
 } catch (error) {
-  if (error.status !== 401) only('SIA could not be loaded', 'The server did not answer. Nothing you saved is lost.');
+  if (error.status !== 401) only('SIA could not be loaded', `${error.message} Nothing you saved is lost.`);
   // The session ended just now, so the server gives the pages for signing in. Once, and not without an end.
   else if (location.search !== AGAIN) location.replace(`/${AGAIN}${location.hash}`);
   else only('Your session has ended', 'SIA did not accept the session of this browser.');

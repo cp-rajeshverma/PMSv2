@@ -3,6 +3,7 @@ import { html, show } from './html.mjs';
 import { icon } from './icons.mjs';
 import { keepSetting, setting } from './keep.mjs';
 import { choosePalette, PALETTES, palette, switchTheme } from './look.mjs';
+import { messagePlace, say, takeMessage } from './message.mjs';
 
 const $ = (selector) => document.querySelector(selector);
 const NOT_FOUND = {
@@ -17,17 +18,19 @@ const NOT_FOUND = {
  * Shows the page that the address names, now and whenever the part after "#" changes.
  * name, longName: of the application. user: { name, role }, left out before sign-in: then there is no navigation.
  * nav: [{ label, items: [{ href, label }] }].
- * routes: [[/^\/runs$/, (...found) => page]].
+ * account: what the menu of the person offers, { links: [{ href, label }], signOut }.
+ * home: the first page. routes: [[/^\/runs$/, (...found) => page]].
  * page: { crumbs, title, intro, content: html`...`, after(view, showPage) }. after: makes it work, once it is shown.
  * showPage(page): puts another one in its place, for example when an answer has arrived.
  */
-export function openFrame({ name, longName, user, nav = [], routes }) {
+export function openFrame({ name, longName, user, nav = [], account, home = '#/', routes }) {
   document.body.classList.toggle('bare', !user);
-  show(document.body, frameOf({ name, longName, user }));
+  show(document.body, frameOf({ name, longName, user, account }));
   $('.skip').onclick = () => $('#view h1').focus();
   $('#themebtn').onclick = switchTheme;
   $('#palette').onchange = ({ target }) => choosePalette(target.value);
   if (user) startNavigation();
+  if (user) startAccountMenu(account);
 
   const focusTitle = () => $('#view h1').focus({ preventScroll: true });
   let visit = 0;
@@ -48,7 +51,8 @@ export function openFrame({ name, longName, user, nav = [], routes }) {
   };
   const render = () => {
     visit += 1;
-    const path = location.hash.slice(1) || '/';
+    if (['', '#/'].includes(location.hash)) history.replaceState(history.state, '', home);
+    const path = location.hash.slice(1);
     showPage(pageAt(routes, path), path);
   };
   addEventListener('hashchange', () => {
@@ -57,6 +61,9 @@ export function openFrame({ name, longName, user, nav = [], routes }) {
     focusTitle();
   });
   render();
+  const message = takeMessage();
+  // A moment later: screen readers read only what changes in a place that they know already.
+  if (message) setTimeout(() => say(message), 100);
 }
 
 function pageAt(routes, path) {
@@ -67,7 +74,7 @@ function pageAt(routes, path) {
   return NOT_FOUND;
 }
 
-const frameOf = ({ name, longName, user }) => html`
+const frameOf = ({ name, longName, user, account }) => html`
   <button class="skip primary">Skip to content</button>
   <header class="bar">
     ${user && html`<button class="icon" id="navbtn" aria-controls="side">${icon('menu')}</button>`}
@@ -77,17 +84,25 @@ const frameOf = ({ name, longName, user }) => html`
     <button class="icon" id="themebtn" aria-label="Switch light or dark" title="Switch light or dark">${icon('theme')}</button>
     ${user && html`<button class="who" popovertarget="account" title="Your account">${icon('person')}<b>${user.name}<span>${user.role}</span></b><span class="sr">Your account</span></button>`}
   </header>
-  ${user && accountMenu(user)}
+  ${user && accountMenu(user, account)}
   <div class="palette" id="palette" popover><fieldset><legend>Colour theme</legend>${paletteChoices()}</fieldset></div>
   <div class="shell">
     ${user && html`<nav class="side" id="side" aria-label="Main"></nav>`}
     <main id="main"><nav class="crumb" aria-label="Breadcrumb"></nav><div id="view"></div>
       <footer class="foot">${name} · ${longName}</footer></main>
   </div>
-  <div class="scrim"></div>`;
+  <div class="scrim"></div>${messagePlace}`;
 
-const accountMenu = ({ name, role }) => html`<div class="palette" id="account" popover>
-  <p><b>${name}</b><br><span class="muted small">${role}</span></p></div>`;
+const accountMenu = ({ name, role }, { links }) => html`<div class="palette" id="account" popover>
+  <p><b>${name}</b><br><span class="muted small">${role}</span></p>
+  <ul class="list">${links.map(({ href, label }) => html`<li><a href="${href}">${label}</a></li>`)}
+    <li><button class="quiet" data-sign-out>Sign out</button></li></ul></div>`;
+
+function startAccountMenu({ signOut }) {
+  const menu = $('#account');
+  menu.addEventListener('click', ({ target }) => target.closest('a, button') && menu.hidePopover());
+  menu.querySelector('[data-sign-out]').onclick = signOut;
+}
 
 const paletteChoices = () =>
   Object.entries(PALETTES).map(

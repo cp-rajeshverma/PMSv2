@@ -74,7 +74,7 @@ export function ownAccount({ database, now, activity, sessions, passwords, accou
           400,
           'wrong_input',
           'name',
-          `Enter your name in one line, with at most ${LONGEST_NAME} characters.`,
+          `Enter your name with letters, in one line and with at most ${LONGEST_NAME} characters.`,
         );
       }
       const write = (transaction, user) => {

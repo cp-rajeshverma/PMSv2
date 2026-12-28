@@ -123,7 +123,9 @@ Browser code is in a folder `browser` of each part. `pages.mjs` makes the pages 
 | Styles | Classes, never `style="..."`. Colours only from the theme (S05-7, S11-2) |
 | Before sign-in | Only code of the foundation, and of a capability only from its folder `browser/sign-in`. Otherwise the build stops (AD-3) |
 | Stored in the browser | Only through `keep.mjs` (AD-12) |
-| Forms | With `form.mjs`: labels, errors at their field, sending only once |
+| Forms | With `form.mjs`: labels, errors at their field, sending only once. `dialog.mjs` shows one on top of the page |
+| Answers of the server | With `ask` of `api.mjs`. When the session ended, it lets the person sign in again and repeats the request. `loadPage` shows grey bars until the answer is there |
+| Messages | `say` of `message.mjs`, only for something that went well |
 | A page of a capability | In its `browser/pages.mjs`, the only file that others import there |
 | Addresses | Nothing from another address (S11-9) |
 

@@ -28,7 +28,10 @@ async function place(t) {
     await new Promise((done) => setTimeout(done, state.delay));
     if (state.refused) throw new Refusal(401, 'not_signed_in', 'Sign in to continue.');
     if (state.broken) throw new Error('broken');
-    return { data: { name: NAME, platform_admin: true, initiator: false, organization: { name: 'SOFTSMITH' } } };
+    const signed_in = [{ since: '2026-12-27T10:00:00Z', this_browser: true }];
+    const organization = { name: 'SOFTSMITH' };
+    const more = { email: 'ana@x.example', projects: [], signed_in };
+    return { data: { name: NAME, platform_admin: true, initiator: false, organization, ...more } };
   };
   const server = createServer({
     ...{ log: createLog({ write() {}, now: () => new Date() }), health: {}, address: 'http://127.0.0.1' },
@@ -80,12 +83,12 @@ const tests = [
       assert.equal(await read("document.querySelector('.who b').firstChild.data"), NAME); // S05-6
       assert.equal(await read("document.querySelector('img') === null"), true);
       assert.equal(await read("document.querySelector('.who span').textContent"), 'Platform admin');
-      assert.equal(await read("document.querySelector('.side [aria-current]').textContent"), 'Start');
+      assert.equal(await read("document.querySelector('.side [aria-current]').textContent"), 'Your account');
       assert.equal(
         await read(
           "document.getElementById(document.querySelector('.side ul').getAttribute('aria-labelledby')).textContent",
         ),
-        'SIA',
+        'You',
       );
 
       const sideIsVisible = "document.querySelector('#side').checkVisibility()";
@@ -156,7 +159,7 @@ const tests = [
       assert.equal(await read("document.querySelector('h1').textContent"), 'SIA could not be loaded');
       state.broken = false;
       await read("document.querySelector('.note a').click()");
-      await until("document.querySelector('h1')?.textContent === 'You are signed in'");
+      await until("document.querySelector('h1')?.textContent === 'Your account'");
     },
   ],
 
@@ -183,8 +186,8 @@ const tests = [
       await goTo(`${address}/`);
       await until("document.querySelector('.waiting')?.checkVisibility({ visibilityProperty: true })");
       assert.match(await read(theme), /^dark,/);
-      assert.match(await read("document.querySelector('.waiting').textContent"), /is loading.*try again/s);
-      await until("document.querySelector('h1')?.textContent === 'You are signed in'");
+      assert.match(await read("document.querySelector('.waiting').textContent"), /is loading.*reload this page/s);
+      await until("document.querySelector('h1')?.textContent === 'Your account'");
       assert.equal(await read("document.querySelector('.waiting') === null"), true);
     },
   ],
@@ -199,8 +202,8 @@ const tests = [
       await until("document.querySelector('h1')?.textContent === 'Your session has ended'");
       assert.equal(state.asked, 2);
       state.refused = false;
-      await goTo(`${address}/?again#/`);
-      await until("document.querySelector('h1')?.textContent === 'You are signed in'");
+      await goTo(`${address}/?again`);
+      await until("document.querySelector('h1')?.textContent === 'Your account'");
       assert.equal(await read('location.search'), '');
       state.refused = true;
       state.delay = 300;

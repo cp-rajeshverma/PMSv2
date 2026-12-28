@@ -51,7 +51,7 @@ const parts = {
   // After the others: a browser that gets little of the computer is too slow for what a page has to do in time.
   'Tests in Edge and Chrome': async () => {
     await tests;
-    return program('--test', '--test-timeout=90000', '*/01_tests/**/*.browser-test.mjs');
+    return program('--test', '--test-timeout=150000', '--test-concurrency=2', '*/01_tests/**/*.browser-test.mjs');
   },
   'Contracts and examples': () => {
     const problems = contracts({ root, files });

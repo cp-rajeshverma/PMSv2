@@ -11,13 +11,13 @@ export const field = ({ name, label, type = 'text', autocomplete, hint, value, l
 export const showPassword = html`<label class="pick"><input type="checkbox" data-show><span>Show password</span></label>`;
 
 /** The place for the message about the whole form. It is there from the beginning, so that screen readers notice it. */
-const NOTICE = html`<div role="alert" data-notice></div>`;
+export const noticePlace = html`<div role="alert" data-notice></div>`;
 /** below: what stands under the button. */
-export const form = (fields, button, below) => html`${NOTICE}<form class="card" novalidate>
+export const form = (fields, button, below) => html`${noticePlace}<form class="card" novalidate>
   ${fields}<button class="primary">${button}</button>${below}</form>`;
 
 /** The first sentence says what is wrong, the others what to do. */
-const noticeOf = (message) => {
+export const noticeOf = (message) => {
   const [first, ...others] = message.split(/(?<=\.) /);
   return html`<div class="note bad"><div><b>${first}</b> ${others.join(' ')}</div></div>`;
 };
@@ -59,6 +59,7 @@ export function startForm(view, { check = () => ({}), send, failed = () => {} })
     event.preventDefault();
     if (isBusy) return;
     show(notice, html``);
+    for (const input of element.querySelectorAll('[aria-invalid]')) mark(input);
     const values = Object.fromEntries(new FormData(element));
     if (markAll(check(values))) return;
     isBusy = true;
@@ -68,7 +69,10 @@ export function startForm(view, { check = () => ({}), send, failed = () => {} })
     } catch (error) {
       isBusy = false;
       element.removeAttribute('aria-busy');
-      if (!markAll(error.fields ?? {})) show(notice, noticeOf(error.message));
+      if (!markAll(error.fields ?? {})) {
+        show(notice, noticeOf(error.message));
+        notice.scrollIntoView({ block: 'nearest' }); // on a phone it can be above what is visible
+      }
       failed(error, element);
     }
   });

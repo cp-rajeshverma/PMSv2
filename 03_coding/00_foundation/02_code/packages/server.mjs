@@ -39,8 +39,8 @@ export function createServer({
 }) {
   const answerError = (error, request, reply) => {
     const { status, code, message, more } = refusalFor(error, request, log);
-    if (sendProblem({ pages, request, reply, status })) return reply;
     protect(reply); // for some errors no hook runs
+    if (sendProblem({ pages, request, reply, status })) return reply;
     return reply.code(status).send({ code, message, ...more, request: request.id });
   };
   // What reaches no route and no hook gets its line in the log here.

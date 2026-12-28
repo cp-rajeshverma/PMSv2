@@ -1,25 +1,33 @@
 // The pages before sign-in: sign in, accept an invitation, choose a new password. Everybody gets them (AD-3).
 import { ask } from '../../../../../00_foundation/02_code/packages/browser/api.mjs';
 import { field, form, showPassword, startForm } from '../../../../../00_foundation/02_code/packages/browser/form.mjs';
-import { html } from '../../../../../00_foundation/02_code/packages/browser/html.mjs';
-
-/** Shows the application, at the page that the person wanted to see. */
-function openApplication() {
-  history.replaceState(null, '', `/${location.pathname === '/' ? location.hash : ''}`);
-  location.reload();
-}
+import { html, show } from '../../../../../00_foundation/02_code/packages/browser/html.mjs';
+import { loadPage } from '../../../../../00_foundation/02_code/packages/browser/load.mjs';
+import { openWith, takeMessage } from '../../../../../00_foundation/02_code/packages/browser/message.mjs';
+import { checkCookie } from './cookie.mjs';
+import { checkRepeated, newPasswordFields, userNameField } from './passwords.mjs';
 
 /** name: of this application. other: the one that has accounts of its own. */
 export const signInPages = ({ name, other }) => [
-  [/^\/(?:welcome|reset)\/([\w-]+)$/, (secret) => checking(name, secret)],
   [/^\/forgot$/, () => forgotten(name)],
-  [/^/, () => (location.pathname === '/link' ? incomplete() : signIn(name, other))],
+  // The secret of a link is accepted only where links lead to.
+  ...(isLink() ? [[/^\/(?:welcome|reset)\/([\w-]+)$/, (secret) => checking(name, secret)]] : []),
+  [/^/, () => (isLink() ? incomplete() : signIn(name, other))],
 ];
+const isLink = () => location.pathname === '/link';
 
-const signIn = (name, other) => ({
+/** The part after "#" of the page that the person wanted to see. It stays while they look at another page here. */
+let wanted = '#/';
+
+const signIn = (name, other) => {
+  if (!/^#\/(?:welcome|reset)\//.test(location.hash)) wanted = location.hash;
+  return signInForm(name, other);
+};
+
+const signInForm = (name, other) => ({
   title: `Sign in to ${name}`,
   intro: `${other} has its own account and password.`,
-  content: html`${form(
+  content: html`<div role="status" data-message></div>${form(
     html`${field({ name: 'email', label: 'Email', type: 'email', autocomplete: 'username' })}
       ${field({ name: 'password', label: 'Password', type: 'password', autocomplete: 'current-password' })}
       ${showPassword}`,
@@ -28,18 +36,23 @@ const signIn = (name, other) => ({
   )}
     <p class="small muted">No account yet? A project admin invites you by email.</p>`,
   after(view) {
+    // It stays, because the person may look only later whether signing out went well. See openFrame for the moment.
+    const message = takeMessage();
+    const place = view.querySelector('[data-message]');
+    if (message) setTimeout(() => show(place, html`<div class="note info"><div><b>${message}</b></div></div>`), 100);
     const button = view.querySelector('form button');
     startForm(view, {
       check: ({ email, password }) => ({
-        ...(email.trim() ? {} : { email: 'Enter your email.' }),
+        ...(isEmail(email.trim()) ? {} : { email: email.trim() ? WHOLE_EMAIL : 'Enter your email.' }),
         ...(password ? {} : { password: 'Enter your password.' }),
       }),
       async send({ email, password }) {
         await ask('/session', { email: email.trim(), password });
-        openApplication();
+        await checkCookie();
+        openWith(undefined, `/${wanted}`);
       },
-      failed({ status, code, fields }, element) {
-        if (status === 0 || fields) return; // the password was not looked at, so it stays
+      failed({ code }, element) {
+        if (!['wrong_sign_in', 'inactive', 'RULE-ACC-18'].includes(code)) return; // it was not the password
         const { password } = element.elements;
         password.value = '';
         password.focus();
@@ -53,11 +66,14 @@ const signIn = (name, other) => ({
   },
 });
 
+const isEmail = (text) => /^\S+@\S+\.\S+$/.test(text);
+const WHOLE_EMAIL = 'Enter the whole email, for example name@company.com.';
+
 // Until SIA can send emails.
 const forgotten = (name) => ({
   title: 'Set a new password',
   content: html`<div class="card"><p>${name} cannot send emails yet, so it cannot send you a link.
-    Ask a platform admin for a link to choose a new password.</p></div><a href="#/">Back to sign-in</a>`,
+    Ask a platform admin for a link to choose a new password.</p></div><a href="${isLink() ? '/' : wanted}">Back to sign-in</a>`,
 });
 
 const incomplete = () => ({
@@ -66,22 +82,16 @@ const incomplete = () => ({
     numbers.</p><a class="btn primary" href="/">Go to sign-in</a></div>`,
 });
 
-const checking = (name, secret) => ({
-  title: 'Checking your link',
-  content: html`<div class="card" role="status"><span class="sr">Loading</span>
-    <div class="skel"></div><div class="skel"></div><div class="skel"></div></div>`,
-  async after(_view, showPage) {
-    try {
-      const { data } = await ask('/token-checks', { secret });
-      showPage(data.purpose === 'sign_up' ? welcome(name, secret, data) : newPassword(secret, data));
-    } catch (error) {
-      // 400: too short or too long, so a part of it is missing.
-      if (error.status === 400) showPage(incomplete());
-      else if (error.code === 'RULE-ACC-13') showPage(ended(error));
-      else showPage(notChecked(name, secret, error));
-    }
-  },
-});
+const checking = (name, secret) =>
+  loadPage({
+    title: 'Your link',
+    load: async () => (await ask('/token-checks', { secret })).data,
+    page: (data) => (data.purpose === 'sign_up' ? welcome(name, secret, data) : newPassword(secret, data)),
+    failed(error) {
+      if (error.status === 400) return incomplete(); // too short or too long, so a part of it is missing
+      return error.code === 'RULE-ACC-13' ? ended(error) : undefined;
+    },
+  });
 
 const ENDED = 'This link does not work any more';
 const ended = ({ message }) => ({
@@ -90,32 +100,23 @@ const ended = ({ message }) => ({
     <a class="btn primary" href="/">Go to sign-in</a></div>`,
 });
 
-const notChecked = (name, secret, { message }) => ({
-  title: 'The link could not be checked',
-  content: html`<div class="note bad" role="alert"><div>${message}</div><button data-again>Try again</button></div>`,
-  after(view, showPage) {
-    view.querySelector('[data-again]').onclick = () => showPage(checking(name, secret));
-  },
-});
-
-const passwordFields = html`
-  ${field({
-    ...{ name: 'password', label: 'New password', type: 'password', autocomplete: 'new-password' },
-    hint: 'At least 12 characters. Several words are easy to remember.',
-  })}
-  ${field({ name: 'repeated', label: 'Repeat the new password', type: 'password', autocomplete: 'new-password' })}
-  ${showPassword}`;
-const checkRepeated = ({ password, repeated }) =>
-  password === repeated ? {} : { repeated: 'The two passwords are not the same.' };
-
-/** The email cannot be changed. As a field, a password manager knows for whom the password is. */
 const forEmail = (email) => html`<p class="above"><span class="muted">Email</span><br><b>${email}</b></p>
-  <input class="sr" name="username" autocomplete="username" value="${email}" readonly tabindex="-1" aria-hidden="true">`;
+  ${userNameField(email)}`;
+const passwordFields = html`${newPasswordFields('password')}${showPassword}`;
 
 /** When a link ended while the form was open, the page says so instead of the form. */
-const whenEnded = (showPage) => (error) => {
-  if (error.code === 'RULE-ACC-13') showPage(ended(error));
-};
+function whenEnded(showPage) {
+  let isUnsure = false; // an earlier sending got no answer, so it can have been the one that used the link
+  return (error) => {
+    if (error.status === 0) isUnsure = true;
+    if (error.code === 'RULE-ACC-13') showPage(isUnsure ? perhapsSaved() : ended(error));
+  };
+}
+const perhapsSaved = () => ({
+  title: 'Your password may be saved already',
+  content: html`<div class="card"><p>The server did not answer the first time, and now the link was used. Try to sign in
+    with the password that you just chose.</p><a class="btn primary" href="/">Go to sign-in</a></div>`,
+});
 
 const welcome = (name, secret, data) => ({
   title: `Welcome to ${name}`,
@@ -132,11 +133,11 @@ const welcome = (name, secret, data) => ({
     startForm(view, {
       check: (values) => ({
         ...(values.name.trim() ? {} : { name: 'Enter your name.' }),
-        ...checkRepeated(values),
+        ...checkRepeated(values.password, values.repeated),
       }),
       async send(values) {
         await ask('/sign-ups', { secret, name: values.name, password: values.password });
-        openApplication();
+        openWith('Your account is ready.', '/');
       },
       failed: whenEnded(showPage),
     }),
@@ -148,10 +149,10 @@ const newPassword = (secret, { email }) => ({
   content: form(html`${forEmail(email)}${passwordFields}`, 'Save the new password'),
   after: (view, showPage) =>
     startForm(view, {
-      check: checkRepeated,
+      check: ({ password, repeated }) => checkRepeated(password, repeated),
       async send({ password }) {
         await ask('/password-resets', { secret, password });
-        openApplication();
+        openWith('Your new password is saved.', '/');
       },
       failed: whenEnded(showPage),
     }),

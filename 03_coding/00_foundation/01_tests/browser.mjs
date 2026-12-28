@@ -1,5 +1,5 @@
 // Controls Edge or Chrome for a test, in files *.browser-test.mjs, without a package: both understand the Chrome DevTools Protocol.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -35,7 +35,11 @@ async function startBrowser(file) {
   const options = ['--headless=new', '--remote-debugging-port=0', onlyOnce, '--no-first-run', '--disable-extensions'];
   const child = spawn(file, [...options, `--user-data-dir=${folder}`, 'about:blank'], { stdio: 'ignore' });
   const ended = new Promise((done) => child.on('exit', done));
-  const kill = () => child.kill();
+  // With its helpers. Windows would leave them running.
+  const kill = () =>
+    process.platform === 'win32'
+      ? spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' })
+      : child.kill();
   process.on('exit', kill); // also when a test failed before it could close the browser
   const known = join(folder, 'DevToolsActivePort');
   await waitFor(
@@ -89,7 +93,7 @@ async function startBrowser(file) {
     },
     async close() {
       call('Browser.close').catch(() => {});
-      const limit = setTimeout(() => child.kill(), 2000);
+      const limit = setTimeout(kill, 2000);
       await ended;
       clearTimeout(limit);
       process.off('exit', kill);

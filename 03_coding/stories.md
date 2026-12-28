@@ -36,7 +36,7 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 | 11 | Using a link, common passwords, own account, new password, signing out elsewhere | RULE-ACC-13, 16, 17, 20 | Done, `b6c0966` |
 | 12 | Serving pages: page frame, theme, `keep`, minifying, content security policy | Every page (AD-3, AD-12, S05-7) | Done, `4be92bd` |
 | 13 | Sign-in pages: sign in, forgotten password, welcome, new password | ACC-05 | Done, `5833b4f` |
-| 14 | "Your account" and "Sign in again", and the key flow in a browser | ACC-05, S09-3 | |
+| 14 | "Your account" and "Sign in again", and the key flow in a browser | ACC-05, S09-3 | Built, waits for review |
 
 `01_project` can start its server part after story 11 and its pages after story 14.
 
@@ -93,7 +93,6 @@ On 28 December 2026, before story 8. What is not in a design yet gets there with
 | 12 | `/` gives the sign-in pages without a session, and the application with one. Scripts of the application need a session. Links from emails open `/link`, for example `/link#/welcome/<secret>` |
 | 12 | The first pages are only placeholders. Story 13 and 14 replace them |
 | 12 | esbuild 0.28.2 with a decision record, LowDB 7.0.1 for `keep`, which holds only settings for now. Styles inside HTML become classes |
-| 13 | The mockup shows a short message after signing up or choosing a new password ("Your account is ready."). The frame gets such messages with story 14, so they come then |
 | 13 | Until email exists, "I forgot my password" says that SIA cannot send email yet and whom to ask |
 | 13, 14 | Browser tests control Edge and Chrome directly, without a package. Firefox (S11-8) is not installed on the development computer |
 | 11 | A test through the real start of SIA shows that `check` is connected. Planned for story 10, but the first route that needs a person is the own account |
@@ -109,6 +108,11 @@ On 28 December 2026, before story 8. What is not in a design yet gets there with
 | A signed-in person without any role gets 403 from `listProjects`, which its contract does not name. Either the contract gets 403, or the list is empty | `01_project` |
 | A project gets another customer in SIA while people of the earlier one still have a role in RAM. RAM then refuses the import (RULE-ACC-04), each time again | `04_user-access`, step 6 |
 | Tests in Firefox (S11-8). It is not installed on the development computer, and the helper of the tests controls only Edge and Chrome. Decided by Rajesh Verma on 28 December 2026: later | Before go-live |
+| The dialog "Sign in again" says "Your session has ended. This page stays as it is." and shows the email. The mockup says "after a time without use", which is not always the reason. The mockup gets the new text | With the other texts of user access, before step 2 |
+| Signing out does not ask yet about unsaved text (AD-12), because no page has any. The dialog for it is there | The first page with a draft |
+| "What each role may do" has no page yet, so "Your account" has no link to it | Step 2 of user access |
+| The key flow of user access in the UX (a project admin brings a designer into the project) needs inviting. Until then the whole path of a person is tested: link, account, new password, out and in | Step 2 of user access |
+| When somebody else signs in in the same browser, for example with an invitation, an open tab of the earlier person still shows their name, but its requests count for the new one. A tab has to notice this before the first page saves text | The first page with a draft |
 | The link to RAM in the top bar needs the address of RAM. No setting has it yet | The first story that shows something of RAM |
 | After a restore, jobs that were open in the backup run again. An email could be sent twice. For publishing it is solved: the same file counts as written, and another one gets a new number | Email |
 | The exchange folder on a network share: hard links, and what happens when the share is gone for a while. Seen already: when it does not answer, SIA starts after 8 seconds, and its process ends about 10 seconds after "stopped". When four questions to dead computers are open, all work with files waits for some seconds, also local work. Try too: a mapped drive as workspace. On this computer it was tried only through its own share | Before go-live, if SIA and RAM get different computers |
