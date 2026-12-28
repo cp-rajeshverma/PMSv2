@@ -1,0 +1,81 @@
+/* tokens.css and layout.css are copies of the theme in 01_mockup. "npm run theme" makes them again. */
+@import "./tokens.css";
+@import "./layout.css";
+
+/* Shown until the script has made the page. Only when it takes long, or when the script did not come. */
+.waiting {
+  max-width: 460px;
+  margin: var(--s6) auto;
+  padding: 0 var(--s4);
+  animation: appear 0s 1s both;
+}
+.waiting p {
+  margin-top: var(--s4);
+}
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+}
+
+/* For a wrong address, or when the server cannot give a page */
+.problem {
+  max-width: 460px;
+  margin: var(--s6) auto;
+}
+.problem p {
+  margin: var(--s2) 0 var(--s4);
+}
+
+/* What the mockup writes as a style into its HTML. The content security policy allows no such styles. */
+.above {
+  margin-bottom: var(--s3);
+}
+h3:not(:first-child) {
+  margin-top: var(--s4);
+}
+.list + p,
+.under,
+.card > p + .btn {
+  margin-top: var(--s3);
+}
+.swatch.blue {
+  background: var(--blue);
+}
+.swatch.teal {
+  background: var(--teal);
+}
+.swatch.plum {
+  background: var(--plum);
+}
+.swatch.slate {
+  background: var(--slate);
+}
+
+/* Long names and emails are broken, so that a narrow screen does not become wider. */
+.kv dd,
+.above {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.who b {
+  max-width: 30vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#account p {
+  overflow-wrap: anywhere;
+}
+
+/* Being sent. The button is not switched off, because it would lose the focus. */
+form[aria-busy="true"] .primary {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+/* Signing out changes something, so it is a button. In the menu it looks like the links above it. */
+#account .quiet {
+  padding: 0;
+  font-weight: 400;
+  text-decoration: underline;
+}

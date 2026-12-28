@@ -1,14 +1,17 @@
 {
   "data": {
-    "company": "aismith",
+    "organization": "aismith",
     "name": "AISMITH",
     "initiator": null,
-    "onboarded_at": "2026-12-26T05:00:00Z",
+    "onboarded_at": "2026-12-26T05:10:00Z",
     "version": 3,
     "can": {
+      "update": {
+        "ok": true
+      },
       "finish": {
         "ok": false,
-        "why": "The company is onboarded."
+        "why": "This organization is onboarded."
       }
     }
   }

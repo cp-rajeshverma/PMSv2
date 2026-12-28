@@ -1,14 +1,17 @@
 {
   "data": {
-    "company": "aismith",
+    "organization": "aismith",
     "name": "AISMITH",
     "initiator": {
-      "person": "elena-rossi",
+      "user": "elena-rossi",
       "name": "Elena Rossi"
     },
     "onboarded_at": null,
     "version": 2,
     "can": {
+      "update": {
+        "ok": true
+      },
       "finish": {
         "ok": true
       }

@@ -45,7 +45,7 @@ export function installation(t, start = '2026-12-27T10:00:00Z') {
 export const fill = (database) =>
   database.housekeeping((transaction) =>
     transaction.run(
-      `INSERT INTO foundation_job (kind, input, status, most_attempts, repeatable, created_at, ended_at)
+      `INSERT INTO job (kind, input, status, most_attempts, repeatable, created_at, ended_at)
        WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 4000)
        SELECT 'filling', json_quote(hex(randomblob(1000))), 'done', 1, 1, '2026-12-20T10:00:00Z', '2026-12-20T10:00:00Z' FROM n`,
     ),

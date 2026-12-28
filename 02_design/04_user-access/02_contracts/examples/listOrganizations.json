@@ -1,0 +1,43 @@
+{
+  "data": [
+    {
+      "organization": "aismith",
+      "name": "AISMITH",
+      "initiator": {
+        "user": "elena-rossi",
+        "name": "Elena Rossi"
+      },
+      "onboarded_at": null,
+      "version": 2,
+      "can": {
+        "update": {
+          "ok": true
+        },
+        "finish": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "organization": "rv-tech",
+      "name": "RV Tech",
+      "initiator": null,
+      "onboarded_at": null,
+      "version": 1,
+      "can": {
+        "update": {
+          "ok": true
+        },
+        "finish": {
+          "ok": false,
+          "why": "Name an initiator first."
+        }
+      }
+    }
+  ],
+  "can": {
+    "create": {
+      "ok": true
+    }
+  }
+}

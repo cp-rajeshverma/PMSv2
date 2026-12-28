@@ -43,7 +43,7 @@ test('AD-4: scripts run once, in the order of their numbers, and a second start 
   first.close();
   const second = await open([THINGS, COLOUR]);
   assert.deepEqual(names(second), ['one']);
-  assert.deepEqual({ ...second.get('SELECT count(*) AS scripts FROM foundation_script') }, { scripts: 2 });
+  assert.deepEqual({ ...second.get('SELECT count(*) AS scripts FROM installed_script') }, { scripts: 2 });
   assert.equal(events.filter((line) => line.event === 'script_installed').length, 2);
   assert.deepEqual(backups(), []); // a new database has nothing to lose, and the second start changed nothing
 });
@@ -173,14 +173,54 @@ test('a change that waits for something, or is inside another one, is refused an
   assert.deepEqual(names(database), []);
 });
 
-test('the database itself keeps references', async (t) => {
-  const child = script(
-    2,
-    'CREATE TABLE project_part (id INTEGER PRIMARY KEY, thing INTEGER NOT NULL REFERENCES project_thing (id)) STRICT;',
+test('RULE-ACT-03, RULE-ACT-11: inside a change, rows of the activity log can be added and nothing else', async (t) => {
+  const log = script(
+    1,
+    'CREATE TABLE activity (id INTEGER PRIMARY KEY, text TEXT NOT NULL) STRICT;',
+    '03_activity-log',
   );
-  const database = await place(t).open([THINGS, child]);
-  const insert = (transaction) => transaction.run('INSERT INTO project_part (thing) VALUES (?)', [7]);
-  assert.throws(() => database.housekeeping(insert), /FOREIGN KEY/);
+  const database = await place(t).open([THINGS, log]);
+  const doing = (sql) => () => database.housekeeping((transaction) => transaction.run(sql));
+  doing("INSERT INTO activity (text) VALUES ('one')")();
+  for (const sql of [
+    "UPDATE activity SET text = 'other'",
+    "update or ignore main.activity set text = 'other'",
+    'DELETE FROM activity',
+    'DELETE FROM activity WHERE id = 1',
+    "INSERT INTO activity (id, text) VALUES (1, 'other') ON CONFLICT DO UPDATE SET text = 'other'",
+    'WITH a AS (SELECT 1) DELETE FROM activity',
+    'DROP TABLE activity',
+    // SQLite reports only the INSERT of these, not the row that goes
+    "REPLACE INTO activity (id, text) VALUES (1, 'other')",
+    "insert or replace into main.[activity] (id, text) VALUES (1, 'other')",
+    'WITH a AS (SELECT 1) REPLACE/* */INTO "activity" (id, text) SELECT 1, \'other\'',
+  ]) {
+    assert.throws(doing(sql), /not allowed/, sql);
+  }
+  assert.deepEqual(
+    database.all('SELECT text FROM activity').map((row) => row.text),
+    ['one'],
+  );
+  assert.equal(database.get("SELECT replace(text, 'one', 'two') AS text FROM activity").text, 'two');
+  doing("INSERT INTO activity (text) SELECT replace(text, 'one', 'two') FROM activity")(); // the function changes no row
+  doing("REPLACE INTO project_thing (id, name) VALUES (1, 'x')")(); // other tables can
+  doing('DELETE FROM project_thing')();
+});
+
+test('S04-6: a database that still has the earlier name of the table of scripts is taken over', async (t) => {
+  const { root, open, backups } = place(t);
+  const before = await open([THINGS]);
+  add(before, 'one');
+  before.close();
+  const raw = new Database(join(root, 'sia.db'));
+  raw.exec('ALTER TABLE installed_script RENAME TO foundation_script');
+  raw.close();
+  await assert.rejects(open([THINGS, script(2, 'CREATE TABEL x;')]), /2_test\.sql/); // taken back completely
+  assert.deepEqual(backups(), []);
+  const after = await open([THINGS, COLOUR]);
+  assert.deepEqual(names(after), ['one']);
+  assert.equal(after.all('SELECT number FROM installed_script').length, 2);
+  assert.throws(() => after.get('SELECT * FROM foundation_script'), /no such table/);
 });
 
 test('AD-4: a second process, or a second start, cannot open the same database', async (t) => {
@@ -244,43 +284,30 @@ test('scripts are found in every capability, for this application and shared', (
   assert.throws(() => findScripts({ root: wrong, app: 'sia' }), /tables\.sql.*number/);
 });
 
-const PARTS = script(
-  2,
-  `CREATE TABLE project_part (
-     id INTEGER PRIMARY KEY,
-     thing INTEGER NOT NULL REFERENCES project_thing (id) ON DELETE CASCADE
-   ) STRICT;`,
-);
-const rebuild = (copy) =>
-  script(
+test('S04-7: a script can build a table again, and rows that name one of its rows stay', async (t) => {
+  const { open } = place(t);
+  // An earlier script may hold a reference. Nothing follows it: rules are in the services (ADR-010).
+  const parts = script(
+    2,
+    `CREATE TABLE project_part (
+       id INTEGER PRIMARY KEY,
+       thing INTEGER NOT NULL REFERENCES project_thing (id) ON DELETE CASCADE
+     ) STRICT;`,
+  );
+  const before = await open([THINGS, parts]);
+  add(before, 'one');
+  before.housekeeping((transaction) => transaction.run('INSERT INTO project_part (thing) VALUES (1)'));
+  before.close();
+  const again = script(
     3,
-    `CREATE TABLE project_new (id INTEGER PRIMARY KEY, name TEXT NOT NULL CHECK (name <> '')) STRICT;
-     ${copy}
+    `CREATE TABLE project_new (id INTEGER PRIMARY KEY, name TEXT NOT NULL) STRICT;
+     INSERT INTO project_new SELECT id, name FROM project_thing;
      DROP TABLE project_thing;
      ALTER TABLE project_new RENAME TO project_thing;`,
   );
-async function withPart(t) {
-  const at = place(t);
-  const database = await at.open([THINGS, PARTS]);
-  add(database, 'one');
-  database.housekeeping((transaction) => transaction.run('INSERT INTO project_part (thing) VALUES (1)'));
-  database.close();
-  return at;
-}
-
-test('S04-7: a script can build a table again, and what refers to it stays', async (t) => {
-  const { open } = await withPart(t);
-  const copy = rebuild('INSERT INTO project_new SELECT id, name FROM project_thing;');
-  const database = await open([THINGS, PARTS, copy]);
+  const database = await open([THINGS, parts, again]);
   assert.equal(database.all('SELECT * FROM project_part').length, 1);
-  const wrong = (transaction) => transaction.run('INSERT INTO project_part (thing) VALUES (9)');
-  assert.throws(() => database.housekeeping(wrong), /FOREIGN KEY/); // references are kept again afterwards
-});
-
-test('S04-7: a script that leaves a reference to nothing is taken back', async (t) => {
-  const { open } = await withPart(t);
-  await assert.rejects(open([THINGS, PARTS, rebuild('')]), /project_part.*project_thing/);
-  assert.deepEqual(names(await open([THINGS, PARTS])), ['one']);
+  assert.deepEqual(names(database), ['one']);
 });
 
 test('a text in a script may look like a statement', async (t) => {

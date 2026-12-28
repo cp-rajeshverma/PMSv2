@@ -8,28 +8,35 @@ import { createJobs } from './jobs.mjs';
 import { withLimit } from './limit.mjs';
 import { createLog } from './log.mjs';
 import { nightlyBackup } from './nightly.mjs';
+import { readPages } from './pages.mjs';
 import { createServer, stopServer } from './server.mjs';
-import { absolutePath, ipAddress, port, readSettings, webAddress } from './settings.mjs';
+import { absolutePath, ipAddress, port, readSettings, shortName, webAddress } from './settings.mjs';
 
 const SETTINGS = {
   PORT: { read: port },
   // Only this computer by default: a web server in front handles the secure connection.
   HOST: { read: ipAddress, default: '127.0.0.1' },
   ADDRESS: { read: webAddress },
+  WEB_SERVER: { read: ipAddress, default: null },
   DATABASE_FILE: { read: absolutePath },
   BACKUP_DIR: { read: absolutePath },
   EXCHANGE_DIR: { read: absolutePath },
 };
 // RAM reads only what SIA publishes, so it has no workspace.
-const MORE_SETTINGS = { sia: { WORKSPACE_DIR: { read: absolutePath } }, ram: {} };
+const MORE_SETTINGS = { sia: { WORKSPACE_DIR: { read: absolutePath }, OWN_COMPANY: { read: shortName } }, ram: {} };
 const TIME_FOR_FOLDERS = 5000; // milliseconds
 const SECONDS_TO_STOP = 10;
 const CRASH = 'crash';
 // The capabilities are here, in the source and in a build.
 const CODE = resolve(import.meta.dirname, '../../..');
 
-/** Runs SIA or RAM until the process is asked to stop. The server log goes to the standard output. */
-export async function runApplication(app) {
+/**
+ * Runs SIA or RAM until the process is asked to stop. The server log goes to the standard output.
+ * connect({ database, now, settings }): makes the modules of this application, and gives { check, features, apis } for the
+ * server, { removeOld, lostRows } for the start and the nightly job, see nightlyBackup,
+ * and { pages }: the folder with its pages.
+ */
+export async function runApplication(app, connect = () => ({})) {
   const now = () => new Date();
   const log = createLog({ write: (line) => process.stdout.write(line), now });
   const crashed = (error) => {
@@ -44,25 +51,26 @@ export async function runApplication(app) {
   let jobs;
   try {
     const build = buildNumber();
-    database = await openDatabase({
-      app,
-      file: settings.DATABASE_FILE,
-      backupFolder: settings.BACKUP_DIR,
-      scripts: findScripts({ root: CODE, app }),
-      now,
-      log,
-    });
+    database = await openDatabaseOf(app, settings, { now, log });
     if (!existsSync(settings.BACKUP_DIR)) log.warn('server', 'folder_missing', { setting: 'BACKUP_DIR' });
     const parts = await openFolders(app, settings, log);
     const { DATABASE_FILE: databaseFile, BACKUP_DIR: backupFolder } = settings;
+    const { removeOld = () => {}, lostRows, pages: folder, ...routes } = connect({ database, now, settings });
+    const pages = folder && readPages(folder);
+    if (folder && !pages) log.warn('server', 'pages_missing');
+    const ofModules = { removeOld, lostRows };
+    database.housekeeping(ofModules.removeOld);
     jobs = createJobs({ database, now, log });
-    jobs.declare(nightlyBackup({ app, database, databaseFile, backupFolder, now, log }));
+    jobs.declare(nightlyBackup({ app, database, databaseFile, backupFolder, now, log, ...ofModules }));
     server = createServer({
       log,
       health: { database: database.check, ...parts },
       address: settings.ADDRESS,
       database,
       now,
+      webServer: settings.WEB_SERVER ?? undefined,
+      pages,
+      ...routes,
     });
     const address = await server.listen({ port: settings.PORT, host: settings.HOST });
     log.info('server', 'started', { app, build, address });
@@ -81,6 +89,42 @@ export async function runApplication(app) {
     log.info('server', 'stopped');
   });
 }
+
+/**
+ * Runs one command on the database while the application is stopped, and shows the text that it gives.
+ * Only that text goes to the standard output. Problems go to the error output.
+ */
+export async function runCommand(app, work) {
+  const now = () => new Date();
+  // A person reads this, so it is text and no JSON.
+  const say = (_module, event, { problems, error }) =>
+    process.stderr.write(`${(problems ?? [error ?? event]).join('\n')}\n`);
+  // The server log does not have these, because only the command ran.
+  const tell = (_module, event, details) => {
+    if (event === 'backup_made') process.stderr.write(`The database was updated. Backup before it: ${details.file}\n`);
+  };
+  const log = { info: tell, warn: say, error: say };
+  const settings = await settingsOrNothing(app, log);
+  if (!settings) return;
+  let database;
+  const { DATABASE_FILE: file } = settings;
+  // A wrong path makes a new database, and the server would not use it.
+  const isNew = !existsSync(file);
+  try {
+    database = await openDatabaseOf(app, settings, { now, log });
+    if (isNew) process.stderr.write('There was no database yet, so a new one was made.\n');
+    process.stdout.write(`${work({ database, now, settings })}\n`);
+  } catch ({ message }) {
+    const hint = /in use by another program/.test(message) ? `. Stop ${app.toUpperCase()} and try again` : '';
+    process.stderr.write(`${message}${hint}\n`);
+    process.exitCode = 1;
+  } finally {
+    database?.close();
+  }
+}
+
+const openDatabaseOf = (app, { DATABASE_FILE: file, BACKUP_DIR: backupFolder }, { now, log }) =>
+  openDatabase({ app, file, backupFolder, scripts: findScripts({ root: CODE, app }), now, log });
 
 /** The project folders and the exchange folder. A missing one is a warning (S08-5). Gives their checks for /health. */
 async function openFolders(app, settings, log) {

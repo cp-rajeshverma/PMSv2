@@ -1,6 +1,17 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  "files": { "includes": ["**", "!dist", "!package-lock.json", "!**/contract.json", "!**/*.md"] },
+  "files": {
+    "includes": [
+      "**",
+      "!dist",
+      "!package-lock.json",
+      "!**/contract.json",
+      "!**/*.md",
+      "!**/02_code/*/pages",
+      "!**/browser/tokens.css",
+      "!**/browser/layout.css"
+    ]
+  },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120, "lineEnding": "lf" },
   "javascript": { "formatter": { "quoteStyle": "single" } },
   "linter": {

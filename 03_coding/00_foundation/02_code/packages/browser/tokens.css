@@ -1,0 +1,82 @@
+/* SIARAM theme: tokens. The values are defined in DESIGN.md; keep the two in step.
+   Edit only 00_foundation/theme/, then run: node 01_mockup/00_foundation/theme/sync.mjs */
+:root {
+  color-scheme: light;
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --ink: #1b2430;
+  --muted: #5b6675;
+  --line: #dde2e8;
+  --line-strong: #7f8998;
+  --accent: #1f5fae;
+  --accent-ink: #ffffff;
+  --accent-soft: #e8f0fb;
+  --ok: #1b7041;
+  --ok-soft: #e5f4ea;
+  --warn: #8a5100;
+  --warn-soft: #fdf1dc;
+  --bad: #b42318;
+  --bad-soft: #fde8e6;
+  --info: #4b3fae;
+  --info-soft: #eeebfb;
+  --none: #59626f;
+  --none-soft: #eef0f3;
+  --backdrop: rgba(16, 24, 40, .45);
+
+  /* Colour themes a person can choose. Blue is the default, so it repeats the accent. */
+  --blue: #1f5fae; --blue-soft: #e8f0fb; --blue-bg: #f6f7f9;
+  --teal: #0b6b75; --teal-soft: #e0f2f3; --teal-bg: #f2f8f8;
+  --plum: #8f2a6b; --plum-soft: #f9e8f2; --plum-bg: #faf6f8;
+  --slate: #3f4b5c; --slate-soft: #e6eaef; --slate-bg: #f5f6f7;
+
+  --font: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --fs-title: 22px;
+  --fs-section: 16px;
+  --fs-figure: 24px;
+  --fs-body: 14px;
+  --fs-small: 13px;
+  --fs-label: 12px;
+
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
+  --r-sm: 6px; --r-md: 8px; --r-lg: 10px; --r-full: 9999px;
+  --bar-h: 48px;
+  --nav-w: 256px;
+  --content-max: 1280px;
+  --shadow-over: 0 8px 28px rgba(16, 24, 40, .18);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12161c;
+  --panel: #1a2029;
+  --ink: #e6e9ee;
+  --muted: #9aa4b2;
+  --line: #2c3542;
+  --line-strong: #707c8d;
+  --accent: #6ea8ff;
+  --accent-ink: #0d1a2e;
+  --accent-soft: #1d2a3d;
+  --ok: #5ccf8b;
+  --ok-soft: #173226;
+  --warn: #f0b357;
+  --warn-soft: #3a2c14;
+  --bad: #ff8a82;
+  --bad-soft: #3d1c1a;
+  --info: #a99cff;
+  --info-soft: #25213f;
+  --none: #9aa4b2;
+  --none-soft: #232a35;
+  --backdrop: rgba(0, 0, 0, .6);
+  --shadow-over: 0 8px 28px rgba(0, 0, 0, .5);
+
+  --blue: #6ea8ff; --blue-soft: #1d2a3d; --blue-bg: #12161c;
+  --teal: #56c5cf; --teal-soft: #17323a; --teal-bg: #10181a;
+  --plum: #ee96cb; --plum-soft: #3b2033; --plum-bg: #19141a;
+  --slate: #b7c3d4; --slate-soft: #2b3440; --slate-bg: #14171b;
+}
+
+/* A colour theme changes these three and nothing else. Status colours stay the same. */
+:root[data-palette="teal"] { --accent: var(--teal); --accent-soft: var(--teal-soft); --bg: var(--teal-bg); }
+:root[data-palette="plum"] { --accent: var(--plum); --accent-soft: var(--plum-soft); --bg: var(--plum-bg); }
+:root[data-palette="slate"] { --accent: var(--slate); --accent-soft: var(--slate-soft); --bg: var(--slate-bg); }

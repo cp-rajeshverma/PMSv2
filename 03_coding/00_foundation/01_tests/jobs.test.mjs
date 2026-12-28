@@ -20,7 +20,7 @@ async function place(t, start) {
     t.mock.timers.tick(minutes * MINUTE);
     await quiet();
   };
-  const rows = () => database.all('SELECT * FROM foundation_job ORDER BY id').map((row) => ({ ...row }));
+  const rows = () => database.all('SELECT * FROM job ORDER BY id').map((row) => ({ ...row }));
   const add = (jobs, kind, input) => database.housekeeping((transaction) => jobs.start(transaction, kind, input));
   const states = () => rows().map((row) => row.status);
   return { ...at, at, database, jobsWith, wait, rows, add, states };
@@ -29,7 +29,7 @@ async function place(t, start) {
 const killed = (database, { repeatable = 1, attempts = 1, most = 3, kind = 'mail' } = {}) =>
   database.housekeeping((transaction) =>
     transaction.run(
-      `INSERT INTO foundation_job (kind, input, status, attempts, most_attempts, repeatable, created_at, started_at)
+      `INSERT INTO job (kind, input, status, attempts, most_attempts, repeatable, created_at, started_at)
        VALUES (?, '{}', 'running', ?, ?, ?, '2026-12-27T09:00:00Z', '2026-12-27T09:00:00Z')`,
       [kind, attempts, most, repeatable],
     ),
@@ -110,6 +110,7 @@ test('S08-2: a kind has its own waits, and they become longer', async (t) => {
     assert.throws(() => jobs.declare({ kind: 'wrong', waits, run: failing }), /S08-2/, JSON.stringify(waits));
   }
   assert.throws(() => jobs.declare({ kind: 'once', run: failing }), /twice/);
+  for (const kind of [undefined, '']) assert.throws(() => jobs.declare({ kind, run: failing }), /no name/);
   assert.throws(() => add(jobs, 'unknown'), /unknown.*not declared/);
 });
 
@@ -215,14 +216,14 @@ test('a job of a kind that this build does not have is failed, and says so', asy
 
 test('AD-8: a job writes its change and its end together, so a repeat never writes it twice', async (t) => {
   const { database, jobsWith, add, states } = await place(t);
-  const key = `INSERT INTO foundation_request (person_id, request_key, route, content_hash, status, answer, created_at)
+  const key = `INSERT INTO request_key (user_id, request_key, route, content_hash, status, answer, created_at)
     VALUES (1, 'k', 'r', '${'a'.repeat(64)}', 200, '{}', '2026-12-27T10:00:00Z')`;
   const seen = [];
   const run = ({ change }) => {
     change((transaction) => {
       transaction.run(key);
       transaction.entryWritten();
-      seen.push(transaction.get('SELECT status FROM foundation_job').status);
+      seen.push(transaction.get('SELECT status FROM job').status);
     });
     seen.push(states()[0]); // before the job itself has come back
     assert.throws(() => change(() => {}), /once/);
@@ -234,7 +235,7 @@ test('AD-8: a job writes its change and its end together, so a repeat never writ
   await quiet();
   assert.deepEqual(seen, ['running', 'done']);
   assert.deepEqual(states(), ['done']);
-  assert.equal(database.all('SELECT id FROM foundation_request').length, 1);
+  assert.equal(database.all('SELECT id FROM request_key').length, 1);
 });
 
 test('AD-8: a change of a job without an entry is taken back, and the job is not done', async (t) => {

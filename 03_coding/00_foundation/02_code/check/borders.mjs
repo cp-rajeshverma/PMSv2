@@ -49,7 +49,8 @@ export function borders({ root, files, order, packages }) {
   return [...problems, ...circles(code), ...unusedExports(code, sources)];
 }
 
-const importsOf = (text) => IMPORTS.flatMap((form) => [...text.matchAll(form)].map((match) => match[2]));
+/** The names of all files and packages that a text imports, without its comments. */
+export const importsOf = (text) => IMPORTS.flatMap((form) => [...text.matchAll(form)].map((match) => match[2]));
 const targetOf = (file, name) => posix.join(posix.dirname(file), name);
 
 /** 03_coding/01_project/02_code/sia/server/service.mjs: capability 01_project, part sia, inside server/service.mjs */
@@ -69,12 +70,17 @@ function borderProblem(from, to, order) {
   }
   if (from.capability === FOUNDATION && !isApp(from.part)) return 'S01-4 the foundation may not use a capability';
   if (order[from.capability] < order[to.capability]) return 'S01-4 a module that is built later';
-  if (posix.basename(to.inside) !== 'service.mjs') return 'S01-3 only the service of another module may be imported';
+  // What a module offers: its service on the server, its pages in the browser.
+  const isBrowser = (place) => /(^|\/)browser\//.test(place.inside);
+  const offered = isBrowser(from) ? 'pages.mjs' : 'service.mjs';
+  if (posix.basename(to.inside) !== offered || isBrowser(from) !== isBrowser(to))
+    return `S01-3 only the ${offered} of another module may be imported`;
   return undefined;
 }
 
 /** What is delivered may use only packages that are delivered too. */
 function packageProblem(source, name, { dependencies = {} }) {
+  if (/\/browser\//.test(source.file)) return undefined; // the build puts it into the pages, see browser.mjs
   if (name.startsWith('node:') || builtinModules.includes(name) || !DELIVERED.includes(source.part)) return undefined;
   const parts = name.split('/');
   const packageName = parts.slice(0, name.startsWith('@') ? 2 : 1).join('/');

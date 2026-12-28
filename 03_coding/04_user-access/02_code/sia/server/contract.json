@@ -1,0 +1,1081 @@
+{
+  "source": "02_design/04_user-access/02_contracts/api.yaml",
+  "operations": {
+    "signUp": {
+      "method": "POST",
+      "address": "/api/v1/sign-ups",
+      "feature": "everyone",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "browser": true,
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "secret",
+          "name",
+          "password"
+        ],
+        "properties": {
+          "secret": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "32 random bytes"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 200
+          }
+        }
+      }
+    },
+    "signIn": {
+      "method": "POST",
+      "address": "/api/v1/session",
+      "feature": "everyone",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "browser": true,
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 120,
+            "pattern": "^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$",
+            "description": "Plain Latin letters only: with others two addresses can look the same and belong to two accounts (RULE-ACC-02)"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      }
+    },
+    "signOut": {
+      "method": "DELETE",
+      "address": "/api/v1/session",
+      "feature": "everyone",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "browser": true,
+      "body": {
+        "type": "null"
+      }
+    },
+    "checkToken": {
+      "method": "POST",
+      "address": "/api/v1/token-checks",
+      "feature": "everyone",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "browser": true,
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "secret"
+        ],
+        "properties": {
+          "secret": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "32 random bytes"
+          }
+        }
+      }
+    },
+    "forgotPassword": {
+      "method": "POST",
+      "address": "/api/v1/password-requests",
+      "feature": "everyone",
+      "status": 202,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "browser": true,
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 120,
+            "pattern": "^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$",
+            "description": "Plain Latin letters only: with others two addresses can look the same and belong to two accounts (RULE-ACC-02)"
+          }
+        }
+      }
+    },
+    "resetPassword": {
+      "method": "POST",
+      "address": "/api/v1/password-resets",
+      "feature": "everyone",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "browser": true,
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "secret",
+          "password"
+        ],
+        "properties": {
+          "secret": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "32 random bytes"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 200
+          }
+        }
+      }
+    },
+    "getAccount": {
+      "method": "GET",
+      "address": "/api/v1/account",
+      "feature": "signed_in",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "changePassword": {
+      "method": "POST",
+      "address": "/api/v1/account/password",
+      "feature": "signed_in",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "current",
+          "new"
+        ],
+        "properties": {
+          "current": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "new": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 200
+          }
+        }
+      }
+    },
+    "signOutElsewhere": {
+      "method": "POST",
+      "address": "/api/v1/account/sign-out-elsewhere",
+      "feature": "signed_in",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "null"
+      }
+    },
+    "listRoles": {
+      "method": "GET",
+      "address": "/api/v1/roles",
+      "feature": "signed_in",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "saveRoleFeatures": {
+      "method": "PUT",
+      "address": "/api/v1/roles/:role/features",
+      "feature": "role.change_features",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role"
+        ],
+        "properties": {
+          "role": {
+            "type": "string",
+            "pattern": "^[a-z_]{2,40}$",
+            "description": "project_admin. The roles are data, so the contract has no list of them"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "features"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          },
+          "features": {
+            "type": "array",
+            "uniqueItems": true,
+            "maxItems": 500,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z_]{2,30}\\.[a-z_]{2,40}$",
+              "description": "user.invite"
+            }
+          }
+        }
+      }
+    },
+    "listProjectUsers": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/users",
+      "feature": "user.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "default": 100
+          }
+        }
+      }
+    },
+    "listUsers": {
+      "method": "GET",
+      "address": "/api/v1/users",
+      "feature": "user.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "default": 100
+          }
+        }
+      }
+    },
+    "getInvitationOptions": {
+      "method": "GET",
+      "address": "/api/v1/invitation-options",
+      "feature": "user.invite",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "project": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          }
+        }
+      }
+    },
+    "inviteUser": {
+      "method": "POST",
+      "address": "/api/v1/invitations",
+      "feature": "user.invite",
+      "status": 201,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "requestKey": {
+        "type": "string",
+        "minLength": 16,
+        "maxLength": 64
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "email",
+          "name",
+          "organization",
+          "projects"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 120,
+            "pattern": "^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$",
+            "description": "Plain Latin letters only: with others two addresses can look the same and belong to two accounts (RULE-ACC-02)"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "organization": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,90}$",
+            "description": "Name of a user or an organization in an address: nina-park"
+          },
+          "projects": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "project",
+                "roles"
+              ],
+              "properties": {
+                "project": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3,6}$",
+                  "description": "Code of a project"
+                },
+                "roles": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "maxItems": 30,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z_]{2,40}$",
+                    "description": "project_admin. The roles are data, so the contract has no list of them"
+                  },
+                  "description": "Team member or project admin, and any number of reviewer roles"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "getUser": {
+      "method": "GET",
+      "address": "/api/v1/users/:user",
+      "feature": "user.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "user"
+        ],
+        "properties": {
+          "user": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,90}$",
+            "description": "Name of a user or an organization in an address: nina-park"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "project": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          }
+        }
+      }
+    },
+    "updateUser": {
+      "method": "PUT",
+      "address": "/api/v1/users/:user",
+      "feature": "user.update",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "user"
+        ],
+        "properties": {
+          "user": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,90}$",
+            "description": "Name of a user or an organization in an address: nina-park"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "name",
+          "email"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 120,
+            "pattern": "^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$",
+            "description": "Plain Latin letters only: with others two addresses can look the same and belong to two accounts (RULE-ACC-02)"
+          }
+        }
+      }
+    },
+    "saveUserRoles": {
+      "method": "PUT",
+      "address": "/api/v1/users/:user/roles",
+      "feature": "user.assign_role",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "user"
+        ],
+        "properties": {
+          "user": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,90}$",
+            "description": "Name of a user or an organization in an address: nina-park"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "projects"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          },
+          "projects": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "project",
+                "roles"
+              ],
+              "properties": {
+                "project": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3,6}$",
+                  "description": "Code of a project"
+                },
+                "roles": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "maxItems": 30,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z_]{2,40}$",
+                    "description": "project_admin. The roles are data, so the contract has no list of them"
+                  },
+                  "description": "Team member or project admin, and any number of reviewer roles"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "setPlatformAdmin": {
+      "method": "PUT",
+      "address": "/api/v1/users/:user/platform-admin",
+      "feature": "user.assign_platform_admin",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "user"
+        ],
+        "properties": {
+          "user": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,90}$",
+            "description": "Name of a user or an organization in an address: nina-park"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "platform_admin"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          },
+          "platform_admin": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "deactivateUser": {
+      "method": "POST",
+      "address": "/api/v1/users/:user/deactivate",
+      "feature": "user.deactivate",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "user"
+        ],
+        "properties": {
+          "user": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,90}$",
+            "description": "Name of a user or an organization in an address: nina-park"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          }
+        }
+      }
+    },
+    "activateUser": {
+      "method": "POST",
+      "address": "/api/v1/users/:user/activate",
+      "feature": "user.activate",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "user"
+        ],
+        "properties": {
+          "user": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,90}$",
+            "description": "Name of a user or an organization in an address: nina-park"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          }
+        }
+      }
+    },
+    "sendLink": {
+      "method": "POST",
+      "address": "/api/v1/users/:user/link",
+      "feature": "user.send_link",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "user"
+        ],
+        "properties": {
+          "user": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,90}$",
+            "description": "Name of a user or an organization in an address: nina-park"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "delivery"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          },
+          "delivery": {
+            "enum": [
+              "email",
+              "copy"
+            ]
+          }
+        }
+      }
+    },
+    "listUserHistory": {
+      "method": "GET",
+      "address": "/api/v1/users/:user/history",
+      "feature": "user.read_history",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "user"
+        ],
+        "properties": {
+          "user": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,90}$",
+            "description": "Name of a user or an organization in an address: nina-park"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "project": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000,
+            "default": 1
+          }
+        }
+      }
+    },
+    "listOrganizations": {
+      "method": "GET",
+      "address": "/api/v1/organizations",
+      "feature": "organization.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "createOrganization": {
+      "method": "POST",
+      "address": "/api/v1/organizations",
+      "feature": "organization.create",
+      "status": 201,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "requestKey": {
+        "type": "string",
+        "minLength": 16,
+        "maxLength": 64
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        }
+      }
+    },
+    "updateOrganization": {
+      "method": "PUT",
+      "address": "/api/v1/organizations/:organization",
+      "feature": "organization.update",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "organization"
+        ],
+        "properties": {
+          "organization": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,90}$",
+            "description": "Name of a user or an organization in an address: nina-park"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "name"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        }
+      }
+    },
+    "nameInitiator": {
+      "method": "PUT",
+      "address": "/api/v1/organizations/:organization/initiator",
+      "feature": "organization.name_initiator",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "organization"
+        ],
+        "properties": {
+          "organization": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,90}$",
+            "description": "Name of a user or an organization in an address: nina-park"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "user"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          },
+          "user": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,90}$",
+            "description": "Name of a user or an organization in an address: nina-park"
+          }
+        }
+      }
+    },
+    "finishOnboarding": {
+      "method": "POST",
+      "address": "/api/v1/organizations/:organization/finish-onboarding",
+      "feature": "organization.finish_onboarding",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "organization"
+        ],
+        "properties": {
+          "organization": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,90}$",
+            "description": "Name of a user or an organization in an address: nina-park"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          }
+        }
+      }
+    }
+  }
+}

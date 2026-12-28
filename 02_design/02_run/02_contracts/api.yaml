@@ -18,7 +18,7 @@ paths:
     get:
       operationId: listRuns
       summary: All runs, newest first
-      x-roles: [team_member, project_admin, platform_admin]
+      x-feature: run.read
       parameters:
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
       responses:
@@ -27,7 +27,7 @@ paths:
     post:
       operationId: startRun
       summary: Start a run. The active one becomes inactive
-      x-roles: [project_admin, platform_admin]
+      x-feature: run.start
       parameters:
         - { name: Request-Key, in: header, required: true, description: 'Made by the page for each new form. A repeat gets the first answer (S03-5).', schema: { type: string, minLength: 16, maxLength: 64 } }
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/StartRun' } } } }
@@ -44,14 +44,14 @@ paths:
     get:
       operationId: getRun
       summary: One run, without the text of its documents
-      x-roles: [team_member, project_admin, platform_admin]
+      x-feature: run.read
       responses:
         '200': { $ref: '#/components/responses/Run' }
         '404': { $ref: '#/components/responses/Error' }
     delete:
       operationId: deleteRun
       summary: Delete an inactive run that RAM does not show. A repeat gives the same answer
-      x-roles: [project_admin, platform_admin]
+      x-feature: run.delete
       parameters:
         - { name: version, in: query, required: true, schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' } }
       responses:
@@ -67,7 +67,7 @@ paths:
     post:
       operationId: activateRun
       summary: Activate. The active one becomes inactive
-      x-roles: [project_admin, platform_admin]
+      x-feature: run.activate
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ActivateRun' } } } }
       responses:
         '200': { $ref: '#/components/responses/Run' }
@@ -82,7 +82,7 @@ paths:
     post:
       operationId: deactivateRun
       summary: Deactivate. The project then has no active run
-      x-roles: [project_admin, platform_admin]
+      x-feature: run.activate
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DeactivateRun' } } } }
       responses:
         '200': { $ref: '#/components/responses/Run' }
@@ -96,7 +96,7 @@ paths:
     post:
       operationId: publishRun
       summary: Freeze the run as it is now and write it for RAM in the background
-      x-roles: [project_admin, platform_admin]
+      x-feature: run.publish
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PublishRun' } } } }
       responses:
         '202': { $ref: '#/components/responses/Run' }
@@ -112,7 +112,7 @@ paths:
     get:
       operationId: readDocument
       summary: The text of one document, to read. Also for an inactive run
-      x-roles: [team_member, project_admin, platform_admin]
+      x-feature: run.read
       parameters:
         - { name: revision, in: query, description: The current one if left out, schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Revision' } }
       responses:
@@ -126,7 +126,7 @@ paths:
     get:
       operationId: compareRuns
       summary: Two runs side by side, without texts. The lower number is always on the left
-      x-roles: [team_member, project_admin, platform_admin]
+      x-feature: run.read
       responses:
         '200': { description: The comparison, content: { application/json: { schema: { $ref: '#/components/schemas/ComparisonAnswer' } } } }
         '404': { $ref: '#/components/responses/Error' }
@@ -141,13 +141,13 @@ paths:
     get:
       operationId: compareChunk
       summary: Both texts of one chunk, asked for when a person opens it
-      x-roles: [team_member, project_admin, platform_admin]
+      x-feature: run.read
       responses:
         '200': { description: Both texts, content: { application/json: { schema: { $ref: '#/components/schemas/ChunkPairAnswer' } } } }
         '404': { $ref: '#/components/responses/Error' }
 components:
   securitySchemes:
-    session: { type: apiKey, in: cookie, name: sia_session }
+    session: { type: apiKey, in: cookie, name: __Host-sia_session }
   parameters:
     Code: { name: code, in: path, required: true, schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' } }
     Run: { name: run, in: path, required: true, schema: { $ref: '#/components/schemas/RunCode' } }

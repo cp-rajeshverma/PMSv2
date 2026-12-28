@@ -12,9 +12,12 @@ Node.js 26.15.1 is needed (`.nvmrc`). Run the commands in this folder.
 |---|---|
 | `npm ci` | Installs the packages, exactly as in the lock file |
 | `npm run check` | Everything that has to be right before a merge |
-| `npm test` | Only the tests |
-| `npm run sia`, `npm run ram` | Starts the application from the source, with the settings in `.env.sia` or `.env.ram` in this folder. Git ignores these files. Ctrl+C stops it |
+| `npm test` | Only the tests, without those in a browser |
+| `npm run test:browser` | The tests in Edge and Chrome, `*.browser-test.mjs` |
+| `npm run sia`, `npm run ram` | Makes the pages of SIA and starts the application from the source, with the settings in `.env.sia` or `.env.ram` in this folder. Git ignores these files. Ctrl+C stops it |
+| `npm run sia:first-person -- --email ... --name "..."` | Makes the first platform admin and shows a link once, see [below](#first-person) |
 | `npm run contracts` | Writes `contract.json` next to the code, from the approved contracts. Run it after a contract changed |
+| `npm run theme` | Copies the theme from the mockup, without the parts that only the mockup needs. Run it after the theme changed |
 | `npm run format` | Corrects the format |
 | `npm run build` | Writes `dist/sia` and `dist/ram`. `npm run build -- sia` builds only one |
 | `npm run audit` | Looks for known weaknesses in packages. Needs the network. Run it before each release |
@@ -29,13 +32,38 @@ Environment variables. The server does not start when a needed one is missing or
 |---|---|---|
 | `PORT` | Yes | Port of the server. `0` takes any free one |
 | `HOST` | No, `127.0.0.1` | IP address it listens on, not a name. The default is only reachable from the same computer |
+| `WEB_SERVER` | No | IP address of the web server in front, from which its connections come, for example `127.0.0.1`. SIA then takes the address of the browser from the last place of `X-Forwarded-For`, so the web server has to write it there. Without this setting all people behind the web server share one limit of 60 sign-ins a minute and 8 at the same time, and the log says `web_server_not_set` |
 | `ADDRESS` | Yes | Address of the application in the browser, for example `https://sia.example.com`, or `http://localhost:3001` on a development computer. A change that comes from another address is refused (AD-7) |
 | `DATABASE_FILE` | Yes | Complete path of the database, for example `...\database\sia\sia.db`. The folder must exist, the file is made at the first start |
 | `BACKUP_DIR` | Yes | Complete path of the folder for backups, on another disk or computer. When it is missing, the server starts with a warning, but an update that changes the structure of the database does not start |
 | `EXCHANGE_DIR` | Yes | Complete path of the folder in which SIA and RAM exchange files, the same for both. Each makes its own half in it, `from-sia` or `from-ram`. When it is missing, the server starts with a warning, and only publishing waits |
 | `WORKSPACE_DIR` | SIA | Complete path of the folder with all project folders. When it is missing, SIA starts with a warning, and only what needs project folders is off. It must be apart from the code, the database, the backups and the exchange folder: not the same, not inside and not above. Otherwise SIA does not start |
+| `OWN_COMPANY` | SIA | Name of the organization that runs the platform. The command for the first person saves it. If the setting later names another one, SIA does not start. Capital letters and the number of spaces make no difference |
 
 The server log goes to the standard output, one line of JSON for each event. Whoever installs the server directs it into the `logs` folder and keeps it for 30 days (S06-7). `GET /health` says whether each part can be used.
+
+## First person
+
+Nobody can sign in to a new installation. The command makes the own organization and the first platform admin, and shows a link that works once, for 72 hours (RULE-ACC-28). It works only while SIA is stopped.
+
+```text
+npm run sia:first-person -- --email ana@example.com --name "Ana Ruiz"
+npm run first-person -- --email ana@example.com --name "Ana Ruiz"      in a build, with the same environment variables as the server
+```
+
+| Situation | What the command does |
+|---|---|
+| The link was lost or is too old | The same email gives a new link. The earlier one ends. Who has signed up already gets one for a new password |
+| Nobody can sign in as platform admin any more | Makes another person platform admin. While an account that is not inactive has this role, `--reason "..."` is needed. Who was invited and has not signed up yet counts too |
+| The person has an account | It stays as it is, with its name and roles |
+| The account is inactive, or of a customer | Refuses |
+| The database is of an earlier version | Updates it first, as a start of the server does, and names the backup |
+
+The two dashes ` -- ` before the first value are needed, and double quotation marks around a value with spaces. npm writes the values into its own log, but never the link.
+
+**After a typing mistake:** the command shows name, email, organization and database, so compare them at once. The command cannot take back a wrong account. While nobody has used the new installation, stop SIA, move the database file away together with the files of the same name that end with `-wal` and `-shm`, and run the command again.
+
+The link is shown only in the console, and not stored. Each use is in the activity log, with its reason. Whoever may use this command can become platform admin, so only those who run the server have access to it.
 
 ## Backup
 
@@ -81,16 +109,34 @@ Two installations, for example test and live, never share an exchange folder. On
 <capability>/02_code/packages/   in both: the build copies it into each application
 ```
 
-Database scripts are in a folder `database`: `001_tables.sql`, `002_...`. They run once at start, all in one transaction, after a backup. An installed script is never edited, a change is a new script. Tables and triggers change only there: inside `change` and `housekeeping` only rows can be read and written.
+Database scripts are in a folder `database`: `001_tables.sql`, `002_...`. They run once at start, all in one transaction, after a backup. An installed script is never edited, a change is a new script. To go back to an earlier build, use the backup that was made before the update: an earlier build does not open a changed database. Tables change only there: inside `change` and `housekeeping` only rows can be read and written, and rows of `activity` can only be added. The database holds no rules ([ADR-010](../02_design/00_foundation/04_adr/ADR-010-database-holds-entities-only.md)): no triggers, no foreign keys. The service of a module keeps them.
 
 A capability offers its service in `service.mjs`. Others import only that file.
+
+## Pages
+
+Browser code is in a folder `browser` of each part. `pages.mjs` makes the pages from it: `sign-in.mjs` for everybody, and `application.mjs`, which the server gives only to somebody who is signed in. The server reads the files once at its start. When they are missing, the log says `pages_missing` and only the API works.
+
+| Topic | Rule |
+|---|---|
+| HTML | Only with `` html`...` `` of `html.mjs`. It shows every value as text. Browsers refuse other ways (S05-6) |
+| Styles | Classes, never `style="..."`. Colours only from the theme (S05-7, S11-2) |
+| Before sign-in | Only code of the foundation, and of a capability only from its folder `browser/sign-in`. Otherwise the build stops (AD-3) |
+| Stored in the browser | Only through `keep.mjs` (AD-12) |
+| Forms | With `form.mjs`: labels, errors at their field, sending only once. `dialog.mjs` shows one on top of the page |
+| Answers of the server | With `ask` of `api.mjs`. When the session ended, it lets the person sign in again and repeats the request. `loadPage` shows grey bars until the answer is there |
+| Messages | `say` of `message.mjs`, only for something that went well |
+| A page of a capability | In its `browser/pages.mjs`, the only file that others import there |
+| Addresses | Nothing from another address (S11-9) |
+
+`npm run check` looks for all of this. Tests in Edge and Chrome use `01_tests/browser.mjs`. A browser that is not installed is left out.
 
 ## Routes
 
 The routes of a capability come from its contract. `contract-files.mjs` has one line for each contract that has code. The start gives the frame the contract with its handlers, named like the operations:
 
 ```js
-createServer({ ..., check, apis: [{ contract, handlers: { createProject: async ({ person, body, change }) => { ... } } }] })
+createServer({ ..., check, features, apis: [{ contract, handlers: { createProject: async ({ person, body, change }) => { ... } } }] })
 ```
 
 | Topic | Rule |
@@ -100,7 +146,9 @@ createServer({ ..., check, apis: [{ contract, handlers: { createProject: async (
 | Saying no | `throw new Refusal(422, 'RULE-PRJ-01', 'Another project already has this title.')` |
 | Request key | The handler also gets `change`. It is `change` of the database, and what it gives inside is the answer. Rules that read the database belong inside, so a repeat gets the first answer and not a refusal |
 | Not built yet | An operation without a handler answers 404. A handler without an operation stops the start |
-| Who is asking | `check` comes with `04_user-access`. Without it every route that needs a person answers 401 |
+| Who is asking | `check` of `04_user-access`. SIA has it, RAM gets it with step 6 of that design. Without it every route that needs a person answers 401. `person` in the input is `{ id, name, role }`, as an activity entry needs it. Without a project in the address the role can come from any project, so a change in a project finds it again for that project |
+| Features | A module declares its features with `declareFeatures`, each with the roles that have it at first. `saveFeatures` writes them once every module has declared its own. A contract that names a feature nobody declared stops the start |
+| Connecting | `sia/start.mjs` and `ram/start.mjs` make the modules of their application, in the function that they give to `runApplication`. The foundation itself knows no module |
 
 ## Jobs
 
@@ -131,13 +179,13 @@ database.change((transaction) => { ...; jobs.start(transaction, 'run_publish', {
 | Format and lint | S02-9 |
 | Module borders | S01-3, S01-4, S01-5, S02-1, S02-7, and that only delivered packages are used |
 | Access to files | S08-3, and AD-11 for who may use the file system or start a program. It knows the usual ways to import. A program that hides what it does is seen by the reviewer |
-| Tables and SQL | S04-1, S04-5, S04-8, AD-2 for the names of tables and for scripts that change a table of another module, ADR-001. It also lists every use of `housekeeping`. The search for SQL that is put together knows texts that begin with a word like `SELECT`, `WHERE` or `AND` in capital letters. Other forms, and rows that a script writes into a table of another module, are seen by the reviewer |
+| Tables and SQL | S04-1, S04-4, S04-5, S04-8, AD-2 for scripts that change a table of another module and for SQL that names one, RULE-ACT-03 for SQL, also in scripts, that changes, replaces or removes entries of the activity log, ADR-001. It also lists every use of `housekeeping`. The search for SQL that is put together knows texts that begin with a word like `SELECT`, `WHERE` or `AND` in capital letters. Other forms, and rows that a script writes into a table of another module, are seen by the reviewer |
 | Tests | S10-6 and AD-1 for the build, and every rule that has a test |
 | Contracts and examples | S03-10 for good answers and exchanged files, S05-1 in the contracts, and that every `contract.json` fits its contract |
 | Links and words in documents | S12-2, S12-7 (links) |
 | Search for keys | S05-8 |
 
-An edited script (S04-6) and a route without roles or schema (S05-1) stop the start of the server. Whether a table needs `version` and `created_at` (S04-4) is seen by the reviewer, because only the design says which tables people change.
+An edited script (S04-6) and a route without a feature or schema, or with a feature that nobody declared (S05-1), stop the start of the server. Whether a table needs `version` (S04-4) is seen by the reviewer, because only the design says which tables people change.
 
 Other rules marked "Auto" are added by the story that builds what they are about: S05-7 and S11 with the first page, S09-2 with the first complete capability, and the test that goes through all declared actions (BR-ACT-01) with the first module that declares some. Until then the reviewer checks them.
 

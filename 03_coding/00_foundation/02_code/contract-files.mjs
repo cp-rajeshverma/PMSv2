@@ -11,6 +11,11 @@ const CONTRACTS = [
     source: '02_design/00_foundation/05_contracts/health.yaml',
     target: '00_foundation/02_code/packages/contract.json',
   },
+  {
+    source: '02_design/04_user-access/02_contracts/api.yaml',
+    app: 'sia',
+    target: '04_user-access/02_code/sia/server/contract.json',
+  },
 ];
 
 /** All contracts by their path. They refer to each other. */
@@ -42,9 +47,10 @@ export function serverContract(documents, source, app) {
           {
             method: method.toUpperCase(),
             address: `${document.servers?.[0].url ?? ''}${path.replace(/\{(\w+)\}/g, ':$1')}`,
-            roles: operation['x-roles'],
+            feature: operation['x-feature'],
             status: goodStatus(operation),
             ...inputOf(path, parameters),
+            ...browserOf(operation, parameters),
             ...(method === 'get' ? {} : { body: bodyOf(whole(operation.requestBody)) }),
           },
         ];
@@ -90,6 +96,15 @@ function inputOf(path, parameters) {
     query: closed(inside('query')),
     ...(requestKey ? { requestKey: requestKey.schema } : {}),
   };
+}
+
+/** Marks what gets the cookie and may set one. A repeat with a request key would get its answer without the cookie. */
+function browserOf({ 'x-browser': browser }, parameters) {
+  if (browser === undefined) return {};
+  if (browser !== true) throw new Error('"x-browser" can only be true');
+  if (parameters.some((one) => one.name === 'Request-Key'))
+    throw new Error('"x-browser" is not possible with a request key');
+  return { browser };
 }
 
 const closed = (parameters) => ({

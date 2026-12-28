@@ -1,16 +1,30 @@
 // Starts SIA and RAM as they are started on a server: as a process of their own.
 import assert from 'node:assert/strict';
 import { fork } from 'node:child_process';
+import { createHash, scryptSync } from 'node:crypto';
 import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
+import { Database } from 'node:sqlite';
 import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { folderWith } from './folder.mjs';
 
 const code = resolve(import.meta.dirname, '../02_code');
 
+const running = new Set(); // the tests of this file run one after the other
+
 /** The settings of an installation of its own, in a temporary folder. */
 function settings(t, app, changes = {}) {
+  // Before the folder is removed: Windows keeps an open file, and a process that stays would keep this test open.
+  t.after(() =>
+    Promise.all(
+      [...running].map(({ child, ended }) => {
+        child.kill();
+        return ended;
+      }),
+    ),
+  );
   const root = folderWith(t, { 'data/.keep': '', 'backup/.keep': '', 'exchange/.keep': '', 'workspace/.keep': '' });
   return {
     PORT: '0',
@@ -18,18 +32,17 @@ function settings(t, app, changes = {}) {
     DATABASE_FILE: join(root, 'data', `${app}.db`),
     BACKUP_DIR: join(root, 'backup'),
     EXCHANGE_DIR: join(root, 'exchange'),
-    ...(app === 'sia' ? { WORKSPACE_DIR: join(root, 'workspace') } : {}),
+    ...(app === 'sia' ? { WORKSPACE_DIR: join(root, 'workspace'), OWN_COMPANY: 'SOFTSMITH' } : {}),
     ...changes,
   };
 }
 
-function start(t, app, env, execArgv = []) {
-  const child = fork(`${code}/${app}/start.mjs`, {
+function start(app, env, execArgv = [], file = `${code}/${app}/start.mjs`) {
+  const child = fork(file, {
     env: { SystemRoot: process.env.SystemRoot, ...env },
     silent: true,
     execArgv,
   });
-  t.after(() => child.kill());
   const lines = [];
   const waiting = [];
   let rest = '';
@@ -43,6 +56,9 @@ function start(t, app, env, execArgv = []) {
     }
   });
   const ended = new Promise((done) => child.on('close', done));
+  const started = { child, ended };
+  running.add(started);
+  ended.then(() => running.delete(started));
   const line = (event) =>
     Promise.race([
       new Promise((found) => {
@@ -56,7 +72,7 @@ function start(t, app, env, execArgv = []) {
 }
 
 test('S10-6: SIA and RAM run side by side, and one stops without the other', async (t) => {
-  const apps = ['sia', 'ram'].map((app) => start(t, app, settings(t, app)));
+  const apps = ['sia', 'ram'].map((app) => start(app, settings(t, app)));
   const [sia, ram] = apps;
   const [siaUp, ramUp] = await Promise.all(apps.map((app) => app.line('started')));
   assert.equal(siaUp.app, 'sia');
@@ -76,7 +92,7 @@ test('S10-6: SIA and RAM run side by side, and one stops without the other', asy
 
 test('Backup: after the start each application makes the backup it has missed, in the same folder', async (t) => {
   const env = settings(t, 'sia');
-  const apps = [start(t, 'sia', env), start(t, 'ram', { ...settings(t, 'ram'), BACKUP_DIR: env.BACKUP_DIR })];
+  const apps = [start('sia', env), start('ram', { ...settings(t, 'ram'), BACKUP_DIR: env.BACKUP_DIR })];
   for (const app of apps) assert.equal((await app.line('job_done')).kind, 'foundation_backup');
   const names = readdirSync(env.BACKUP_DIR).filter((name) => name !== '.keep');
   assert.deepEqual(names.map((name) => name.replace(/\d+-\d+/, 'time')).sort(), [
@@ -91,7 +107,7 @@ test('Backup: after the start each application makes the backup it has missed, i
 
 test('S08-5: a missing folder for backups is a warning, and the server works', async (t) => {
   const env = settings(t, 'sia');
-  const sia = start(t, 'sia', { ...env, BACKUP_DIR: join(env.BACKUP_DIR, 'gone') });
+  const sia = start('sia', { ...env, BACKUP_DIR: join(env.BACKUP_DIR, 'gone') });
   assert.equal((await sia.line('folder_missing')).level, 'warn');
   assert.match((await sia.line('job_repeats')).error, /gone.*does not exist/);
   assert.equal((await fetch(`${(await sia.line('started')).address}/health`)).status, 200);
@@ -102,7 +118,7 @@ test('S08-5: a missing folder for backups is a warning, and the server works', a
 test('S08-5, S08-6: without its folders the server works, warns, and uses them when they are back', async (t) => {
   const env = settings(t, 'sia');
   for (const name of ['WORKSPACE_DIR', 'EXCHANGE_DIR']) rmSync(env[name], { recursive: true });
-  const sia = start(t, 'sia', env);
+  const sia = start('sia', env);
   const { address } = await sia.line('started');
   const missing = sia.lines.filter(({ event }) => event === 'folder_missing');
   assert.deepEqual(missing.map(({ level, setting }) => `${level} ${setting}`).sort(), [
@@ -129,7 +145,7 @@ test('RULE-PRJ-10: SIA does not start when the workspace and the platform are no
   };
   await Promise.all(
     Object.entries(wrong).map(async ([WORKSPACE_DIR, named]) => {
-      const sia = start(t, 'sia', { ...env, WORKSPACE_DIR });
+      const sia = start('sia', { ...env, WORKSPACE_DIR });
       const started = sia.line('started').then(
         () => 'started',
         () => sia.ended,
@@ -146,13 +162,13 @@ test('RULE-PRJ-10: SIA does not start when the workspace and the platform are no
   assert.deepEqual(readdirSync(dirname(env.DATABASE_FILE)), ['.keep']);
 });
 
-test('S08-5: without a needed setting it does not start, and names it', async (t) => {
-  const sia = start(t, 'sia', {});
+test('S08-5: without a needed setting it does not start, and names it', async () => {
+  const sia = start('sia', {});
   assert.equal(await sia.ended, 1);
   assert.equal(sia.lines.length, 1);
   assert.equal(sia.lines[0].level, 'error');
   assert.equal(sia.lines[0].event, 'settings_wrong');
-  for (const name of ['PORT', 'ADDRESS', 'DATABASE_FILE', 'BACKUP_DIR', 'EXCHANGE_DIR', 'WORKSPACE_DIR'])
+  for (const name of ['PORT', 'ADDRESS', 'DATABASE_FILE', 'BACKUP_DIR', 'EXCHANGE_DIR', 'WORKSPACE_DIR', 'OWN_COMPANY'])
     assert.ok(sia.lines[0].problems.includes(`${name} is missing`));
 });
 
@@ -160,7 +176,7 @@ test('S08-5: when the port is taken it does not start, and says so', async (t) =
   const other = createServer();
   t.after(() => other.close());
   await new Promise((done) => other.listen(0, '127.0.0.1', done));
-  const sia = start(t, 'sia', settings(t, 'sia', { PORT: String(other.address().port) }));
+  const sia = start('sia', settings(t, 'sia', { PORT: String(other.address().port) }));
   assert.equal(await sia.ended, 1);
   assert.equal(sia.lines.at(-1).event, 'start_failed');
   assert.match(sia.lines.at(-1).error, /EADDRINUSE/);
@@ -168,7 +184,7 @@ test('S08-5: when the port is taken it does not start, and says so', async (t) =
 
 test('S06-2: an error that nobody expected is in the log, and the server ends', async (t) => {
   const later = "process.on('message', (m) => m === 'crash' && setTimeout(() => { throw new Error('unexpected') }))";
-  const sia = start(t, 'sia', settings(t, 'sia'), ['--import', `data:text/javascript,${encodeURIComponent(later)}`]);
+  const sia = start('sia', settings(t, 'sia'), ['--import', `data:text/javascript,${encodeURIComponent(later)}`]);
   await sia.line('started');
   sia.child.send('crash');
   assert.equal(await sia.ended, 1);
@@ -180,16 +196,130 @@ test('S06-2: an error that nobody expected is in the log, and the server ends', 
 
 test('S08-4, S08-5: the database is closed at the end. A second server on it does not start', async (t) => {
   const env = settings(t, 'sia');
-  const first = start(t, 'sia', env);
+  const first = start('sia', env);
   await first.line('started');
-  const second = start(t, 'sia', env);
+  const second = start('sia', env);
   assert.equal(await second.ended, 1);
   assert.match((await second.line('start_failed')).error, /in use by another/);
   first.child.send('stop');
   assert.equal(await first.ended, 0);
   assert.deepEqual(readdirSync(dirname(env.DATABASE_FILE)).sort(), ['.keep', 'sia.db']);
-  const third = start(t, 'sia', env);
+  const third = start('sia', env);
   await third.line('started');
   third.child.send('stop');
   assert.equal(await third.ended, 0);
+});
+
+/** Runs the command for the first person, and gives this person a password, as the link will do. */
+async function withAna(env, password) {
+  const args = ['--email', 'ana@softsmith.example', '--name', 'Ana Ruiz'];
+  const child = fork(`${code}/sia/first-person.mjs`, args, {
+    env: { SystemRoot: process.env.SystemRoot, ...env },
+    silent: true,
+  });
+  assert.equal(await new Promise((done) => child.on('close', done)), 0);
+  const hash = scryptSync(password, 'salt', 32, { N: 1024, r: 8, p: 1 }).toString('base64url');
+  const database = new Database(env.DATABASE_FILE);
+  database
+    .prepare('UPDATE user SET password_hash = ?')
+    .run(`scrypt$1024$8$1$${btoa('salt').replaceAll('=', '')}$${hash}`);
+  const at = '2026-01-01T00:00:00Z';
+  database
+    .prepare(`INSERT INTO user_session (org_id, user_id, token_hash, last_used_at, expires_at, created_at, changed_at)
+      VALUES (1, 1, 'of last year', ?1, ?1, ?1, ?1), (1, 99, 'of nobody', ?2, '2099', ?1, ?1)`)
+    .run(at, new Date().toISOString());
+  database.close();
+}
+
+test('RULE-ACC-18, RULE-ACC-20: the started SIA signs in and out, removes ended sessions and counts by network', async (t) => {
+  const password = 'correct horse battery';
+  const env = settings(t, 'sia', { WEB_SERVER: '127.0.0.1' });
+  await withAna(env, password);
+  const sia = start('sia', env);
+  const { address } = await sia.line('started');
+  const send = (method, { body, cookie, network = '203.0.113.9' } = {}) =>
+    fetch(`${address}/api/v1/session`, {
+      method,
+      headers: {
+        origin: env.ADDRESS,
+        'x-forwarded-for': network,
+        ...(body ? { 'content-type': 'application/json' } : {}),
+        ...(cookie ? { cookie } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+  const answer = await send('POST', { body: { email: 'Ana@Softsmith.example', password } });
+  assert.equal(answer.status, 200);
+  assert.equal((await answer.json()).data.name, 'Ana Ruiz');
+  const cookie = answer.headers.get('set-cookie').split(';')[0];
+  // AD-7: the check of user access is connected.
+  const account = (headers) => fetch(`${address}/api/v1/account`, { headers });
+  assert.equal((await account({})).status, 401);
+  assert.equal((await (await account({ cookie })).json()).data.email, 'ana@softsmith.example');
+  assert.equal((await send('DELETE', { cookie })).status, 200);
+
+  // Two networks behind the same web server are counted apart.
+  const body = { email: 'nobody@x.example', password: 'x' };
+  const many = await Promise.all(Array.from({ length: 12 }, () => send('POST', { body })));
+  assert.ok(many.some(({ status }) => status === 429));
+  const other = await send('POST', { body: { email: 'ana@softsmith.example', password }, network: '203.0.113.10' });
+  assert.notEqual(other.status, 429);
+
+  // S04-2: the nightly job, which runs after this start, names the session of nobody.
+  assert.equal((await sia.line('rows_point_to_nothing')).table, 'user_session');
+  await sia.line('job_done');
+  sia.child.send('stop');
+  assert.equal(await sia.ended, 0);
+  const database = new Database(env.DATABASE_FILE, { readOnly: true });
+  t.after(() => database.isOpen && database.close());
+  const hashes = database
+    .prepare('SELECT token_hash FROM user_session')
+    .all()
+    .map((row) => row.token_hash);
+  database.close();
+  assert.ok(!hashes.includes('of last year'));
+  const secret = cookie.split('=')[1];
+  assert.ok(hashes.includes('of nobody') && !hashes.includes(secret));
+  assert.ok(hashes.includes(createHash('sha256').update(secret).digest('hex')));
+  for (const text of [secret, password, 'ana@', '203.0.113'])
+    assert.ok(!JSON.stringify(sia.lines).includes(text), text);
+});
+
+test('S04-9: ended sessions are removed at each start, also when the nightly job has already run', async (t) => {
+  const env = settings(t, 'sia');
+  await withAna(env, 'correct horse battery');
+  const database = new Database(env.DATABASE_FILE);
+  const now = new Date().toISOString();
+  database
+    .prepare(`INSERT INTO job (kind, input, status, most_attempts, repeatable, created_at, ended_at)
+      VALUES ('foundation_backup', '{}', 'done', 1, 1, ?1, ?1)`)
+    .run(`${now.slice(0, 19)}Z`);
+  database.close();
+  const sia = start('sia', env);
+  await sia.line('started');
+  sia.child.send('stop');
+  assert.equal(await sia.ended, 0);
+  assert.ok(!sia.lines.some(({ event }) => event === 'job_started'));
+  const after = new Database(env.DATABASE_FILE, { readOnly: true });
+  t.after(() => after.isOpen && after.close());
+  const hashes = after
+    .prepare('SELECT token_hash FROM user_session')
+    .all()
+    .map((row) => row.token_hash);
+  after.close();
+  assert.deepEqual(hashes, ['of nobody']);
+});
+
+test('S08-6: without its pages an application starts, says so, and its API works', async (t) => {
+  const frame = JSON.stringify(pathToFileURL(join(code, 'packages/application.mjs')));
+  const root = folderWith(t, {
+    'start.mjs': `import { runApplication } from ${frame};\nawait runApplication('ram', () => ({ pages: import.meta.dirname }));`,
+  });
+  const ram = start('ram', settings(t, 'ram'), [], join(root, 'start.mjs'));
+  const { address } = await ram.line('started');
+  assert.equal(ram.lines.find(({ event }) => event === 'pages_missing').level, 'warn');
+  assert.equal((await fetch(`${address}/health`)).status, 200);
+  assert.equal((await fetch(`${address}/`)).status, 404);
+  ram.child.send('stop');
+  assert.equal(await ram.ended, 0);
 });

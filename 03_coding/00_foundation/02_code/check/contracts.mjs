@@ -1,9 +1,10 @@
-// Contracts: every reference leads somewhere, every operation names its roles (S05-1),
+// Contracts: every reference leads somewhere, every operation names its feature (S05-1),
 // and every good answer and exchanged file has an example that fits (S03-10). Examples of errors are checked, not demanded.
 import { readFileSync } from 'node:fs';
 import { basename, join, posix } from 'node:path';
 import Ajv from 'ajv/dist/2020.js';
 import { parse } from 'yaml';
+import { isFeature } from '../packages/api.mjs';
 
 const METHODS = ['get', 'put', 'post', 'delete', 'patch'];
 // An unknown word or format in a schema is a mistake in the contract, not something to skip.
@@ -121,8 +122,8 @@ function expectedExamples(file, document, documents, problems) {
   }
   const expected = [];
   for (const { path, method, operation } of operationsOf(document)) {
-    if (!Array.isArray(operation['x-roles']) || operation['x-roles'].length === 0) {
-      problems.push(`S05-1 ${file}: ${operation.operationId ?? `${method} ${path}`} names no roles`);
+    if (!isFeature(operation['x-feature'])) {
+      problems.push(`S05-1 ${file}: ${operation.operationId ?? `${method} ${path}`} names no feature`);
     }
     for (const status of Object.keys(operation.responses)) {
       const pointer = ['paths', path, method, 'responses', status].map(escapeStep).join('/');

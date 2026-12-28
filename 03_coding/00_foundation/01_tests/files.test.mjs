@@ -125,11 +125,13 @@ test('AD-5: "before" is asked again when the file was in use', { skip: !onWindow
 test('a file that another program holds alone is tried again', { skip: !onWindows }, async (t) => {
   const root = place(t, { 'a.md': 'text', 'b.md': 'text' });
   const command = `$h = 'a.md','b.md' | % { [IO.File]::Open((Join-Path '${root}' $_), 'Open', 'ReadWrite', 'None') }
-    'held'; Start-Sleep -Milliseconds 700; $h | % { $_.Close() }`;
+    'held'; [void][Console]::In.ReadLine(); $h | % { $_.Close() }`;
   const other = spawn('powershell.exe', ['-NoProfile', '-Command', command]);
   const ended = new Promise((done) => other.on('close', done));
   await new Promise((done) => other.stdout.once('data', done));
   assert.throws(() => readFileSync(join(root, 'a.md')), { code: 'EBUSY' });
+  // On request and not after a time: PowerShell loads its command for waiting only then, which can take seconds.
+  setTimeout(() => other.stdin.end('\n'), 300);
   const [content, removed] = await Promise.all([readWhole(join(root, 'a.md')), removeFile(join(root, 'b.md'))]);
   assert.equal(content.toString(), 'text');
   assert.equal(removed, 'removed');

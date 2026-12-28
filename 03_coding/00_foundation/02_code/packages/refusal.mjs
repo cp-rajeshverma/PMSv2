@@ -6,7 +6,7 @@
 export class Refusal extends Error {
   constructor(status, code, message, more = {}) {
     // Anything else is a mistake of the server. It is thrown as a normal error, so that it gets into the log.
-    if (![400, 401, 403, 404, 409, 422, 503].includes(status))
+    if (![400, 401, 403, 404, 409, 422, 429, 503].includes(status))
       throw new Error(`A refusal cannot have status ${status}`);
     super(message);
     this.status = status;

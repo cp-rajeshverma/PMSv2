@@ -116,7 +116,7 @@ A module may use a module with a lower or equal build order. It never uses one t
 
 - **Applies to:** all server code
 - **Prevents:** two capabilities changing the same data in different ways
-- **Rule:** only the owning module reads or writes a table. Others call its service. Table names start with the capability, for example `run_run`, `run_publish`.
+- **Rule:** only the owning module reads or writes a table. Others call its service. A table is named after its entity, for example `project`, `run`. The script that creates it says which module owns it.
 
 ### AD-3 — The server decides, the browser shows
 
@@ -128,8 +128,8 @@ A module may use a module with a lower or equal build order. It never uses one t
 
 - **Applies to:** all stored data
 - **Prevents:** damaged or contradicting data
-- **Rule:** each application has one database file, opened by one server process. A change is one transaction. Rules that must never break are also constraints in the database, for example one active run for each project. Structure changes are numbered scripts that run once at start, after a backup.
-- **Records:** [ADR-001](../04_adr/ADR-001-sqlite-in-node.md), and for the shared and the dedicated database [ADR-006](../04_adr/ADR-006-one-database-for-all-projects.md)
+- **Rule:** each application has one database file, opened by one server process. A change is one transaction. Changes run one after the other. Business rules are in the service of the module, and the database holds entities only. Structure changes are numbered scripts that run once at start, after a backup.
+- **Records:** [ADR-001](../04_adr/ADR-001-sqlite-in-node.md), [ADR-010](../04_adr/ADR-010-database-holds-entities-only.md) for where rules are, and for the shared and the dedicated database [ADR-006](../04_adr/ADR-006-one-database-for-all-projects.md)
 
 ### AD-5 — Document text lives in the database, files are copies
 
@@ -151,7 +151,7 @@ A module may use a module with a lower or equal build order. It never uses one t
 
 - **Applies to:** every request
 - **Prevents:** a hidden button being the only protection
-- **Rule:** the server refuses a request unless the route names the roles that may use it and the person has one of them in that project. The session is a cookie that scripts cannot read and other sites cannot send. Passwords are stored as salted `scrypt` hashes. A request that changes something must come from the application's own address.
+- **Rule:** the server refuses a request unless the route names a feature and the person has a role with this feature in that project. Which roles have a feature is data. The session is a cookie that scripts cannot read and other sites cannot send. Passwords are stored as salted `scrypt` hashes. A request that changes something must come from the application's own address.
 
 ### AD-8 — No change without a log entry
 
@@ -205,7 +205,7 @@ A module may use a module with a lower or equal build order. It never uses one t
 |---|---|
 | Ids | People see `SIARAM`, `RUN-003`, `SIARAM-BRD-PROJECT`, `r0.3`. Tables also have an internal number, which never leaves the server |
 | Table and column names | Lower case with underscores, singular: `project`, `started_at` |
-| Tables | `STRICT`, with foreign keys on |
+| Tables | `STRICT`, without foreign keys and triggers. The same columns for organization, active and who changed it (S04-4) |
 | Time | Stored in UTC as `2026-12-26T10:30:00Z`. Shown in the person's time zone |
 | Money | Whole millionths of a US dollar, never a decimal fraction |
 | Addresses of the API | `/api/v1/projects/SIARAM/runs/RUN-003` |
@@ -228,7 +228,7 @@ Checked on 26 December 2026.
 | SQLite | The one inside Node.js, module `node:sqlite` | Database |
 | Fastify | 5.12.10 | API: routes, input checks, answer format |
 | LowDB | 7.0.1, not 8 | Browser storage. See [ADR-004](../04_adr/ADR-004-lowdb-in-browser.md) |
-| esbuild | 0.28.2 | Minifying browser scripts, at build time only |
+| esbuild | 0.28.2 | Minifying browser scripts, at build time only. See [ADR-011](../04_adr/ADR-011-esbuild-for-pages.md) |
 | Nodemailer | 11.4.0 | Sending email. See [ADR-008](../04_adr/ADR-008-mail-with-nodemailer.md) |
 | ajv | 8.21.0 | Checking exchanged files. See [ADR-009](../04_adr/ADR-009-packages-for-contracts-and-checks.md) |
 | yaml, Biome | 2.9.1, 2.6.12 | Reading contracts; format and lint. Only while developing and building. See [ADR-009](../04_adr/ADR-009-packages-for-contracts-and-checks.md) |
@@ -338,7 +338,7 @@ Every capability follows all rules. These need the most attention:
 | Capability | Watch |
 |---|---|
 | `01_project` | AD-3 for suggestions, AD-11 for folders, AD-6 for the project list |
-| `02_run` | AD-4 for one active run, AD-5 for compare and delete, AD-6 for publishing, AD-9 |
+| `02_run` | One active run is a rule of the service (AD-4), AD-5 for compare and delete, AD-6 for publishing, AD-9 |
 | `03_activity-log` | AD-8. It is needed by the first change of `01_project`, so its writing part is built with the foundation |
 | `04_user-access` | AD-7. Its basic part is needed before any other page |
 | `05_vision`, `09_discovery`, `11_requirement`, `12_solution` | [Boundaries for AI models](#boundaries-for-ai-models), AD-5, AD-10, AD-13 |
@@ -373,8 +373,11 @@ Changed after approval, on 26 December 2026, as asked by Rajesh Verma: [workspac
 
 Changed on 27 December 2026, as approved by Rajesh Verma with the plan of the coding foundation: the folder `database`, shared server code in `packages/`, `/health`, and the packages of ADR-009. With story 5 of the foundation: the request key, the setting `ADDRESS`, and the errors 500 and 503. With story 6: the time of the nightly backup, and its folder on another disk or computer. With story 7: what AD-11 covers, what each application may write and delete, and the settings of the folders.
 
+Changed on 28 December 2026, after decisions of Rajesh Verma on the database: AD-2, AD-4 and AD-7, see [ADR-010](../04_adr/ADR-010-database-holds-entities-only.md).
+
 ## Approval
 
 | Role | Name | Decision | Date |
 |---|---|---|---|
 | Owner of the MVP scope | Rajesh Verma | Approved | 26 Dec 2026 |
+| Owner of the MVP scope | Rajesh Verma | Changes of 28 December approved | 28 Dec 2026 |

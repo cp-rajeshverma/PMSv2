@@ -16,6 +16,7 @@ const MAY_USE_FILES = {
   [`${PACKAGES}backups.mjs`]: 'removes old backups',
   [`${PACKAGES}nightly.mjs`]: 'free disk space',
   [`${PACKAGES}application.mjs`]: 'whether the folder for backups is there',
+  [`${PACKAGES}pages.mjs`]: 'the pages that the build made',
   [`${PACKAGES}build-number.mjs`]: 'the number of the build',
 };
 const INSIDE = [WRITER, `${PACKAGES}paths.mjs`];

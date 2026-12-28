@@ -1,0 +1,118 @@
+{
+  "data": [
+    {
+      "user": "elena-rossi",
+      "name": "Elena Rossi",
+      "email": "elena.rossi@aismith.example",
+      "organization": {
+        "organization": "aismith",
+        "name": "AISMITH",
+        "own": false
+      },
+      "status": "active",
+      "platform_admin": false,
+      "initiator": true,
+      "projects": [
+        {
+          "project": "SDC",
+          "title": "Software Development Center",
+          "roles": [
+            {
+              "role": "sponsor",
+              "name": "Sponsor"
+            },
+            {
+              "role": "team_member",
+              "name": "Team member"
+            }
+          ]
+        }
+      ],
+      "last_sign_in_at": "2026-12-24T10:40:00Z"
+    },
+    {
+      "user": "meera-shah",
+      "name": "Meera Shah",
+      "email": "meera.shah@softsmith.example",
+      "organization": {
+        "organization": "softsmith",
+        "name": "SOFTSMITH",
+        "own": true
+      },
+      "status": "active",
+      "platform_admin": true,
+      "initiator": false,
+      "projects": [],
+      "last_sign_in_at": "2026-12-26T03:10:00Z"
+    },
+    {
+      "user": "nina-park",
+      "name": "Nina Park",
+      "email": "nina.park@softsmith.example",
+      "organization": {
+        "organization": "softsmith",
+        "name": "SOFTSMITH",
+        "own": true
+      },
+      "status": "invited",
+      "platform_admin": false,
+      "initiator": false,
+      "projects": [
+        {
+          "project": "SIARAM",
+          "title": "AI SDLC Pipe Platform",
+          "roles": [
+            {
+              "role": "experience_designer",
+              "name": "Experience designer"
+            },
+            {
+              "role": "team_member",
+              "name": "Team member"
+            }
+          ]
+        }
+      ],
+      "last_sign_in_at": null
+    },
+    {
+      "user": "omar-haddad",
+      "name": "Omar Haddad",
+      "email": "omar.haddad@softsmith.example",
+      "organization": {
+        "organization": "softsmith",
+        "name": "SOFTSMITH",
+        "own": true
+      },
+      "status": "inactive",
+      "platform_admin": false,
+      "initiator": false,
+      "projects": [
+        {
+          "project": "SIARAM",
+          "title": "AI SDLC Pipe Platform",
+          "roles": [
+            {
+              "role": "qa",
+              "name": "QA"
+            },
+            {
+              "role": "team_member",
+              "name": "Team member"
+            }
+          ]
+        }
+      ],
+      "last_sign_in_at": "2026-12-02T05:50:00Z"
+    }
+  ],
+  "more": false,
+  "can": {
+    "invite": {
+      "ok": true
+    },
+    "everyone": {
+      "ok": true
+    }
+  }
+}

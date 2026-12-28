@@ -1,0 +1,5 @@
+{
+  "code": "feature_locked",
+  "message": "Only platform admins can deactivate a user. This cannot be given to another role.",
+  "request": "req-41fl"
+}
