@@ -52,6 +52,8 @@ export function accessService({
     ...ownAccount(own),
     // roleWith, mayUse, projectsOf, mayHaveCustomer, addProjectAdmin, organizationNamed, ownerId, nameOfUser, nameOfOrganization
     ...forProjects({ ...own, features, projectsOfCustomer }),
+    /** The id of the own organization, or undefined before the first person. */
+    ownOrganization: () => ownOrganization(database, organization)?.id,
     /** The codes of all roles that somebody can have in a project, for a feature that everybody there has. */
     rolesInProject: ROLES_IN_PROJECT,
     /** At each start and every night. What has ended is of no use any more, and a part of it is about people (S04-9). */

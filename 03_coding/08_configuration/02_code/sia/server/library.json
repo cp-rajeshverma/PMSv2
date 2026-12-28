@@ -1,0 +1,1664 @@
+{
+  "format": 1,
+  "version": 1,
+  "domains": [
+    {
+      "id": "healthcare",
+      "name": "Healthcare",
+      "words": [
+        "clinic",
+        "patient",
+        "doctor",
+        "nurse",
+        "hospital",
+        "medical",
+        "health",
+        "healthcare",
+        "pharmacy",
+        "pharmacies",
+        "telehealth"
+      ],
+      "sub_domains": [
+        {
+          "id": "clinical-records",
+          "name": "Clinical records"
+        },
+        {
+          "id": "healthcare-billing",
+          "name": "Claims and billing"
+        },
+        {
+          "id": "pharmacy",
+          "name": "Pharmacy"
+        },
+        {
+          "id": "telehealth",
+          "name": "Telehealth"
+        },
+        {
+          "id": "medical-devices",
+          "name": "Medical devices"
+        },
+        {
+          "id": "public-health",
+          "name": "Public health"
+        }
+      ]
+    },
+    {
+      "id": "education",
+      "name": "Education",
+      "words": [
+        "student",
+        "school",
+        "teacher",
+        "exam",
+        "college",
+        "university",
+        "universities",
+        "classroom",
+        "education"
+      ],
+      "sub_domains": [
+        {
+          "id": "admissions",
+          "name": "Admissions"
+        },
+        {
+          "id": "learning-management",
+          "name": "Learning management"
+        },
+        {
+          "id": "student-records",
+          "name": "Student records"
+        },
+        {
+          "id": "examinations",
+          "name": "Examinations"
+        },
+        {
+          "id": "education-fees",
+          "name": "Fees and finance"
+        }
+      ]
+    },
+    {
+      "id": "retail",
+      "name": "Retail and e-commerce",
+      "words": [
+        "shop",
+        "webshop",
+        "cart",
+        "checkout",
+        "catalogue",
+        "catalog",
+        "retail",
+        "retailer",
+        "commerce",
+        "ecommerce"
+      ],
+      "sub_domains": [
+        {
+          "id": "online-store",
+          "name": "Online store"
+        },
+        {
+          "id": "point-of-sale",
+          "name": "Point of sale"
+        },
+        {
+          "id": "inventory-and-supply",
+          "name": "Inventory and supply"
+        },
+        {
+          "id": "retail-loyalty",
+          "name": "Loyalty"
+        },
+        {
+          "id": "retail-delivery",
+          "name": "Delivery"
+        }
+      ]
+    },
+    {
+      "id": "banking",
+      "name": "Banking and financial services",
+      "words": [
+        "bank",
+        "banking",
+        "payment",
+        "lending",
+        "loan",
+        "wallet",
+        "treasury"
+      ],
+      "sub_domains": [
+        {
+          "id": "retail-banking",
+          "name": "Retail banking"
+        },
+        {
+          "id": "payments",
+          "name": "Payments"
+        },
+        {
+          "id": "cards",
+          "name": "Cards"
+        },
+        {
+          "id": "lending",
+          "name": "Lending"
+        },
+        {
+          "id": "treasury-and-markets",
+          "name": "Treasury and markets"
+        },
+        {
+          "id": "know-your-customer",
+          "name": "Know your customer"
+        },
+        {
+          "id": "wealth-management",
+          "name": "Wealth management"
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "name": "Insurance",
+      "words": [
+        "insurance",
+        "insurer",
+        "underwriting",
+        "policyholder"
+      ],
+      "sub_domains": [
+        {
+          "id": "policy-administration",
+          "name": "Policy administration"
+        },
+        {
+          "id": "insurance-claims",
+          "name": "Claims"
+        },
+        {
+          "id": "underwriting",
+          "name": "Underwriting"
+        },
+        {
+          "id": "distribution-and-agents",
+          "name": "Distribution and agents"
+        }
+      ]
+    },
+    {
+      "id": "public",
+      "name": "Public sector and government",
+      "words": [
+        "citizen",
+        "council",
+        "government",
+        "ministry",
+        "ministries",
+        "municipal",
+        "tax",
+        "taxes"
+      ],
+      "sub_domains": [
+        {
+          "id": "citizen-services",
+          "name": "Citizen services"
+        },
+        {
+          "id": "licences-and-permits",
+          "name": "Licences and permits"
+        },
+        {
+          "id": "tax-and-revenue",
+          "name": "Tax and revenue"
+        },
+        {
+          "id": "social-benefits",
+          "name": "Social benefits"
+        },
+        {
+          "id": "public-records",
+          "name": "Records"
+        }
+      ]
+    },
+    {
+      "id": "telecom",
+      "name": "Telecom",
+      "words": [
+        "telecom",
+        "subscriber",
+        "broadband",
+        "sim",
+        "roaming"
+      ],
+      "sub_domains": [
+        {
+          "id": "telecom-billing",
+          "name": "Billing"
+        },
+        {
+          "id": "network-operations",
+          "name": "Network operations"
+        },
+        {
+          "id": "customer-care",
+          "name": "Customer care"
+        },
+        {
+          "id": "service-provisioning",
+          "name": "Service provisioning"
+        }
+      ]
+    },
+    {
+      "id": "manufacturing",
+      "name": "Manufacturing",
+      "words": [
+        "factory",
+        "factories",
+        "manufacturing",
+        "manufacturer",
+        "assembly"
+      ],
+      "sub_domains": [
+        {
+          "id": "production-planning",
+          "name": "Production planning"
+        },
+        {
+          "id": "manufacturing-quality",
+          "name": "Quality"
+        },
+        {
+          "id": "maintenance",
+          "name": "Maintenance"
+        },
+        {
+          "id": "supply-chain",
+          "name": "Supply chain"
+        }
+      ]
+    },
+    {
+      "id": "travel",
+      "name": "Travel and hospitality",
+      "words": [
+        "hotel",
+        "travel",
+        "flight",
+        "trip",
+        "guest",
+        "airline",
+        "reservation"
+      ],
+      "sub_domains": [
+        {
+          "id": "booking",
+          "name": "Booking"
+        },
+        {
+          "id": "travel-loyalty",
+          "name": "Loyalty"
+        },
+        {
+          "id": "travel-operations",
+          "name": "Operations"
+        }
+      ]
+    },
+    {
+      "id": "hr",
+      "name": "HR and payroll",
+      "words": [
+        "employee",
+        "payroll",
+        "attendance",
+        "recruitment",
+        "salary",
+        "salaries",
+        "timesheet"
+      ],
+      "sub_domains": [
+        {
+          "id": "payroll",
+          "name": "Payroll"
+        },
+        {
+          "id": "attendance",
+          "name": "Attendance"
+        },
+        {
+          "id": "absence",
+          "name": "Leave"
+        },
+        {
+          "id": "employee-records",
+          "name": "Employee records"
+        },
+        {
+          "id": "recruitment",
+          "name": "Recruitment"
+        },
+        {
+          "id": "performance",
+          "name": "Performance"
+        }
+      ]
+    },
+    {
+      "id": "it",
+      "name": "Information Technology",
+      "words": [
+        "software",
+        "development",
+        "developer",
+        "platform",
+        "sdlc",
+        "devops",
+        "cybersecurity"
+      ],
+      "sub_domains": [
+        {
+          "id": "software-development",
+          "name": "Software development"
+        },
+        {
+          "id": "platforms-and-tools",
+          "name": "Platforms and tools"
+        },
+        {
+          "id": "infrastructure-and-cloud",
+          "name": "Infrastructure and cloud"
+        },
+        {
+          "id": "cyber-security",
+          "name": "Cyber security"
+        },
+        {
+          "id": "data-and-ai",
+          "name": "Data and AI"
+        },
+        {
+          "id": "it-service-management",
+          "name": "IT service management"
+        }
+      ]
+    },
+    {
+      "id": "other",
+      "name": "Other",
+      "words": [],
+      "sub_domains": []
+    }
+  ],
+  "regions": [
+    {
+      "id": "in",
+      "name": "India"
+    },
+    {
+      "id": "eu",
+      "name": "European Union and EEA"
+    },
+    {
+      "id": "uk",
+      "name": "United Kingdom"
+    },
+    {
+      "id": "us",
+      "name": "United States"
+    },
+    {
+      "id": "me",
+      "name": "Middle East"
+    },
+    {
+      "id": "apac",
+      "name": "Other Asia-Pacific"
+    },
+    {
+      "id": "other",
+      "name": "Other regions"
+    }
+  ],
+  "data_types": [
+    {
+      "id": "personal",
+      "name": "Personal data of people"
+    },
+    {
+      "id": "health",
+      "name": "Health data"
+    },
+    {
+      "id": "cards",
+      "name": "Payment card data"
+    },
+    {
+      "id": "children",
+      "name": "Data of children"
+    },
+    {
+      "id": "financial",
+      "name": "Financial records or transactions"
+    },
+    {
+      "id": "none",
+      "name": "None of these"
+    }
+  ],
+  "not_covered": [
+    {
+      "id": "health-outside-us",
+      "text": "There is no pack yet for health rules outside the United States.",
+      "domains": [
+        "healthcare"
+      ],
+      "data_types": [
+        "health"
+      ],
+      "regions": [
+        "in",
+        "eu",
+        "uk",
+        "me",
+        "apac",
+        "other"
+      ]
+    },
+    {
+      "id": "privacy-other-regions",
+      "text": "There is no pack yet for the privacy laws of the United States, the Middle East, other Asia-Pacific and other regions. The packs for health data and student records in the United States cover only these.",
+      "data_types": [
+        "personal",
+        "health",
+        "cards",
+        "children"
+      ],
+      "regions": [
+        "us",
+        "me",
+        "apac",
+        "other"
+      ]
+    },
+    {
+      "id": "children-online",
+      "text": "There is no pack yet for rules on online services for children.",
+      "data_types": [
+        "children"
+      ]
+    },
+    {
+      "id": "education",
+      "text": "There is no pack yet for education rules outside the United States.",
+      "domains": [
+        "education"
+      ],
+      "regions": [
+        "in",
+        "eu",
+        "uk",
+        "me",
+        "apac",
+        "other"
+      ]
+    },
+    {
+      "id": "banking",
+      "text": "There is no pack yet for payments regulation, prudential rules or local banking rules.",
+      "domains": [
+        "banking"
+      ]
+    },
+    {
+      "id": "insurance",
+      "text": "There is no pack yet for insurance regulation.",
+      "domains": [
+        "insurance"
+      ]
+    },
+    {
+      "id": "retail",
+      "text": "There is no pack yet for consumer protection and e-commerce rules.",
+      "domains": [
+        "retail"
+      ]
+    },
+    {
+      "id": "public",
+      "text": "There is no pack yet for government security baselines or records law.",
+      "domains": [
+        "public"
+      ]
+    },
+    {
+      "id": "telecom",
+      "text": "There is no pack yet for telecom regulation. The TM Forum pack is about industry frameworks, not law.",
+      "domains": [
+        "telecom"
+      ]
+    },
+    {
+      "id": "manufacturing",
+      "text": "There is no pack yet for quality management or functional safety standards.",
+      "domains": [
+        "manufacturing"
+      ]
+    },
+    {
+      "id": "travel",
+      "text": "There is no pack yet for travel and hospitality rules.",
+      "domains": [
+        "travel"
+      ]
+    },
+    {
+      "id": "hr",
+      "text": "There is no pack yet for labour, payroll tax and social security law.",
+      "domains": [
+        "hr"
+      ]
+    },
+    {
+      "id": "it",
+      "text": "There is no pack yet for rules on artificial intelligence.",
+      "domains": [
+        "it"
+      ]
+    },
+    {
+      "id": "other",
+      "text": "SIA can only suggest from the packs it holds.",
+      "domains": [
+        "other"
+      ]
+    }
+  ],
+  "packs": [
+    {
+      "id": "aml-kyc",
+      "short_name": "AML and KYC",
+      "name": "AML and KYC controls",
+      "standard": "Anti-money-laundering and know-your-customer controls. No single law: it differs by country",
+      "scope": "Solutions that onboard customers or move money for them",
+      "reason": "Customer identification and financial-crime controls",
+      "domains": [
+        "banking"
+      ],
+      "confirmed": null,
+      "rules": [
+        {
+          "id": "AMLKYC-01",
+          "title": "Customer identification",
+          "text": "The data and documents needed to identify a customer, and when they are checked, are stated for each customer type.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "AMLKYC-02",
+          "title": "Risk rating",
+          "text": "Customers receive a risk rating from stated factors, and the rating decides how closely they are monitored.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "AMLKYC-03",
+          "title": "Transaction monitoring",
+          "text": "Rules or scenarios that raise alerts on unusual transactions are described, with who reviews an alert and how fast.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "AMLKYC-04",
+          "title": "Sanctions and watch-list screening",
+          "text": "Customers and parties to a payment are screened against watch lists at onboarding and when the lists change.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "AMLKYC-05",
+          "title": "Suspicious activity reporting",
+          "text": "The steps from an alert to a report to the authority are defined, and access to these cases is restricted.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "AMLKYC-06",
+          "title": "Record keeping",
+          "text": "Identification records and transaction records are kept for the stated period and can be retrieved on request.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dpdp",
+      "short_name": "DPDP",
+      "name": "DPDP Act (India)",
+      "standard": "Digital Personal Data Protection Act, 2023, and the Rules of November 2025 (India)",
+      "scope": "Solutions that process digital personal data of people in India. Most duties apply from May 2027",
+      "reason": "Personal data of people in India",
+      "data_types": [
+        "personal",
+        "health",
+        "cards",
+        "children"
+      ],
+      "regions": [
+        "in"
+      ],
+      "confirmed": null,
+      "rules": [
+        {
+          "id": "DPDP-01",
+          "title": "Personal data and purpose identified",
+          "text": "Every personal data item and the purpose it is processed for are identified in the requirements and the data model.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "DPDP-02",
+          "title": "Notice and consent",
+          "text": "Where consent is the basis, the notice, the capture of consent and its withdrawal are designed; other lawful uses are named.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "DPDP-03",
+          "title": "Accuracy, retention and erasure",
+          "text": "Data is kept accurate, a retention period is stated for each kind of data, and erasure when the purpose ends is designed.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "DPDP-04",
+          "title": "Rights and grievance redress",
+          "text": "A person can see a summary of their data, correct or erase it, and reach a grievance contact; who handles each request is stated.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "DPDP-05",
+          "title": "Security safeguards and breach intimation",
+          "text": "Reasonable security safeguards are described, and the steps to inform the authority and the people affected after a breach are assigned.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        },
+        {
+          "id": "DPDP-06",
+          "title": "Children and transfers",
+          "text": "Where users may be under 18, parental consent and the limits on tracking are designed; transfers outside India are checked against the restrictions in force.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ferpa",
+      "short_name": "FERPA",
+      "name": "FERPA (student records, US)",
+      "standard": "Family Educational Rights and Privacy Act (US)",
+      "scope": "Solutions that hold education records of students at US institutions",
+      "reason": "Student education records in the United States",
+      "domains": [
+        "education"
+      ],
+      "regions": [
+        "us"
+      ],
+      "confirmed": null,
+      "rules": [
+        {
+          "id": "FERPA-01",
+          "title": "Education records identified",
+          "text": "Every data item that belongs to a student education record is identified in the requirements and the data model.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "FERPA-02",
+          "title": "Legitimate educational interest",
+          "text": "Each role sees only the student records its task needs; the role and data scope are stated per function.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "FERPA-03",
+          "title": "Consent and disclosure log",
+          "text": "Disclosure of records outside the institution needs consent or a stated exception, and each disclosure is recorded.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "FERPA-04",
+          "title": "Inspect and correct",
+          "text": "A student or parent can inspect records and ask for a correction; the process and its time limit are described.",
+          "stages": [
+            2
+          ],
+          "artifacts": [
+            "brd"
+          ]
+        },
+        {
+          "id": "FERPA-05",
+          "title": "Directory information",
+          "text": "Which data counts as directory information is stated, and the person's right to opt out is supported.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "FERPA-06",
+          "title": "Audit and protection",
+          "text": "Access to and changes of records are logged with who, what and when, and the data is protected in transit and at rest.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gdpr",
+      "short_name": "GDPR",
+      "name": "GDPR and UK GDPR",
+      "standard": "General Data Protection Regulation (EU) 2016/679, and UK GDPR",
+      "scope": "Solutions that process personal data of people in the EU or the UK",
+      "reason": "Personal data of people in the EU or the UK",
+      "data_types": [
+        "personal",
+        "health",
+        "cards",
+        "children"
+      ],
+      "regions": [
+        "eu",
+        "uk"
+      ],
+      "confirmed": null,
+      "rules": [
+        {
+          "id": "GDPR-01",
+          "title": "Personal data identified",
+          "text": "Every personal data item is identified in the requirements and the data model, with the purpose it is kept for.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "GDPR-02",
+          "title": "Lawful basis and purpose",
+          "text": "Each purpose of processing has a stated lawful basis, and data is not reused for another purpose without a new basis.",
+          "stages": [
+            2
+          ],
+          "artifacts": [
+            "brd"
+          ]
+        },
+        {
+          "id": "GDPR-03",
+          "title": "Minimisation and retention",
+          "text": "Only the data needed is collected, and a retention period and a deletion step are stated for each kind of personal data.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "GDPR-04",
+          "title": "Rights of the person",
+          "text": "Access, correction, erasure and export of a person's data are supported by design: who handles the request, how, and within what time.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "GDPR-05",
+          "title": "Security and breach handling",
+          "text": "Access is limited by role, data is protected in transit and at rest, access is logged, and breach detection and notification steps are assigned.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        },
+        {
+          "id": "GDPR-06",
+          "title": "Processors and transfers",
+          "text": "Where data is stored and processed is stated, and third-party processors and transfers outside the EU or UK are listed with their safeguards.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hipaa",
+      "short_name": "HIPAA",
+      "name": "HIPAA (healthcare, US)",
+      "standard": "HIPAA Privacy Rule and Security Rule (US)",
+      "scope": "Solutions that handle protected health information",
+      "reason": "Health data in the United States",
+      "domains": [
+        "healthcare"
+      ],
+      "data_types": [
+        "health"
+      ],
+      "regions": [
+        "us"
+      ],
+      "confirmed": null,
+      "rules": [
+        {
+          "id": "HIPAA-01",
+          "title": "Protected data identified",
+          "text": "Every data item that is protected health information is identified in the requirements and the data model.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "HIPAA-02",
+          "title": "Minimum necessary access",
+          "text": "Each role sees only the protected data its task needs; the role and data scope are stated per function.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "HIPAA-03",
+          "title": "Audit controls",
+          "text": "Access to and changes of protected data are logged with who, what and when, and the log is protected.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        },
+        {
+          "id": "HIPAA-04",
+          "title": "Transmission and storage protection",
+          "text": "Protected data is encrypted in transit; encryption at rest or the reason for not using it is stated.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        },
+        {
+          "id": "HIPAA-05",
+          "title": "Person authentication",
+          "text": "Each user has a unique identity, sessions end after inactivity, and emergency access is described.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        },
+        {
+          "id": "HIPAA-06",
+          "title": "Business associates and breach handling",
+          "text": "Third parties that touch protected data are listed, and the breach notification steps are assigned to a role.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "HIPAA-07",
+          "title": "Access by the patient",
+          "text": "A patient can see and get a copy of their own health data: who handles the request, how, and within what time.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "iso-27001",
+      "short_name": "ISO 27001",
+      "name": "ISO/IEC 27001 (information security)",
+      "standard": "ISO/IEC 27001:2022",
+      "scope": "Any solution that holds or processes business or personal data",
+      "reason": "Not tied to a domain or a region.",
+      "for_any_project": true,
+      "confirmed": null,
+      "rules": [
+        {
+          "id": "ISO27001-01",
+          "title": "Assets and classification",
+          "text": "The data and systems are listed and classified, and the protection each class needs is stated.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "ISO27001-02",
+          "title": "Access control",
+          "text": "Access follows least privilege, roles are defined per function, and a periodic review of access is described.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        },
+        {
+          "id": "ISO27001-03",
+          "title": "Cryptography and keys",
+          "text": "What is encrypted in transit and at rest is stated, and who owns the keys and how they are rotated.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        },
+        {
+          "id": "ISO27001-04",
+          "title": "Logging and monitoring",
+          "text": "Security-relevant events are logged and monitored, and who is alerted is stated.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        },
+        {
+          "id": "ISO27001-05",
+          "title": "Suppliers and third parties",
+          "text": "Third-party services are listed with the data they see and the security expected of them.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "ISO27001-06",
+          "title": "Continuity and recovery",
+          "text": "Backup, recovery targets and the steps after a major failure are stated for the data in scope.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        },
+        {
+          "id": "ISO27001-07",
+          "title": "Secure development",
+          "text": "Security testing and the fixing of vulnerabilities are part of the delivery plan and the acceptance criteria.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pci-dss",
+      "short_name": "PCI DSS",
+      "name": "PCI DSS (payment cards)",
+      "standard": "Payment Card Industry Data Security Standard 4.0.1",
+      "scope": "Solutions that store, process or transmit payment card data",
+      "reason": "Payment card data is stored, processed or sent",
+      "data_types": [
+        "cards"
+      ],
+      "confirmed": null,
+      "rules": [
+        {
+          "id": "PCI-01",
+          "title": "Card data scope stated",
+          "text": "The design states whether card data is stored, processed or transmitted, and draws the boundary of the systems in scope.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "PCI-02",
+          "title": "No sensitive authentication data stored",
+          "text": "Full track data, card verification codes and PINs are not stored after authorisation.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        },
+        {
+          "id": "PCI-03",
+          "title": "Stored card number protected",
+          "text": "Where the card number is stored it is rendered unreadable (truncation, hashing, tokenisation or strong encryption) and shown masked.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        },
+        {
+          "id": "PCI-04",
+          "title": "Encryption in transit",
+          "text": "Card data sent over open or public networks is encrypted with strong cryptography.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        },
+        {
+          "id": "PCI-05",
+          "title": "Access by need to know",
+          "text": "Access to card data is restricted by role, each user has a unique identity, and the access is logged.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "PCI-06",
+          "title": "Network segmentation",
+          "text": "Systems in scope are separated from the others and the allowed flows are listed.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "safe",
+      "short_name": "SAFe",
+      "name": "SAFe (agile delivery)",
+      "standard": "Scaled Agile Framework. It no longer has version numbers",
+      "scope": "Planning and delivery artifacts for agile teams",
+      "reason": "Not tied to a domain or a region.",
+      "for_any_project": true,
+      "confirmed": null,
+      "rules": [
+        {
+          "id": "SAFE-01",
+          "title": "Work broken down by level",
+          "text": "Work is organised as epics, features and stories, and each story traces to a feature and a requirement.",
+          "stages": [
+            4
+          ],
+          "artifacts": [
+            "stories"
+          ]
+        },
+        {
+          "id": "SAFE-02",
+          "title": "Acceptance criteria",
+          "text": "Each story has acceptance criteria that can be tested.",
+          "stages": [
+            4
+          ],
+          "artifacts": [
+            "stories"
+          ]
+        },
+        {
+          "id": "SAFE-03",
+          "title": "Definition of done",
+          "text": "A definition of done is stated and covers quality, test and documentation work.",
+          "stages": [
+            4,
+            5
+          ],
+          "artifacts": [
+            "stories"
+          ]
+        },
+        {
+          "id": "SAFE-04",
+          "title": "Prioritisation basis",
+          "text": "The order of features follows a stated basis, such as weighted shortest job first.",
+          "stages": [
+            4
+          ],
+          "artifacts": [
+            "stories"
+          ]
+        },
+        {
+          "id": "SAFE-05",
+          "title": "Dependencies visible",
+          "text": "Dependencies between teams, modules and releases are listed with an owner.",
+          "stages": [
+            3,
+            4
+          ],
+          "artifacts": [
+            "design",
+            "stories"
+          ]
+        },
+        {
+          "id": "SAFE-06",
+          "title": "Built-in quality",
+          "text": "Test levels and non-functional checks are planned inside the iteration, not after it.",
+          "stages": [
+            4,
+            6
+          ],
+          "artifacts": [
+            "stories"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sox",
+      "short_name": "SOX",
+      "name": "SOX IT controls (US)",
+      "standard": "Sarbanes-Oxley Act (US), general IT controls",
+      "scope": "Solutions whose data or processing feeds financial reporting",
+      "reason": "Financial reporting controls for organisations listed in the United States. The region means the listing, not the customers",
+      "domains": [
+        "banking",
+        "insurance"
+      ],
+      "data_types": [
+        "financial"
+      ],
+      "regions": [
+        "us"
+      ],
+      "confirmed": null,
+      "rules": [
+        {
+          "id": "SOX-01",
+          "title": "Financial scope identified",
+          "text": "The functions and data that feed financial reports are identified in the requirements and the design.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "SOX-02",
+          "title": "Access and segregation of duties",
+          "text": "Roles are defined so that no one person can both create and approve a financial transaction; access reviews are described.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "SOX-03",
+          "title": "Change control",
+          "text": "Changes to in-scope functions and data are approved, tested and traceable to a record.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        },
+        {
+          "id": "SOX-04",
+          "title": "Audit trail",
+          "text": "Every financial transaction and every change to it is logged with who, what and when, and the log cannot be edited.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        },
+        {
+          "id": "SOX-05",
+          "title": "Operations and recovery",
+          "text": "Batch and interface jobs are monitored, failures are handled, and backup and recovery of financial data are stated.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        },
+        {
+          "id": "SOX-06",
+          "title": "Evidence for auditors",
+          "text": "The evidence an auditor can ask for (reports, logs, approvals) is listed, with where it is kept and for how long.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tm-forum",
+      "short_name": "TM Forum",
+      "name": "TM Forum (telecom)",
+      "standard": "TM Forum: eTOM, SID and Open APIs",
+      "scope": "Telecom solutions, with business processes, information model and APIs",
+      "reason": "Telecom processes, information model and APIs",
+      "domains": [
+        "telecom"
+      ],
+      "confirmed": null,
+      "rules": [
+        {
+          "id": "TMF-01",
+          "title": "Processes mapped to the process framework",
+          "text": "Each business process in scope names the process-framework area it belongs to.",
+          "stages": [
+            2
+          ],
+          "artifacts": [
+            "brd"
+          ]
+        },
+        {
+          "id": "TMF-02",
+          "title": "Information model aligned",
+          "text": "Entities and attributes are named after, or mapped to, the information-framework entities they correspond to.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        },
+        {
+          "id": "TMF-03",
+          "title": "Open API conformance",
+          "text": "Where a TM Forum Open API exists for a capability, the API design states which one it follows and lists the deviations.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        },
+        {
+          "id": "TMF-04",
+          "title": "Standard notifications",
+          "text": "Events and notifications follow the Open API event pattern (topic, event type, payload) or state the difference.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        },
+        {
+          "id": "TMF-05",
+          "title": "Service and product separation",
+          "text": "Customer-facing products are kept apart from the services and resources that deliver them in the model.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "togaf",
+      "short_name": "TOGAF",
+      "name": "TOGAF (architecture)",
+      "standard": "TOGAF Standard, 10th Edition",
+      "scope": "Architecture documents and their governance",
+      "reason": "Not tied to a domain or a region.",
+      "for_any_project": true,
+      "confirmed": null,
+      "rules": [
+        {
+          "id": "TOGAF-01",
+          "title": "Architecture vision linked",
+          "text": "The architecture states its vision, scope and stakeholders and traces them to the business objectives.",
+          "stages": [
+            0,
+            3
+          ],
+          "artifacts": [
+            "vision",
+            "design"
+          ]
+        },
+        {
+          "id": "TOGAF-02",
+          "title": "Principles stated and applied",
+          "text": "Architecture principles are listed, and each major decision shows which principle it follows.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        },
+        {
+          "id": "TOGAF-03",
+          "title": "Four domains covered",
+          "text": "Business, data, application and technology architecture are each described or their omission is justified.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        },
+        {
+          "id": "TOGAF-04",
+          "title": "Requirements traced",
+          "text": "Each architecture element traces to a business requirement, and each requirement to an element.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "TOGAF-05",
+          "title": "Decisions recorded",
+          "text": "Architecture decisions are recorded with context, options, decision and consequences.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        },
+        {
+          "id": "TOGAF-06",
+          "title": "Compliance review",
+          "text": "The design is reviewed against the architecture principles and standards, and deviations are recorded and approved.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wcag",
+      "short_name": "WCAG",
+      "name": "WCAG 2.2 (accessibility)",
+      "standard": "Web Content Accessibility Guidelines 2.2",
+      "scope": "Screens and documents that people outside the team use",
+      "reason": "Public-facing screens that everyone must be able to use",
+      "domains": [
+        "healthcare",
+        "education",
+        "retail",
+        "banking",
+        "insurance",
+        "public",
+        "travel"
+      ],
+      "confirmed": null,
+      "rules": [
+        {
+          "id": "WCAG-01",
+          "title": "Target level stated",
+          "text": "The accessibility level the product aims for (for example AA) is stated and applies to every screen.",
+          "stages": [
+            2
+          ],
+          "artifacts": [
+            "brd"
+          ]
+        },
+        {
+          "id": "WCAG-02",
+          "title": "Keyboard operation",
+          "text": "Every function can be used with a keyboard alone, and the focus order follows the reading order.",
+          "stages": [
+            1,
+            3
+          ],
+          "artifacts": [
+            "ux",
+            "design"
+          ]
+        },
+        {
+          "id": "WCAG-03",
+          "title": "Text alternatives and labels",
+          "text": "Images, icons and form fields have text labels, and errors are explained in words, not by colour alone.",
+          "stages": [
+            1,
+            3
+          ],
+          "artifacts": [
+            "ux",
+            "design"
+          ]
+        },
+        {
+          "id": "WCAG-04",
+          "title": "Contrast and resizing",
+          "text": "Text and controls meet the contrast target, and the screen stays usable when text is enlarged.",
+          "stages": [
+            1,
+            3
+          ],
+          "artifacts": [
+            "ux",
+            "design"
+          ]
+        },
+        {
+          "id": "WCAG-05",
+          "title": "Time and motion",
+          "text": "Time limits can be extended or turned off, and moving content can be paused.",
+          "stages": [
+            1,
+            3
+          ],
+          "artifacts": [
+            "ux",
+            "design"
+          ]
+        },
+        {
+          "id": "WCAG-06",
+          "title": "Tested for accessibility",
+          "text": "Accessibility checks are part of the acceptance criteria and the test plan.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        }
+      ]
+    }
+  ]
+}

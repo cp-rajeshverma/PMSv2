@@ -32,8 +32,8 @@ const CODE = resolve(import.meta.dirname, '../../..');
 
 /**
  * Runs SIA or RAM until the process is asked to stop. The server log goes to the standard output.
- * connect({ database, now, settings, folders }): makes the modules of this application, and gives { check, features, apis } for the
- * server, { removeOld, lostRows } for the start and the nightly job, see nightlyBackup,
+ * connect({ database, now, log, settings, folders }): makes the modules of this application, and gives
+ * { check, features, apis } for the server, { removeOld, lostRows } for the start and the nightly job, see nightlyBackup,
  * and { pages }: the folder with its pages.
  */
 export async function runApplication(app, connect = () => ({})) {
@@ -55,7 +55,8 @@ export async function runApplication(app, connect = () => ({})) {
     if (!existsSync(settings.BACKUP_DIR)) log.warn('server', 'folder_missing', { setting: 'BACKUP_DIR' });
     const { parts, folders } = await openFolders(app, settings, log);
     const { DATABASE_FILE: databaseFile, BACKUP_DIR: backupFolder } = settings;
-    const { removeOld = () => {}, lostRows, pages: folder, ...routes } = connect({ database, now, settings, folders });
+    const modules = connect({ database, now, log, settings, folders });
+    const { removeOld = () => {}, lostRows, pages: folder, ...routes } = modules;
     const pages = folder && readPages(folder);
     if (folder && !pages) log.warn('server', 'pages_missing');
     const ofModules = { removeOld, lostRows };
@@ -93,8 +94,9 @@ export async function runApplication(app, connect = () => ({})) {
 /**
  * Runs one command on the database while the application is stopped, and shows the text that it gives.
  * Only that text goes to the standard output. Problems go to the error output.
+ * needsDatabase: what to do first. Then a database that is not there is not made.
  */
-export async function runCommand(app, work) {
+export async function runCommand(app, work, { needsDatabase } = {}) {
   const now = () => new Date();
   // A person reads this, so it is text and no JSON.
   const say = (_module, event, { problems, error }) =>
@@ -111,6 +113,7 @@ export async function runCommand(app, work) {
   // A wrong path makes a new database, and the server would not use it.
   const isNew = !existsSync(file);
   try {
+    if (isNew && needsDatabase) throw new Error(`There is no database yet: ${file}. ${needsDatabase}`);
     database = await openDatabaseOf(app, settings, { now, log });
     if (isNew) process.stderr.write('There was no database yet, so a new one was made.\n');
     process.stdout.write(`${work({ database, now, settings })}\n`);

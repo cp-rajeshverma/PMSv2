@@ -158,14 +158,14 @@ No cost has been estimated. The expected benefit is that compliance rules are co
 
 | Requirement | Rules | Feature | Design | Test | Ticket |
 |---|---|---|---|---|---|
-| BR-CFG-01 | 04, 08 | CFG-03 | [Loading](../../../02_design/08_configuration/01_solution/solution.md#first-loading) | | |
-| BR-CFG-02 | 01, 09, 10, 11 | CFG-03 | [Checks](../../../02_design/08_configuration/01_solution/solution.md#what-is-checked) | | |
-| BR-CFG-03 | 08, 13, 14 | CFG-03 | [Import](../../../02_design/08_configuration/01_solution/solution.md#importing-a-new-version) | | |
-| BR-CFG-04 | 12 | CFG-03 | [Data](../../../02_design/08_configuration/01_solution/solution.md#data) | | |
-| BR-CFG-05 | 11, 15, 16, 17 | PRJ-05 | [Projects](../../../02_design/08_configuration/01_solution/solution.md#what-a-change-means-for-projects) | | |
-| BR-CFG-06 | 02, 03, 05, 06, 07 | CFG-03 | [First content](../../../02_design/08_configuration/01_solution/solution.md#the-first-content) | | |
-| BR-CFG-07 | 14 | ACT-01 | [Import](../../../02_design/08_configuration/01_solution/solution.md#importing-a-new-version) | | |
-| BR-CFG-08 | 01, 12 | CFG-01, CFG-07, CFG-11 | [Later parts](../../../02_design/08_configuration/01_solution/solution.md#room-for-the-later-parts) | | |
+| BR-CFG-01 | 04, 08 | CFG-03 | [Loading](../../../02_design/08_configuration/01_solution/solution.md#first-loading) | [start](../../../03_coding/08_configuration/01_tests/start.test.mjs), [import](../../../03_coding/08_configuration/01_tests/import.test.mjs) | Story 20 |
+| BR-CFG-02 | 01, 09, 10, 11 | CFG-03 | [Checks](../../../02_design/08_configuration/01_solution/solution.md#what-is-checked) | [check](../../../03_coding/08_configuration/01_tests/check.test.mjs), [library-file](../../../03_coding/08_configuration/01_tests/library-file.test.mjs), [import](../../../03_coding/08_configuration/01_tests/import.test.mjs) | Story 20 |
+| BR-CFG-03 | 08, 13, 14 | CFG-03 | [Import](../../../02_design/08_configuration/01_solution/solution.md#importing-a-new-version) | [start](../../../03_coding/08_configuration/01_tests/start.test.mjs), [import](../../../03_coding/08_configuration/01_tests/import.test.mjs), [preview](../../../03_coding/08_configuration/01_tests/preview.test.mjs) | Story 20 |
+| BR-CFG-04 | 12 | CFG-03 | [Data](../../../02_design/08_configuration/01_solution/solution.md#data) | [import](../../../03_coding/08_configuration/01_tests/import.test.mjs) | Story 20 |
+| BR-CFG-05 | 11, 15, 16, 17 | PRJ-05 | [Projects](../../../02_design/08_configuration/01_solution/solution.md#what-a-change-means-for-projects) | [import](../../../03_coding/08_configuration/01_tests/import.test.mjs). The project keeps its choice: story 21 | Story 20 |
+| BR-CFG-06 | 02, 03, 05, 06, 07 | CFG-03 | [First content](../../../02_design/08_configuration/01_solution/solution.md#the-first-content) | [check](../../../03_coding/08_configuration/01_tests/check.test.mjs), [library-file](../../../03_coding/08_configuration/01_tests/library-file.test.mjs). Rules 02 and 06: the reviewer of a change | Story 20 |
+| BR-CFG-07 | 14 | ACT-01 | [Import](../../../02_design/08_configuration/01_solution/solution.md#importing-a-new-version) | [import](../../../03_coding/08_configuration/01_tests/import.test.mjs) | Story 20 |
+| BR-CFG-08 | 01, 12 | CFG-01, CFG-07, CFG-11 | [Later parts](../../../02_design/08_configuration/01_solution/solution.md#room-for-the-later-parts) | Review of the design | Story 20 |
 
 ## Open questions
 

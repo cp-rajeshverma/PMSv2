@@ -100,17 +100,17 @@ The same function checks in the tool, in `npm run check`, at the first loading a
 | A pack for any project names no domain, data type or region | |
 | The date of a confirmation is a real one and not in the future | `2027-02-30` |
 | Texts have no hidden characters and no spaces at the ends | A soft hyphen from a copied text |
-| The name of the file is the id of its pack. Only in the tool | `DPDP.yaml` with the id `dpdp` |
+| The name of the file is the id of its pack, every file and folder has a name that is known, and a file is saved as UTF-8. Only in the tool | `DPDP.yaml` with the id `dpdp`, `region.yaml` |
 
-Compared with an earlier version. `library-file` and `npm run check` compare with `library.json` on the branch `main`, so a mistake is found before anything is delivered. The import compares again, with what is loaded:
+Compared with an earlier version. `library-file` and `npm run check` compare with `library.json` on the branch `main`, so a mistake is found before anything is delivered. A branch that has not changed the library may be behind `main`. On `main` itself its last change is compared with what was there before, because two branches can bring the same version without a conflict in Git. The import compares again, with what is loaded:
 
 | Check | Why |
 |---|---|
-| The version is higher | An earlier build must not take back a rule without anybody noticing. To go back, the earlier content gets a new version |
+| The version is higher | An earlier build must not take back a rule without anybody noticing. To go back, see [below](#importing-a-new-version) |
 | Every item that was loaded is in the file | A deleted file or line would otherwise take a pack from everybody. The message says to write `offered: false` |
 | A sub-domain stays in its domain | Projects with the earlier domain could not be saved any more. Withdraw it and add a new id |
 | A rule id that was removed, or that belonged to another pack, is not used again. The import looks into all earlier revisions | Documents name rules by their id |
-| A confirmed pack with other rules, scope or standard has a new date, or `confirmed: null` | Otherwise a text looks confirmed that no expert has seen |
+| A confirmed pack with other rules, scope or standard has a later date, or `confirmed: null`. The import looks into all earlier revisions | Otherwise a text looks confirmed that no expert has seen |
 
 What no code can check, the reviewer of a change looks at: an id that gets another meaning, names of customers or people, text copied from a standard, and text that would mislead a model.
 
@@ -178,7 +178,7 @@ The library belongs to the owner of the platform, who does not exist before the 
 
 | State | Start of SIA | Preview | Import |
 |---|---|---|---|
-| No own organization yet | Loads nothing, says nothing | "First make the first person", exit code 1 | The same |
+| No own organization yet | Loads nothing, says nothing | "First make the first person", exit code 1. A database that is not there is not made | The same |
 | Organization, nothing loaded | Loads | Shows everything as new | Loads, with the given reason |
 | Delivered is higher | Goes on with what is loaded, one line in the log | Shows the changes | Imports |
 | Delivered is the same | Nothing to do | "Nothing to import", exit code 0 | The same |
@@ -197,6 +197,7 @@ SIA changes nothing by itself (AD-14). It goes on with what is loaded and writes
 | `library_waiting`, both versions | The delivered version is higher. Import it, or leave it on purpose |
 | `library_differs`, the version | The same version with other content. The version was not raised. SIA uses what is loaded |
 | `library_older`, both versions | An earlier build runs. SIA uses what is loaded |
+| `library_wrong`, every mistake | An error. SIA uses what is loaded, or does not start when nothing is |
 
 ### Importing a new version
 
@@ -217,13 +218,13 @@ Changed             Pack DPDP                 r0.1 -> r0.2
                     Domain Retail             r0.1 -> r0.2
                       words: webstore new
 New                 Pack EU AI Act
-No longer offered   Sub-domain Telehealth     projects that have it keep it
+No longer offered   Sub-domain Telehealth (telehealth) projects that have it keep it
 Unchanged           103 items
 
 Nothing was changed. To import it, add --import and --reason "...".
 ```
 
-For each changed item the preview names the fields that changed. For a pack it also names each rule that is new, changed or removed.
+For each changed item the preview names the fields that changed. For a pack it also names each rule that is new, changed or removed. A sub-domain has its id behind its name, because two domains can have one with the same name. Another order of the items is shown too.
 
 1. The command checks the delivered file before it opens the database. With a mistake it ends there.
 2. It works only while SIA is stopped, because one process writes (AD-4).
@@ -233,7 +234,7 @@ For each changed item the preview names the fields that changed. For a pack it a
 - **The entry** is in the area "Templates, packs and models". It lists what is new, changed, no longer offered and offered again, each with its revisions, and the ids of new, changed and removed rules. The command cannot know who sits at the keyboard. So the entry says "SIA, by itself" with the reason, as for the first person, and nobody can put a name into the log that is not proven. The reason should say who decided.
 - **When this build also updates the database,** the command does that first, with a backup, as the command for the first person does. That is also so for a preview, and the command says it.
 - **A higher version in which no item changed** is recorded too, so the line in the server log ends.
-- **To take an import back,** the earlier content is delivered with a higher version. Nothing is deleted, so no backup of its own is needed.
+- **To take an import back,** the earlier content is delivered with a higher version. Nothing is deleted, so no backup of its own is needed. The rules above still hold, so three things differ from the earlier content: what the import added stays, with `offered: false`. A rule that it removed gets a new id. A pack whose rules, scope or standard it changed needs a new confirmation, or `confirmed: null`.
 
 ### Why a command and not a page
 
@@ -369,6 +370,8 @@ Story 20, server only:
 2. Tables, and loading at the first start.
 3. Preview and import, with the command.
 4. `current()`, with the lines in the log about another version. The start hands it over in story 21, when `01_project` uses it.
+
+**Built on 29 December 2026** with story 20. What the build made clearer is in the text above: the comparison with `main`, names of files and folders, `library_wrong`, the preview, and what it means to take an import back. "Not in the future" counts from the place on earth where the day begins first.
 
 ## Open questions
 

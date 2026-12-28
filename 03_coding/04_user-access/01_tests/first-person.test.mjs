@@ -306,3 +306,12 @@ test('RULE-ACC-28: when the role cannot be given, the command says so and change
   assert.throws(() => newAccess().firstPerson(ana), /role platform_admin/);
   assert.equal(users(), before);
 });
+
+test('RULE-CFG-08: whether the own organization is there, and which one it is, can be asked before the first person', async (t) => {
+  const { newAccess, database } = await emptyOf(t);
+  const access = newAccess();
+  assert.equal(access.ownOrganization(), undefined);
+  access.firstPerson(ANA);
+  assert.equal(access.ownOrganization(), database.get('SELECT id FROM organization').id);
+  assert.throws(() => newAccess({ organization: 'AISMITH' }).ownOrganization(), /OWN_COMPANY/);
+});
