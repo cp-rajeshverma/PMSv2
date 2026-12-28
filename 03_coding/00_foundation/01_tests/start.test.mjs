@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { fork } from 'node:child_process';
 import { createHash, scryptSync } from 'node:crypto';
-import { mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { mkdirSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 import { Database } from 'node:sqlite';
@@ -285,7 +285,7 @@ test('RULE-ACC-18, RULE-ACC-20: the started SIA signs in and out, removes ended 
     assert.ok(!JSON.stringify(sia.lines).includes(text), text);
 });
 
-test('BR-PRJ-02: in the started SIA a new project is there after a restart, and its creator has the role', async (t) => {
+test('BR-PRJ-02, BR-PRJ-09: in the started SIA a new project is there after a restart, and its creator has the role', async (t) => {
   const password = 'correct horse battery';
   const env = settings(t, 'sia');
   await withAna(env, password);
@@ -305,14 +305,19 @@ test('BR-PRJ-02: in the started SIA a new project is there after a restart, and 
   const signedIn = await post('/session', { email: 'ana@softsmith.example', password });
   const cookie = signedIn.headers.get('set-cookie').split(';')[0];
   const key = { cookie, 'request-key': 'a-key-of-this-form' };
+  // The start hands over the project folders, and the platform itself is none of them.
+  const workspace = realpathSync.native(env.WORKSPACE_DIR);
+  Object.assign(profile, { repository_folder: join(workspace, 'shop'), output_folder: join(workspace, 'shop', 'sia') });
   assert.equal((await post('/projects', { code: 'SHO', profile }, key)).status, 201);
+  assert.deepEqual(readdirSync(join(workspace, 'shop')), ['01_mockup', '02_design', '03_coding', 'docs', 'sia']);
   first.child.send('stop');
   assert.equal(await first.ended, 0);
 
   const second = start('sia', env);
   const again = (await second.line('started')).address;
   const read = async (path) => (await (await fetch(`${again}/api/v1${path}`, { headers: { cookie } })).json()).data;
-  assert.deepEqual((await read('/projects/SHO')).profile, profile);
+  const saved = await read('/projects/SHO');
+  assert.deepEqual([saved.profile, saved.folders.map(({ result }) => result)], [profile, ['passed', 'passed']]);
   assert.deepEqual((await read('/account')).projects, [
     { project: 'SHO', title: 'Shop Orders', roles: [{ role: 'project_admin', name: 'Project admin' }] },
   ]);

@@ -41,6 +41,8 @@ CREATE TABLE project_revision (
   repository_folder  TEXT NOT NULL DEFAULT '',
   output_folder      TEXT NOT NULL DEFAULT '',
   folders_passed_at  TEXT,
+  repository_problem TEXT,                               -- why the check of the saved folders did not pass, as a short fixed word
+  output_problem     TEXT,
   approved_at        TEXT,                               -- filled: the service changes nothing in this revision any more
   is_active          INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
   created_at         TEXT NOT NULL,

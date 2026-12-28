@@ -2,7 +2,7 @@
 // this module says where a folder is and what is in it. It writes files only in an output folder, and makes the folders of a project.
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, rmdir } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, parse } from 'node:path';
 import { readWhole, removeFile, tryWriting, writeWhole } from './files.mjs';
 import { withLimit } from './limit.mjs';
 import {
@@ -12,10 +12,14 @@ import {
   nameProblem,
   namesBelow,
   realPlace,
+  realWay,
   relation,
   shareOf,
   withoutPaths,
 } from './paths.mjs';
+
+// For the module that compares the folders of its projects. The inside of this module stays closed (AD-11).
+export { FolderProblem, isComplete, isSame, nameProblem, pathKey, relation } from './paths.mjs';
 
 const TIME_FOR_PLACE = 1000; // milliseconds
 const PAUSE_AFTER_PROBLEM = 60_000;
@@ -78,14 +82,29 @@ export function createFolders({ workspace, platform }) {
     if (share && ![shareOf(workspace), shareOf(root)].includes(share)) {
       throw new FolderProblem('outside', 'The folder is on another computer');
     }
-    const place = await realPlace(path);
-    if (!['same', 'inside'].includes(relation(place.path, root))) {
-      throw new FolderProblem('outside', 'The folder is outside the workspace');
+    // Neither another disk, which can be one of another computer.
+    if (![workspace, root].some((one) => isSame(parse(path).root[0], one[0]))) {
+      throw new FolderProblem('outside', 'The folder is on another disk');
     }
-    return place;
+    const way = await realWay(path);
+    const isInside = (one) => ['same', 'inside'].includes(relation(one, root));
+    const outside = () => new FolderProblem('outside', 'The folder is outside the workspace', way);
+    let place;
+    try {
+      place = await withoutPaths(() => realPlace(path));
+    } catch (error) {
+      // Outside the workspace nobody learns what is there.
+      if (!isInside(way[0] ?? '')) throw outside();
+      throw new FolderProblem(error.reason, error.message, way);
+    }
+    if (!isInside(place.path)) throw outside();
+    const wrong = namesBelow(root, place.path).map(nameProblem).find(Boolean); // a link can lead to one
+    if (wrong) throw new FolderProblem('name', `A name in the path ${wrong}`, way);
+    return { ...place, way };
   };
 
-  const inspect = async (path) => {
+  /** Where a path of a person leads, whether SIA can read it or not. Reads nothing in it. */
+  const locate = async (path) => {
     const root = await workspaceNow();
     const place = await placeInWorkspace(path, root);
     if (isSame(place.path, root)) throw new FolderProblem('outside', 'This is the workspace itself');
@@ -93,16 +112,23 @@ export function createFolders({ workspace, platform }) {
     if (places.some((folder) => relation(place.path, folder))) {
       throw new FolderProblem('platform', 'The platform itself runs in this folder');
     }
+    return place;
+  };
+
+  const inspect = async (path) => {
+    const { path: real, exists } = await locate(path);
+    const place = { path: real, exists };
     if (place.exists) await readdir(place.path); // it can be a file, or closed for this server
     return place;
   };
 
   /** A project keeps the real path. When it leads somewhere else later, somebody has put a link there. */
-  const outputNow = async (output) => {
-    const place = await inspect(output);
-    if (!isSame(place.path, output)) throw new FolderProblem('link', 'The output folder has become a link');
-    return place.path;
+  const kept = async (path) => {
+    const place = await inspect(path);
+    if (!isSame(place.path, path)) throw new FolderProblem('link', 'The folder has become a link');
+    return place;
   };
+  const outputNow = async (output) => (await kept(output)).path;
 
   /** Makes the missing folders one by one, and looks after each where it is. */
   const makeFolders = async (from, names) => {
@@ -145,8 +171,25 @@ export function createFolders({ workspace, platform }) {
       await readdir(await workspaceNow());
     },
 
-    /** Checks the path of a project folder, and creates nothing. Gives its real path and whether it exists. */
+    /** The real path of the workspace. */
+    root: workspaceNow,
+
+    /** The real path of a folder that a person names, which the project keeps, whether it exists, and the real places on the way. */
+    locate,
+
+    /** The same, and fails when SIA cannot read the folder. Creates nothing. */
     inspect,
+
+    /** For a real path that a project keeps: fails too when it leads somewhere else by now. */
+    kept,
+
+    /** Whether "create" would add standard folders to this repository (RULE-PRJ-22). */
+    async isIncomplete(repository) {
+      const { path, exists } = await kept(repository);
+      if (!exists) return true;
+      const names = await readdir(path);
+      return STANDARD.some((name) => !names.includes(name)) && (await isUnfinished(path));
+    },
 
     /**
      * The folders inside one folder, for choosing (PRJ-15). Starts at the nearest folder that exists, or at the
@@ -158,7 +201,9 @@ export function createFolders({ workspace, platform }) {
       try {
         if (near !== undefined) ({ path } = await placeInWorkspace(near, root));
       } catch (error) {
-        if (!(error instanceof FolderProblem) && !error.syscall) throw error;
+        if (!(error instanceof FolderProblem)) throw error;
+        const [nearest] = error.way; // a file on the way, or a link that leads nowhere
+        if (nearest && relation(nearest, root) === 'inside') path = nearest;
       }
       for (;;) {
         try {
@@ -175,22 +220,21 @@ export function createFolders({ workspace, platform }) {
       }
     },
 
-    /** Creates the missing folders of a project (RULE-PRJ-13, RULE-PRJ-22). Gives the real paths, which it keeps. */
+    /** Creates the missing folders of a project (RULE-PRJ-13, RULE-PRJ-22). Both are the real paths that it keeps. */
     async create({ repository, output }) {
       const root = await workspaceNow();
-      const places = [await inspect(repository), await inspect(output)]; // both, before anything is created
+      const places = [await kept(repository), await kept(output)]; // both, before anything is created
       const [{ path: repositoryPath, exists }, { path: outputPath }] = places;
       await makeFolders(root, namesBelow(root, repositoryPath));
       if (!exists || (await isUnfinished(repositoryPath))) {
         for (const name of STANDARD) await makeFolders(repositoryPath, [name]);
       }
       await makeFolders(root, namesBelow(root, outputPath));
-      return { repository: repositoryPath, output: outputPath };
     },
 
     /** Writes an empty file into an existing output folder and removes it at once. */
     async tryOutput(output) {
-      await tryWriting((await inspect(output)).path);
+      await tryWriting(await outputNow(output));
     },
 
     /** Gives { text, hash }, or nothing when there is no file. */

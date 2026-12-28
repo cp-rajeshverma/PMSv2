@@ -98,18 +98,18 @@
   function checkFolders(p, problem) {
     const full = s => /^([A-Za-z]:\\|\\\\|\/)\S/.test(s), r = [];
     const platform = s => /^D:\\sdlcpipe(\\runtime(\\.*)?)?$/i.test(s), outside = s => !inside(s), others = list.filter(x => x.code !== p.code && x.repo);
-    if (!full(p.repo)) r.push(['Blocking', 'Application repository: enter the full path, for example D:\\sdlcpipe\\workspace\\aismith\\shop-orders.']);
-    else if (platform(p.repo)) r.push(['Blocking', 'Application repository: this is the folder of the platform. Choose the folder of the application.']);
-    else if (outside(p.repo)) r.push(['Blocking', `Application repository: choose a folder inside ${AREA}.`]);
+    if (!full(p.repo)) r.push(['Blocking', 'Application repository: enter the full path of a folder inside the workspace.']);
+    else if (platform(p.repo)) r.push(['Blocking', 'Application repository: the platform itself runs in this folder. Choose the folder of the application.']);
+    else if (outside(p.repo)) r.push(['Blocking', `Application repository: choose a folder inside the workspace, ${AREA}.`]);
     else if (others.some(x => overlap(x.repo, p.repo))) r.push(['Blocking', 'Application repository: another project already uses this folder, or one inside or above it.']);
-    else if (problem) r.push(['Blocking', 'Application repository: the SIA server cannot reach this folder. Check that the server may read it.']);
+    else if (problem) r.push(['Blocking', 'Application repository: the SIA server cannot reach this folder. Check that it is a folder and that the server may read it.']);
     else r.push(['Passed', at(parts(p.repo)) ? 'Application repository: found. SIA may only read it.' : 'Application repository: not there yet. SIA creates it with the standard folders when you save.']);
-    if (!full(p.out)) r.push(['Blocking', 'SIA output folder: enter the full path.']);
-    else if (platform(p.out)) r.push(['Blocking', 'SIA output folder: this is the folder of the platform. Choose another folder.']);
-    else if (outside(p.out)) r.push(['Blocking', `SIA output folder: choose a folder inside ${AREA}.`]);
+    if (!full(p.out)) r.push(['Blocking', 'SIA output folder: enter the full path of a folder inside the workspace.']);
+    else if (platform(p.out)) r.push(['Blocking', 'SIA output folder: the platform itself runs in this folder. Choose the folder of the application.']);
+    else if (outside(p.out)) r.push(['Blocking', `SIA output folder: choose a folder inside the workspace, ${AREA}.`]);
     else if (others.some(x => overlap(x.repo, p.out) || overlap(x.out, p.out))) r.push(['Blocking', 'SIA output folder: another project already uses this folder, or one inside or above it.']);
     else if ((p.repo.toLowerCase() + '\\').startsWith(p.out.toLowerCase() + '\\')) r.push(['Blocking', 'SIA output folder: choose a folder of its own, for example a sia folder inside the repository.']);
-    else r.push(['Passed', 'SIA output folder: SIA can write here, and nowhere else.']);
+    else r.push(['Passed', at(parts(p.out)) ? 'SIA output folder: SIA can write here, and nowhere else.' : 'SIA output folder: not there yet. SIA creates it when you save.']);
     return r;
   }
   const missing = p => [[p.about, 'a short description'], [p.customer, 'the customer'], [p.primary && (p.primary !== 'other' || p.other), 'the primary domain'], [p.regions.length, 'at least one region'], [p.data.length, 'the sensitive data types, or "None of these"'], [p.checked, 'a passed folder check']].filter(x => !x[0]).map(x => x[1]);
@@ -234,12 +234,15 @@
     function foldersForm() {
       const p = edit;
       const field = (id, label, hint) => `<div class="field"><label for="${id}">${label}</label><div class="path"><input id="${id}" name="${id}" class="mono" value="${esc(p[id])}" aria-describedby="${id}h"><button type="button" data-pick="${id}" aria-label="Choose folder: ${label}">Choose folder</button></div><span class="hint" id="${id}h">${hint}</span></div>`;
-      return `<p class="muted small" style="margin-bottom:12px">Chosen once for the whole team. These are folders on the server, inside ${esc(AREA)}. SIA fills in a default from the customer and the title.</p>
+      return `<p class="muted small" style="margin-bottom:12px">Chosen once for the whole team. These are folders on the server, inside the workspace. SIA fills in a default from the customer and the title.</p>
         ${field('repo', 'Application repository', 'Each application has its own repository. If the folder does not exist, SIA creates it with the standard folders.')}
         ${field('out', 'SIA output folder', 'SIA writes its documents here and nowhere else. It creates the folder if it does not exist.')}
         <button type="button" id="check">Check folders</button><div id="fold" aria-live="polite" style="margin-top:12px">${foldersHtml()}</div>`;
     }
-    const foldersHtml = () => folders ? `<ul class="checks">${folders.map(([s, t]) => `<li>${badge(s)}<span>${esc(t)}</span></li>`).join('')}</ul>` : edit.checked ? `<ul class="checks"><li>${badge('Passed')}<span>Both folders were checked when the project was last saved.</span></li></ul>` : '<p class="muted small">Not checked yet.</p>';
+    const linesHtml = (lines, note) => `<ul class="checks">${lines.map(([s, t]) => `<li>${badge(s)}<span>${esc(t)}</span></li>`).join('')}</ul>${note ? `<p class="muted small" style="margin-top:12px">${note}</p>` : ''}`;
+    const foldersHtml = () => folders ? linesHtml(folders, folders.every(r => r[0] === 'Passed') && 'The result counts for the approval once the project is saved.')
+      : edit.checked ? linesHtml([['Passed', 'Application repository: found. SIA may only read it.'], ['Passed', 'SIA output folder: SIA can write here, and nowhere else.']], 'Checked when the project was saved.')
+      : '<p class="muted small">Not checked yet.</p>';
     const sendHtml = (need, fresh) => `<h2>Send for approval</h2><p class="small" style="margin-bottom:12px">${need.length ? `Still needed: ${need.join(', ')}.` : isDirty() || fresh ? 'Everything is filled in. Save first, then send.' : 'Everything is filled in and saved. A platform admin approves the project.'}</p><button id="send" ${need.length || isDirty() || fresh ? 'disabled' : ''}>Send for approval</button>`;
 
     function events(v, st, fresh) {
@@ -287,16 +290,16 @@
           paths(); setDirty(true); q('#folders').innerHTML = foldersForm(); send(); setTimeout(() => q(`[data-pick=${id}]`).focus());
         } });
         const d = document.getElementById('dlg'), box = d.querySelector('#picker'), ok = d.querySelector('[type=submit]');
-        if (st === 'Folder problem') { ok.disabled = true; box.innerHTML = '<div class="note bad" style="margin:0"><div><b>The folders could not be listed.</b> Try again later, or close this and enter the full path.</div></div>'; return; }
+        if (st === 'Folder problem') { ok.disabled = true; box.innerHTML = '<div class="note bad" style="margin:0"><div><b>The folders could not be listed.</b> Try again later. You can also close this and enter the full path.</div></div><button type="button">Try again</button>'; return; }
         const show = move => {
           const names = Object.keys(at(seg)).sort(), up = seg.length > TOP.length;
           ok.disabled = !up;
           box.innerHTML = `<p class="muted small">Folders on the server</p><p class="mono" id="here" tabindex="-1">${esc(seg.join('\\'))}</p>
-            <ul class="folders" aria-label="Folders">${up ? '<li><button type="button" class="quiet" data-up>Up one level</button></li>' : ''}${names.map(n => `<li><button type="button" class="quiet" data-open="${esc(n)}">${esc(n)}</button></li>`).join('')}</ul>${names.length ? '' : '<p class="muted small">No folders inside this one.</p>'}`;
+            <ul class="folders" aria-label="Folders">${up ? '<li><button type="button" class="quiet" data-up>Up one level</button></li>' : ''}${names.map(n => `<li><button type="button" class="quiet" data-open="${esc(n)}">${esc(n)}</button></li>`).join('')}</ul>${names.length ? '' : '<p class="muted small" style="margin-top:12px">No folders inside this one.</p>'}${up ? '' : '<p class="muted small" style="margin-top:12px">This is the workspace. Open a folder in it, or close this and enter the path of a new one.</p>'}`;
           if (move) box.querySelector('#here').focus();
         };
         box.onclick = e => { const b = e.target.closest('button'); if (!b) return; seg = 'up' in b.dataset ? seg.slice(0, -1) : [...seg, b.dataset.open]; show(true); };
-        show(false);
+        show(true); // Tab leads from the path to the first folder
       }
 
       form.onsubmit = e => e.preventDefault();
@@ -334,6 +337,9 @@
         if (list.some(p => p.code !== key && p.name.toLowerCase() === edit.name.toLowerCase())) return wrong('name', 'Another project already has this title.');
         if (fresh && edit.code.length < 3) return wrong('code', 'Enter three to six letters.');
         if (fresh && list.some(p => p.code === edit.code)) return wrong('code', 'Another project already uses this code.');
+        /* Only a folder that this project can really use is saved. The others are said at their field */
+        const line = checkFolders(edit, false).find(([s, t]) => s === 'Blocking' && edit[t.startsWith('Application') ? 'repo' : 'out']);
+        if (line) { const text = line[1].split(': ').slice(1).join(': '); return wrong(line[1].startsWith('Application') ? 'repo' : 'out', text[0].toUpperCase() + text.slice(1)); }
         if (st === 'Save failed') return document.querySelector('[role=alert]').scrollIntoView({ block: 'center' });
         const old = stored(), rev = b.dataset.save;
         edit.rev = fresh ? 'r0.1' : rev; edit.saved = `${today}, ${asAdmin(st) ? 'Meera Shah' : 'Rajesh V'}`;

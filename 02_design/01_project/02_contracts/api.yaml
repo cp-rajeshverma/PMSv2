@@ -29,6 +29,7 @@ paths:
     post:
       operationId: createProject
       summary: Save a new project as a draft in r0.1
+      description: 'Missing folders are created after the save. This answer is from before that, because a repeat gets it too, so `folders` is empty. The page then reads the project, and getProject has the result.'
       x-feature: project.create
       parameters:
         - { $ref: '#/components/parameters/RequestKey' }
@@ -51,7 +52,7 @@ paths:
     put:
       operationId: saveProject
       summary: Save the whole form
-      description: '"update" changes the current revision, or starts the next one when the current one is approved. "revision" always starts the next one. An "update" that changes nothing writes nothing. A repeat of the last save gets the saved project, not 409.'
+      description: '"update" changes the current revision, or starts the next one when the current one is approved, and when an approved project gets other folders. "revision" always starts the next one. An "update" that changes nothing writes nothing. A repeat of the last save gets the saved project, not 409. A folder that no project can use is refused at its field. Missing folders are created after the save, and the answer says in `folders` how that went. Saving again tries it again. The folders of an approved project have to be created and to pass the check before they are saved.'
       x-feature: project.update
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SaveProject' } } } }
       responses:
@@ -110,7 +111,7 @@ paths:
     post:
       operationId: suggest
       summary: Code, domains, packs and folders that fit what was entered so far. Saves nothing
-      description: 'The code is null when a project is named, because its code is fixed, and when no free code fits the title.'
+      description: 'The code is null when a project is named, because its code is fixed, and when no free code fits the title. The folders are the default (RULE-PRJ-09). They are empty when customer or title are missing, or when there is none that is free.'
       x-feature: project.prepare
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SuggestionRequest' } } } }
       responses:
@@ -120,9 +121,10 @@ paths:
     get:
       operationId: listFolders
       summary: Folders inside one folder of the workspace
+      description: Without links, and without folders that hold only projects this person may not open.
       x-feature: project.prepare
       parameters:
-        - { name: near, in: query, description: 'Full path. Without it, or outside the workspace, the list starts at the workspace. If the folder does not exist, the nearest one above it is listed.', schema: { type: string, maxLength: 400 } }
+        - { name: near, in: query, description: 'Full path. Without it, or outside the workspace, the list starts at the workspace. If the folder does not exist, or holds only projects that this person may not open, the nearest one above it is listed.', schema: { type: string, maxLength: 400 } }
       responses:
         '200': { description: The folders, content: { application/json: { schema: { $ref: '#/components/schemas/FoldersAnswer' } } } }
         '503': { $ref: '#/components/responses/Error' }
@@ -239,7 +241,7 @@ components:
             version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }
             profile: { $ref: '#/components/schemas/Profile' }
             missing: { type: array, items: { type: string }, description: 'What is needed before sending (RULE-PRJ-14)' }
-            folders: { $ref: '#/components/schemas/FolderLines' }
+            folders: { $ref: '#/components/schemas/FolderLines', description: 'How the check of the saved folders ended, when they were saved. Empty: not checked yet' }
             saved_at: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
             saved_by: { type: string }
             last_step:
@@ -322,6 +324,8 @@ components:
       required: [title, description, customer, primary_domain, secondary_domain, regions, data_types, packs, packs_removed]
       properties:
         code: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code', description: Left out for a new project }
+        chosen_code: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code', description: 'The code that the person typed for a new project. Only the default folder uses it' }
+        repository_folder: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Path', description: 'The repository that the person chose. Then the default is only the output folder inside it' }
         title: { type: string, maxLength: 80 }
         description: { type: string, maxLength: 500 }
         customer: { type: string, maxLength: 80 }
@@ -339,7 +343,7 @@ components:
         data:
           type: object
           additionalProperties: false
-          required: [code, domains, packs, not_covered, repository_folder, output_folder]
+          required: [code, domains, packs, not_covered, repository_folder, output_folder, folders_problem]
           properties:
             code: { anyOf: [{ $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' }, { type: 'null' }] }
             domains:
@@ -368,6 +372,7 @@ components:
             not_covered: { type: array, items: { type: string } }
             repository_folder: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Path' }
             output_folder: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Path' }
+            folders_problem: { type: [string, 'null'], description: 'Why there is no default although customer and title are known, for the person' }
     FoldersAnswer:
       type: object
       additionalProperties: false
@@ -388,7 +393,7 @@ components:
       additionalProperties: false
       required: [repository_folder, output_folder]
       properties:
-        code: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code', description: Left out for a new project }
+        code: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code', description: 'Left out for a new project. Its own folders are free then. It counts only for a person who may open this project' }
         repository_folder: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Path' }
         output_folder: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Path' }
     FolderLines:

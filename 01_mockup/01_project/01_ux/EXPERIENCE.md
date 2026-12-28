@@ -3,7 +3,7 @@ title: "Project setup UX"
 capability: 01_project
 status: final
 created: 2026-12-25
-updated: 2026-12-26
+updated: 2026-12-29
 sources:
   - ../../00_foundation/EXPERIENCE.md
   - ../../00_foundation/DESIGN.md
@@ -76,7 +76,9 @@ SIA suggests and a person decides. Every suggestion says why.
 All project folders are on the server, inside one **workspace**, for example `D:\sdlcpipe\workspace`. In it, every customer has a folder, and every project has a folder inside that. A team does not work from folders on a person's own computer.
 
 - SIA fills in both folders once the customer and the title are known: "Shop Orders" for the customer AISMITH gives `D:\sdlcpipe\workspace\aismith\shop-orders`, with the output folder `sia` inside it.
-- They follow the customer and the title until the project is saved with folders, or the person chooses or types another folder.
+- They follow the customer and the title until the project is saved with folders, or the person chooses or types another folder. A folder that the person chose stays, and the output folder follows it. A repository field that is emptied stays empty until the customer or the title changes.
+- A default that nobody typed is no unsaved text.
+- If SIA cannot reach the workspace, the page says why there is no default. The project can be saved without folders.
 - If the repository folder does not exist, SIA creates it when the project is saved, with the standard folders `01_mockup`, `02_design`, `03_coding` and `docs`. The check says so before that. SIA adds nothing to a repository that already has content.
 - The platform admin sets the workspace. That screen belongs to `08_configuration`.
 
@@ -87,6 +89,8 @@ All project folders are on the server, inside one **workspace**, for example `D:
 - The list comes from the server. The folder window of the browser is not used, because it shows only the person's own computer.
 - The list opens at the current path, or at the nearest folder that exists. A person opens a folder, goes "Up one level", and selects "Use this folder".
 - The list starts at the workspace and cannot leave it. The workspace itself cannot be used.
+- Folders that hold only projects this person may not open are not in the list.
+- The list shows up to 500 folders, and says when there are more.
 - If the folders cannot be listed, the list says so and the path can still be typed.
 
 ## Folder check
@@ -96,14 +100,23 @@ All project folders are on the server, inside one **workspace**, for example `D:
 | Blocked when | Why |
 |---|---|
 | The path is not complete | The server cannot guess the start |
+| A name in the path cannot be used, for example `nul`, or it has a sign that nobody can see | Windows reserves some names, and two folders would look the same |
+| A part of the path is a link that leads out of the workspace, or nowhere | What counts is where a path really leads |
 | The repository is in the folder where the platform itself runs | An application never mixes with the running platform |
 | The folder is outside the workspace | People reach only what the platform admin allows |
 | Another project uses the folder, or one inside or above it | One application has one repository, and no project can reach the files of another |
-| The output folder is the repository itself | SIA may only write in a folder of its own. A folder inside the repository is fine |
+| The output folder is the repository itself, or above it | SIA may only write in a folder of its own. A folder inside the repository is fine |
 | The folder cannot be reached or read | Shown with what to check |
 | SIA cannot write in the output folder | Shown with what to check. A folder that does not exist yet passes, and the line says that SIA will create it |
 
-Changing a path clears the result. The project can be saved without a passed check, but not sent for approval.
+Changing a path clears the result.
+
+**Saving.** The project can be saved without a passed check, but not sent for approval.
+
+- SIA creates missing folders after the save and checks both. The page then shows the lines with "Checked when the project was saved."
+- If that fails, the project stays saved and the line says why. "Save" tries it again, also without another change.
+- A path that no project can use is refused at its field: it is not complete, outside the workspace, in the folder of the platform or of another project, or it leads through such a link. The same while SIA cannot reach the folder, because nobody knows then where the path leads.
+- An approved project keeps its folders. Other folders are created and checked before they are saved.
 
 ## Approval
 
@@ -136,7 +149,7 @@ The bar at the bottom of the mockup switches between them.
 | Loading, load error | As in the foundation |
 | No permission | A team member is told to ask a project admin |
 | No approved project | The selector is off; Project setup still works |
-| Folder problem | The list of folders does not open, and the check says that the folder cannot be reached |
+| Folder problem | The list of folders does not open and offers "Try again", and the check says that the folder or the workspace cannot be reached |
 | Save failed | A red notice. What was typed stays |
 | Unsaved changes | Leaving the page or changing the project asks first. "Leave without saving" deletes the text. Signing out names what is not saved |
 | Unsaved text is back | After a reload or a closed tab the typed text is there again, for 7 days, with a notice and "Discard" |
@@ -183,6 +196,8 @@ Made by Rajesh Verma on 25 December 2026.
 | A project admin and a platform admin may archive and restore | [Archive](#archive) |
 
 Changed on 28 December 2026 with story 17 of the coding lane: [the list](#the-list) with its filter, and the sentence under the title. The filter was asked for by Rajesh Verma with the story.
+
+Changed on 29 December 2026 with story 19 of the coding lane: when defaults follow, what the list leaves out, more cases of the check, and [what happens when saving](#folder-check).
 
 ## Open questions
 

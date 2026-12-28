@@ -1,9 +1,12 @@
 // SIA with its real modules and invented people, in a temporary folder. Projects are made by the tests.
 import { createHash } from 'node:crypto';
-import { resolve } from 'node:path';
+import { realpathSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import Ajv from 'ajv/dist/2020.js';
+import { folderWith } from '../../00_foundation/01_tests/folder.mjs';
 import { readContracts } from '../../00_foundation/02_code/contract-files.mjs';
 import { timeText } from '../../00_foundation/02_code/packages/database.mjs';
+import { createFolders } from '../../00_foundation/02_code/packages/folders.mjs';
 import { createLog } from '../../00_foundation/02_code/packages/log.mjs';
 import { createServer } from '../../00_foundation/02_code/packages/server.mjs';
 import { modulesOf } from '../../00_foundation/02_code/sia/modules.mjs';
@@ -51,15 +54,21 @@ const ajv = new Ajv({ strict: false });
 ajv.addSchema({ $id: 'https://x/common', ...JSON.parse(asText('02_design/00_foundation/05_contracts/common.yaml')) });
 ajv.addSchema({ $id: 'https://x/project', ...JSON.parse(asText('02_design/01_project/02_contracts/api.yaml')) });
 export const fits = ajv.compile({ $ref: 'https://x/project#/components/schemas/ProjectAnswer' });
+export const fitsFolders = ajv.compile({ $ref: 'https://x/project#/components/schemas/FoldersAnswer' });
+export const fitsCheck = ajv.compile({ $ref: 'https://x/project#/components/schemas/FolderCheckAnswer' });
 export const fitsSuggestion = ajv.compile({ $ref: 'https://x/project#/components/schemas/SuggestionAnswer' });
 export const fitsList = ajv.compile({ $ref: 'https://x/project#/components/schemas/ProjectListAnswer' });
 
-/** address and pages: for a test in a browser. */
-export async function siaOf(t, { address = ADDRESS, pages } = {}) {
+/** address and pages: for a test in a browser. files: in the folder that also has the workspace, for example 'workspace/a/b.md'. */
+export async function siaOf(t, { address = ADDRESS, pages, files = {} } = {}) {
   const place = await emptyOf(t);
+  const root = realpathSync.native(folderWith(t, { 'workspace/.keep': '', 'platform/sia.db': 'data', ...files }));
+  const outside = (...names) => join(root, ...names);
+  const inside = (...names) => join(root, 'workspace', ...names);
+  const folders = createFolders({ workspace: inside(), platform: [outside('platform')] });
   const { database, change, now } = place;
   place.addOwner();
-  const modules = modulesOf({ database, now, settings: { ADDRESS: address, OWN_COMPANY: 'SOFTSMITH' } });
+  const modules = modulesOf({ folders, database, now, settings: { ADDRESS: address, OWN_COMPANY: 'SOFTSMITH' } });
   const { access, projects } = modules;
   const features = access.saveFeatures();
   const add = (table, row) => change((transaction) => insert(transaction, table, { ...TIMES, ...row }));
@@ -144,7 +153,22 @@ export async function siaOf(t, { address = ADDRESS, pages } = {}) {
     });
     return { status: answer.statusCode, body: answer.json(), set: answer.headers['set-cookie'] };
   };
-  const tools = { add, giveRole, person, create, save, setProject, approve, all, entries, projectId, signIn, send };
+  const disk = { folders, inside, outside };
+  const tools = {
+    ...disk,
+    add,
+    giveRole,
+    person,
+    create,
+    save,
+    setProject,
+    approve,
+    all,
+    entries,
+    projectId,
+    signIn,
+    send,
+  };
   return { ...place, ...tools, access, projects, server, lines };
 }
 

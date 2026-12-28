@@ -1,4 +1,6 @@
 // A project as the pages get it: what is saved, what is missing, and what this person may do now (AD-3).
+import { savedLines } from './folder-texts.mjs';
+
 export const revisionText = (number) => `r0.${number}`;
 const allowed = (ok, why) => (ok ? { ok } : { ok, why });
 
@@ -57,7 +59,7 @@ export function projectAnswer(row, person, access) {
         output_folder: row.output_folder,
       },
       missing,
-      folders: [],
+      folders: savedLines(row),
       saved_at: row.changed_at,
       saved_by: access.nameOfUser(row.changed_by),
       last_step: null,

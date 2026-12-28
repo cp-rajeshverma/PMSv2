@@ -82,9 +82,12 @@ The folders module is the only way to these files (AD-11). Modules import `folde
 | Of `folders` | Does |
 |---|---|
 | `list(near)` | Folders for choosing, without rights and without a limit. The caller filters, then cuts |
-| `inspect(path)` | Gives the real path and whether it exists. Creates nothing |
-| `create({ repository, output })` | Makes what is missing, and gives the real paths. The project keeps these |
+| `locate(path)` | Gives the real path of what a person typed, and whether it exists. The project keeps this path. Reads and creates nothing |
+| `inspect(path)` | The same, and fails when SIA cannot read the folder |
+| `kept(path)`, `isIncomplete(repository)` | For a real path that a project keeps: fails when it leads somewhere else by now. Whether standard folders would be added |
+| `create({ repository, output })` | Makes what is missing. Both are paths that the project keeps |
 | `tryOutput(output)` | Fails when SIA cannot write there |
+| `root()` | The real path of the workspace |
 | `write`, `read`, `remove` | One file in an output folder. `known` are the hashes of what SIA wrote. Another content gives `changed_by_hand` |
 
 | Of `exchange` | Does |
@@ -125,7 +128,7 @@ Browser code is in a folder `browser` of each part. `pages.mjs` makes the pages 
 | Stored in the browser | Only through `keep.mjs` (AD-12) |
 | Text that is not saved | A page with a form takes `textOf('project/SDC')` of `unsaved.mjs`: `open` once it is shown, `keep` with every change, `drop` after saving. Leaving, closing and signing out then ask by themselves |
 | History of the browser | The frame keeps the place of each page in `history.state`. Whoever calls `replaceState` hands on `history.state` |
-| Forms | With `form.mjs`: labels, errors at their field, sending only once, no typing while it is sent. `dialog.mjs` shows one on top of the page |
+| Forms | With `form.mjs`: labels, a button beside a field, errors at their field, sending only once, no typing while it is sent. `dialog.mjs` shows one on top of the page, and `start` makes its own content work |
 | First page and menu | `application.mjs` chooses them by `can` of the own account. An entry of the menu is hidden only when the server also refuses what its page asks for |
 | Status | With `badge` of `status.mjs`: colour, symbol and word |
 | Answers of the server | With `ask` of `api.mjs`. It names the person of the page in each request. When the session ended, it lets the person sign in again and repeats the request. When somebody else is signed in, the page is covered. `loadPage` shows grey bars until the answer is there |

@@ -41,7 +41,8 @@ export const findProject = (database, code) =>
     `SELECT p.id, p.org_id, p.code, p.status, p.is_active, p.revision, p.version,
        p.changed_at AS project_changed_at, p.changed_by AS project_changed_by, r.created_at, r.title, r.description, r.customer_id,
        r.primary_domain, r.other_domain, r.secondary_domain, r.other_sub_domains, r.compliance_owner,
-       r.repository_folder, r.output_folder, r.folders_passed_at, r.approved_at, r.changed_at, r.changed_by
+       r.repository_folder, r.output_folder, r.folders_passed_at, r.repository_problem, r.output_problem,
+       r.approved_at, r.changed_at, r.changed_by
      FROM project p JOIN project_revision r ON r.project_id = p.id AND r.number = p.revision
      WHERE p.code = ?`,
     [code],
@@ -51,12 +52,27 @@ export const findProject = (database, code) =>
 export const hasTitle = (database, key, except = null) =>
   database.get('SELECT 1 FROM project WHERE title_key = ? AND id IS NOT ?', [key, except]) !== undefined;
 
-export const addProject = (transaction, { org, code, titleKey, at, by }) =>
+/**
+ * The folders of all projects except one, also of archived ones: { id, org_id, repository_folder, output_folder }. After the first
+ * approval SIA may have written in the folders of every revision, so earlier ones count too then.
+ */
+export const foldersInUse = (database, except = null) =>
+  database.all(
+    `SELECT DISTINCT p.id, p.org_id, r.repository_folder, r.output_folder
+     FROM project p JOIN project_revision r ON r.project_id = p.id
+     WHERE p.id IS NOT ? AND (r.repository_folder <> '' OR r.output_folder <> '')
+       AND (r.number = p.revision OR r.number >= (
+         SELECT min(a.number) FROM project_revision a WHERE a.project_id = p.id AND a.approved_at IS NOT NULL))`,
+    [except],
+  );
+
+export const addProject = (transaction, { org, code, titleKey, repositoryKey, at, by }) =>
   Number(
     transaction.run(
-      `INSERT INTO project (org_id, code, title_key, status, created_at, created_by, changed_at, changed_by)
-       VALUES (:org, :code, :titleKey, 'draft', :at, :by, :at, :by)`,
-      [{ org, code, titleKey, at, by }],
+      `INSERT INTO project (
+         org_id, code, title_key, repository_key, status, created_at, created_by, changed_at, changed_by
+       ) VALUES (:org, :code, :titleKey, :repositoryKey, 'draft', :at, :by, :at, :by)`,
+      [{ org, code, titleKey, repositoryKey, at, by }],
     ).lastInsertRowid,
   );
 
@@ -64,8 +80,9 @@ export const addRevision = (transaction, values) =>
   transaction.run(
     `INSERT INTO project_revision (
        org_id, project_id, number, title, description, customer_id, compliance_owner,
-       created_at, created_by, changed_at, changed_by
-     ) VALUES (:org, :project, :number, :title, :description, :customer, :owner, :at, :by, :at, :by)`,
+       repository_folder, output_folder, created_at, created_by, changed_at, changed_by
+     ) VALUES (:org, :project, :number, :title, :description, :customer, :owner,
+       :repository, :output, :at, :by, :at, :by)`,
     [values],
   );
 
@@ -74,10 +91,11 @@ export const copyRevision = (transaction, { project, from, to, at, by }) =>
   transaction.run(
     `INSERT INTO project_revision (
        org_id, project_id, number, title, description, customer_id, primary_domain, other_domain, secondary_domain,
-       other_sub_domains, compliance_owner, repository_folder, output_folder, folders_passed_at,
-       created_at, created_by, changed_at, changed_by
+       other_sub_domains, compliance_owner, repository_folder, output_folder, folders_passed_at, repository_problem,
+       output_problem, created_at, created_by, changed_at, changed_by
      ) SELECT org_id, project_id, :to, title, description, customer_id, primary_domain, other_domain, secondary_domain,
-         other_sub_domains, compliance_owner, repository_folder, output_folder, folders_passed_at, :at, :by, :at, :by
+         other_sub_domains, compliance_owner, repository_folder, output_folder, folders_passed_at, repository_problem,
+         output_problem, :at, :by, :at, :by
        FROM project_revision WHERE project_id = :project AND number = :from`,
     [{ project, from, to, at, by }],
   );
@@ -89,6 +107,34 @@ export const updateRevision = (transaction, values) =>
      WHERE project_id = :project AND number = :number`,
     [values],
   );
+
+/** Other folders. passedAt: when they passed the check already, otherwise null. */
+export const updateFolders = (transaction, { project, number, repository, output, repositoryKey, passedAt }) => {
+  transaction.run(
+    `UPDATE project_revision SET repository_folder = :repository, output_folder = :output, folders_passed_at = :passedAt,
+       repository_problem = NULL, output_problem = NULL
+     WHERE project_id = :project AND number = :number`,
+    [{ project, number, repository, output, passedAt }],
+  );
+  transaction.run('UPDATE project SET repository_key = ? WHERE id = ?', [repositoryKey, project]);
+};
+
+/**
+ * How the check ended after a save. Gives false when the project has other folders by now, or when they are approved.
+ * Nobody entered this, so changed_at, changed_by and the version stay: a page that is open can still save.
+ */
+export const setFolderCheck = (transaction, { project, number, repository, output, passedAt, problems }) =>
+  transaction.run(
+    `UPDATE project_revision SET folders_passed_at = :passedAt, repository_problem = :ofRepository, output_problem = :ofOutput
+     WHERE project_id = :project AND number = :number AND approved_at IS NULL
+       AND repository_folder = :repository AND output_folder = :output`,
+    [
+      {
+        ...{ project, number, repository, output, passedAt },
+        ...{ ofRepository: problems.repository, ofOutput: problems.output },
+      },
+    ],
+  ).changes > 0;
 
 export const updateProject = (transaction, { project, titleKey, number, at, by }) =>
   transaction.run(

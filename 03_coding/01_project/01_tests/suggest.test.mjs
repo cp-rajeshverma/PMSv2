@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { fitsSuggestion, form, PEOPLE, siaOf } from './place.mjs';
 
 const { meera, rajesh, elena, paul, tom } = PEOPLE;
+const codeFor = async ({ projects, person }, given) => (await projects.suggest(person(meera), given)).data.code;
 
 /** What the page sends for a new project. */
 const request = (title, more = {}) => {
@@ -15,7 +16,7 @@ const request = (title, more = {}) => {
 };
 
 test('RULE-PRJ-02: the first letters of the words, then the next consonants of the last one', async (t) => {
-  const { projects } = await siaOf(t);
+  const site = await siaOf(t);
   const wanted = {
     'Software Development Center': 'SDC',
     'Shop Orders': 'SOR',
@@ -34,27 +35,26 @@ test('RULE-PRJ-02: the first letters of the words, then the next consonants of t
     '': null,
     '<img src=x>': 'ISX',
   };
-  for (const [title, code] of Object.entries(wanted))
-    assert.equal(projects.suggest(request(title)).data.code, code, title);
+  for (const [title, code] of Object.entries(wanted)) assert.equal(await codeFor(site, request(title)), code, title);
 });
 
 test('RULE-PRJ-02: a code that is taken gets one more consonant, up to six letters, then there is none', async (t) => {
-  const { projects, create, setProject } = await siaOf(t);
+  const site = await siaOf(t);
+  const { create, setProject } = site;
   for (const code of ['SDC', 'SDCN', 'SDCNT', 'SDCNTR']) {
-    assert.equal(projects.suggest(request('Software Development Center')).data.code, code);
+    assert.equal(await codeFor(site, request('Software Development Center')), code);
     create({ code, title: `Taken ${code}` });
     setProject('is_active = 0', code); // archived ones count
   }
-  assert.equal(projects.suggest(request('Software Development Center')).data.code, null);
+  assert.equal(await codeFor(site, request('Software Development Center')), null);
   create({ code: 'LBR', title: 'Another' });
-  assert.equal(projects.suggest(request('Library')).data.code, 'LBRR');
+  assert.equal(await codeFor(site, request('Library')), 'LBRR');
   create({ code: 'OWN', title: 'Taken' });
-  assert.equal(projects.suggest(request('Own')).data.code, null); // no consonant is left
+  assert.equal(await codeFor(site, request('Own')), null); // no consonant is left
 });
 
 test('RULE-PRJ-03: a project that is saved already gets no other code', async (t) => {
-  const { projects } = await siaOf(t);
-  assert.equal(projects.suggest(request('Shop Orders', { code: 'SDC' })).data.code, null);
+  assert.equal(await codeFor(await siaOf(t), request('Shop Orders', { code: 'SDC' })), null);
 });
 
 test('RULE-PRJ-05, S05-3: suggesting saves nothing, fits the contract, and is for who may prepare a project', async (t) => {

@@ -136,8 +136,6 @@ test('what has no check yet is refused, so nothing unchecked is saved', async (t
     data_types: ['none'],
     packs: ['dpdp'],
     packs_removed: ['dpdp'],
-    repository_folder: 'D:\\x',
-    output_folder: 'D:\\x\\sia',
   };
   for (const [name, value] of Object.entries(later))
     assert.deepEqual(

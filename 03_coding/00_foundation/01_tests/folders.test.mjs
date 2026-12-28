@@ -117,7 +117,7 @@ test('RULE-PRJ-22: a new repository gets the standard folders and the output fol
   const { workspace, folders } = setup(t);
   const repository = join(workspace, 'rv-tech', 'orders');
   const output = join(repository, 'sia');
-  assert.deepEqual(await folders.create({ repository, output }), { repository, output });
+  await folders.create({ repository, output });
   assert.deepEqual(readdirSync(repository), ['01_mockup', '02_design', '03_coding', 'docs', 'sia']);
 });
 
@@ -237,6 +237,73 @@ test('S06-4: a problem names no folder, because a path can hold the name of a pe
   ]) {
     await assert.rejects(work, (error) => !error.message.includes('aismith') && Boolean(error.reason));
   }
+});
+
+test('AD-11: a project is only created and tried where it keeps its folders, not where a link leads by now', async (t) => {
+  const { at, workspace, folders, output } = setup(t, { 'workspace/other/shop/a.md': 'of another customer' });
+  const repository = dirname(output);
+  assert.deepEqual(await folders.kept(repository), { path: repository, exists: true });
+  await move(repository, at('moved'));
+  symlinkSync(join(workspace, 'other', 'shop'), repository, 'junction');
+  await refused(folders.create({ repository, output }), 'link');
+  await refused(folders.kept(repository), 'link');
+  await refused(folders.tryOutput(output), 'link');
+  assert.deepEqual(readdirSync(join(workspace, 'other', 'shop')), ['a.md']);
+});
+
+test('locating reads nothing in a folder, and gives the way to it only for comparing', async (t) => {
+  const { folders, output, workspace } = setup(t);
+  assert.equal(await folders.root(), workspace);
+  const file = join(output, '.keep');
+  const { path, exists, way } = await folders.locate(file); // a check says that it is a file
+  assert.deepEqual([path, exists, way.slice(0, 2)], [file, true, [file, output]]);
+  await assert.rejects(folders.locate(join(file, 'deeper')), (error) => {
+    assert.deepEqual([error.reason, error.way[0]], ['unreachable', file]);
+    return !JSON.stringify({ ...error }).includes('.keep') && !error.stack.includes('.keep');
+  });
+});
+
+test('AD-11: outside the workspace nobody learns what is there', async (t) => {
+  const { folders, at, workspace } = setup(t, { 'beside/a.md': '' });
+  symlinkSync(at('nowhere'), at('dead'), 'junction');
+  symlinkSync(at('beside'), join(workspace, 'out'), 'junction');
+  const paths = [
+    at('beside', 'a.md', 'x'),
+    at('beside', 'b.md', 'x'),
+    at('dead', 'x'),
+    join(workspace, 'out', 'a.md', 'x'),
+  ];
+  if (onWindows) paths.push('Q:\\a', 'C:\\Windows\\win.ini\\x', 'C:\\Windows\\System32\\config\\x\\y');
+  for (const path of paths) await refused(folders.locate(path), 'outside');
+});
+
+test('the names of the real path count, not only those that a person typed', async (t) => {
+  const { folders, workspace } = setup(t);
+  mkdirSync(join(workspace, 'sh\u200bop'));
+  symlinkSync(join(workspace, 'sh\u200bop'), join(workspace, 'alias'), 'junction');
+  await refused(folders.locate(join(workspace, 'alias', 'x')), 'name');
+});
+
+test('RULE-PRJ-22: says before whether standard folders will be added', async (t) => {
+  const { workspace, folders } = setup(t, { 'workspace/a/full/x.js': '' });
+  const at = (name) => join(workspace, 'a', name);
+  mkdirSync(join(at('half'), 'docs'), { recursive: true });
+  for (const [name, wanted] of Object.entries({ gone: true, half: true, full: false }))
+    assert.equal(await folders.isIncomplete(at(name)), wanted, name);
+  await folders.create({ repository: at('half'), output: at('out') });
+  assert.equal(await folders.isIncomplete(at('half')), false);
+});
+
+test('a name with a sign that nobody can see is refused, because two folders would look the same', async (t) => {
+  const { workspace, folders } = setup(t);
+  for (const name of ['shop\u200b', 'sh\u202eop', 'sh\u00adop']) {
+    mkdirSync(join(workspace, name));
+    await refused(folders.locate(join(workspace, name)), 'name');
+  }
+  assert.deepEqual(
+    (await folders.list()).folders.map(({ name }) => name),
+    ['aismith'],
+  );
 });
 
 test('S08-6: without the workspace everything says so', async (t) => {
