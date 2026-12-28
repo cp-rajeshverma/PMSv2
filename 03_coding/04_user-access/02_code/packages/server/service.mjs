@@ -20,7 +20,8 @@ const ROLES_IN_PROJECT = ROLES.filter(({ scope }) => scope === 'project').map(({
  * Access of one application. The start makes one. app: sia or ram, because each has its own cookie (RULE-ACC-01).
  * organization: name of the own one (OWN_COMPANY). address: where people open this application, for links.
  * findProject(code): { id, org_id: the customer }, and projectWithId(id): { code, title }. Both give undefined for one
- * that does not exist. The module that owns the projects gives them.
+ * that does not exist. projectsOfCustomer(organization): the ids of its projects. The module that owns the projects
+ * gives all three.
  */
 export function accessService({
   app,
@@ -31,6 +32,7 @@ export function accessService({
   address,
   findProject = () => undefined,
   projectWithId = () => undefined,
+  projectsOfCustomer = () => [],
 }) {
   activity.declare([...ACTIONS, ...WAIT_ACTIONS, ...OWN_ACTIONS, ...PROJECT_ACTIONS]);
   const features = featureList({ database, now, activity });
@@ -47,8 +49,8 @@ export function accessService({
     // signIn, signOut, checkToken, signUp, resetPassword, changePassword, signOutElsewhere, getAccount
     ...signingIn(own),
     ...ownAccount(own),
-    // mayUse, mayHaveCustomer, addProjectAdmin, organizationNamed, ownerId, nameOfUser, nameOfOrganization
-    ...forProjects({ ...own, features }),
+    // roleWith, mayUse, projectsOf, mayHaveCustomer, addProjectAdmin, organizationNamed, ownerId, nameOfUser, nameOfOrganization
+    ...forProjects({ ...own, features, projectsOfCustomer }),
     /** The codes of all roles that somebody can have in a project, for a feature that everybody there has. */
     rolesInProject: ROLES_IN_PROJECT,
     /** At each start and every night. What has ended is of no use any more, and a part of it is about people (S04-9). */

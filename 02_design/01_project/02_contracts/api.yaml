@@ -15,12 +15,13 @@ paths:
     get:
       operationId: listProjects
       summary: The projects this person may see
+      description: 'In the order in which they were created, archived ones last. Without a role in any project the answer is 403.'
       x-feature: project.list
       parameters:
         - { name: status, in: query, schema: { $ref: '#/components/schemas/Status' } }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
       responses:
-        '200': { description: Archived projects are last, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectListAnswer' } } } }
+        '200': { description: The projects, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectListAnswer' } } } }
         '401': { $ref: '#/components/responses/Error' }
     post:
       operationId: createProject
@@ -47,7 +48,7 @@ paths:
     put:
       operationId: saveProject
       summary: Save the whole form
-      description: '"update" changes the current revision, or starts the next one when the current one is approved. "revision" always starts the next one.'
+      description: '"update" changes the current revision, or starts the next one when the current one is approved. "revision" always starts the next one. An "update" that changes nothing writes nothing. A repeat of the last save gets the saved project, not 409.'
       x-feature: project.update
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SaveProject' } } } }
       responses:
@@ -196,7 +197,7 @@ components:
     ProjectRow:
       type: object
       additionalProperties: false
-      required: [code, title, customer, domain, status, revision, saved_at, saved_by]
+      required: [code, title, customer, domain, status, revision, saved_at, saved_by, can]
       properties:
         code: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' }
         title: { type: string }
@@ -206,6 +207,7 @@ components:
         revision: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Revision' }
         saved_at: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
         saved_by: { type: string }
+        can: { type: object, additionalProperties: false, required: [open], properties: { open: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' } } }
     ProjectListAnswer:
       type: object
       additionalProperties: false
@@ -213,7 +215,7 @@ components:
       properties:
         data: { type: array, items: { $ref: '#/components/schemas/ProjectRow' } }
         more: { type: boolean }
-        waiting: { type: integer, minimum: 0, description: 'Projects in review, for a platform admin. 0 for others' }
+        waiting: { type: integer, minimum: 0, description: 'All projects in review, whatever the filter, for those who may approve them. 0 for others' }
         can: { type: object, additionalProperties: false, required: [create], properties: { create: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' } } }
     ProjectAnswer:
       type: object

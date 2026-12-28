@@ -3,8 +3,10 @@ import * as store from './store.mjs';
 
 /** projectWithId(id): { code, title }, or undefined. */
 export function accounts({ database, sessions, projectWithId }) {
-  const mayUse = (user, feature, project) =>
-    store.rolesThatCount(database, { user, feature, project }).some((role) => role.allowed === 1);
+  /** The name of the first role that allows it (RULE-ACT-04), or undefined. */
+  const roleWith = (user, feature, project) =>
+    store.rolesThatCount(database, { user, feature, project }).find((role) => role.allowed === 1)?.name;
+  const mayUse = (user, feature, project) => roleWith(user, feature, project) !== undefined;
   const allowed = (ok, why) => (ok ? { ok } : { ok, why });
 
   /** The projects in which a user has a role, by title: [{ id, project: its code, title, roles }]. */
@@ -46,5 +48,5 @@ export function accounts({ database, sessions, projectWithId }) {
     };
   };
 
-  return { mayUse, projectsOf, accountOf };
+  return { roleWith, mayUse, projectsOf, accountOf };
 }

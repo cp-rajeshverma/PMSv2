@@ -210,6 +210,22 @@ test('RULE-ACC-10: who lost the role after the check of the request creates noth
   }
 });
 
+test('RULE-ACT-04: both entries name the role that allows it now, not the one of the check', async (t) => {
+  const { create, person, giveRole, projectId, change, entries } = await siaOf(t);
+  create({ code: 'OLD', title: 'Old' });
+  giveRole(rajesh, 'project_admin', projectId('OLD'));
+  const checked = person(rajesh);
+  giveRole(rajesh, 'platform_admin');
+  change((transaction) => transaction.run('UPDATE user_role_map SET is_active = 0 WHERE project_id IS NOT NULL'));
+  create({}, checked);
+  assert.deepEqual(
+    entries()
+      .slice(-2)
+      .map(({ role }) => role),
+    ['Platform admin', 'Platform admin'],
+  );
+});
+
 test('the entry names the customer as it is called, not as it was typed', async (t) => {
   const { create, entries } = await siaOf(t);
   create({ customer: 'aismith' });

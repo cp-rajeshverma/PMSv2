@@ -1,7 +1,7 @@
 // The routes of 01_project: who gets in, the request key, and the answer of the contract.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fits, form, PEOPLE, siaOf } from './place.mjs';
+import { fits, fitsList, form, PEOPLE, siaOf } from './place.mjs';
 
 const { meera, rajesh, elena, paul, tom } = PEOPLE;
 const KEY = 'key-of-this-form-1';
@@ -104,4 +104,121 @@ test('S06-4: the log of the server holds nothing of what was entered', async (t)
   await send('POST', '/projects', { body: form({ customer: 'Quite New' }), cookie, key: KEY });
   await send('POST', '/projects', { body: form({ customer: 'Quite New' }), cookie, key: `${KEY}2` });
   for (const text of ['Quite New', 'Software Development']) assert.ok(!lines.join('').includes(text), text);
+});
+
+test('the list needs a role in a project, and shows only projects with one', async (t) => {
+  const { send, signIn, create, giveRole, projectId, access, change } = await siaOf(t);
+  create({ customer: 'AISMITH' });
+  create({ code: 'OTHER', title: 'Other', customer: 'RV Tech' });
+  giveRole(elena, 'team_member', projectId('SDC'));
+  assert.equal((await send('GET', '/projects')).status, 401);
+  assert.equal((await send('GET', '/projects', { cookie: signIn(paul) })).status, 403);
+  const cookie = signIn(elena);
+  const { status, body } = await send('GET', '/projects', { cookie });
+  assert.equal(status, 200);
+  assert.ok(fitsList(body), JSON.stringify(fitsList.errors));
+  assert.deepEqual(
+    body.data.map(({ code, can }) => [code, can.open.ok]),
+    [['SDC', false]],
+  );
+  assert.ok(!JSON.stringify(body).includes('Other'));
+  // The list and the check of a single project always agree.
+  for (const id of [meera, elena, paul]) {
+    const ids = access.projectsOf(id, 'project.list');
+    for (const [code, org_id] of [
+      ['SDC', 2],
+      ['OTHER', 3],
+    ]) {
+      const place = { id: projectId(code), org_id };
+      assert.equal(ids === 'all' || ids.includes(place.id), access.mayUse(id, 'project.list', place));
+    }
+  }
+  change((transaction) => transaction.run('UPDATE user_role_map SET is_active = 0 WHERE user_id = ?', [elena]));
+  assert.equal((await send('GET', '/projects', { cookie })).status, 403);
+});
+
+test('S03-7: the list has 100 rows if nothing else is asked, and refuses more than 500', async (t) => {
+  const { send, signIn, change } = await siaOf(t);
+  change((transaction) => {
+    const numbers = `WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 101)`;
+    transaction.run(
+      `INSERT INTO project (org_id, code, title_key, status, created_at, changed_at)
+       ${numbers} SELECT 1, 'AA' || char(65 + i / 26, 65 + i % 26), 't' || i, 'draft', 'x', 'x' FROM n`,
+    );
+    transaction.run(
+      `INSERT INTO project_revision (org_id, project_id, number, title, created_at, changed_at, changed_by)
+       SELECT 1, id, 1, title_key, 'x', '2026-12-27T10:00:00Z', 1 FROM project`,
+    );
+  });
+  const cookie = signIn(meera);
+  const list = (query) => send('GET', `/projects${query}`, { cookie });
+  const { body } = await list('');
+  assert.deepEqual([body.data.length, body.more], [100, true]);
+  assert.equal((await list('?limit=500')).body.data.length, 101);
+  for (const query of ['?limit=501', '?limit=0', '?limit=1.5', '?status=deleted', '?customer=2'])
+    assert.equal((await list(query)).status, 400, query);
+});
+
+test('saving: only in a project with the role, and with the answers of the contract', async (t) => {
+  const { send, signIn, create, giveRole, projectId, all } = await siaOf(t);
+  create({ customer: 'AISMITH' });
+  create({ code: 'OTHER', title: 'Other', customer: 'RV Tech' });
+  giveRole(elena, 'project_admin', projectId('SDC'));
+  giveRole(paul, 'team_member', projectId('SDC'));
+  const [elenaIn, paulIn, meeraIn] = [elena, paul, meera].map(signIn);
+  const body = { version: 1, save: 'update', profile: form({ title: 'New', customer: 'AISMITH' }).profile };
+  const put = (code, cookie, changes = {}) =>
+    send('PUT', `/projects/${code}`, { cookie, body: { ...body, ...changes } });
+  const before = all();
+  assert.equal((await put('SDC')).status, 401);
+  assert.equal((await put('SDC', paulIn)).status, 403);
+  const [hidden, missing] = [await put('OTHER', elenaIn), await put('NOPE', elenaIn)];
+  assert.equal(hidden.status, 404);
+  assert.deepEqual({ ...hidden.body, request: '' }, { ...missing.body, request: '' });
+  const { code: _code, ...wrong } = form();
+  for (const changes of [
+    { version: 0 },
+    { version: '1' },
+    { version: undefined },
+    { save: 'draft' },
+    { save: undefined },
+    { code: 'NEW' }, // RULE-PRJ-03
+    { profile: { ...wrong.profile, org_id: 3 } },
+    { profile: { ...wrong.profile, title: undefined } },
+  ])
+    assert.equal((await put('SDC', elenaIn, changes)).status, 400, JSON.stringify(changes));
+  assert.deepEqual(all(), before);
+
+  const saved = await put('SDC', elenaIn);
+  assert.equal(saved.status, 200);
+  assert.ok(fits(saved.body), JSON.stringify(fits.errors));
+  const late = await put('SDC', meeraIn);
+  assert.equal(late.status, 409);
+  assert.deepEqual(late.body.changed, { at: '2026-12-27T10:00:00Z', by: 'Elena Rossi' });
+});
+
+test('two people save at the same time: one is saved, the other is told', async (t) => {
+  const { send, signIn, create, giveRole, projectId, database } = await siaOf(t);
+  create();
+  giveRole(rajesh, 'project_admin', projectId('SDC'));
+  const answers = await Promise.all(
+    [meera, rajesh].map((id) =>
+      send('PUT', '/projects/SDC', {
+        cookie: signIn(id),
+        body: { version: 1, save: 'revision', profile: form({ title: `Of ${id}` }).profile },
+      }),
+    ),
+  );
+  assert.deepEqual(answers.map(({ status }) => status).sort(), [200, 409]);
+  assert.equal(database.get('SELECT count(*) AS n FROM project_revision').n, 2);
+});
+
+test('S06-4: a refused save leaves nothing of its text in the log of the server', async (t) => {
+  const { send, signIn, create, lines } = await siaOf(t);
+  create();
+  const profile = form({ title: 'Secret title', customer: 'Quite New' }).profile;
+  const put = () =>
+    send('PUT', '/projects/SDC', { cookie: signIn(meera), body: { version: 2, save: 'update', profile } });
+  assert.equal((await put()).status, 409);
+  for (const text of ['Secret title', 'Quite New']) assert.ok(!lines.join('').includes(text), text);
 });

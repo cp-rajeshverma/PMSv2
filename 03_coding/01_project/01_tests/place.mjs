@@ -51,6 +51,7 @@ const ajv = new Ajv({ strict: false });
 ajv.addSchema({ $id: 'https://x/common', ...JSON.parse(asText('02_design/00_foundation/05_contracts/common.yaml')) });
 ajv.addSchema({ $id: 'https://x/project', ...JSON.parse(asText('02_design/01_project/02_contracts/api.yaml')) });
 export const fits = ajv.compile({ $ref: 'https://x/project#/components/schemas/ProjectAnswer' });
+export const fitsList = ajv.compile({ $ref: 'https://x/project#/components/schemas/ProjectListAnswer' });
 
 export async function siaOf(t) {
   const place = await emptyOf(t);
@@ -77,6 +78,28 @@ export async function siaOf(t) {
   };
   const create = (given = {}, by = person(PEOPLE.meera, 'Platform admin')) =>
     projects.createProject(by, form(given), database.change);
+  /** Saves with the version of now. given: what differs from an empty form. */
+  const save = (
+    given = {},
+    { by = person(PEOPLE.meera, 'Platform admin'), code = 'SDC', as = 'update', version } = {},
+  ) => {
+    const seen = version ?? database.get('SELECT version FROM project WHERE code = ?', [code]).version;
+    return projects.saveProject(by, code, { version: seen, save: as, profile: form(given).profile });
+  };
+  /** Sets columns of a project, as the stories to come will do it. */
+  const setProject = (set, code = 'SDC') =>
+    change((transaction) => transaction.run(`UPDATE project SET ${set} WHERE code = ?`, [code]));
+  /** Approves the current revision, without the rules of approving. */
+  const approve = (code = 'SDC') => {
+    setProject("status = 'approved', version = version + 1", code);
+    change((transaction) =>
+      transaction.run(
+        `UPDATE project_revision SET approved_at = '2026-12-27T10:00:00Z'
+         WHERE (project_id, number) = (SELECT id, revision FROM project WHERE code = ?)`,
+        [code],
+      ),
+    );
+  };
   /** Everything that can change, to see that a refused request changed nothing. */
   const all = () =>
     ['project', 'project_revision', 'organization', 'user', 'user_role_map', 'activity', 'request_key'].map((table) =>
@@ -113,7 +136,8 @@ export async function siaOf(t) {
     });
     return { status: answer.statusCode, body: answer.json() };
   };
-  return { ...place, access, projects, add, giveRole, person, create, all, entries, projectId, signIn, send, lines };
+  const tools = { add, giveRole, person, create, save, setProject, approve, all, entries, projectId, signIn, send };
+  return { ...place, ...tools, access, projects, lines };
 }
 
 /** What a refused action says: [status, code, the wrong fields]. */

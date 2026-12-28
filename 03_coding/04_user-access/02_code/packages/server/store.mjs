@@ -43,6 +43,16 @@ export const rolesThatCount = (database, { user, feature, project }) =>
     ],
   );
 
+/** Where a user has a role with this feature, once for each place: [{ scope, project_id: null for everywhere }]. */
+export const placesWith = (database, { user, feature }) =>
+  database.all(
+    `SELECT DISTINCT r.scope, m.project_id FROM user_role_map m JOIN role r ON r.id = m.role_id
+     JOIN role_feature_map a ON a.role_id = r.id JOIN feature f ON f.id = a.feature_id
+     WHERE m.user_id = ? AND f.code = ? AND m.is_active = 1 AND r.is_active = 1 AND a.is_active = 1 AND f.is_active = 1
+       AND (r.scope = 'project') = (m.project_id IS NOT NULL)`,
+    [user, feature],
+  );
+
 export const rolesWith = (database, feature) =>
   database.all(
     `SELECT r.code, r.name, r.scope FROM feature f

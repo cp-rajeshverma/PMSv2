@@ -1,16 +1,43 @@
 // A project as the pages get it: what is saved, what is missing, and what this person may do now (AD-3).
-const revisionText = (number) => `r0.${number}`;
+export const revisionText = (number) => `r0.${number}`;
 const allowed = (ok, why) => (ok ? { ok } : { ok, why });
+
+const statusOf = (row) => (row.is_active === 0 ? 'archived' : row.status);
+export const customerName = (row, access) =>
+  row.customer_id === null ? '' : access.nameOfOrganization(row.customer_id);
+
+/** Why nobody can save this project now: [rule, text], or undefined. */
+export function lockOf(row) {
+  if (row.is_active === 0) return ['RULE-PRJ-20', 'The project is archived. Restore it to change it.'];
+  if (row.status === 'in_review') {
+    return ['RULE-PRJ-15', 'The project is in review. Withdraw it, or wait for the decision, to change it.'];
+  }
+  return undefined;
+}
+
+/** rows: of listProjects in the store. mayOpen(id): whether this person may open the project. */
+export const projectRows = (rows, access, mayOpen) =>
+  rows.map((row) => ({
+    code: row.code,
+    title: row.title,
+    customer: customerName(row, access),
+    domain: null, // Nothing saves a domain yet.
+    status: statusOf(row),
+    revision: revisionText(row.revision),
+    saved_at: row.changed_at,
+    saved_by: access.nameOfUser(row.changed_by),
+    can: { open: allowed(mayOpen(row.id), NOT_YOUR_ROLE) },
+  }));
 
 /** row: of findProject in the store. */
 export function projectAnswer(row, person, access) {
-  const customer = row.customer_id === null ? '' : access.nameOfOrganization(row.customer_id);
   const missing = missingIn(row);
   const mayUse = (feature) => access.mayUse(person.id, feature, row);
+  const [, locked] = lockOf(row) ?? [];
   return {
     data: {
       code: row.code,
-      status: row.status,
+      status: statusOf(row),
       revision: revisionText(row.revision),
       next_revision: revisionText(row.revision + 1),
       locked: row.approved_at !== null,
@@ -18,7 +45,7 @@ export function projectAnswer(row, person, access) {
       profile: {
         title: row.title,
         description: row.description,
-        customer,
+        customer: customerName(row, access),
         primary_domain: row.primary_domain,
         other_domain: row.other_domain,
         secondary_domain: row.secondary_domain,
@@ -34,11 +61,13 @@ export function projectAnswer(row, person, access) {
       saved_at: row.changed_at,
       saved_by: access.nameOfUser(row.changed_by),
       last_step: null,
-      archived: null,
+      // Nothing changes an archived project, so its last change was the archiving.
+      archived:
+        row.is_active === 0 ? { at: row.project_changed_at, by: access.nameOfUser(row.project_changed_by) } : null,
     },
-    // There are only drafts yet. The stories that approve and archive add the other cases.
+    // The stories that approve and archive add the other cases of the other steps.
     can: {
-      save: allowed(mayUse('project.update'), NOT_YOUR_ROLE),
+      save: mayUse('project.update') ? allowed(!locked, locked) : allowed(false, NOT_YOUR_ROLE),
       send: mayUse('project.send') ? allowed(missing.length === 0, MISSING) : allowed(false, NOT_YOUR_ROLE),
       withdraw: allowed(false, NOT_IN_REVIEW),
       approve: allowed(false, NOT_IN_REVIEW),
