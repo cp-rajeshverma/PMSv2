@@ -161,14 +161,14 @@ This list grows with each capability. A capability is finished only when its act
 | Area in SIA | Actions | Type in RAM |
 |---|---|---|
 | Project setup | Create, save, save as revision | – |
-| | Send for approval, approve, send back, archive, restore | Status change |
+| | Send for approval, withdraw, approve, send back, archive, restore | Status change |
 | Runs | Start, activate, deactivate, publish | Status change |
 | | Delete | – (a run that RAM shows cannot be deleted) |
 | Stages | Save a chunk, save as revision | – |
 | | Send for review, approve a document, complete a stage; "Needs regeneration", set by SIA | Status change |
 | | Validate, send back | Review |
 | | Record a decision or ADR, continue with a caveat | Decision |
-| People and roles | Invite, accept, send again, change a role, take away access, send a password link, set a new password, block, unblock, name or remove a platform admin or an initiator, finish onboarding, wait after wrong passwords | – |
+| People and roles | Become project admin by creating a project, invite, accept, send again, change a role, take away access, send a password link, set a new password, block, unblock, name or remove a platform admin or an initiator, finish onboarding, wait after wrong passwords | – |
 | Templates, packs and models | Create, save, save as revision, switch on or off | – |
 | | What roles may do changed with a new version, set by SIA | – |
 | Not an action in SIA | Commit in the repository | Commit |
@@ -245,3 +245,4 @@ None.
 | Role | Name | Decision | Date |
 |---|---|---|---|
 | Owner of the MVP scope | Rajesh Verma | Approved | 26 Dec 2026 |
+| Owner of the MVP scope | Rajesh Verma | Recorded actions: withdraw a project, become project admin by creating one | 28 Dec 2026 |

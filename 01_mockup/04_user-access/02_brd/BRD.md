@@ -139,7 +139,7 @@ Owner: the project admin for rules 05, 12 and 14; the platform admin for the oth
 - **RULE-ACC-05 — Roles for each project:** team member or project admin, and any number of the ten reviewer roles. A role in one project gives nothing in another.
 - **RULE-ACC-06 — Platform admin:** for the whole application, and only for people of the own company. Only a platform admin gives or removes it.
 - **RULE-ACC-07 — Decisions need the reviewer role:** being an admin is not enough to validate a chunk or to decide go or no-go. Go and no-go need sponsor or product owner.
-- **RULE-ACC-08 — Not for oneself:** nobody changes their own roles or blocks their own account.
+- **RULE-ACC-08 — Not for oneself:** nobody changes their own roles or blocks their own account. One exception: who creates a project becomes its project admin.
 - **RULE-ACC-09 — Last project admin:** the role of the only active project admin of a project cannot be removed. Another person must get the role first.
 - **RULE-ACC-10 — Works at once:** a changed role counts from the next action. Reviews and decisions made earlier stay valid.
 - **RULE-ACC-11 — Tokens and cost:** shown to people of the own company, in their projects, and to platform admins. Never to others, whatever their role.
@@ -254,3 +254,4 @@ None.
 | Role | Name | Decision | Date |
 |---|---|---|---|
 | Owner of the MVP scope | Rajesh Verma | Approved | 26 Dec 2026 |
+| Owner of the MVP scope | Rajesh Verma | RULE-ACC-08: the exception for the creator of a project, as decided on 26 December with the design | 28 Dec 2026 |

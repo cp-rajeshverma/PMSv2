@@ -48,19 +48,20 @@ flowchart LR
 | `outputFolder(code)` | The checked path | Every stage that writes documents |
 | `onArchive(fn)` | Calls `fn` inside the archiving transaction | `02_run`, to deactivate the active run |
 | `onCustomerChange(fn)` | Calls `fn` inside the transaction that gives a project another customer | `02_run` and `03_activity-log`, to change `org_id` in their rows |
-| `findProject(code)` | Id, code, title, customer, status, archived or not | `04_user-access`, handed over at start |
+| `findProject(code)` | Its id, and the id of the customer as `org_id` | `04_user-access`, handed over at start |
+| `projectWithId(id)` | Code and title | `04_user-access`, for the own account, handed over at start |
 
 A module never calls one that is built later (S01-4). That is why the run module registers for archiving, and the project module does not know runs.
 
 ### What it needs from the foundation
 
-These parts do not exist yet. They are built before the first story of this capability.
+Access, activity, folders, jobs and exchange exist. The library is built before domains, regions, data types and packs can be chosen. Until then the service refuses these fields, and until the story with the folders also the two folders.
 
 | Part | Needed here | Its own design |
 |---|---|---|
-| Access | Who is signed in; role in a project; which features this person has; the organization for the name of a customer | `04_user-access`, basic part |
+| Access | Who is signed in; role in a project; which features this person has; the organization for the name of a customer; the names of people and organizations by their id | [`04_user-access`](../../04_user-access/01_solution/solution.md#what-other-modules-may-call) |
 | Activity | `write(transaction, entry)` | `03_activity-log`, writing part |
-| Library | Domains, sub-domains, regions, data types and packs, each with the words, domains and regions it matches | `08_configuration`; the loading part comes first (AD-14) |
+| Library | Domains, sub-domains, regions, data types and packs, each with the words, domains and regions it matches | `08_configuration`, loading part (AD-14). It has a later build order, so this module does not import it (S01-4). The start hands it over |
 | Folders, jobs, exchange | As in AD-6, AD-10 and AD-11 | Foundation in `03_coding/00_foundation/` |
 
 ## Data
@@ -81,7 +82,7 @@ The lines show meaning. They are not foreign keys. `organization` belongs to `04
 - **The customer is an organization,** not a text. The page sends a name. Access finds the organization, or creates it, in the same transaction. Capital letters and extra spaces make no difference. If the name is corrected later, every project shows the new one.
 - `org_id` of a project and of everything in it is the customer of the current revision, or the owner of the platform while there is none. One function changes it everywhere when the customer changes.
 - `version` of the project goes up with every change, also of its revision, and is what the browser sends back (AD-9).
-- The title of the current revision is also kept in lower case, with single spaces, in `title_key`, which has a unique index.
+- The title of the current revision is also kept in lower case, with single spaces, in `title_key`, which has a unique index. It is made from capital letters first, so "GRÖSSE" and "Größe" are the same title.
 
 **Personal data (S04-9):** who changed, sent and approved a project (internal number of the person); the name of the compliance owner; folder paths, which may contain a name. The description could hold more, so its hint asks for what the application does, not for names.
 
@@ -164,7 +165,8 @@ Two projects can get the same title, code or folder at nearly the same moment. S
 
 ### Customer and people
 
-- Before a save with another customer, the service asks access whether that is allowed (`mayHaveCustomer`), in the same transaction. Creating a project also makes the creator its project admin (`addProjectAdmin`).
+- Before a save with another customer, the service asks access whether that is allowed (`mayHaveCustomer`), in the same transaction. Creating a project also makes the creator its project admin (`addProjectAdmin`), with an entry of its own in the history of access.
+- A project admin of the own company may name a customer that does not exist yet. The entry then says "New customer", so a typing mistake can be found.
 - Two cases are refused, and the page shows the message at the field Customer: the customer changes while its people have a role in the project, or a person from a customer creates a project for another company or for none. More in [user access](../../04_user-access/01_solution/solution.md#customer-of-a-project).
 
 ### Project list for RAM
@@ -191,7 +193,7 @@ Only a real attempt shows whether SIA can write in a folder. If the output folde
 
 ## Order of building
 
-Each step can be shown and tested on its own.
+Each step can be shown and tested on its own. The [stories](../../../03_coding/stories.md#project-setup) take step 3 before the domains and packs of step 2, because folders do not need the library.
 
 1. Create, list and save a draft, with activity entries and conflict check.
 2. Suggestions for code, domains and packs.
@@ -220,6 +222,8 @@ Changed after approval, on 26 December 2026, as approved by Rajesh Verma with th
 Changed on 27 December 2026, as approved by Rajesh Verma with story 7 of the coding foundation: what the folder of the platform is, half-made repositories, the number of the project list, and [checking the output folder](#checking-the-output-folder).
 
 Changed on 28 December 2026, after decisions of Rajesh Verma on the database: tables without rules and with the common columns, the customer as an organization, archived as `is_active`, and features instead of roles.
+
+Changed on 28 December 2026 with story 15: when the library is needed and how it is handed over, `projectWithId`, new customers, and the order of steps 2 and 3. Agreed by Rajesh Verma before the story.
 
 ## Approval
 

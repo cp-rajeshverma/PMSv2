@@ -1,3 +1,4 @@
+import { projectService } from '../../../01_project/02_code/sia/server/service.mjs';
 import { activityService } from '../../../03_activity-log/02_code/sia/server/service.mjs';
 import { accessService } from '../../../04_user-access/02_code/packages/server/service.mjs';
 
@@ -8,6 +9,14 @@ import { accessService } from '../../../04_user-access/02_code/packages/server/s
 export function modulesOf({ database, now, settings }) {
   const activity = activityService({ now });
   const { ADDRESS: address, OWN_COMPANY: organization } = settings;
-  const access = accessService({ app: 'sia', database, now, activity, address, organization });
-  return { access };
+  // User access asks for projects, and the project module asks who somebody is. Neither imports the other's code
+  // for it: both functions are called only after the start.
+  let projects;
+  const access = accessService({
+    ...{ app: 'sia', database, now, activity, address, organization },
+    findProject: (code) => projects.findProject(code),
+    projectWithId: (id) => projects.projectWithId(id),
+  });
+  projects = projectService({ database, now, activity, access });
+  return { access, projects };
 }

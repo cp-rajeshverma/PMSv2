@@ -40,6 +40,23 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 
 `01_project` can start its server part after story 11 and its pages after story 14.
 
+## Project setup
+
+`01_project`, for SIA. It follows the [order of building](../02_design/01_project/01_solution/solution.md#order-of-building). Folders come before the suggestions for domains and packs, because they do not need the library.
+
+| No. | Story | Needed for | State |
+|---|---|---|---|
+| 15 | Tables, what `01_project` needs from user access, `findProject` and `projectWithId`, create and read a project. Server | RULE-PRJ-01 to 04, RULE-ACC-04 | Done, `312f7a0` |
+| 16 | List and save, revisions, conflict. Server. With `projectsOf` | PRJ-08, PRJ-10, RULE-PRJ-17, 18, AD-9 | Planned |
+| 17 | Project list as first page of SIA | PRJ-10 | Planned |
+| 18 | Project page with the part "Your idea" and a suggested code, unsaved text, and another person in the same browser | PRJ-01, PRJ-02, PRJ-11, PRJ-13, AD-12 | Planned |
+| 19 | Folders: default, choose, check, create | PRJ-06, PRJ-07, PRJ-15, PRJ-16 | Planned |
+| 20 | Library, loading part, of `08_configuration`. It needs its own approved design first | AD-14, stories 21 and 22 | Planned |
+| 21 | Domains, regions, data types, packs and their suggestions | PRJ-03 to PRJ-05, PRJ-17 | Planned |
+| 22 | Send, withdraw, send back, approve, read earlier revisions | PRJ-12 | Planned |
+| 23 | Archive, restore, and the project list for RAM | PRJ-14 | Planned |
+| 24 | Key flow in Edge and Chrome, and every rule with its test | S09-2, S09-3 | Planned |
+
 ## After the foundation
 
 The order inside a capability is in its design. The capabilities after these follow the build order in the [feature list](../docs/feature-list.md#capabilities).
@@ -47,7 +64,7 @@ The order inside a capability is in its design. The capabilities after these fol
 | Capability | Stories |
 |---|---|
 | `04_user-access`, the rest | [Order of building](../02_design/04_user-access/01_solution/solution.md#order-of-building), steps 2 to 6 |
-| `01_project`, `02_run` | Written when the capability starts |
+| `02_run` | Written when the capability starts |
 | `03_activity-log`, the rest | [Order of building](../02_design/03_activity-log/01_solution/solution.md#order-of-building), steps 2 to 5 |
 
 ## Agreed for the stories to come
@@ -98,26 +115,40 @@ On 28 December 2026, before story 8. What is not in a design yet gets there with
 | 11 | A test through the real start of SIA shows that `check` is connected. Planned for story 10, but the first route that needs a person is the own account |
 | 14 | "Your account" is the first page until `01_project` exists. What has no page yet is not shown |
 
+On 28 December 2026, before story 15. What is not in a design yet gets there with its story.
+
+| Story | Agreed |
+|---|---|
+| 15 | A project admin of the own company may name a new customer by typing its name. The activity entry says that it is new. People of a customer can only create projects for their own company |
+| 15 to 19 | They do not need the library. Until the story that checks it, SIA refuses domains, regions, data types, packs and folders |
+| 15, 21 | `01_project` cannot import `08_configuration`, which has a later build order (S01-4). The start of SIA hands the library over |
+| 15 | Creating a project writes two entries: one about the project, one about the new role of its creator |
+| 16 | `listProjects` gives 403 to a person without any role, as `common.yaml` allows for every route. The list has the order in which the projects were created, archived ones last. Each row says whether this person may open the project |
+| 17 | The first page is Project setup for admins. Without any role it says "You are not in a project yet. Ask a project admin or a platform admin." Team members and reviewers get "Your account" until Runs exists, and do not see Project setup in the menu |
+| 18 | The texts for wrong fields stand in the contract, next to the field: "Give your idea a title." and "Enter three to six letters." Others stay general |
+| 18 | Every request names the person to whom the page belongs. When somebody else is signed in, the server refuses, and the page covers its content and offers to load again. It also asks when the tab becomes visible |
+| 18 | Unsaved text comes back after a reload or a closed tab, with a notice and "Discard". Leaving the page asks, and "Leave" deletes it. Signing out names what is unsaved, and deletes it |
+| 18 | After a conflict the page shows which fields differ, with "Use the saved version" and "Keep my text" |
+| 19 | The first answer with a request key is saved before the folders exist. The story decides how the page learns of the result without an outdated version |
+| 02_run | The project selector comes with the first page that depends on it |
+
 ## Open points
 
 | Point | Decide with |
 |---|---|
-| `mayUse`, `projectsOf`, `addProjectAdmin`, `organizationNamed` and `mayHaveCustomer` of user access are needed by `01_project`, but no story has them. They could be the first story of `01_project`. Until projects exist, `findProject` finds none, so every address with a project answers 404 | `01_project` |
 | In RAM an entry without a type is always about a person (RULE-ACT-22), and an action has no area. The entry about new features of roles does not fit, so the access service cannot start in RAM yet | `04_user-access`, step 6 |
 | A start changes the features of a role without raising its `version`. A page that is open during an update could then take away a new feature without a conflict | `saveRoleFeatures` |
-| A signed-in person without any role gets 403 from `listProjects`, which its contract does not name. Either the contract gets 403, or the list is empty | `01_project` |
 | A project gets another customer in SIA while people of the earlier one still have a role in RAM. RAM then refuses the import (RULE-ACC-04), each time again | `04_user-access`, step 6 |
 | Tests in Firefox (S11-8). It is not installed on the development computer, and the helper of the tests controls only Edge and Chrome. Decided by Rajesh Verma on 28 December 2026: later | Before go-live |
 | The dialog "Sign in again" says "Your session has ended. This page stays as it is." and shows the email. The mockup says "after a time without use", which is not always the reason. The mockup gets the new text | With the other texts of user access, before step 2 |
-| Signing out does not ask yet about unsaved text (AD-12), because no page has any. The dialog for it is there | The first page with a draft |
+| Signing out does not ask yet about unsaved text (AD-12), because no page has any. The dialog for it is there | Story 18 |
 | "What each role may do" has no page yet, so "Your account" has no link to it | Step 2 of user access |
 | The key flow of user access in the UX (a project admin brings a designer into the project) needs inviting. Until then the whole path of a person is tested: link, account, new password, out and in | Step 2 of user access |
-| When somebody else signs in in the same browser, for example with an invitation, an open tab of the earlier person still shows their name, but its requests count for the new one. A tab has to notice this before the first page saves text | The first page with a draft |
+| When somebody else signs in in the same browser, for example with an invitation, an open tab of the earlier person still shows their name, but its requests count for the new one. A tab has to notice this before the first page saves text | Story 18 |
+| The description refuses characters that nobody can see. Text copied from Word or a web page can hold a soft hyphen, and some emoji hold one too, and the person cannot find it. SIA could remove them instead | Story 18 |
 | The link to RAM in the top bar needs the address of RAM. No setting has it yet | The first story that shows something of RAM |
 | After a restore, jobs that were open in the backup run again. An email could be sent twice. For publishing it is solved: the same file counts as written, and another one gets a new number | Email |
 | The exchange folder on a network share: hard links, and what happens when the share is gone for a while. Seen already: when it does not answer, SIA starts after 8 seconds, and its process ends about 10 seconds after "stopped". When four questions to dead computers are open, all work with files waits for some seconds, also local work. Try too: a mapped drive as workspace. On this computer it was tried only through its own share | Before go-live, if SIA and RAM get different computers |
-| `projectWithId(id)` gives user access the code and title of a project, for the own account. `01_project` has to offer it next to `findProject` | `01_project` |
-| The texts for wrong fields are general, for example "Fill this in". The example in the contract of `01_project` says "Give your idea a title" | `01_project` |
 | The server does nothing else while it checks a finished backup: about half a second for 300 MB on a local disk. Measure it with the real folder on the other disk or computer | Before go-live |
 | How the server is stopped on Windows without cutting off work | Before go-live |
 

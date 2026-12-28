@@ -146,9 +146,9 @@ createServer({ ..., check, features, apis: [{ contract, handlers: { createProjec
 | Saying no | `throw new Refusal(422, 'RULE-PRJ-01', 'Another project already has this title.')` |
 | Request key | The handler also gets `change`. It is `change` of the database, and what it gives inside is the answer. Rules that read the database belong inside, so a repeat gets the first answer and not a refusal |
 | Not built yet | An operation without a handler answers 404. A handler without an operation stops the start |
-| Who is asking | `check` of `04_user-access`. SIA has it, RAM gets it with step 6 of that design. Without it every route that needs a person answers 401. `person` in the input is `{ id, name, role }`, as an activity entry needs it. Without a project in the address the role can come from any project, so a change in a project finds it again for that project |
+| Who is asking | `check` of `04_user-access`. SIA has it, RAM gets it with step 6 of that design. A project that a person may not open answers 404, like one that does not exist. Without it every route that needs a person answers 401. `person` in the input is `{ id, name, role }`, as an activity entry needs it. Without a project in the address the role can come from any project, so a change in a project finds it again for that project |
 | Features | A module declares its features with `declareFeatures`, each with the roles that have it at first. `saveFeatures` writes them once every module has declared its own. A contract that names a feature nobody declared stops the start |
-| Connecting | `sia/start.mjs` and `ram/start.mjs` make the modules of their application, in the function that they give to `runApplication`. The foundation itself knows no module |
+| Connecting | `sia/start.mjs` and `ram/start.mjs` make the modules of their application, in the function that they give to `runApplication`. The foundation itself knows no module. When two modules need each other, one gets functions of the other there, as `modules.mjs` does for user access and projects |
 
 ## Jobs
 
