@@ -30,6 +30,10 @@
             "minimum": 1,
             "maximum": 500,
             "default": 100
+          },
+          "for_setup": {
+            "type": "boolean",
+            "default": false
           }
         }
       }

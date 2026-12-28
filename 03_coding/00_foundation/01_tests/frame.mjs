@@ -31,7 +31,8 @@ async function place(t) {
     const signed_in = [{ since: '2026-12-27T10:00:00Z', this_browser: true }];
     const organization = { name: 'SOFTSMITH' };
     const more = { email: 'ana@x.example', projects: [], signed_in };
-    return { data: { name: NAME, platform_admin: true, initiator: false, organization, ...more } };
+    const data = { name: NAME, platform_admin: true, initiator: false, organization, ...more };
+    return { data, can: { setup: { ok: false } } };
   };
   const server = createServer({
     ...{ log: createLog({ write() {}, now: () => new Date() }), health: {}, address: 'http://127.0.0.1' },

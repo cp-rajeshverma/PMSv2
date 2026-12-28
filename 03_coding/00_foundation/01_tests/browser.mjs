@@ -19,13 +19,41 @@ const PLACES = {
 const BROWSERS = new Map(Object.entries(PLACES).map(([name, files]) => [name, files.find((one) => existsSync(one))]));
 
 const SECONDS = 20;
+const SECONDS_TO_START = 100;
 const soon = () => new Promise((done) => setTimeout(done, 25));
-async function waitFor(condition, problem) {
-  const end = Date.now() + SECONDS * 1000;
-  while (!(await condition())) {
-    if (Date.now() > end) throw new Error(problem());
-    await soon();
-  }
+/**
+ * How long a page had. Before a browser shows a new page it starts a program for it. When the computer checks every
+ * program that starts, this can take 48 seconds although the server has answered: measured on 28 December 2026, while
+ * the page itself needed 0.2 seconds. So this time has a limit of its own. now: gives milliseconds.
+ */
+export function pageTime(now) {
+  let startedAt; // while the browser has not shown the new page yet
+  let before = 0;
+  const starting = () => before + (startedAt === undefined ? 0 : now() - startedAt);
+  return {
+    /** An event of the browser. The wait for the server counts for the page, so this begins with its answer. */
+    on(method, { type } = {}) {
+      if (method === 'Network.responseReceived' && type === 'Document') startedAt ??= now();
+      if (method === 'Page.frameNavigated' || method === 'Page.frameStoppedLoading') {
+        before = starting();
+        startedAt = undefined;
+      }
+    },
+    /** A new wait. problem(): why it has been too long, or undefined. */
+    start() {
+      const [from, startingBefore] = [now(), starting()];
+      return {
+        problem() {
+          const browser = (starting() - startingBefore) / 1000;
+          const page = (now() - from) / 1000 - browser;
+          if (page > SECONDS)
+            return `The page had ${Math.round(page)} seconds, and the browser needed ${Math.round(browser)} more to start it`;
+          if (browser > SECONDS_TO_START) return `The browser did not show the page in ${Math.round(browser)} seconds`;
+          return undefined;
+        },
+      };
+    },
+  };
 }
 
 /** Starts a browser without a window. Gives { newPage, close }. */
@@ -42,10 +70,11 @@ async function startBrowser(file) {
       : child.kill();
   process.on('exit', kill); // also when a test failed before it could close the browser
   const known = join(folder, 'DevToolsActivePort');
-  await waitFor(
-    () => existsSync(known) && readFileSync(known, 'utf8').includes('/'),
-    () => `${file} did not start`,
-  );
+  const end = Date.now() + SECONDS_TO_START * 1000;
+  while (!existsSync(known) || !readFileSync(known, 'utf8').includes('/')) {
+    if (Date.now() > end) throw new Error(`${file} did not start in ${SECONDS_TO_START} seconds`);
+    await soon();
+  }
   const [port, path] = readFileSync(known, 'utf8').trim().split(/\s+/);
   const socket = new WebSocket(`ws://127.0.0.1:${port}${path}`);
   await new Promise((done, failed) => {
@@ -81,15 +110,21 @@ async function startBrowser(file) {
       const { sessionId } = await call('Target.attachToTarget', { targetId, flatten: true });
       const send = (method, params) => call(method, params, sessionId);
       const problems = []; // what the browser refused or could not do
+      const time = pageTime(Date.now);
+      let shown = 0; // how many pages the browser has shown
       listeners.set(sessionId, (method, params) => {
+        time.on(method, params);
+        if (method === 'Page.frameNavigated') shown += 1;
         if (method === 'Runtime.exceptionThrown')
           problems.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text);
         if (method === 'Log.entryAdded' && params.entry.level === 'error') problems.push(params.entry.text);
       });
-      await Promise.all(['Page.enable', 'Runtime.enable', 'Log.enable'].map((method) => send(method)));
+      await Promise.all(
+        ['Page.enable', 'Runtime.enable', 'Log.enable', 'Network.enable'].map((method) => send(method)),
+      );
       // Otherwise only one page of the browser has the focus.
       await send('Emulation.setFocusEmulationEnabled', { enabled: true });
-      return pageOf(send, problems);
+      return pageOf(send, problems, { time, shown: () => shown });
     },
     async close() {
       call('Browser.close').catch(() => {});
@@ -105,7 +140,7 @@ async function startBrowser(file) {
   };
 }
 
-function pageOf(send, problems) {
+function pageOf(send, problems, { time, shown }) {
   /** Gives the value of an expression in the page. */
   const read = async (expression) => {
     const options = { awaitPromise: true, returnByValue: true, userGesture: true };
@@ -113,23 +148,40 @@ function pageOf(send, problems) {
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
     return result.value;
   };
-  /** Waits until an expression is true. */
-  const until = (expression) =>
-    waitFor(
-      () => read(expression).catch(() => false),
-      () => `Never true: ${expression}. The browser says: ${problems.join('; ') || 'nothing'}`,
-    );
-  const goTo = async (address) => {
-    const navigate = async (url) => {
-      const { errorText } = await send('Page.navigate', { url });
-      if (errorText) throw new Error(`${url}: ${errorText}`);
-    };
-    // Otherwise another part after "#" loads nothing. A new page is there already, and must not go there twice.
-    if ((await read('location.href')) !== 'about:blank') {
-      await navigate('about:blank');
-      await until("location.href === 'about:blank' && document.readyState === 'complete'");
+  const wait = async (condition, wanted) => {
+    const waiting = time.start();
+    while (!(await condition())) {
+      const problem = waiting.problem();
+      if (problem) throw new Error(`${wanted} ${problem}. The browser says: ${problems.join('; ') || 'nothing'}`);
+      await soon();
     }
-    await navigate(address);
+  };
+  /** Waits until an expression is true. */
+  const until = (expression) => wait(() => read(expression).catch(() => false), `Never true: ${expression}.`);
+  /** Loads an address from the beginning, and waits until the browser shows it. */
+  const goTo = async (address) => {
+    const before = shown();
+    const withoutPart = (url) => url.split('#')[0];
+    let failure;
+    // Not awaited: it is answered only after the server has answered, and that could be never.
+    const start = (method, params) =>
+      send(method, params).then(
+        ({ errorText }) => {
+          failure = errorText;
+        },
+        ({ message }) => {
+          failure = message;
+        },
+      );
+    if (withoutPart(await read('location.href')) === withoutPart(address)) {
+      // Another part after "#" alone loads nothing. A detour to another page would start two more programs.
+      await read(`history.replaceState(null, '', ${JSON.stringify(address)})`);
+      start('Page.reload');
+    } else start('Page.navigate', { url: address });
+    await wait(() => {
+      if (failure) throw new Error(`${address}: ${failure}`);
+      return shown() > before;
+    }, `Never shown: ${address}.`);
   };
   return {
     ...{ read, until, problems },
@@ -141,7 +193,7 @@ function pageOf(send, problems) {
     },
     /** One key, as a person presses it. */
     async press(key) {
-      const codes = { Tab: 9, Enter: 13, Escape: 27 };
+      const codes = { Tab: 9, Enter: 13, Escape: 27, ArrowUp: 38 };
       const event = { key, code: key, windowsVirtualKeyCode: codes[key], ...(key === 'Enter' ? { text: '\r' } : {}) };
       await send('Input.dispatchKeyEvent', { type: 'keyDown', ...event });
       await send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
@@ -153,7 +205,6 @@ function pageOf(send, problems) {
     },
     /** Without a connection, or with one again. */
     offline: async (offline) => {
-      await send('Network.enable');
       await send('Network.emulateNetworkConditions', {
         offline,
         latency: 0,

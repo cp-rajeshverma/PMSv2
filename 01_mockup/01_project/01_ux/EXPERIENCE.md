@@ -22,12 +22,21 @@ The look and shared behaviour come from the [foundation](../../00_foundation/EXP
 
 | Screen | Address | Purpose | Covers |
 |---|---|---|---|
-| Project list | `#/setup` | Every project with code, customer, domain, status and revision; "New project" | PRJ-10, PRJ-12 |
+| Project list | `#/setup` | Every project with code, customer, domain, status, revision and last save; "New project". See [The list](#the-list) | PRJ-10, PRJ-12 |
 | Project page | `#/setup/<code>` | One form for the whole project, its approval and the configuration in force | PRJ-01 to PRJ-09, PRJ-11 to PRJ-17 |
 | New project | `#/setup/new` | The same form, empty | PRJ-10 |
 | Project selector | Left navigation | Approved projects only | PRJ-12 |
 
 RAM has no screen for this capability. It shows an approved project after its first publish.
+
+## The list
+
+- It is the first page of SIA for project admins and platform admins. The menu shows it only to them. A project admin sees the projects in which they have a role.
+- Archived projects are last. "Last saved" shows the time and the person.
+- The filter by status is also in the address, for example `#/setup/status=draft`, so a filtered list can be linked. A status that does not exist is ignored.
+- A line counts the projects. The page shows up to 500. When there are more, a notice says so.
+- Who may approve sees above the list how many projects wait, whatever the filter.
+- Somebody without any role gets another first page: "You are not in a project yet. Ask a project admin or a platform admin."
 
 ## The form
 
@@ -118,6 +127,7 @@ The bar at the bottom of the mockup switches between them.
 | State | What a person sees |
 |---|---|
 | Empty | "No projects yet", with "New project" |
+| No project with the chosen status | The page names the status and offers "Show all projects" |
 | Loading, load error | As in the foundation |
 | No permission | A team member is told to ask a project admin |
 | No approved project | The selector is off; Project setup still works |
@@ -162,6 +172,8 @@ Made by Rajesh Verma on 25 December 2026.
 | On 26 December 2026: a project code has three to six letters (PRJ-13) | [The form](#the-form) |
 | The project can name its compliance owner (PRJ-17) | [The form](#the-form) |
 | A project admin and a platform admin may archive and restore | [Archive](#archive) |
+
+Changed on 28 December 2026 with story 17 of the coding lane: [the list](#the-list) with its filter, and the sentence under the title. The filter was asked for by Rajesh Verma with the story.
 
 ## Open questions
 

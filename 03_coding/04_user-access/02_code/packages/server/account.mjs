@@ -1,8 +1,8 @@
 // The own account, as the pages need it: who I am, what I may do, and where I am signed in.
 import * as store from './store.mjs';
 
-/** projectWithId(id): { code, title }, or undefined. */
-export function accounts({ database, sessions, projectWithId }) {
+/** projectWithId(id): { code, title }, or undefined. mayOpenSetup(id): of a user. */
+export function accounts({ database, sessions, projectWithId, mayOpenSetup }) {
   /** The name of the first role that allows it (RULE-ACT-04), or undefined. */
   const roleWith = (user, feature, project) =>
     store.rolesThatCount(database, { user, feature, project }).find((role) => role.allowed === 1)?.name;
@@ -41,6 +41,7 @@ export function accounts({ database, sessions, projectWithId }) {
         session_ends_at: open.find((one) => one.id === session).expires_at,
       },
       can: {
+        setup: allowed(mayOpenSetup(id), 'Ask a project admin to make a change, or to give you access.'),
         users: allowed(mayUse(user, 'user.read'), 'Only admins and initiators see all users.'),
         platform: allowed(isPlatformAdmin, 'Only a platform admin changes platform settings.'),
         invite: allowed(mayUse(user, 'user.invite'), 'Ask a project admin to invite someone or to change a role.'),

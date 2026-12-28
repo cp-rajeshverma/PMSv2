@@ -16,7 +16,7 @@
     "theme": "node 00_foundation/02_code/theme-files.mjs",
     "check": "node 00_foundation/02_code/check/run.mjs",
     "test": "node --test --test-timeout=30000 \"*/01_tests/**/*.test.mjs\"",
-    "test:browser": "node --test --test-timeout=150000 --test-concurrency=2 \"*/01_tests/**/*.browser-test.mjs\"",
+    "test:browser": "node --test --test-timeout=300000 --test-concurrency=2 \"*/01_tests/**/*.browser-test.mjs\"",
     "format": "biome check --write .",
     "audit": "npm audit --audit-level=high"
   },

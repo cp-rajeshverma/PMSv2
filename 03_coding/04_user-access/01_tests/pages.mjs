@@ -8,7 +8,7 @@ const { rajesh, nina } = PEOPLE;
 let browser;
 let pages;
 
-const freePort = () =>
+export const freePort = () =>
   new Promise((done) => {
     const server = createServer().listen(0, '127.0.0.1', () => {
       const { port } = server.address();

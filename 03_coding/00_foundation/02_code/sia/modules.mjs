@@ -17,6 +17,7 @@ export function modulesOf({ database, now, settings }) {
     findProject: (code) => projects.findProject(code),
     projectWithId: (id) => projects.projectWithId(id),
     projectsOfCustomer: (organization) => projects.projectsOfCustomer(organization),
+    mayOpenSetup: (person) => projects.mayOpenSetup(person),
   });
   projects = projectService({ database, now, activity, access });
   return { access, projects };

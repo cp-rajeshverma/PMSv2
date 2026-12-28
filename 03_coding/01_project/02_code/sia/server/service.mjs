@@ -12,6 +12,7 @@ const CREATE = 'project_create';
 const SAVE = 'project_save';
 const SAVE_REVISION = 'project_save_revision';
 const CREATE_FEATURE = 'project.create';
+const READ_FEATURE = 'project.read';
 const CUSTOMER = 'Customer';
 const NEW_CUSTOMER = 'New customer';
 const TITLE = 'Title';
@@ -86,7 +87,12 @@ export function projectService({ database, now, activity, access }) {
     return number;
   };
 
+  /** Project setup is for those who may open or create a project, whichever project it is. */
+  const mayOpenSetup = (id) => access.mayUse(id, READ_FEATURE) || access.mayUse(id, CREATE_FEATURE);
+
   return {
+    /** For 04_user-access: whether the menu of this person has Project setup. */
+    mayOpenSetup,
     /** For 04_user-access: { id, org_id: the customer }, or undefined. */
     findProject: (code) => store.findByCode(database, code),
     /** For 04_user-access: { code, title }, or undefined. */
@@ -94,11 +100,14 @@ export function projectService({ database, now, activity, access }) {
     /** For 04_user-access: the ids of the projects of an organization, also of archived ones. */
     projectsOfCustomer: (organization) => store.idsOfCustomer(database, organization),
 
-    /** The projects that this person may see. query: { status, limit }. */
-    listProjects(person, { status, limit }) {
+    /** The projects that this person may see. query: { status, limit, for_setup }. */
+    listProjects(person, { status, limit, for_setup }) {
+      if (for_setup && !mayOpenSetup(person.id)) {
+        throw new Refusal(403, 'not_allowed', 'Ask a project admin to make a change, or to give you access.');
+      }
       const ids = access.projectsOf(person.id, 'project.list');
       const rows = store.listProjects(database, { ids, status, limit: limit + 1 });
-      const canOpen = access.projectsOf(person.id, 'project.read');
+      const canOpen = access.projectsOf(person.id, READ_FEATURE);
       const opened = new Set(canOpen);
       const mayCreate = access.mayUse(person.id, CREATE_FEATURE);
       return {
