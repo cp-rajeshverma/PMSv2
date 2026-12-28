@@ -28,8 +28,11 @@ const CRASH = 'crash';
 // The capabilities are here, in the source and in a build.
 const CODE = resolve(import.meta.dirname, '../../..');
 
-/** Runs SIA or RAM until the process is asked to stop. The server log goes to the standard output. */
-export async function runApplication(app) {
+/**
+ * Runs SIA or RAM until the process is asked to stop. The server log goes to the standard output.
+ * connect({ database, now }): makes the modules of this application, and gives { check, features, apis } for the server.
+ */
+export async function runApplication(app, connect = () => ({})) {
   const now = () => new Date();
   const log = createLog({ write: (line) => process.stdout.write(line), now });
   const crashed = (error) => {
@@ -63,6 +66,7 @@ export async function runApplication(app) {
       address: settings.ADDRESS,
       database,
       now,
+      ...connect({ database, now }),
     });
     const address = await server.listen({ port: settings.PORT, host: settings.HOST });
     log.info('server', 'started', { app, build, address });

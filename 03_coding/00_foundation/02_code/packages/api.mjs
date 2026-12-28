@@ -6,6 +6,7 @@ const READING = ['GET', 'HEAD'];
 // Two words that are allowed instead of a feature: nobody has to be signed in, or every signed-in person may.
 const EVERYONE = 'everyone';
 const SIGNED_IN = 'signed_in';
+const PROJECT = '/api/v1/projects/:code';
 const FEATURE = /^[a-z_]+\.[a-z_]+$/;
 
 /** Also used by the check command. */
@@ -40,8 +41,7 @@ function nobody() {
   throw new Refusal(401, 'not_signed_in', 'Sign in to continue.');
 }
 
-const projectOf = ({ params, routeOptions }) =>
-  routeOptions.url.startsWith('/api/v1/projects/:code') ? params.code : undefined;
+const projectOf = ({ params, routeOptions }) => (routeOptions.url.startsWith(PROJECT) ? params.code : undefined);
 
 /** Stops the start (S05-1, ADR-005). Fastify calls it for every route, also for one that was added by hand. */
 function refuseOpenRoute({ method, url, config, schema }) {
@@ -51,6 +51,9 @@ function refuseOpenRoute({ method, url, config, schema }) {
   // Otherwise the feature would be checked without the project, see projectOf.
   if (/^\/api\/v1\/projects\/:(?!code(\/|$))/.test(url)) {
     throw new Error(`AD-7 the route ${route} has to call its project ":code"`);
+  }
+  if (url.startsWith(PROJECT) && !FEATURE.test(feature)) {
+    throw new Error(`AD-7 the route ${route} is in a project, so it needs a feature and not "${feature}"`);
   }
   if (!schema?.params || !schema.querystring || (!READING.includes(method) && !schema.body)) {
     throw new Error(`ADR-005 the route ${route} has no schema for its input`);
@@ -74,14 +77,25 @@ export const routeOf = ({ method, address, feature, path, query, body, requestKe
   },
 });
 
+/** A typing mistake in a contract would close its route to everybody. A route without a feature is refused when it is added. */
+function refuseUnknownFeature({ source, operations }, features) {
+  for (const [name, { feature }] of Object.entries(operations)) {
+    if (isFeature(feature) && ![EVERYONE, SIGNED_IN, ...features].includes(feature)) {
+      throw new Error(`S05-1 ${name} in ${source} names the feature "${feature}", which no module declared`);
+    }
+  }
+}
+
 /**
  * Adds the routes of the capabilities. apis: [{ contract, handlers: { operationId: handler } }]
+ * features: the names of all that the modules declared.
  * A handler gets { person, path, query, body } as plain values and gives the answer. In a route with a request key it
  * also gets "change", in which it makes its change and gives the answer. An operation without a handler is not built yet.
  */
-export function addApis(server, { apis, database, now }) {
+export function addApis(server, { apis, features, database, now }) {
   const once = database && requestKeys({ database, now });
   for (const { contract, handlers } of apis) {
+    refuseUnknownFeature(contract, features);
     for (const [name, handler] of Object.entries(handlers)) {
       const operation = contract.operations[name];
       if (!operation) throw new Error(`ADR-005 "${name}" is not in ${contract.source}`);

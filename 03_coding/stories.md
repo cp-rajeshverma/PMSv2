@@ -30,9 +30,9 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 | No. | Story | Needed for | State |
 |---|---|---|---|
 | 8a | The new database rules in what is built already: new scripts for the tables of the activity log and the foundation, the checks of `npm run check`, and `x-feature` in the API frame | ADR-010, S04-1 to S04-4, S05-1 | Done, `518a40a` |
-| 8b | Tables, roles and features, and `check` for every route, connected to the start of SIA | ACC-01, and every route that needs a person (AD-7) | The first version was not accepted on 28 December 2026. It is built again with the new design, approved on the same day. The start also compares the features in the contracts with the declared ones, so a typing mistake stops it |
+| 8b | Tables, roles and features, and `check` for every route, connected to the start of SIA | ACC-01, and every route that needs a person (AD-7) | The first version was not accepted on 28 December 2026. In review |
 | 9 | Command for the first person, `OWN_COMPANY`, the first declared actions with their test (BR-ACT-01) | RULE-ACC-28 | |
-| 10 | Signing in and out: cookie and network address in the API frame, password hash, attempts and wait, limit, removal at night | RULE-ACC-18 to 20 | |
+| 10 | Signing in and out: cookie and network address in the API frame, password hash, attempts and wait, limit, removal at night, and the nightly look for rows that point to nothing (S04-2) | RULE-ACC-18 to 20 | |
 | 11 | Using a link, common passwords, own account, new password, signing out elsewhere | RULE-ACC-13, 16, 17, 20 | |
 | 12 | Serving pages: page frame, theme, `keep`, minifying, content security policy | Every page (AD-3, AD-12, S05-7) | |
 | 13 | Sign-in pages: sign in, forgotten password, welcome, new password | ACC-05 | |
@@ -81,6 +81,8 @@ On 28 December 2026, before story 8. What is not in a design yet gets there with
 | 9 | The same email again gives a new link, and the earlier one ends. An active platform admin gets a link for a new password. Another email while there is a platform admin needs `--reason`. Inactive accounts and people of customers are refused |
 | 9 | `OWN_COMPANY` is needed by SIA. The command saves the name in the database. When the setting later names another company, SIA does not start. Renaming needs its own decision. On the development computer it is `SOFTSMITH` |
 | 9, 11 | Of the links, only the table, `checkToken`, `signUp` and `resetPassword` belong here. Only the command makes links |
+| 9 | The command saves the own organization, the roles and the features in one transaction, so `saveFeatures` also has to work inside a change. It refuses a second own organization |
+| 10 | Before the first person there is no own organization, which `sign_in_attempt` needs. A wrong sign-in then gets the normal answer and is not counted |
 | 10 | Only operations that the contract marks get the cookie and the network address, and may set the cookie (`x-browser` in the contract) |
 | 10 | Optional setting `WEB_SERVER`: the IP address of the web server in front. Only a connection from there may name another address, in the last place of `X-Forwarded-For`, without its port. Too many requests get 429 |
 | 10 | Signing in and using a link have no request key, so nothing is stored for a repeat. A second sign-in ends the earlier session of that browser. A used link does not work any more |
@@ -99,6 +101,9 @@ On 28 December 2026, before story 8. What is not in a design yet gets there with
 
 | Point | Decide with |
 |---|---|
+| `mayUse`, `projectsOf`, `addProjectAdmin`, `organizationNamed` and `mayHaveCustomer` of user access are needed by `01_project`, but no story has them. They could be the first story of `01_project`. Until projects exist, `findProject` finds none, so every address with a project answers 404 | `01_project` |
+| In RAM an entry without a type is always about a person (RULE-ACT-22), and an action has no area. The entry about new features of roles does not fit, so the access service cannot start in RAM yet | `04_user-access`, step 6 |
+| A start changes the features of a role without raising its `version`. A page that is open during an update could then take away a new feature without a conflict | `saveRoleFeatures` |
 | A signed-in person without any role gets 403 from `listProjects`, which its contract does not name. Either the contract gets 403, or the list is empty | `01_project` |
 | A project gets another customer in SIA while people of the earlier one still have a role in RAM. RAM then refuses the import (RULE-ACC-04), each time again | `04_user-access`, step 6 |
 | After a restore, jobs that were open in the backup run again. An email could be sent twice. For publishing it is solved: the same file counts as written, and another one gets a new number | Email |

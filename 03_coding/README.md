@@ -90,7 +90,7 @@ A capability offers its service in `service.mjs`. Others import only that file.
 The routes of a capability come from its contract. `contract-files.mjs` has one line for each contract that has code. The start gives the frame the contract with its handlers, named like the operations:
 
 ```js
-createServer({ ..., check, apis: [{ contract, handlers: { createProject: async ({ person, body, change }) => { ... } } }] })
+createServer({ ..., check, features, apis: [{ contract, handlers: { createProject: async ({ person, body, change }) => { ... } } }] })
 ```
 
 | Topic | Rule |
@@ -100,7 +100,9 @@ createServer({ ..., check, apis: [{ contract, handlers: { createProject: async (
 | Saying no | `throw new Refusal(422, 'RULE-PRJ-01', 'Another project already has this title.')` |
 | Request key | The handler also gets `change`. It is `change` of the database, and what it gives inside is the answer. Rules that read the database belong inside, so a repeat gets the first answer and not a refusal |
 | Not built yet | An operation without a handler answers 404. A handler without an operation stops the start |
-| Who is asking | `check` comes with `04_user-access`. Without it every route that needs a person answers 401 |
+| Who is asking | `check` of `04_user-access`. SIA has it, RAM gets it with step 6 of that design. Without it every route that needs a person answers 401. `person` in the input is `{ id, name, role }`, as an activity entry needs it. Without a project in the address the role can come from any project, so a change in a project finds it again for that project |
+| Features | A module declares its features with `declareFeatures`, each with the roles that have it at first. `saveFeatures` writes them once every module has declared its own. A contract that names a feature nobody declared stops the start |
+| Connecting | `sia/start.mjs` and `ram/start.mjs` make the modules of their application, in the function that they give to `runApplication`. The foundation itself knows no module |
 
 ## Jobs
 
@@ -137,7 +139,7 @@ database.change((transaction) => { ...; jobs.start(transaction, 'run_publish', {
 | Links and words in documents | S12-2, S12-7 (links) |
 | Search for keys | S05-8 |
 
-An edited script (S04-6) and a route without a feature or schema (S05-1) stop the start of the server. Whether a table needs `version` (S04-4) is seen by the reviewer, because only the design says which tables people change.
+An edited script (S04-6) and a route without a feature or schema, or with a feature that nobody declared (S05-1), stop the start of the server. Whether a table needs `version` (S04-4) is seen by the reviewer, because only the design says which tables people change.
 
 Other rules marked "Auto" are added by the story that builds what they are about: S05-7 and S11 with the first page, S09-2 with the first complete capability, and the test that goes through all declared actions (BR-ACT-01) with the first module that declares some. Until then the reviewer checks them.
 

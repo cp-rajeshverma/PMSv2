@@ -170,6 +170,7 @@ This list grows with each capability. A capability is finished only when its act
 | | Record a decision or ADR, continue with a caveat | Decision |
 | People and roles | Invite, accept, send again, change a role, take away access, send a password link, set a new password, block, unblock, name or remove a platform admin or an initiator, finish onboarding, wait after wrong passwords | – |
 | Templates, packs and models | Create, save, save as revision, switch on or off | – |
+| | What roles may do changed with a new version, set by SIA | – |
 | Not an action in SIA | Commit in the repository | Commit |
 | | Period of work in the usage log | Working session |
 

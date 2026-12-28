@@ -9,8 +9,19 @@ import { folderWith } from './folder.mjs';
 
 const code = resolve(import.meta.dirname, '../02_code');
 
+const running = new Set(); // the tests of this file run one after the other
+
 /** The settings of an installation of its own, in a temporary folder. */
 function settings(t, app, changes = {}) {
+  // Before the folder is removed: Windows keeps an open file, and a process that stays would keep this test open.
+  t.after(() =>
+    Promise.all(
+      [...running].map(({ child, ended }) => {
+        child.kill();
+        return ended;
+      }),
+    ),
+  );
   const root = folderWith(t, { 'data/.keep': '', 'backup/.keep': '', 'exchange/.keep': '', 'workspace/.keep': '' });
   return {
     PORT: '0',
@@ -23,13 +34,12 @@ function settings(t, app, changes = {}) {
   };
 }
 
-function start(t, app, env, execArgv = []) {
+function start(app, env, execArgv = []) {
   const child = fork(`${code}/${app}/start.mjs`, {
     env: { SystemRoot: process.env.SystemRoot, ...env },
     silent: true,
     execArgv,
   });
-  t.after(() => child.kill());
   const lines = [];
   const waiting = [];
   let rest = '';
@@ -43,6 +53,9 @@ function start(t, app, env, execArgv = []) {
     }
   });
   const ended = new Promise((done) => child.on('close', done));
+  const started = { child, ended };
+  running.add(started);
+  ended.then(() => running.delete(started));
   const line = (event) =>
     Promise.race([
       new Promise((found) => {
@@ -56,7 +69,7 @@ function start(t, app, env, execArgv = []) {
 }
 
 test('S10-6: SIA and RAM run side by side, and one stops without the other', async (t) => {
-  const apps = ['sia', 'ram'].map((app) => start(t, app, settings(t, app)));
+  const apps = ['sia', 'ram'].map((app) => start(app, settings(t, app)));
   const [sia, ram] = apps;
   const [siaUp, ramUp] = await Promise.all(apps.map((app) => app.line('started')));
   assert.equal(siaUp.app, 'sia');
@@ -76,7 +89,7 @@ test('S10-6: SIA and RAM run side by side, and one stops without the other', asy
 
 test('Backup: after the start each application makes the backup it has missed, in the same folder', async (t) => {
   const env = settings(t, 'sia');
-  const apps = [start(t, 'sia', env), start(t, 'ram', { ...settings(t, 'ram'), BACKUP_DIR: env.BACKUP_DIR })];
+  const apps = [start('sia', env), start('ram', { ...settings(t, 'ram'), BACKUP_DIR: env.BACKUP_DIR })];
   for (const app of apps) assert.equal((await app.line('job_done')).kind, 'foundation_backup');
   const names = readdirSync(env.BACKUP_DIR).filter((name) => name !== '.keep');
   assert.deepEqual(names.map((name) => name.replace(/\d+-\d+/, 'time')).sort(), [
@@ -91,7 +104,7 @@ test('Backup: after the start each application makes the backup it has missed, i
 
 test('S08-5: a missing folder for backups is a warning, and the server works', async (t) => {
   const env = settings(t, 'sia');
-  const sia = start(t, 'sia', { ...env, BACKUP_DIR: join(env.BACKUP_DIR, 'gone') });
+  const sia = start('sia', { ...env, BACKUP_DIR: join(env.BACKUP_DIR, 'gone') });
   assert.equal((await sia.line('folder_missing')).level, 'warn');
   assert.match((await sia.line('job_repeats')).error, /gone.*does not exist/);
   assert.equal((await fetch(`${(await sia.line('started')).address}/health`)).status, 200);
@@ -102,7 +115,7 @@ test('S08-5: a missing folder for backups is a warning, and the server works', a
 test('S08-5, S08-6: without its folders the server works, warns, and uses them when they are back', async (t) => {
   const env = settings(t, 'sia');
   for (const name of ['WORKSPACE_DIR', 'EXCHANGE_DIR']) rmSync(env[name], { recursive: true });
-  const sia = start(t, 'sia', env);
+  const sia = start('sia', env);
   const { address } = await sia.line('started');
   const missing = sia.lines.filter(({ event }) => event === 'folder_missing');
   assert.deepEqual(missing.map(({ level, setting }) => `${level} ${setting}`).sort(), [
@@ -129,7 +142,7 @@ test('RULE-PRJ-10: SIA does not start when the workspace and the platform are no
   };
   await Promise.all(
     Object.entries(wrong).map(async ([WORKSPACE_DIR, named]) => {
-      const sia = start(t, 'sia', { ...env, WORKSPACE_DIR });
+      const sia = start('sia', { ...env, WORKSPACE_DIR });
       const started = sia.line('started').then(
         () => 'started',
         () => sia.ended,
@@ -146,8 +159,8 @@ test('RULE-PRJ-10: SIA does not start when the workspace and the platform are no
   assert.deepEqual(readdirSync(dirname(env.DATABASE_FILE)), ['.keep']);
 });
 
-test('S08-5: without a needed setting it does not start, and names it', async (t) => {
-  const sia = start(t, 'sia', {});
+test('S08-5: without a needed setting it does not start, and names it', async () => {
+  const sia = start('sia', {});
   assert.equal(await sia.ended, 1);
   assert.equal(sia.lines.length, 1);
   assert.equal(sia.lines[0].level, 'error');
@@ -160,7 +173,7 @@ test('S08-5: when the port is taken it does not start, and says so', async (t) =
   const other = createServer();
   t.after(() => other.close());
   await new Promise((done) => other.listen(0, '127.0.0.1', done));
-  const sia = start(t, 'sia', settings(t, 'sia', { PORT: String(other.address().port) }));
+  const sia = start('sia', settings(t, 'sia', { PORT: String(other.address().port) }));
   assert.equal(await sia.ended, 1);
   assert.equal(sia.lines.at(-1).event, 'start_failed');
   assert.match(sia.lines.at(-1).error, /EADDRINUSE/);
@@ -168,7 +181,7 @@ test('S08-5: when the port is taken it does not start, and says so', async (t) =
 
 test('S06-2: an error that nobody expected is in the log, and the server ends', async (t) => {
   const later = "process.on('message', (m) => m === 'crash' && setTimeout(() => { throw new Error('unexpected') }))";
-  const sia = start(t, 'sia', settings(t, 'sia'), ['--import', `data:text/javascript,${encodeURIComponent(later)}`]);
+  const sia = start('sia', settings(t, 'sia'), ['--import', `data:text/javascript,${encodeURIComponent(later)}`]);
   await sia.line('started');
   sia.child.send('crash');
   assert.equal(await sia.ended, 1);
@@ -180,15 +193,15 @@ test('S06-2: an error that nobody expected is in the log, and the server ends', 
 
 test('S08-4, S08-5: the database is closed at the end. A second server on it does not start', async (t) => {
   const env = settings(t, 'sia');
-  const first = start(t, 'sia', env);
+  const first = start('sia', env);
   await first.line('started');
-  const second = start(t, 'sia', env);
+  const second = start('sia', env);
   assert.equal(await second.ended, 1);
   assert.match((await second.line('start_failed')).error, /in use by another/);
   first.child.send('stop');
   assert.equal(await first.ended, 0);
   assert.deepEqual(readdirSync(dirname(env.DATABASE_FILE)).sort(), ['.keep', 'sia.db']);
-  const third = start(t, 'sia', env);
+  const third = start('sia', env);
   await third.line('started');
   third.child.send('stop');
   assert.equal(await third.ended, 0);

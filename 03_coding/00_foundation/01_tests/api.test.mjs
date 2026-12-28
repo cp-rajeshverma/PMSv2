@@ -35,6 +35,7 @@ const INVITATION = {
 };
 
 const contract = serverContract(DOCUMENTS, ACCESS, 'sia');
+const FEATURES = [...new Set(Object.values(contract.operations).map(({ feature }) => feature))];
 /** Only these routes, or with changes to them. */
 const only = (operations) => ({ ...contract, operations });
 
@@ -68,6 +69,7 @@ async function place(t, handlers = {}, changes = {}) {
       database,
       now,
       apis: [{ contract, handlers }],
+      features: FEATURES,
       ...changes,
       ...more,
     });
@@ -440,13 +442,14 @@ test('S03-5: the same key with other content is refused, also at the same time o
 
 test('S03-5: the same key and content in another project is refused, and not answered with the first project', async (t) => {
   const runs = serverContract(DOCUMENTS, '02_design/02_run/02_contracts/api.yaml', 'sia');
+  const features = Object.values(runs.operations).map(({ feature }) => feature);
   const startRun = async ({ path, change }) =>
     change((transaction) => {
       transaction.run('INSERT INTO test_thing (name) VALUES (?)', [path.code]);
       transaction.entryWritten();
       return { data: { project: path.code } };
     });
-  const frame = await place(t, {}, { apis: [{ contract: runs, handlers: { startRun } }] });
+  const frame = await place(t, {}, { features, apis: [{ contract: runs, handlers: { startRun } }] });
   const startIn = (code) =>
     frame.send('POST', `/projects/${code}/runs`, {
       headers: { 'request-key': KEY },
@@ -573,4 +576,22 @@ test('S03-5: a key counts for 24 hours, and old ones are removed with a new key 
   frame.clock.time = new Date('2026-12-29T10:00:00Z');
   await frame.start().close();
   assert.deepEqual(frame.keys(), []);
+});
+
+test('S05-1: a contract that names a feature nobody declared stops the start, also for a route that is not built yet', async (t) => {
+  const { start } = await place(t);
+  const { listUsers } = contract.operations;
+  const wrong = only({ listUsers: { ...listUsers, feature: 'user.raed' } });
+  assert.throws(() => start({ apis: [{ contract: wrong, handlers: {} }] }), /S05-1 listUsers.*user\.raed/);
+  assert.throws(() => start({ features: undefined }), /S05-1.*which no module declared/);
+});
+
+test('AD-7: a route of a project needs a feature, because signed_in and everyone do not look at the project', async (t) => {
+  const { start } = await place(t);
+  const { listProjectUsers } = contract.operations;
+  const handlers = { listProjectUsers: async () => ({}) };
+  for (const feature of ['signed_in', 'everyone']) {
+    const wrong = only({ listProjectUsers: { ...listProjectUsers, feature } });
+    assert.throws(() => start({ apis: [{ contract: wrong, handlers }] }), /AD-7.*users/, feature);
+  }
 });

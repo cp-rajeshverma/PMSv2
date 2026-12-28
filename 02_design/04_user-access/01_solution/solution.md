@@ -166,7 +166,7 @@ A route names a **feature**, not roles. Which roles have the feature is data.
 
 1. The cookie leads to a session, the session to an active user. Otherwise 401.
 2. The roles of the user that count here are collected: platform roles everywhere, organization roles in the projects of that organization, project roles in their project. No such role, or no such project: 404 for both, so nobody learns which projects exist.
-3. One of these roles must have the feature. Otherwise 403 names the roles that have it and who can help.
+3. One of these roles must have the feature. Otherwise 403 names the roles of a project that have it and who can help. If no role of a project has it, it names the initiator or the platform admin.
 4. The role that allowed it goes into the activity entry (RULE-ACT-04). If several do, the first in `sort_order`: reviewer roles, project admin, platform admin, initiator, team member.
 
 - A feature that everyone in a project has, such as saving a draft, belongs to every project role. So a business analyst who saves a draft is named as business analyst.
@@ -194,7 +194,8 @@ The features of this capability, as they are after installation. Other modules a
 | `organization.finish_onboarding` | | Yes | Yes | Rule 27 |
 
 - **A locked feature** has its roles from a business rule. `saveRoleFeatures` refuses to add or remove it. The decisions on chunks and gates are locked in the same way (rule 07).
-- **New features** come with an update. At start they are added once with their usual roles. What an admin changed later is never set back. A feature that no longer exists is switched off. Each start that changes something writes one activity entry.
+- **New features** come with an update. At start they are added once with their usual roles. What an admin changed later is never set back. A feature that no longer exists is switched off. The code of a feature never changes: with another code it would be a new feature with its first roles. Each start that changes something writes one activity entry. For a locked feature, each start also sets the roles back to those of the business rule. Before the own organization exists, nothing is written: there is no user yet, and the command for the first person saves roles and features together with the organization.
+- An organization that is switched off is not looked at in `check`, because no request can switch one off. A story that adds this also ends the access of its users.
 - Roles themselves are fixed. New roles are not in the MVP.
 
 ### Roles
@@ -216,6 +217,7 @@ The features of this capability, as they are after installation. Other modules a
 ### Sessions
 
 - The cookie holds 32 random bytes. It is `HttpOnly`, `Secure` and `SameSite=Lax`.
+- The server takes only a cookie with exactly this name, and only if it is there once. The browser accepts a name with an invisible character in front, such as a no-break space, also from another host name.
 - It is called `__Host-sia_session`, in RAM `__Host-ram_session`. Browsers then refuse one that another host name sets for all names of the domain. Without this, a page of `ram.example.com` could give a person the session of somebody else in `sia.example.com`. Tried in Edge and Chrome on 28 December 2026, also without HTTPS on `http://sia.localhost`.
 - A session ends 1 hour after its last use and 8 hours after its start. The service compares both times with every request.
 - The time of last use is written at most once a minute.

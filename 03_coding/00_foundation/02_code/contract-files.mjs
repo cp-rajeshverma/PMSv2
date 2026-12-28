@@ -11,6 +11,11 @@ const CONTRACTS = [
     source: '02_design/00_foundation/05_contracts/health.yaml',
     target: '00_foundation/02_code/packages/contract.json',
   },
+  {
+    source: '02_design/04_user-access/02_contracts/api.yaml',
+    app: 'sia',
+    target: '04_user-access/02_code/sia/server/contract.json',
+  },
 ];
 
 /** All contracts by their path. They refer to each other. */
