@@ -4,15 +4,16 @@ import { html, show } from './html.mjs';
 
 /**
  * Gives true when it was confirmed and "send" went well, false when it was closed.
- * content: what stands above the buttons. confirm: the words of its button. check and send: see startForm.
+ * content: what stands above the buttons. confirm: the words of its button, red with isDanger. check and send: see startForm.
+ * signal: closes it when the question has become pointless.
  */
-export function openDialog({ title, content, confirm, check, send }) {
+export function openDialog({ title, content, confirm, isDanger = false, check, send, signal }) {
   const dialog = document.createElement('dialog');
   dialog.setAttribute('aria-labelledby', 'dialog-title');
   show(
     dialog,
     html`<h2 id="dialog-title">${title}</h2>${noticePlace}<form novalidate>${content}
-      <div class="row"><button type="button" data-cancel>Cancel</button><button class="primary">${confirm}</button></div></form>`,
+      <div class="row"><button type="button" data-cancel>Cancel</button><button class="${isDanger ? 'danger' : 'primary'}">${confirm}</button></div></form>`,
   );
   document.body.append(dialog);
 
@@ -26,6 +27,7 @@ export function openDialog({ title, content, confirm, check, send }) {
   // Another page came behind it, for example with the back button.
   const leave = () => dialog.close();
   addEventListener('hashchange', leave);
+  signal?.addEventListener('abort', leave);
   startForm(dialog, {
     check,
     async send(values) {

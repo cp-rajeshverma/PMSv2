@@ -7,6 +7,7 @@ import contract from './contract.json' with { type: 'json' };
 import { featuresOf } from './features.mjs';
 import { readProfile } from './profile.mjs';
 import * as store from './store.mjs';
+import { suggestCode } from './suggest.mjs';
 
 const CREATE = 'project_create';
 const SAVE = 'project_save';
@@ -210,6 +211,18 @@ export function projectService({ database, now, activity, access }) {
       }
     },
 
+    /**
+     * What fits the text so far. given: { title, code: only for a project that is saved, and what is chosen }.
+     * Domains and packs come with the library, and the default folders with the story about folders.
+     */
+    suggest: ({ title, code }) => ({
+      data: {
+        // The code of a saved project is fixed (RULE-PRJ-03).
+        code: code === undefined ? suggestCode(title, (one) => store.findByCode(database, one) !== undefined) : null,
+        ...{ domains: [], packs: [], not_covered: [], repository_folder: '', output_folder: '' },
+      },
+    }),
+
     /** One project in its current revision. The check has found it already. */
     getProject: (person, code) => projectAnswer(store.findProject(database, code), person, access),
 
@@ -292,5 +305,6 @@ export const projectApi = (projects) => ({
     listProjects: ({ person, query }) => projects.listProjects(person, query),
     saveProject: ({ person, path, body }) => projects.saveProject(person, path.code, body),
     getProject: ({ person, path }) => projects.getProject(person, path.code),
+    suggest: ({ body }) => projects.suggest(body),
   },
 });

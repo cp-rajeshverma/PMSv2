@@ -30,11 +30,17 @@ export function sessionsOf({ app, database, now }) {
   };
 
   return {
-    /** The user who is signed in. unattended: a page that asks by itself does not keep the session alive. */
-    userOf({ cookie, unattended }) {
+    /**
+     * The user who is signed in. unattended: a page that asks by itself does not keep the session alive. page: the code
+     * of the person to whom the page belongs, if it said so. Somebody else can have signed in in the same browser since.
+     */
+    userOf({ cookie, unattended, page }) {
       const secret = secretIn(cookie, cookieName);
       const found = secret && store.findSession(database, { hash: hashOf(secret), ...limits() });
       if (!found) throw new Refusal(401, 'not_signed_in', 'Sign in to continue.');
+      if (page !== undefined && page !== found.code) {
+        throw new Refusal(409, 'other_person', 'Somebody else is signed in in this browser now.');
+      }
       // At most once a minute, because each time is a change of the database.
       if (!unattended && found.last_used_at <= inMinutes(-1)) {
         const use = { session: found.session, at: inMinutes(0), by: found.id };

@@ -146,7 +146,7 @@
     onProject: name => { project = name; Runs.use(name); },
     account: Access.account, onRender: Access.onRender,
     user: st => asInitiator(st) ? { name: 'Elena Rossi', role: 'Initiator, AISMITH' } : asAdmin(st) ? { name: 'Meera Shah', role: 'Platform admin' } : asMember(st) ? { name: 'Tom Berg', role: 'Team member' } : { name: 'Rajesh V', role: 'Project admin' },
-    mockStates: ['Populated', 'Empty', 'Loading', 'Error', 'No permission', 'Blocking problem', 'Locked revision', 'No-go in RAM', 'No approved project', 'As team member', 'As platform admin', 'Folder problem', 'Save failed', 'Publish failed', 'As initiator', 'Session ended', 'Email not sent', 'Wrong password', 'Too many attempts', 'Link expired'],
+    mockStates: ['Populated', 'Empty', 'Loading', 'Error', 'No permission', 'Blocking problem', 'Locked revision', 'No-go in RAM', 'No approved project', 'As team member', 'As platform admin', 'Folder problem', 'Save failed', 'Unsaved text is back', 'Changed by someone else', 'Publish failed', 'As initiator', 'Session ended', 'Email not sent', 'Wrong password', 'Too many attempts', 'Link expired'],
     routes: [...Access.routes, ...Activity.routes, ...Projects.routes, ...Runs.routes, [/^\/brd\/B$/, chunkPage], [/^\/[\w-]+$/, laterPage]]
   });
 })();

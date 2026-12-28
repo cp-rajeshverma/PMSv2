@@ -5,9 +5,10 @@ import { html, show } from '../../../../00_foundation/02_code/packages/browser/h
 import { loadPage } from '../../../../00_foundation/02_code/packages/browser/load.mjs';
 import { badge, statusName } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
+import { ADDRESS, noPermission, PAGE } from './states.mjs';
 
-const ADDRESS = '#/setup';
-const PAGE = { title: 'Project setup', crumbs: ['Configuration', 'Project setup'] };
+export { newProjectPage, projectPage } from './project.mjs';
+
 const STATUSES = ['draft', 'in_review', 'approved', 'archived'];
 const MOST = 500; // the most that the server gives at once
 
@@ -24,28 +25,13 @@ export const projectListPage = (wanted) => {
 
 const projects = (status) => ask(`/projects?for_setup=true&limit=${MOST}${status && `&status=${status}`}`);
 
-const noPermission = ({ status, message }) =>
-  status === 403
-    ? {
-        ...PAGE,
-        content: html`<div class="state"><h2>This area is for project admins</h2><p>${message}</p>
-          <button data-first>Go to the first page</button></div>`,
-        after(view) {
-          // From the beginning, because the menu and the first page can be another one without this role.
-          view.querySelector('[data-first]').onclick = () => {
-            history.replaceState(null, '', '/');
-            location.reload();
-          };
-        },
-      }
-    : undefined;
-
 const listPage = (answer, status) => ({
   ...PAGE,
   intro: 'One project is one application. Work in it can start once a platform admin approves it.',
+  actions: answer.data.length > 0 || status ? newProject(answer) : undefined, // the empty page has it in the middle
   content:
     answer.data.length === 0 && status === ''
-      ? noProjects
+      ? noProjects(answer)
       : html`<div data-waiting>${waitingFor(answer.waiting)}</div>
         <div class="card filters" role="search" aria-label="Filter the projects"><div class="field">
           <label for="status">Status</label><select id="status">${['', ...STATUSES].map(
@@ -56,8 +42,13 @@ const listPage = (answer, status) => ({
   after: startFilter,
 });
 
-const noProjects = html`<div class="state"><h2>No projects yet</h2>
-  <p>Every project appears here as soon as somebody creates it.</p></div>`;
+const newProject = ({ can }) => can.create.ok && html`<a class="btn primary" href="${ADDRESS}/new">New project</a>`;
+const noProjects = (answer) => html`<div class="state"><h2>No projects yet</h2>
+  <p>${
+    answer.can.create.ok
+      ? 'Start with the title of your idea. Everything else can be filled in later.'
+      : 'Every project appears here as soon as somebody creates it.'
+  }</p>${newProject(answer)}</div>`;
 
 /** The server says 0 to those who may not approve. */
 const waitingFor = (count) =>
@@ -68,9 +59,10 @@ const countOf = ({ data, more }) => {
   const count = data.length === 1 ? '1 project' : `${data.length} projects`;
   return more ? `The first ${count}` : count;
 };
-function listOf({ data, more }, status) {
+function listOf(answer, status) {
+  const { data, more } = answer;
   if (data.length === 0) {
-    if (!status) return noProjects;
+    if (!status) return noProjects(answer);
     return html`<div class="state"><h2>No project has the status "${statusName(status)}"</h2>
       <p>The other projects are hidden by the filter.</p><button data-all>Show all projects</button></div>`;
   }
@@ -86,8 +78,8 @@ const tooMany = (status) =>
 
 const COLUMNS = ['Project', 'Code', 'Customer', 'Domain', 'Status', 'Revision', 'Last saved'];
 const missing = (text) => html`<span class="muted">${text}</span>`;
-const rowOf = ({ title, code, customer, domain, status, revision, saved_at, saved_by }) => html`<tr>
-  <td><b>${title}</b></td><td><span class="mono">${code}</span></td>
+const rowOf = ({ title, code, customer, domain, status, revision, saved_at, saved_by, can }) => html`<tr>
+  <td>${can.open.ok ? html`<a href="${ADDRESS}/${code}"><b>${title}</b></a>` : html`<b>${title}</b>`}</td><td><span class="mono">${code}</span></td>
   <td>${customer || missing('Not entered yet')}</td><td>${domain ?? missing('Not chosen yet')}</td>
   <td>${badge(status)}</td><td>${revision}</td><td>${timeOf(saved_at)}, ${saved_by}</td></tr>`;
 
@@ -123,7 +115,7 @@ function startFilter(view, showPage) {
     count.textContent = line;
   };
   select.onchange = () => {
-    history.replaceState(null, '', select.value ? `${ADDRESS}/status=${select.value}` : ADDRESS);
+    history.replaceState(history.state, '', select.value ? `${ADDRESS}/status=${select.value}` : ADDRESS);
     return load();
   };
   list.addEventListener('click', ({ target }) => {

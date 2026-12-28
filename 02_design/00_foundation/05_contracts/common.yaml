@@ -5,9 +5,15 @@
 #   401 not_signed_in     The route needs a person
 #   403 not_allowed       The person has none of the roles. wrong_origin: a change that no page of this application sent (AD-7)
 #   404 not_found         The address does not exist, also when a part of it has a wrong form, or the person may not see it (S03-8)
+#   409 other_person      The page belongs to somebody else than the one who is signed in now. Only with the header Page-Person
 #   422 request_key_used  Only with a Request-Key: it was used before with other content (S03-5)
 #   500 failed            A mistake of the server. The details are only in its log
 #   503 not_available     Something that the route needs cannot be used at the moment (S08-6)
+#
+# Page-Person: a header with the code of the person to whom the page belongs, `user` of getAccount. Every request of a page
+# has it as soon as the page knows the person. It gives no rights. The server refuses when somebody else is signed in.
+#
+# x-text: at a field, the text that a person reads when it is missing or has a wrong form.
 #
 # x-only: sia or ram, at a contract or an operation: the other application does not have it.
 components:

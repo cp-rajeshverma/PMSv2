@@ -123,10 +123,12 @@ Browser code is in a folder `browser` of each part. `pages.mjs` makes the pages 
 | Styles | Classes, never `style="..."`. Colours only from the theme (S05-7, S11-2) |
 | Before sign-in | Only code of the foundation, and of a capability only from its folder `browser/sign-in`. Otherwise the build stops (AD-3) |
 | Stored in the browser | Only through `keep.mjs` (AD-12) |
-| Forms | With `form.mjs`: labels, errors at their field, sending only once. `dialog.mjs` shows one on top of the page |
+| Text that is not saved | A page with a form takes `textOf('project/SDC')` of `unsaved.mjs`: `open` once it is shown, `keep` with every change, `drop` after saving. Leaving, closing and signing out then ask by themselves |
+| History of the browser | The frame keeps the place of each page in `history.state`. Whoever calls `replaceState` hands on `history.state` |
+| Forms | With `form.mjs`: labels, errors at their field, sending only once, no typing while it is sent. `dialog.mjs` shows one on top of the page |
 | First page and menu | `application.mjs` chooses them by `can` of the own account. An entry of the menu is hidden only when the server also refuses what its page asks for |
 | Status | With `badge` of `status.mjs`: colour, symbol and word |
-| Answers of the server | With `ask` of `api.mjs`. When the session ended, it lets the person sign in again and repeats the request. `loadPage` shows grey bars until the answer is there |
+| Answers of the server | With `ask` of `api.mjs`. It names the person of the page in each request. When the session ended, it lets the person sign in again and repeats the request. When somebody else is signed in, the page is covered. `loadPage` shows grey bars until the answer is there |
 | Messages | `say` of `message.mjs`, only for something that went well |
 | A page of a capability | In its `browser/pages.mjs`, the only file that others import there |
 | Addresses | Nothing from another address (S11-9) |
@@ -146,6 +148,7 @@ createServer({ ..., check, features, apis: [{ contract, handlers: { createProjec
 | Topic | Rule |
 |---|---|
 | Input | `{ person, path, query, body }`, checked and as plain values |
+| Text for a wrong field | `x-text` next to the field in the contract, for a missing value or a wrong form. Without it the text is general |
 | Answer | What the handler gives. The status comes from the contract |
 | Saying no | `throw new Refusal(422, 'RULE-PRJ-01', 'Another project already has this title.')` |
 | Request key | The handler also gets `change`. It is `change` of the database, and what it gives inside is the answer. Rules that read the database belong inside, so a repeat gets the first answer and not a refusal |

@@ -4,6 +4,7 @@ import { browserTests, CONTRAST, FITS } from '../../00_foundation/01_tests/brows
 import { freePort } from '../../04_user-access/01_tests/pages.mjs';
 import { cheapHash, PASSWORD } from '../../04_user-access/01_tests/site.mjs';
 import { PEOPLE, siaOf } from './place.mjs';
+import { projectPageTests } from './project-pages.mjs';
 
 const { meera, rajesh, elena, paul, tom } = PEOPLE;
 const EMAILS = new Map([
@@ -91,8 +92,8 @@ const tests = [
       assert.deepEqual(await texts('tbody .badge'), ['◔In review', '✓Approved', '✎Draft', '▣Archived']);
       assert.equal(await text('tbody tr:nth-child(3) td:nth-child(3)'), 'Not entered yet');
       assert.equal(await text('[data-count]'), '4 projects');
-      // What has no page yet is not shown.
-      assert.equal(await read("document.querySelectorAll('#view a, #view button').length"), 0);
+      const links = await read("[...document.querySelectorAll('#view a')].map((one) => one.getAttribute('href'))");
+      assert.deepEqual(links, ['#/setup/new', '#/setup/SDC', '#/setup/OCP', '#/setup/OWN', '#/setup/OLD']);
       await goTo('#/no-project'); // only for somebody without a role
       await titled('Page not found');
       assert.deepEqual(problems, []);
@@ -200,8 +201,8 @@ const tests = [
       assert.equal(await text('.side [aria-current]'), SETUP);
       await goTo('#/setup/status=deleted'); // one that does not exist is ignored
       await listed('SDC', 'OCP', 'OWN', 'OLD');
-      await goTo('#/setup/SDC');
-      await titled('Page not found'); // the page of a project comes later
+      await goTo('#/setup/sdc');
+      await titled('Page not found'); // a code has capital letters
       await goTo('#/setup/status=draft');
       await until("document.querySelector('#status')?.value === 'draft'");
     },
@@ -223,12 +224,14 @@ const tests = [
     },
   ],
   [
-    'empty: a platform admin without any project is told, without a filter',
+    'empty: a platform admin without any project is told, without a filter, and can begin',
     async (t) => {
       const { signedIn, text, read } = await siteOf(t, { isEmpty: true });
       await signedIn(meera);
       assert.equal(await text('.state h2'), 'No projects yet');
       assert.equal(await read("document.querySelector('#status, table') === null"), true);
+      const links = await read("[...document.querySelectorAll('#view a')].map((one) => one.getAttribute('href'))");
+      assert.deepEqual(links, ['#/setup/new']); // once
     },
   ],
   [
@@ -426,6 +429,6 @@ const tests = [
 
 /** name: Edge or Chrome. */
 export const projectTests = (name) =>
-  browserTests(name, tests, (parts) => {
+  browserTests(name, [...tests, ...projectPageTests(siteOf)], (parts) => {
     ({ browser, pages } = parts);
   });

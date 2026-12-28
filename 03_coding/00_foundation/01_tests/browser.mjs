@@ -106,25 +106,8 @@ async function startBrowser(file) {
     async newPage(t) {
       const { browserContextId } = await call('Target.createBrowserContext');
       t.after(() => call('Target.disposeBrowserContext', { browserContextId }));
-      const { targetId } = await call('Target.createTarget', { url: 'about:blank', browserContextId });
-      const { sessionId } = await call('Target.attachToTarget', { targetId, flatten: true });
-      const send = (method, params) => call(method, params, sessionId);
-      const problems = []; // what the browser refused or could not do
-      const time = pageTime(Date.now);
-      let shown = 0; // how many pages the browser has shown
-      listeners.set(sessionId, (method, params) => {
-        time.on(method, params);
-        if (method === 'Page.frameNavigated') shown += 1;
-        if (method === 'Runtime.exceptionThrown')
-          problems.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text);
-        if (method === 'Log.entryAdded' && params.entry.level === 'error') problems.push(params.entry.text);
-      });
-      await Promise.all(
-        ['Page.enable', 'Runtime.enable', 'Log.enable', 'Network.enable'].map((method) => send(method)),
-      );
-      // Otherwise only one page of the browser has the focus.
-      await send('Emulation.setFocusEmulationEnabled', { enabled: true });
-      return pageOf(send, problems, { time, shown: () => shown });
+      const openTab = () => newTab(browserContextId);
+      return { ...(await openTab()), openTab }; // openTab: another tab, with the same cookies and the same store
     },
     async close() {
       call('Browser.close').catch(() => {});
@@ -138,6 +121,26 @@ async function startBrowser(file) {
       } catch {} // a helper of the browser can hold a file a little longer. It is in the folder for temporary files
     },
   };
+
+  async function newTab(browserContextId) {
+    const { targetId } = await call('Target.createTarget', { url: 'about:blank', browserContextId });
+    const { sessionId } = await call('Target.attachToTarget', { targetId, flatten: true });
+    const send = (method, params) => call(method, params, sessionId);
+    const problems = []; // what the browser refused or could not do
+    const time = pageTime(Date.now);
+    let shown = 0; // how many pages the browser has shown
+    listeners.set(sessionId, (method, params) => {
+      time.on(method, params);
+      if (method === 'Page.frameNavigated') shown += 1;
+      if (method === 'Runtime.exceptionThrown')
+        problems.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text);
+      if (method === 'Log.entryAdded' && params.entry.level === 'error') problems.push(params.entry.text);
+    });
+    await Promise.all(['Page.enable', 'Runtime.enable', 'Log.enable', 'Network.enable'].map((method) => send(method)));
+    // Otherwise only one page of the browser has the focus.
+    await send('Emulation.setFocusEmulationEnabled', { enabled: true });
+    return pageOf(send, problems, { time, shown: () => shown });
+  }
 }
 
 function pageOf(send, problems, { time, shown }) {

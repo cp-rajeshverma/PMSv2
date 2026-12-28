@@ -1,7 +1,7 @@
 /** The session of an active user who has signed up. */
 export const findSession = (database, { hash, endsAfter, usedAfter, usedBefore }) =>
   database.get(
-    `SELECT s.id AS session, s.last_used_at, u.id, u.name, u.org_id
+    `SELECT s.id AS session, s.last_used_at, u.id, u.code, u.name, u.org_id
      FROM user_session s JOIN user u ON u.id = s.user_id
      WHERE s.token_hash = ? AND s.is_active = 1 AND s.expires_at > ? AND s.last_used_at > ? AND s.last_used_at <= ?
        AND u.is_active = 1 AND u.password_hash IS NOT NULL`,

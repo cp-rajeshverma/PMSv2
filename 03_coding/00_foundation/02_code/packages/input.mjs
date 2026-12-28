@@ -4,8 +4,11 @@ import { Refusal } from './refusal.mjs';
 
 const OPTIONS = { strictSchema: true, strictTypes: false, strictTuples: false, strictRequired: false };
 // Fastify's own settings drop unknown fields and turn "3" into 3. These do neither.
-const first = new Ajv({ ...OPTIONS, useDefaults: true });
-const all = new Ajv({ ...OPTIONS, allErrors: true, code: { regExp: patternForShortText } });
+// "verbose" gives the schema with each error, because a field can have a text of its own there.
+const first = new Ajv({ ...OPTIONS, useDefaults: true, verbose: true });
+const all = new Ajv({ ...OPTIONS, allErrors: true, verbose: true, code: { regExp: patternForShortText } });
+const OWN_TEXT = 'x-text';
+for (const ajv of [first, all]) ajv.addKeyword({ keyword: OWN_TEXT, schemaType: 'string' });
 
 /**
  * Some patterns take minutes for a long text. The first check never gets that far, because the length is wrong before.
@@ -72,15 +75,23 @@ const TEXTS = {
   enum: () => 'Choose one of the offered values.',
 };
 const OTHER_TEXT = 'This is not filled in correctly.';
+/** The text of the contract for a field that is missing or has a wrong form. A wrong length says more by itself. */
+function ownText({ keyword, params, parentSchema }) {
+  if (keyword === 'required') return parentSchema.properties?.[params.missingProperty]?.[OWN_TEXT];
+  return ['pattern', 'type'].includes(keyword) || (keyword === 'minLength' && params.limit === 1)
+    ? parentSchema[OWN_TEXT]
+    : undefined;
+}
 
 /** What a person sees when Fastify reports wrong input. */
 export function wrongInput({ validation, validationContext }) {
   // An address with a wrong part leads nowhere. It is not a form that somebody could correct (S03-8).
   if (validationContext === 'params') return notFound();
   const fields = new Map();
-  for (const { instancePath, keyword, params } of validation) {
+  for (const problem of validation) {
+    const { instancePath, keyword, params } = problem;
     const name = fieldName(instancePath, params.missingProperty ?? params.additionalProperty);
-    if (name && !fields.has(name)) fields.set(name, (TEXTS[keyword] ?? (() => OTHER_TEXT))(params));
+    if (name && !fields.has(name)) fields.set(name, ownText(problem) ?? (TEXTS[keyword] ?? (() => OTHER_TEXT))(params));
   }
   if (fields.size === 0) return unreadable();
   const message = 'Some fields are not filled in correctly.';

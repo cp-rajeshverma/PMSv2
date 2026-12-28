@@ -8,6 +8,7 @@ export const messagePlace = html`<div role="status" id="message"></div>`;
 
 export function say(text) {
   const place = document.querySelector('#message');
+  if (!place) return; // the page is covered, and nothing of its person may be shown any more
   show(place, html`<div class="toast">${text}</div>`);
   clearTimeout(timer);
   timer = setTimeout(() => show(place, html``), SECONDS * 1000);
@@ -15,13 +16,13 @@ export function say(text) {
 
 /** Opens another address of this application from the beginning. The next page says the message, once. */
 export function openWith(message, address) {
-  history.replaceState({ message }, '', address);
+  history.replaceState({ ...history.state, message }, '', address);
   location.reload();
 }
 
 /** The message that the page before left, or undefined. */
 export function takeMessage() {
-  const message = history.state?.message;
-  if (message) history.replaceState(null, '');
+  const { message, ...state } = history.state ?? {};
+  if (message) history.replaceState(state, '');
   return message;
 }

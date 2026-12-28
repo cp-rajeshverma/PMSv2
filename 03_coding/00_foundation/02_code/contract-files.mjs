@@ -72,7 +72,7 @@ function withoutReferences(documents, file, value) {
   if (Array.isArray(value)) return value.map((one) => withoutReferences(documents, file, one));
   if (typeof value.$ref === 'string') {
     const { $ref, ...more } = value;
-    const other = Object.keys(more).find((name) => name !== 'description');
+    const other = Object.keys(more).find((name) => !['description', 'x-text'].includes(name));
     if (other) throw new Error(`"${other}" next to the reference ${$ref} is not possible`);
     const target = follow(documents, file, $ref);
     return { ...withoutReferences(documents, target.file, target.value), ...more };

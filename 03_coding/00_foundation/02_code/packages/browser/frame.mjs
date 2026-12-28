@@ -20,10 +20,12 @@ const NOT_FOUND = {
  * nav: [{ label, items: [{ href, label }] }].
  * account: what the menu of the person offers, { links: [{ href, label }], signOut }.
  * home: the first page. routes: [[/^\/runs$/, (...found) => page]].
- * page: { crumbs, title, intro, content: html`...`, after(view, showPage) }. after: makes it work, once it is shown.
+ * page: { crumbs: ['...' or { href, label }], title, intro, actions, content: html`...`, after(view, showPage) }.
+ * actions: buttons next to the title. after: makes it work, once it is shown.
  * showPage(page): puts another one in its place, for example when an answer has arrived.
+ * leaving: { isAsked(), ask() }: whether the person has to be asked before another page comes, and the question.
  */
-export function openFrame({ name, longName, user, nav = [], account, home = '#/', routes }) {
+export function openFrame({ name, longName, user, nav = [], account, home = '#/', routes, leaving }) {
   document.body.classList.toggle('bare', !user);
   show(document.body, frameOf({ name, longName, user, account }));
   $('.skip').onclick = () => $('#view h1').focus();
@@ -35,16 +37,19 @@ export function openFrame({ name, longName, user, nav = [], account, home = '#/'
   const focusTitle = () => $('#view h1').focus({ preventScroll: true });
   let visit = 0;
   const showPage = (page, path) => {
-    const { title, intro, content, crumbs = [], after } = page;
-    show($('.crumb'), html`<ol>${crumbs.map((crumb) => html`<li>${crumb}</li>`)}</ol>`);
+    const { title, intro, actions, content, crumbs = [], after } = page;
+    const crumbOf = (one) => (one.href ? html`<a href="${one.href}">${one.label}</a>` : one);
+    show($('.crumb'), html`<ol>${crumbs.map((crumb) => html`<li>${crumbOf(crumb)}</li>`)}</ol>`);
     $('.crumb li:last-child')?.setAttribute('aria-current', 'page');
-    const head = html`<div class="head"><div><h1 tabindex="-1">${title}</h1>${intro && html`<p>${intro}</p>`}</div></div>`;
+    const head = html`<div class="head"><div><h1 tabindex="-1">${title}</h1>${intro && html`<p>${intro}</p>`}</div>${
+      actions && html`<div class="row noprint">${actions}</div>`
+    }</div>`;
     show($('#view'), html`${head}${content}`);
     if (user) show($('#side'), navigationOf(nav, path));
     document.title = `${title} · ${name}`;
     const thisVisit = visit;
     after?.($('#view'), (next) => {
-      if (thisVisit !== visit) return; // the person is on another page already
+      if (thisVisit !== visit || isCovered) return; // the person is on another page already
       showPage(next, path);
       focusTitle();
     });
@@ -53,9 +58,36 @@ export function openFrame({ name, longName, user, nav = [], account, home = '#/'
     visit += 1;
     if (['', '#/'].includes(location.hash)) history.replaceState(history.state, '', home);
     const path = location.hash.slice(1);
+    // Its place in the history of this tab. The list of the browser cannot be read.
+    place = history.state?.place ?? (place === undefined ? 0 : place + 1);
+    history.replaceState({ ...history.state, place }, '');
     showPage(pageAt(routes, path), path);
   };
+
+  let place;
+  let wanted; // where the person wants to go, while the address is on its way back
+  /** The address has changed already. It goes back first, so that it fits the page while the question is there. */
+  const goBack = () => {
+    wanted = { hash: location.hash, place: history.state?.place };
+    history.go(wanted.place === undefined ? -1 : place - wanted.place); // a new address has no place yet
+  };
+  const askToLeave = async () => {
+    const goal = wanted;
+    wanted = undefined;
+    if (!goal || !(await leaving.ask())) return;
+    if (goal.place === undefined) location.hash = goal.hash || '#/';
+    else history.go(goal.place - place);
+  };
   addEventListener('hashchange', () => {
+    if (isCovered) return;
+    if (history.state?.place === place) {
+      askToLeave();
+      return;
+    }
+    if (leaving?.isAsked()) {
+      goBack();
+      return;
+    }
     render();
     scrollTo(0, 0);
     focusTitle();
@@ -64,6 +96,24 @@ export function openFrame({ name, longName, user, nav = [], account, home = '#/'
   const message = takeMessage();
   // A moment later: screen readers read only what changes in a place that they know already.
   if (message) setTimeout(() => say(message), 100);
+}
+
+let isCovered = false;
+/** For what would still open something on top of it. */
+export const isPageCovered = () => isCovered;
+/** Takes everything away that this page shows, for good. It can only be loaded again. */
+export function coverPage({ name, title, text }) {
+  if (isCovered) return;
+  isCovered = true;
+  document.body.className = 'bare';
+  show(
+    document.body,
+    html`<main id="main"><div id="view"><div class="head"><div><h1 tabindex="-1">${title}</h1></div></div>
+      <div class="card"><p class="above" role="alert">${text}</p><button class="primary" data-load>Load again</button></div></div></main>`,
+  );
+  document.title = `${title} · ${name}`;
+  $('[data-load]').onclick = () => location.reload();
+  $('#view h1').focus();
 }
 
 function pageAt(routes, path) {

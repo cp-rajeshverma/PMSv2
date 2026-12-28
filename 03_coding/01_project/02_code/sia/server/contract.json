@@ -71,7 +71,8 @@
           "code": {
             "type": "string",
             "pattern": "^[A-Z]{3,6}$",
-            "description": "Code of a project"
+            "description": "Code of a project",
+            "x-text": "Enter three to six letters."
           },
           "profile": {
             "type": "object",
@@ -97,7 +98,8 @@
               "title": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 80
+                "maxLength": 80,
+                "x-text": "Give your idea a title."
               },
               "description": {
                 "type": "string",
@@ -301,7 +303,8 @@
               "title": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 80
+                "maxLength": 80,
+                "x-text": "Give your idea a title."
               },
               "description": {
                 "type": "string",

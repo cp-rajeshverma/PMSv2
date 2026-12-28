@@ -1,6 +1,12 @@
 // Asks the API of this application.
 const LONGEST = 15_000; // milliseconds
 
+let owner; // { code, other }: the person to whom this page belongs, and what to do when somebody else is signed in
+/** From now on every request names this person. The server refuses when somebody else has signed in in this browser. */
+export const belongsTo = (code, other) => {
+  owner = { code, other };
+};
+
 let signInAgain;
 let signIns = 0;
 /**
@@ -36,26 +42,33 @@ export async function ask(...given) {
 }
 
 /**
- * Gives the answer. Without a body it reads, with one it sends, if no other method is given. An error always has a
+ * Gives the answer. Without a body it reads, with one it sends, if no other method is given. headers: more of them, for
+ * example the request key. An error always has a
  * message for the person, and if the server said no also { status, code, fields: { name: text } }.
  */
-export async function askOnce(address, body, method = body ? 'POST' : 'GET') {
-  const { ok, status, content } = await answerOf(address, body, method).catch(() => {
+export async function askOnce(address, body, method = body ? 'POST' : 'GET', headers = {}) {
+  const { ok, status, content } = await answerOf(address, { body, method, headers }).catch(() => {
     throw Object.assign(new Error('The server did not answer. Try again in a moment.'), { status: 0 });
   });
   if (ok) return content;
   const { message: text, code, fields, request } = content;
+  if (code === 'other_person') owner?.other();
   // The number leads a technician to the line in the server log.
   const message = status === 500 ? `${text} Number: ${request}.` : text;
   throw Object.assign(new Error(message), { status, code, fields });
 }
 
-async function answerOf(address, body, method) {
-  const sending = body && {
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  };
-  const answer = await fetch(`/api/v1${address}`, { method, ...sending, signal: AbortSignal.timeout(LONGEST) });
+async function answerOf(address, { body, method, headers }) {
+  const answer = await fetch(`/api/v1${address}`, {
+    method,
+    headers: {
+      ...(body ? { 'content-type': 'application/json' } : {}),
+      ...(owner ? { 'page-person': owner.code } : {}),
+      ...headers,
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+    signal: AbortSignal.timeout(LONGEST),
+  });
   const content = await answer.json();
   // A web server in front answers in its own way when SIA is not there. That counts as no answer.
   if (!answer.ok && typeof content?.message !== 'string') throw new Error('This is not an answer of the application');

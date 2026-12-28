@@ -2,7 +2,7 @@
 title: "Stories of the coding lane"
 status: final
 created: 2026-12-27
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # Stories of the coding lane
@@ -49,7 +49,7 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 | 15 | Tables, what `01_project` needs from user access, `findProject` and `projectWithId`, create and read a project. Server | RULE-PRJ-01 to 04, RULE-ACC-04 | Done, `312f7a0` |
 | 16 | List and save, revisions, conflict. Server. With `projectsOf` | PRJ-08, PRJ-10, RULE-PRJ-17, 18, AD-9 | Done, `2444983` |
 | 17 | Project list as first page of SIA | PRJ-10 | Done, `9464f69` |
-| 18 | Project page with the part "Your idea" and a suggested code, unsaved text, and another person in the same browser | PRJ-01, PRJ-02, PRJ-11, PRJ-13, AD-12 | Planned |
+| 18 | Project page with the part "Your idea" and a suggested code, unsaved text, and another person in the same browser | PRJ-01, PRJ-02, PRJ-11, PRJ-13, AD-12 | Done, `de6981f` |
 | 19 | Folders: default, choose, check, create | PRJ-06, PRJ-07, PRJ-15, PRJ-16 | Planned |
 | 20 | Library, loading part, of `08_configuration`. It needs its own approved design first | AD-14, stories 21 and 22 | Planned |
 | 21 | Domains, regions, data types, packs and their suggestions | PRJ-03 to PRJ-05, PRJ-17 | Planned |
@@ -154,11 +154,10 @@ On 28 December 2026, before story 15. What is not in a design yet gets there wit
 | On the development computer the start of any program is slow: 0.2 seconds for the smallest one, more than a second while browsers run, and up to 48 seconds for a page of a browser. Two security programs are installed, and they are the likely reason, which was not proven. An exception for the folder of the project would make `npm run check` faster | Whoever manages the computer |
 | Tests in Firefox (S11-8). It is not installed on the development computer, and the helper of the tests controls only Edge and Chrome. Decided by Rajesh Verma on 28 December 2026: later | Before go-live |
 | The dialog "Sign in again" says "Your session has ended. This page stays as it is." and shows the email. The mockup says "after a time without use", which is not always the reason. The mockup gets the new text | With the other texts of user access, before step 2 |
-| Signing out does not ask yet about unsaved text (AD-12), because no page has any. The dialog for it is there | Story 18 |
+| The page of a project lists everything that is missing for the approval, also what has no field yet: domain, region, data types and folders | Stories 19 and 21 |
+| Two windows next to each other: when somebody else signs in in one, the other stays visible until its next request | Accepted, look at it again before go-live |
 | "What each role may do" has no page yet, so "Your account" has no link to it | Step 2 of user access |
 | The key flow of user access in the UX (a project admin brings a designer into the project) needs inviting. Until then the whole path of a person is tested: link, account, new password, out and in | Step 2 of user access |
-| When somebody else signs in in the same browser, for example with an invitation, an open tab of the earlier person still shows their name, but its requests count for the new one. A tab has to notice this before the first page saves text | Story 18 |
-| The description refuses characters that nobody can see. Text copied from Word or a web page can hold a soft hyphen, and some emoji hold one too, and the person cannot find it. SIA could remove them instead | Story 18 |
 | The link to RAM in the top bar needs the address of RAM. No setting has it yet | The first story that shows something of RAM |
 | After a restore, jobs that were open in the backup run again. An email could be sent twice. For publishing it is solved: the same file counts as written, and another one gets a new number | Email |
 | The exchange folder on a network share: hard links, and what happens when the share is gone for a while. Seen already: when it does not answer, SIA starts after 8 seconds, and its process ends about 10 seconds after "stopped". When four questions to dead computers are open, all work with files waits for some seconds, also local work. Try too: a mapped drive as workspace. On this computer it was tried only through its own share | Before go-live, if SIA and RAM get different computers |

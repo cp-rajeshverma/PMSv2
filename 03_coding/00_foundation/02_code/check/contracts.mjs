@@ -27,6 +27,7 @@ export function contracts({ root, files }) {
 
   const ajv = new Ajv({ ...STRICT, allErrors: true });
   ajv.addVocabulary(OPENAPI); // the schemas are inside such a document
+  ajv.addKeyword({ keyword: 'x-text', schemaType: 'string' }); // what a person reads at this field, see input.mjs
   for (const [file, document] of documents) {
     ajv.addSchema({ ...document, $id: idOf(file) }, undefined, undefined, false);
   }

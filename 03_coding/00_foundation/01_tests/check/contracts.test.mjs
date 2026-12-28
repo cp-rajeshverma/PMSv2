@@ -35,6 +35,15 @@ const check = (t, change) => {
 
 test('contracts with fitting examples give no problem', (t) => assert.deepEqual(check(t, {}), []));
 
+const withText = (word) => ({
+  [COMMON]: good[COMMON].replace('code: { type: string }', `code: { type: string, ${word} }`),
+});
+test('a field can have a text for the person', (t) => {
+  assert.deepEqual(check(t, withText('x-text: Enter a code.')), []);
+  assert.match(check(t, withText('x-txt: Enter a code.')).join(), /x-txt/);
+  assert.match(check(t, withText('x-text: 7')).join(), /x-text/);
+});
+
 const refused = [
   [
     'an answer that does not fit, through two references',

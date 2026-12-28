@@ -2,7 +2,8 @@
   "code": "wrong_input",
   "message": "Some fields are not filled in correctly.",
   "fields": {
-    "title": "Give your idea a title."
+    "title": "Give your idea a title.",
+    "code": "Enter three to six letters."
   },
   "request": "req-1040"
 }

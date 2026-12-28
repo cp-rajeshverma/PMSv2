@@ -105,10 +105,22 @@ test('a text that says nothing, or holds what nobody can see, is refused at its 
     'customer',
     'compliance_owner',
   ]);
-  assert.deepEqual(Object.keys(fieldsOf({ description: 'Orders \u202e' })), ['description']);
   assert.deepEqual(Object.keys(fieldsOf({ customer: 'B\ud800' })), ['customer']); // half a character
   assert.deepEqual(all(), before);
   assert.equal(create({ description: '   ' }).data.profile.description, '');
+});
+
+test('RULE-PRJ-04: characters that nobody can see are taken out of the description, and emoji stay whole', async (t) => {
+  const { create, save } = await siaOf(t);
+  const description =
+    'Teams or\u00adder.\u200b \u202eOthers\ufeff deliver 👩🏽\u200d💻 ❤\ufe0f.\r\n\r\n\u2060علی\u200cرضا\u{e0041}\ud800';
+  const { data } = create({ description });
+  const seen = 'Teams order. Others deliver 👩🏽\u200d💻 ❤\ufe0f.\n\nعلی\u200cرضا';
+  assert.equal(data.profile.description, seen);
+  assert.equal(save({ description }).data.version, 1); // no difference
+  const broken = 'a\u000bb\u0085c\u2028d\u2029e\ff'; // other line breaks, for example of Word, do not join words
+  assert.equal(save({ description: broken }).data.profile.description, 'a\nb\nc\nd\ne\nf');
+  assert.equal(save({ description: '\u200b\u2060' }).data.profile.description, '');
 });
 
 test('what has no check yet is refused, so nothing unchecked is saved', async (t) => {

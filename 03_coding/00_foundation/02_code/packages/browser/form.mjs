@@ -1,11 +1,22 @@
 // Forms: fields with label and hint, errors at their field, and sending only once.
 import { html, show } from './html.mjs';
 
-/** type: text, email or password. autocomplete: what the browser or a password manager may fill in. */
-export const field = ({ name, label, type = 'text', autocomplete, hint, value, longest }) => html`<div class="field">
-  <label for="${name}">${label}</label>
-  <input id="${name}" name="${name}" type="${type}" autocomplete="${autocomplete}" value="${value}" aria-describedby="${name}-hint"${longest && html` maxlength="${longest}"`}>
-  <span class="hint" id="${name}-hint">${hint}</span></div>`;
+/**
+ * type: text, email or password, or lines for a text with several. autocomplete: what the browser or a password manager
+ * may fill in. isCode: letters of equal width. isFixed: only to read. It keeps its place for the keyboard.
+ */
+export function field({ name, label, type = 'text', autocomplete, hint, value, longest, isCode, isFixed }) {
+  const same = html`id="${name}" name="${name}" autocomplete="${autocomplete}" aria-describedby="${name}-hint"${
+    longest && html` maxlength="${longest}"`
+  } class="${isCode && 'mono'}${isFixed && ' fixed'}"${isFixed && html` readonly`}`;
+  // Browsers leave out the first line break of a text with several lines, so there is one more.
+  const input =
+    type === 'lines'
+      ? html`<textarea ${same}>\n${value}</textarea>`
+      : html`<input ${same} type="${type}" value="${value}">`;
+  return html`<div class="field"><label for="${name}">${label}</label>${input}
+    <span class="hint" id="${name}-hint">${hint}</span></div>`;
+}
 
 /** Shows what was typed in every password field of the form. */
 export const showPassword = html`<label class="pick"><input type="checkbox" data-show><span>Show password</span></label>`;
@@ -25,7 +36,8 @@ export const noticeOf = (message) => {
 /**
  * Makes the form in this part of the page work.
  * check(values): { name of a field: what is wrong }, only for what the server cannot know.
- * send(values): sends it. While it runs nothing is sent again, and after it another page follows.
+ * send(values, button): sends it. button: the one that was pressed. While it runs nothing is sent again and nothing can
+ * be typed, and after it another page follows.
  * failed(error, form): what else has to happen when the server said no.
  */
 export function startForm(view, { check = () => ({}), send, failed = () => {} }) {
@@ -55,6 +67,9 @@ export function startForm(view, { check = () => ({}), send, failed = () => {} })
   isShown?.addEventListener('change', () => {
     for (const input of passwords) input.type = isShown.checked ? 'text' : 'password';
   });
+  const setTyping = (isOn) => {
+    for (const input of element.querySelectorAll('input:not(.fixed), textarea:not(.fixed)')) input.readOnly = !isOn;
+  };
   element.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (isBusy) return;
@@ -64,10 +79,12 @@ export function startForm(view, { check = () => ({}), send, failed = () => {} })
     if (markAll(check(values))) return;
     isBusy = true;
     element.setAttribute('aria-busy', 'true');
+    setTyping(false); // it would be lost with the next page
     try {
-      await send(values);
+      await send(values, event.submitter);
     } catch (error) {
       isBusy = false;
+      setTyping(true);
       element.removeAttribute('aria-busy');
       if (!markAll(error.fields ?? {})) {
         show(notice, noticeOf(error.message));
