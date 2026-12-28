@@ -29,7 +29,7 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 
 | No. | Story | Needed for | State |
 |---|---|---|---|
-| 8a | The new database rules in what is built already: new scripts for the tables of the activity log and the foundation, the checks of `npm run check`, and `x-feature` in the API frame | ADR-010, S04-1 to S04-4, S05-1 | In review |
+| 8a | The new database rules in what is built already: new scripts for the tables of the activity log and the foundation, the checks of `npm run check`, and `x-feature` in the API frame | ADR-010, S04-1 to S04-4, S05-1 | Done, `518a40a` |
 | 8b | Tables, roles and features, and `check` for every route, connected to the start of SIA | ACC-01, and every route that needs a person (AD-7) | The first version was not accepted on 28 December 2026. It is built again with the new design, approved on the same day. The start also compares the features in the contracts with the declared ones, so a typing mistake stops it |
 | 9 | Command for the first person, `OWN_COMPANY`, the first declared actions with their test (BR-ACT-01) | RULE-ACC-28 | |
 | 10 | Signing in and out: cookie and network address in the API frame, password hash, attempts and wait, limit, removal at night | RULE-ACC-18 to 20 | |
