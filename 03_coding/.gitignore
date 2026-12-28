@@ -1,2 +1,3 @@
 node_modules/
 /dist/
+/00_foundation/02_code/*/pages/

@@ -187,7 +187,8 @@ test('attempts at the same time do not get more than 5 tries, and the right one 
   const { signIn, sessions } = await siteOf(t);
   const passwords = [...Array(7).fill('wrong password'), PASSWORD]; // as many as one network may try at the same time;
   const answers = await Promise.all(passwords.map((password) => signIn('tom-berg', password)));
-  assert.deepEqual(statuses(answers), [401, 401, 401, 401, 401, 422, 422, 422]);
+  // Two are calculated side by side, so neighbours can change places.
+  assert.deepEqual(statuses(answers).sort(), [401, 401, 401, 401, 401, 422, 422, 422]);
   assert.deepEqual(sessions(), []);
 });
 

@@ -3,19 +3,43 @@ import fastify from 'fastify';
 import { addApis, guard, routeOf } from './api.mjs';
 import contract from './contract.json' with { type: 'json' };
 import { inputCheck, notFound, unreadable, wrongInput } from './input.mjs';
+import { addPages } from './pages.mjs';
 import { Refusal } from './refusal.mjs';
 
 const newNumber = () => randomBytes(6).toString('hex');
+
+/** What a page or a file did not set itself. Answers are about a person, so nobody keeps them. */
+function protect(reply) {
+  const usual = {
+    'x-content-type-options': 'nosniff',
+    'cache-control': 'no-store',
+    'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
+  };
+  for (const [name, value] of Object.entries(usual)) if (!reply.hasHeader(name)) reply.header(name, value);
+}
 
 /**
  * The server with /health, the routes of the capabilities and a log line for each request.
  * health: one function for each part. It throws with the reason when the part cannot be used.
  * A missing folder is a warning, because everything else works (S08-5).
  * address and check: who may use a route, see guard. apis, features and webServer: the routes and what they do, see addApis.
+ * pages: what readPages gives. Left out: only the API.
  */
-export function createServer({ log, health, address, check, database, now, apis = [], features = [], webServer }) {
+export function createServer({
+  log,
+  health,
+  address,
+  check,
+  database,
+  now,
+  apis = [],
+  features = [],
+  webServer,
+  pages,
+}) {
   const answerError = (error, request, reply) => {
     const { status, code, message, more } = refusalFor(error, request, log);
+    protect(reply); // for some errors no hook runs
     return reply.code(status).send({ code, message, ...more, request: request.id });
   };
   // What reaches no route and no hook gets its line in the log here.
@@ -86,8 +110,7 @@ export function createServer({ log, health, address, check, database, now, apis 
   });
   server.addHook('onSend', async (_request, reply) => {
     if (server.stopping) reply.header('connection', 'close');
-    // Answers are about a person, so no browser and no server in between keeps them.
-    if (!reply.hasHeader('cache-control')) reply.header('cache-control', 'no-store');
+    protect(reply);
   });
   guard(server, { address, check });
 
@@ -99,6 +122,7 @@ export function createServer({ log, health, address, check, database, now, apis 
   };
   server.route({ ...routeOf(contract.operations.getHealth), handler: answerHealth });
   addApis(server, { apis, features, database, now, webServer, log });
+  if (pages) addPages(server, { pages, check });
   return server;
 }
 

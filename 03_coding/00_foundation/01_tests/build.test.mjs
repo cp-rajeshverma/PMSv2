@@ -135,3 +135,22 @@ test('RULE-ACC-28: a build of SIA has the command for the first person, and the 
   const file = json(join(dist, 'sia'), 'package.json').scripts['first-person'].replace(/^node /, '');
   assert.ok(existsSync(join(import.meta.dirname, '../..', file)));
 });
+
+test('AD-3: a build has the pages, and no source of browser code', (t) => {
+  const code = '00_foundation/02_code/';
+  const browser = {
+    [`${code}sia/browser/sign-in.mjs`]: '',
+    [`${code}sia/browser/application.mjs`]: '',
+    [`${code}sia/browser/icon.svg`]: '<svg/>',
+    [`${code}packages/browser/first.mjs`]: '',
+    [`${code}packages/browser/theme.css`]: '',
+  };
+  const coding = folderWith(t, { ...source, ...browser });
+  const files = [...Object.keys(source), ...Object.keys(browser)];
+  for (const app of ['sia', 'ram']) buildFiles({ coding, app, number: '1', files });
+  const inside = (app) =>
+    readdirSync(join(coding, 'dist', app), { recursive: true }).map((file) => file.replaceAll('\\', '/'));
+  assert.ok(inside('sia').includes(`${code}sia/pages/application.html`));
+  for (const app of ['sia', 'ram']) assert.ok(!inside(app).some((file) => file.includes('/browser')), app);
+  assert.ok(!inside('ram').some((file) => file.includes('pages/')));
+});

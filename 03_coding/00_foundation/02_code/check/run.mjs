@@ -3,7 +3,9 @@ import { execFile, execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { outdatedContracts } from '../contract-files.mjs';
+import { outdatedTheme } from '../theme-files.mjs';
 import { borders, buildOrder } from './borders.mjs';
+import { browserCode } from './browser.mjs';
 import { contracts } from './contracts.mjs';
 import { earlierApplications, links } from './documents.mjs';
 import { fileAccess } from './files.mjs';
@@ -30,6 +32,7 @@ const program = (...args) =>
     );
   });
 
+const tests = program('--test', '--test-timeout=30000', '*/01_tests/**/*.test.mjs');
 const parts = {
   'Versions of Node.js and packages': () => versions({ root, running: process.version }),
   'Format and lint': () =>
@@ -43,7 +46,13 @@ const parts = {
     }),
   'Access to files': () => fileAccess({ root, files }),
   'Tables and SQL': () => tables({ root, files }),
-  Tests: () => program('--test', '--test-timeout=30000', '*/01_tests/**/*.test.mjs'),
+  'Browser code and theme': () => [...browserCode({ root, files }), ...outdatedTheme(root)],
+  Tests: () => tests,
+  // After the others: a browser that gets little of the computer is too slow for what a page has to do in time.
+  'Tests in Edge and Chrome': async () => {
+    await tests;
+    return program('--test', '--test-timeout=90000', '*/01_tests/**/*.browser-test.mjs');
+  },
   'Contracts and examples': () => {
     const problems = contracts({ root, files });
     return problems.length > 0 ? problems : outdatedContracts(root); // which needs contracts that can be read

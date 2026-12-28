@@ -5,6 +5,7 @@
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { buildPages } from './pages.mjs';
 
 const APPS = ['sia', 'ram'];
 const FIRST_PERSON = '00_foundation/02_code/sia/first-person.mjs';
@@ -31,6 +32,7 @@ export function build({ coding, app, number, files, dist = join(coding, 'dist'),
   mkdirSync(unfinished, { recursive: true });
 
   copyCode(coding, app, files, unfinished);
+  buildPages({ coding, app, target: join(unfinished, `00_foundation/02_code/${app}/pages`) });
   copyPackages(coding, unfinished);
   const { version, engines } = readJson(join(coding, 'package.json'));
   const description = {
@@ -79,9 +81,9 @@ function rename(from, to, patience) {
   }
 }
 
-/** From every capability: the part of this application and the shared packages (S01-5). */
+/** From every capability: the part of this application and the shared packages (S01-5). Browser code is in the pages. */
 function copyCode(coding, app, files, target) {
-  const delivered = new RegExp(`^\\d\\d_[^/]+/02_code/(${app}|packages)/`);
+  const delivered = new RegExp(`^\\d\\d_[^/]+/02_code/(${app}|packages)/(?!browser/)`);
   for (const file of files.filter((name) => delivered.test(name))) cpSync(join(coding, file), join(target, file));
 }
 

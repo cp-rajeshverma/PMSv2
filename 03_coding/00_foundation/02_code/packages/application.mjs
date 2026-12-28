@@ -8,6 +8,7 @@ import { createJobs } from './jobs.mjs';
 import { withLimit } from './limit.mjs';
 import { createLog } from './log.mjs';
 import { nightlyBackup } from './nightly.mjs';
+import { readPages } from './pages.mjs';
 import { createServer, stopServer } from './server.mjs';
 import { absolutePath, ipAddress, port, readSettings, shortName, webAddress } from './settings.mjs';
 
@@ -32,7 +33,8 @@ const CODE = resolve(import.meta.dirname, '../../..');
 /**
  * Runs SIA or RAM until the process is asked to stop. The server log goes to the standard output.
  * connect({ database, now, settings }): makes the modules of this application, and gives { check, features, apis } for the
- * server, and { removeOld, lostRows } for the start and the nightly job, see nightlyBackup.
+ * server, { removeOld, lostRows } for the start and the nightly job, see nightlyBackup,
+ * and { pages }: the folder with its pages.
  */
 export async function runApplication(app, connect = () => ({})) {
   const now = () => new Date();
@@ -53,7 +55,9 @@ export async function runApplication(app, connect = () => ({})) {
     if (!existsSync(settings.BACKUP_DIR)) log.warn('server', 'folder_missing', { setting: 'BACKUP_DIR' });
     const parts = await openFolders(app, settings, log);
     const { DATABASE_FILE: databaseFile, BACKUP_DIR: backupFolder } = settings;
-    const { removeOld = () => {}, lostRows, ...routes } = connect({ database, now, settings });
+    const { removeOld = () => {}, lostRows, pages: folder, ...routes } = connect({ database, now, settings });
+    const pages = folder && readPages(folder);
+    if (folder && !pages) log.warn('server', 'pages_missing');
     const ofModules = { removeOld, lostRows };
     database.housekeeping(ofModules.removeOld);
     jobs = createJobs({ database, now, log });
@@ -65,6 +69,7 @@ export async function runApplication(app, connect = () => ({})) {
       database,
       now,
       webServer: settings.WEB_SERVER ?? undefined,
+      pages,
       ...routes,
     });
     const address = await server.listen({ port: settings.PORT, host: settings.HOST });

@@ -9,12 +9,14 @@
   },
   "scripts": {
     "build": "node 00_foundation/02_code/build.mjs",
-    "sia": "node --env-file-if-exists=.env.sia 00_foundation/02_code/sia/start.mjs",
+    "sia": "node 00_foundation/02_code/pages.mjs sia && node --env-file-if-exists=.env.sia 00_foundation/02_code/sia/start.mjs",
     "sia:first-person": "node --env-file-if-exists=.env.sia 00_foundation/02_code/sia/first-person.mjs",
     "ram": "node --env-file-if-exists=.env.ram 00_foundation/02_code/ram/start.mjs",
     "contracts": "node 00_foundation/02_code/contract-files.mjs",
+    "theme": "node 00_foundation/02_code/theme-files.mjs",
     "check": "node 00_foundation/02_code/check/run.mjs",
     "test": "node --test --test-timeout=30000 \"*/01_tests/**/*.test.mjs\"",
+    "test:browser": "node --test --test-timeout=90000 \"*/01_tests/**/*.browser-test.mjs\"",
     "format": "biome check --write .",
     "audit": "npm audit --audit-level=high"
   },
@@ -24,6 +26,8 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
+    "esbuild": "0.28.2",
+    "lowdb": "7.0.1",
     "yaml": "2.9.1"
   }
 }

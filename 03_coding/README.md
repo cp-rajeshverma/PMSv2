@@ -12,10 +12,12 @@ Node.js 26.15.1 is needed (`.nvmrc`). Run the commands in this folder.
 |---|---|
 | `npm ci` | Installs the packages, exactly as in the lock file |
 | `npm run check` | Everything that has to be right before a merge |
-| `npm test` | Only the tests |
-| `npm run sia`, `npm run ram` | Starts the application from the source, with the settings in `.env.sia` or `.env.ram` in this folder. Git ignores these files. Ctrl+C stops it |
+| `npm test` | Only the tests, without those in a browser |
+| `npm run test:browser` | The tests in Edge and Chrome, `*.browser-test.mjs` |
+| `npm run sia`, `npm run ram` | Makes the pages of SIA and starts the application from the source, with the settings in `.env.sia` or `.env.ram` in this folder. Git ignores these files. Ctrl+C stops it |
 | `npm run sia:first-person -- --email ... --name "..."` | Makes the first platform admin and shows a link once, see [below](#first-person) |
 | `npm run contracts` | Writes `contract.json` next to the code, from the approved contracts. Run it after a contract changed |
+| `npm run theme` | Copies the theme from the mockup, without the parts that only the mockup needs. Run it after the theme changed |
 | `npm run format` | Corrects the format |
 | `npm run build` | Writes `dist/sia` and `dist/ram`. `npm run build -- sia` builds only one |
 | `npm run audit` | Looks for known weaknesses in packages. Needs the network. Run it before each release |
@@ -110,6 +112,20 @@ Two installations, for example test and live, never share an exchange folder. On
 Database scripts are in a folder `database`: `001_tables.sql`, `002_...`. They run once at start, all in one transaction, after a backup. An installed script is never edited, a change is a new script. To go back to an earlier build, use the backup that was made before the update: an earlier build does not open a changed database. Tables change only there: inside `change` and `housekeeping` only rows can be read and written, and rows of `activity` can only be added. The database holds no rules ([ADR-010](../02_design/00_foundation/04_adr/ADR-010-database-holds-entities-only.md)): no triggers, no foreign keys. The service of a module keeps them.
 
 A capability offers its service in `service.mjs`. Others import only that file.
+
+## Pages
+
+Browser code is in a folder `browser` of each part. `pages.mjs` makes the pages from it: `sign-in.mjs` for everybody, and `application.mjs`, which the server gives only to somebody who is signed in. The server reads the files once at its start. When they are missing, the log says `pages_missing` and only the API works.
+
+| Topic | Rule |
+|---|---|
+| HTML | Only with `` html`...` `` of `html.mjs`. It shows every value as text. Browsers refuse other ways (S05-6) |
+| Styles | Classes, never `style="..."`. Colours only from the theme (S05-7, S11-2) |
+| Before sign-in | Only code of the foundation, and of a capability only from its folder `browser/sign-in`. Otherwise the build stops (AD-3) |
+| Stored in the browser | Only through `keep.mjs` (AD-12) |
+| Addresses | Nothing from another address (S11-9) |
+
+`npm run check` looks for all of this. Tests in Edge and Chrome use `01_tests/browser.mjs`. A browser that is not installed is left out.
 
 ## Routes
 

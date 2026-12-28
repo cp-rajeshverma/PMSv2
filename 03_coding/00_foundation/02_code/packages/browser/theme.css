@@ -1,0 +1,33 @@
+/* tokens.css and layout.css are copies of the theme in 01_mockup. "npm run theme" makes them again. */
+@import "./tokens.css";
+@import "./layout.css";
+
+/* Shown until the script has made the page. Only when it takes long, or when the script did not come. */
+.waiting {
+  max-width: 460px;
+  margin: var(--s6) auto;
+  padding: 0 var(--s4);
+  animation: appear 0s 1s both;
+}
+.waiting p {
+  margin-top: var(--s4);
+}
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+}
+
+/* What the mockup writes as a style into its HTML. The content security policy allows no such styles. */
+.swatch.blue {
+  background: var(--blue);
+}
+.swatch.teal {
+  background: var(--teal);
+}
+.swatch.plum {
+  background: var(--plum);
+}
+.swatch.slate {
+  background: var(--slate);
+}

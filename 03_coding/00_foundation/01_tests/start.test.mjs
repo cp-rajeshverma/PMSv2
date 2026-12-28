@@ -7,6 +7,7 @@ import { createServer } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 import { Database } from 'node:sqlite';
 import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { folderWith } from './folder.mjs';
 
 const code = resolve(import.meta.dirname, '../02_code');
@@ -36,8 +37,8 @@ function settings(t, app, changes = {}) {
   };
 }
 
-function start(app, env, execArgv = []) {
-  const child = fork(`${code}/${app}/start.mjs`, {
+function start(app, env, execArgv = [], file = `${code}/${app}/start.mjs`) {
+  const child = fork(file, {
     env: { SystemRoot: process.env.SystemRoot, ...env },
     silent: true,
     execArgv,
@@ -307,4 +308,18 @@ test('S04-9: ended sessions are removed at each start, also when the nightly job
     .map((row) => row.token_hash);
   after.close();
   assert.deepEqual(hashes, ['of nobody']);
+});
+
+test('S08-6: without its pages an application starts, says so, and its API works', async (t) => {
+  const frame = JSON.stringify(pathToFileURL(join(code, 'packages/application.mjs')));
+  const root = folderWith(t, {
+    'start.mjs': `import { runApplication } from ${frame};\nawait runApplication('ram', () => ({ pages: import.meta.dirname }));`,
+  });
+  const ram = start('ram', settings(t, 'ram'), [], join(root, 'start.mjs'));
+  const { address } = await ram.line('started');
+  assert.equal(ram.lines.find(({ event }) => event === 'pages_missing').level, 'warn');
+  assert.equal((await fetch(`${address}/health`)).status, 200);
+  assert.equal((await fetch(`${address}/`)).status, 404);
+  ram.child.send('stop');
+  assert.equal(await ram.ended, 0);
 });

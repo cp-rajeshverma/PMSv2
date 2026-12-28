@@ -228,7 +228,7 @@ Checked on 26 December 2026.
 | SQLite | The one inside Node.js, module `node:sqlite` | Database |
 | Fastify | 5.12.10 | API: routes, input checks, answer format |
 | LowDB | 7.0.1, not 8 | Browser storage. See [ADR-004](../04_adr/ADR-004-lowdb-in-browser.md) |
-| esbuild | 0.28.2 | Minifying browser scripts, at build time only |
+| esbuild | 0.28.2 | Minifying browser scripts, at build time only. See [ADR-011](../04_adr/ADR-011-esbuild-for-pages.md) |
 | Nodemailer | 11.4.0 | Sending email. See [ADR-008](../04_adr/ADR-008-mail-with-nodemailer.md) |
 | ajv | 8.21.0 | Checking exchanged files. See [ADR-009](../04_adr/ADR-009-packages-for-contracts-and-checks.md) |
 | yaml, Biome | 2.9.1, 2.6.12 | Reading contracts; format and lint. Only while developing and building. See [ADR-009](../04_adr/ADR-009-packages-for-contracts-and-checks.md) |
