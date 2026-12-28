@@ -36,7 +36,7 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 | 11 | Using a link, common passwords, own account, new password, signing out elsewhere | RULE-ACC-13, 16, 17, 20 | Done, `b6c0966` |
 | 12 | Serving pages: page frame, theme, `keep`, minifying, content security policy | Every page (AD-3, AD-12, S05-7) | Done, `4be92bd` |
 | 13 | Sign-in pages: sign in, forgotten password, welcome, new password | ACC-05 | Done, `5833b4f` |
-| 14 | "Your account" and "Sign in again", and the key flow in a browser | ACC-05, S09-3 | Built, waits for review |
+| 14 | "Your account" and "Sign in again", and the key flow in a browser | ACC-05, S09-3 | Done, `f44a435` |
 
 `01_project` can start its server part after story 11 and its pages after story 14.
 
