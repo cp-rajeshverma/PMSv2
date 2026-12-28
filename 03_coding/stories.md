@@ -31,7 +31,7 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 |---|---|---|---|
 | 8a | The new database rules in what is built already: new scripts for the tables of the activity log and the foundation, the checks of `npm run check`, and `x-feature` in the API frame | ADR-010, S04-1 to S04-4, S05-1 | Done, `518a40a` |
 | 8b | Tables, roles and features, and `check` for every route, connected to the start of SIA | ACC-01, and every route that needs a person (AD-7) | Done, `f4f2814` |
-| 9 | Command for the first person, `OWN_COMPANY`, the first declared actions with their test (BR-ACT-01) | RULE-ACC-28 | |
+| 9 | Command for the first person, `OWN_COMPANY`, the first declared actions with their test (BR-ACT-01) | RULE-ACC-28 | Done, `dda7c67` |
 | 10 | Signing in and out: cookie and network address in the API frame, password hash, attempts and wait, limit, removal at night, and the nightly look for rows that point to nothing (S04-2) | RULE-ACC-18 to 20 | |
 | 11 | Using a link, common passwords, own account, new password, signing out elsewhere | RULE-ACC-13, 16, 17, 20 | |
 | 12 | Serving pages: page frame, theme, `keep`, minifying, content security policy | Every page (AD-3, AD-12, S05-7) | |
