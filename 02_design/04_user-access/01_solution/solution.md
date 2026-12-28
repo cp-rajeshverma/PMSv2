@@ -235,6 +235,8 @@ The features of this capability, as they are after installation. Other modules a
 - The time of last use is written at most once a minute.
 - A page that asks again by itself says so with the header `Unattended: 1`. Such a request does not keep the session alive.
 - A sign-in always makes a new session, and ends the one that this browser had. It changes nothing in other browsers.
+- An open tab still belongs to the person who was signed in before. So each request names that person with the header `Page-Person`. When it is somebody else, the server answers 409 `other_person` before it looks at roles or content, also for signing out and in. The answer does not say who is signed in. The page then takes everything away that it shows, and offers to load again. It also asks when its tab becomes visible, with `Unattended: 1`.
+- Signing out names what is not saved. Only when the session has ended is this text deleted from the browser. The other tabs of this person are covered then, because they could store it again. A session that ended by itself covers nothing, so typed text stays.
 - Ended sessions and attempts older than an hour are removed at each start and every night, links 30 days after they were used or have ended.
 - After 401 the page shows "Sign in again" on top. The email is known to the page and only the password is asked, so typed text stays with the person it belongs to (AD-12).
 - Before sign-in the server sends only the small script of the sign-in pages (AD-3).
@@ -322,6 +324,7 @@ A second command removes the email address of an inactive account, when a person
 | An initiator reaches another organization | Project and organization are checked for each project in the request |
 | A project admin sees the roles a user has elsewhere | Only projects that the reader manages are in the answer |
 | A request sent from another website | `SameSite=Lax`, and the address of origin is checked |
+| Working in the name of somebody who signed in in another tab | Each request names the person of its page, and the server refuses when they differ. Tabs that are next to each other stay visible until the next request |
 | A stolen session | Ends after 1 hour without use. "Sign out everywhere else" and a new password end it at once |
 | A stolen copy of the database | Passwords, links and sessions are stored only as hashes. It signs nobody in |
 | Using a role between losing it and the next sign-in | There is no such time: every request reads the role |
@@ -379,6 +382,7 @@ On 28 December 2026:
 | A platform admin may change what a role may do, except locked features. Rule and page come after step 2 | [Roles and features](#roles-and-features) |
 | `projectsOf` and `roleWith`, and the third function that access receives at start. With story 16 of `01_project` | [What other modules may call](#what-other-modules-may-call) |
 | `can.setup` in the own account, for the menu and the first page. With story 17 of `01_project` | [What other modules may call](#what-other-modules-may-call) |
+| The header `Page-Person`, and what signing out does with text that is not saved. With story 18 of `01_project` | [Sessions](#sessions) |
 | Pages, API and tables say "Inactive", "Activate" and "Deactivate" | [Data](#data) |
 | A platform admin may correct the name of a user, and the email until the person has signed up | [Correcting name and email](#correcting-name-and-email) |
 

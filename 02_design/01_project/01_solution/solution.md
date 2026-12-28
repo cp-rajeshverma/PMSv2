@@ -121,7 +121,13 @@ All rules are in the service (ADR-010). The last column names the function that 
 
 ### Suggesting a code
 
-First letters of the words, then the next consonants of the last word, up to three letters. If that code is taken, one more of those consonants is added, up to six letters. If it is still taken, SIA suggests nothing and the person enters one.
+First letters of the words, then the next consonants of the last word, up to three letters. If that code is taken, one more of those consonants is added, up to six letters. If it is still taken, or the title has too few letters, SIA suggests nothing and the person enters one.
+
+- With each change of the title a suggested code disappears until the new one is there. So an early save cannot take the code of an earlier title, which would stay for good.
+- Accents are removed, and only the letters A to Z count. "Children's" is one word, "E-commerce" are two.
+- The page asks 300 ms after the last key in the title, and only while the code is empty or suggested. A code that the person typed stays.
+- A suggestion can be taken by somebody else before the save. Then the save is refused at the field.
+- Until the stories about folders and the library, the same answer gives no domains, no packs and empty folders.
 
 ### Suggesting domains and packs
 
@@ -149,6 +155,20 @@ The comment needs more than spaces. `sendProjectBack` refuses it otherwise, with
 - **Without a difference** "update" writes nothing: no version, no revision, no entry. "Save as revision" always starts the next revision, with an entry.
 - **A repeat** of the last save gets the saved project, not 409, because perhaps only the answer was lost (S03-4). It is a repeat when the version is one higher than the page saw, the same person made this save as the last change, and the content is the same. Times have whole seconds. So if one person starts a revision and changes it again within one second, a third request for another revision with the same text counts as a repeat too. No text is lost, but there is no further revision. This is accepted.
 - **The entry** names every changed value before and after, and the revision when a new one starts. Its role is the one that allows the save at that moment.
+
+**The description** is saved without characters that nobody can see, such as a soft hyphen from Word. The person could not find them, and they could hide something from the reader of a prompt. Emoji stay whole, and every kind of line break becomes a normal one. A title, a customer or a compliance owner with such characters is refused, because these are compared or stand for a person.
+
+### Text that is not saved yet
+
+- The page keeps what is typed in the browser with every key (AD-12): for each person and project, and for one new project. With it, it keeps the version and the saved values from the beginning of the change.
+- After a reload the text is there again, with a notice and "Discard". It is compared with the project as it is now.
+- When the version is another one, the page shows the fields that differ, with both texts. "Use the saved version" drops the own text. "Keep my text" takes it over into the form, and nothing is saved before "Save".
+- Texts that look the same count as the same, for example with two spaces or another spelling of the customer. Nobody is asked about them.
+- When a save got no answer, nobody knows what is saved. The fields that were sent count as changed from then on, also when the person takes the change back.
+- Fields that the person did not change follow the project. Otherwise "Keep my text" would take back what somebody else saved in them.
+- While nobody may save, for example in review, the text stays in the browser and is shown next to the saved one.
+- Two tabs with the same project: the store has the text of the one that was typed last. Saving in one tab never removes the text of the other. A tab whose text is not stored asks before it closes.
+- A new project keeps its request key with the text. So when only the answer was lost, saving again after a reload opens the project and makes no second one.
 
 ### The list
 
@@ -246,6 +266,8 @@ Changed on 28 December 2026 with story 15: when the library is needed and how it
 Changed on 28 December 2026 with story 16, as agreed by Rajesh Verma: [saving](#saving), [the list](#the-list), what stays in earlier revisions when the customer changes, what an approved project keeps, and `projectsOfCustomer`.
 
 Changed on 28 December 2026 with story 17: `for_setup`, `can.setup` and `mayOpenSetup`, see [the list](#the-list).
+
+Changed on 28 December 2026 with story 18: details of [suggesting a code](#suggesting-a-code), characters that nobody can see, [text that is not saved yet](#text-that-is-not-saved-yet), and the texts for a missing title and a wrong code, which are in the contract (`x-text`).
 
 ## Approval
 

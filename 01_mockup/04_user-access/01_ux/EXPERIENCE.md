@@ -67,7 +67,7 @@ The account button at the right of the top bar opens "Your account" and "Sign ou
 
 **When the session ends** (after 1 hour without use, or 8 hours), a dialog asks for the password on top of the page. What was typed stays. "Cancel" leaves the page open, so text can be copied.
 
-**Sign out** asks first if something on the page is not saved.
+**Sign out** asks first if something is not saved, names it, and deletes it.
 
 ## Inviting
 

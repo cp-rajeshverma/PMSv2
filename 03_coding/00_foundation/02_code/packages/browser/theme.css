@@ -84,3 +84,9 @@ form[aria-busy="true"] .primary {
   font-weight: 400;
   text-decoration: underline;
 }
+
+/* The two texts of a conflict: a difference in line breaks is one too */
+[data-differs] td {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

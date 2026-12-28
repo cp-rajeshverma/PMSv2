@@ -213,6 +213,7 @@ A module may use a module with a lower or equal build order. It never uses one t
 | Errors | JSON with `code`, `message` in plain words, and `fields` when a field is wrong. 400 wrong input, 401 not signed in, 403 not allowed, 404 not found or not visible, 409 changed by someone else, 422 rule not met, 500 a mistake of the server, 503 something is not available |
 | Request key | A `POST` that creates has the header `Request-Key`. The key, a hash of the content and the first answer are saved in the same transaction as the change, for 24 hours. The same key with other content is refused with 422 |
 | Requests without a person | A page that asks again by itself sends the header `Unattended: 1`. Such a request does not keep the session alive |
+| Whose page it is | Every request of a page has the header `Page-Person` with the code of the person to whom the page belongs. When somebody else is signed in in the same browser, the server refuses with 409 `other_person` before anything else, and the page covers its content. The header gives no rights |
 | Contract first | A capability's API is written as OpenAPI 3.1 in `02_contracts/` and approved before code |
 | Settings of the server | Environment variables. The server refuses to start when a needed one is missing. `ADDRESS` is the address of the application in the browser, which AD-7 compares |
 | Server log | One JSON line for each event, with request number. Never passwords, keys, prompts or document text |
@@ -373,7 +374,7 @@ Changed after approval, on 26 December 2026, as asked by Rajesh Verma: [workspac
 
 Changed on 27 December 2026, as approved by Rajesh Verma with the plan of the coding foundation: the folder `database`, shared server code in `packages/`, `/health`, and the packages of ADR-009. With story 5 of the foundation: the request key, the setting `ADDRESS`, and the errors 500 and 503. With story 6: the time of the nightly backup, and its folder on another disk or computer. With story 7: what AD-11 covers, what each application may write and delete, and the settings of the folders.
 
-Changed on 28 December 2026, after decisions of Rajesh Verma on the database: AD-2, AD-4 and AD-7, see [ADR-010](../04_adr/ADR-010-database-holds-entities-only.md).
+Changed on 28 December 2026, after decisions of Rajesh Verma on the database: AD-2, AD-4 and AD-7, see [ADR-010](../04_adr/ADR-010-database-holds-entities-only.md). With story 18 of the coding lane: the header `Page-Person`.
 
 ## Approval
 

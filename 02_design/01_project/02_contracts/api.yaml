@@ -6,6 +6,7 @@ info:
   description: >-
     Contract of the capability 01_project. Answers have `data` and, where a person can act, `can`.
     An example of every answer is in `examples/`. Every route needs a signed-in person.
+    `x-text` at a field is what the person reads when it is missing or has a wrong form. Other texts are general.
 servers:
   - url: /api/v1
 security:
@@ -109,6 +110,7 @@ paths:
     post:
       operationId: suggest
       summary: Code, domains, packs and folders that fit what was entered so far. Saves nothing
+      description: 'The code is null when a project is named, because its code is fixed, and when no free code fits the title.'
       x-feature: project.prepare
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SuggestionRequest' } } } }
       responses:
@@ -153,7 +155,7 @@ components:
       additionalProperties: false
       required: [title, description, customer, primary_domain, other_domain, secondary_domain, sub_domains, other_sub_domains, regions, data_types, packs, packs_removed, compliance_owner, repository_folder, output_folder]
       properties:
-        title: { type: string, minLength: 1, maxLength: 80 }
+        title: { type: string, minLength: 1, maxLength: 80, x-text: Give your idea a title. }
         description: { type: string, maxLength: 500 }
         customer: { type: string, maxLength: 80 }
         primary_domain: { anyOf: [{ $ref: '#/components/schemas/Id' }, { type: 'null' }] }
@@ -173,7 +175,7 @@ components:
       additionalProperties: false
       required: [code, profile]
       properties:
-        code: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' }
+        code: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code', x-text: Enter three to six letters. }
         profile: { $ref: '#/components/schemas/Profile' }
     SaveProject:
       type: object

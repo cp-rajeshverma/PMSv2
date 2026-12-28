@@ -75,7 +75,8 @@ export function accessService({
       firstPerson(given, { database, now, activity, address, organization, saveFeatures: features.saveIn }),
     /**
      * For every route that is not open to everyone. feature: what the contract names. project: its code, if the
-     * address has one. Gives { id, name, role } for the activity entry and { session }, or refuses with 401, 403 or 404.
+     * address has one. Gives { id, name, role } for the activity entry and { session }, or refuses with 401, 403 or 404,
+     * and before that with 409 when the page belongs to somebody else.
      * Everything is read again with every request (RULE-ACC-10).
      */
     check(request, feature, project) {

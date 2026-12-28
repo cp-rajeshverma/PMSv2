@@ -200,11 +200,17 @@
         ? (admin ? `<div class="note info"><div><b>Rajesh V, project admin, sent this project for approval on ${p.sent}.</b> Approving adds it to the project list.</div><button id="back">Send back</button><button id="approve" class="primary">Approve project</button></div>`
           : `<div class="note info"><div><b>Waiting for a platform admin since ${p.sent}.</b> The project cannot be changed until it is approved or you withdraw it.</div><button id="withdraw">Withdraw</button></div>`)
         : p.comment ? `<div class="note bad"><div><b>Sent back by Meera Shah, platform admin.</b> ${esc(p.comment)}</div></div>` : '';
-      page.html = `${top}${st === 'Save failed' ? '<div class="note bad" role="alert"><div><b>The project was not saved.</b> The SIA server did not answer. What you typed is still on this page.</div><button data-retry>Try again</button></div>' : ''}
-        <form id="pf" novalidate><fieldset class="plain" ${locked ? 'disabled' : ''}><span class="sr">Project details</span>
+      /* What a person typed before and did not save */
+      const back = !locked && st === 'Unsaved text is back' ? '<div class="note info"><div><b>Your text from today, 10:12 is back.</b> It is not saved yet.</div><button type="button" data-retry>Discard</button></div>' : '';
+      /* Somebody else saved in the meantime. The form can be changed again after the choice */
+      const conflict = !fresh && !locked && st === 'Changed by someone else' ? `<section class="card" aria-labelledby="differs"><div class="note warn" role="alert"><div><b>Meera Shah changed this project while you were working on it.</b> Your text is still on this page.</div></div>
+        <h2 id="differs">What differs</h2><div class="scroll" tabindex="0" role="region" aria-labelledby="differs"><table><thead><tr><th>Field</th><th>Saved</th><th>Your text</th></tr></thead><tbody><tr><th scope="row">Title</th><td>${esc(p.name)}</td><td>${esc(p.name)} for teams</td></tr></tbody></table></div>
+        <div class="row" style="margin-top:12px"><button type="button" data-retry>Use the saved version</button><button type="button" class="primary" data-retry>Keep my text</button></div></section>` : '';
+      page.html = `${top}${back}${conflict}${st === 'Save failed' ? '<div class="note bad" role="alert"><div><b>The project was not saved.</b> The SIA server did not answer. What you typed is still on this page.</div><button data-retry>Try again</button></div>' : ''}
+        <form id="pf" novalidate><fieldset class="plain" ${locked || conflict ? 'disabled' : ''}><span class="sr">Project details</span>
         <section class="card"><h2>1. Your idea</h2>
           <div class="field"><label for="name">Title</label><input id="name" name="name" maxlength="80" value="${esc(p.name)}" aria-describedby="nameh"><span class="hint" id="nameh">Up to 80 characters. It appears in the project list and in every prompt.</span></div>
-          <div class="field"><label for="about">Short description</label><textarea id="about" name="about" maxlength="500" style="min-height:76px" aria-describedby="abouth">${esc(p.about)}</textarea><span class="hint" id="abouth">Who does what with it, in one or two sentences.</span></div>
+          <div class="field"><label for="about">Short description</label><textarea id="about" name="about" maxlength="500" aria-describedby="abouth">${esc(p.about)}</textarea><span class="hint" id="abouth">What the application does, in one or two sentences. Without names of people.</span></div>
           <div class="two"><div class="field"><label for="customer">Customer</label><input id="customer" name="customer" maxlength="80" value="${esc(p.customer)}" aria-describedby="custh"><span class="hint" id="custh">Used in the usage log.</span></div>
           <div class="field"><label for="code">Project code</label><input id="code" name="code" class="mono" maxlength="6" value="${esc(p.code)}" ${p.docs || !fresh ? 'disabled' : ''} aria-describedby="codeh"><span class="hint" id="codeh">${fresh ? 'Three to six letters. Suggested from the title. It cannot be changed after the first save.' : 'Every document id starts with it. It cannot be changed.'}</span></div></div></section>
         <section class="card"><h2>2. Business domain</h2><div id="hint" aria-live="polite">${hintHtml()}</div>
@@ -221,7 +227,7 @@
         <section class="card"><h2>4. Folders</h2>
           <div id="folders">${foldersForm()}</div></section></fieldset></form>
         ${fresh ? '' : `<section class="card"><h2>Configuration in force</h2><dl class="kv"><dt>Project profile</dt><dd>${p.rev}, saved ${esc(p.saved)}</dd><dt>Compliance packs</dt><dd>${p.packs.map(esc).join(', ') || 'None chosen'}</dd><dt>Compliance owner</dt><dd>${esc(p.owner) || 'Not named'}</dd><dt>Models and routing</dt><dd>r0.2, platform</dd></dl><p class="muted small" style="margin-top:8px">A run records this when it starts, and warns when it has changed since.</p></section>`}
-        ${locked ? '' : saveBar({ rev: p.rev, locked: p.rev === p.approved, because: 'it was approved' })}
+        ${locked || conflict ? '' : saveBar({ rev: p.rev, locked: p.rev === p.approved, because: 'it was approved' })}
         ${locked || p.status === 'Approved' ? '' : `<section class="card" id="sendbox">${sendHtml(need, fresh)}</section>`}`;
       return page;
     }
@@ -238,6 +244,7 @@
 
     function events(v, st, fresh) {
       retry(v);
+      v.querySelectorAll('[data-retry]').forEach((b, i, all) => { b.onclick = all[0].onclick; });
       const q = s => v.querySelector(s), on = (s, fn) => { const b = q(s); if (b) b.onclick = fn; }, form = q('#pf');
       if (!form) return;
       const stored = () => list.find(p => p.code === key);
@@ -336,7 +343,7 @@
         if (fresh) location.hash = `#/setup/${edit.code}`; else render();
       }; });
       if (q('.save')) q('.save').dataset.was = edit.rev;
-      if (fresh && q('.save')) { q('#why').textContent = 'Only the title is needed to save. Saving starts r0.1.'; const extra = v.querySelectorAll('[data-save]')[1]; extra.hidden = true; }
+      if (fresh && q('.save')) { q('#why').textContent = 'Only the title and the code are needed to save. Saving starts r0.1.'; const extra = v.querySelectorAll('[data-save]')[1]; extra.hidden = true; }
 
       const askSend = () => dialog({ title: `Send ${edit.name} for approval?`, confirm: 'Send for approval', body: '<p>A platform admin checks it. You cannot change it while it is in review, but you can withdraw it.</p>', onConfirm: () => { Object.assign(stored(), { status: 'In review', sent: today, comment: '' }); render(); toast(`${edit.name} sent for approval.`); } });
       on('#send', askSend);

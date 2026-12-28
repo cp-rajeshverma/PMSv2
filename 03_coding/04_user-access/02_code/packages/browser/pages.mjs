@@ -12,6 +12,7 @@ import { html, show } from '../../../../00_foundation/02_code/packages/browser/h
 import { loadPage } from '../../../../00_foundation/02_code/packages/browser/load.mjs';
 import { openWith, say } from '../../../../00_foundation/02_code/packages/browser/message.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
+import { forgetUnsaved, unsavedNames } from '../../../../00_foundation/02_code/packages/browser/unsaved.mjs';
 import { checkCookie } from './sign-in/cookie.mjs';
 import { checkRepeated, newPasswordFields, userNameField } from './sign-in/passwords.mjs';
 
@@ -137,12 +138,27 @@ export async function signOut() {
   isLeaving = true;
   const leave = async () => {
     await askOnce('/session', undefined, 'DELETE');
+    forgetUnsaved(); // only now: when signing out does not work, the text is still needed
     openWith('You are signed out.', '/');
   };
+  const names = unsavedNames();
+  if (names.length > 0) {
+    await openDialog({
+      title: 'Sign out without saving?',
+      content: html`<p class="above">This is not saved and will be deleted:</p>
+        <ul class="list">${names.map((name) => html`<li>${name}</li>`)}</ul>`,
+      confirm: 'Sign out without saving',
+      isDanger: true,
+      send: leave,
+    });
+    isLeaving = false;
+    return;
+  }
   say('Signing out …');
   try {
     await leave();
-  } catch ({ message }) {
+  } catch ({ message, code }) {
+    if (code === 'other_person') return; // the page is covered
     await openDialog({
       title: 'You are still signed in',
       content: html`<p>${message}</p>`,

@@ -263,3 +263,60 @@ test('S06-4: a refused save leaves nothing of its text in the log of the server'
   assert.equal((await put()).status, 409);
   for (const text of ['Secret title', 'Quite New']) assert.ok(!lines.join('').includes(text), text);
 });
+
+test('the contract holds the texts for a missing title and a wrong code, others stay general', async (t) => {
+  const { send, signIn, create } = await siaOf(t);
+  const cookie = signIn(meera);
+  const fieldsOf = async (given) =>
+    (await send('POST', '/projects', { body: form(given), cookie, key: KEY })).body.fields;
+  const title = 'Give your idea a title.';
+  const code = 'Enter three to six letters.';
+  assert.deepEqual(await fieldsOf({ title: '', code: '' }), { title, code });
+  for (const wrong of ['AB', 'ABCDEFG', 'abc', 'AB1']) assert.deepEqual(await fieldsOf({ code: wrong }), { code });
+  assert.deepEqual(await fieldsOf({ title: undefined, code: 7, customer: 7 }), {
+    ...{ title, code: 'Enter three to six letters.' },
+    customer: 'This is not filled in correctly.',
+  });
+  assert.deepEqual(await fieldsOf({ title: 'x'.repeat(81) }), { title: 'Enter at most 80 characters.' });
+  create();
+  const body = { version: 1, save: 'update', profile: form({ title: '' }).profile };
+  assert.deepEqual((await send('PUT', '/projects/SDC', { cookie, body })).body.fields, { title });
+});
+
+test('a page of somebody else is refused before anything else, and nothing is changed', async (t) => {
+  const { send, signIn, create, giveRole, projectId, all, lines } = await siaOf(t);
+  create({ customer: 'AISMITH' });
+  giveRole(elena, 'project_admin', projectId('SDC'));
+  const [elenaIn, paulIn, meeraIn] = [elena, paul, meera].map(signIn);
+  const page = 'elena-rossi';
+  const before = all();
+  const body = { version: 1, save: 'update', profile: form({ title: 'Of Elena', customer: 'AISMITH' }).profile };
+  const requests = [
+    ['GET', '/account', {}],
+    ['GET', '/projects', {}],
+    ['GET', '/projects/SDC', {}],
+    ['GET', '/projects/NOPE', {}],
+    ['PUT', '/projects/SDC', { body }],
+    ['POST', '/projects', { body: form({ code: 'NEW', title: 'New' }), key: KEY }],
+    ['POST', '/account/sign-out-elsewhere', {}],
+    ['DELETE', '/session', {}],
+    ['POST', '/session', { body: { email: 'elena-rossi@x.example', password: 'x' } }],
+  ];
+  for (const [method, url, more] of requests) {
+    for (const cookie of [paulIn, meeraIn]) {
+      const answer = await send(method, url, { ...more, cookie, page });
+      assert.deepEqual([answer.status, answer.body.code], [409, 'other_person'], `${method} ${url}`);
+      assert.equal(answer.set, undefined);
+      assert.doesNotMatch(JSON.stringify(answer.body), /Meera|Paul/); // the page does not say who it is
+    }
+  }
+  assert.deepEqual(all(), before);
+  // The right person, a page that names nobody yet, and somebody whose session ended.
+  assert.equal((await send('GET', '/projects/SDC', { cookie: elenaIn, page })).status, 200);
+  assert.equal((await send('GET', '/projects/SDC', { cookie: elenaIn })).status, 200);
+  assert.equal((await send('GET', '/projects/SDC', { page })).status, 401);
+  assert.equal((await send('PUT', '/projects/SDC', { body, cookie: elenaIn, page })).status, 200);
+  assert.equal((await send('DELETE', '/session', { cookie: elenaIn, page })).status, 200);
+  assert.equal((await send('DELETE', '/session', { cookie: elenaIn, page })).status, 200); // a repeat
+  assert.ok(!lines.join('').includes(page)); // S06-4
+});

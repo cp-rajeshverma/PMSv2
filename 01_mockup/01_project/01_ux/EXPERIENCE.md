@@ -34,6 +34,7 @@ RAM has no screen for this capability. It shows an approved project after its fi
 - It is the first page of SIA for project admins and platform admins. The menu shows it only to them. A project admin sees the projects in which they have a role.
 - Archived projects are last. "Last saved" shows the time and the person.
 - The filter by status is also in the address, for example `#/setup/status=draft`, so a filtered list can be linked. A status that does not exist is ignored.
+- "New project" is above the list, and in the middle of the empty list, for those who may create one. A title is a link only when this person may open the project.
 - A line counts the projects. The page shows up to 500. When there are more, a notice says so.
 - Who may approve sees above the list how many projects wait, whatever the filter.
 - Somebody without any role gets another first page: "You are not in a project yet. Ask a project admin or a platform admin."
@@ -54,6 +55,10 @@ RAM has no screen for this capability. It shows an approved project after its fi
 | 4. Folders | Application repository, SIA output folder | A default from the customer and the title, or chosen or typed, then checked. See [Default folders](#default-folders) and [Folder check](#folder-check) |
 
 Only the title and code are needed to save, so an idea can be kept early.
+
+- A code that the person typed is not replaced by a suggestion. Small letters become capital ones.
+- An address with a project that does not exist, or that this person may not open, says the same for both.
+- The page shows the status, the revision, who saved last and what is still missing.
 
 ## Suggestions
 
@@ -133,7 +138,11 @@ The bar at the bottom of the mockup switches between them.
 | No approved project | The selector is off; Project setup still works |
 | Folder problem | The list of folders does not open, and the check says that the folder cannot be reached |
 | Save failed | A red notice. What was typed stays |
-| Unsaved changes | Leaving the page or changing the project asks first |
+| Unsaved changes | Leaving the page or changing the project asks first. "Leave without saving" deletes the text. Signing out names what is not saved |
+| Unsaved text is back | After a reload or a closed tab the typed text is there again, for 7 days, with a notice and "Discard" |
+| Changed by someone else | The page shows which fields differ, with "Use the saved version" and "Keep my text". Until then the form cannot be changed |
+| Somebody else is signed in in this browser, or this person signed out in another tab | The page shows nothing any more, and offers "Load again" |
+| In review, archived | The form can only be read, and a notice says why. The keyboard still reaches the fields, so a long description can be read |
 
 ## Key flow: Rajesh sets up a new application
 

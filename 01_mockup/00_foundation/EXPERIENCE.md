@@ -182,7 +182,7 @@ Every input and draft in SIA ends with the save pair (GEN-06):
 | Locked revision r0.3 (validated, scored or approved) | Starts r0.4 | Starts r0.4 |
 | Blocking problem | Off, with the reason beside it | Off |
 
-The line beside the buttons always says which revision will be written. Leaving a page with unsaved changes asks first.
+The line beside the buttons always says which revision will be written. Leaving a page with unsaved changes asks first. After a reload or a closed tab the text comes back.
 
 ### Publishing to RAM
 
@@ -239,6 +239,7 @@ Every screen designed later covers the states that apply to it.
 | Save error | Red notice above the save pair. The typed text stays | Same, for decisions and corrective actions |
 | New records cannot be read | – | Amber notice; the last published data stays on screen with its date |
 | Records in another format version | – | Red notice naming both versions. Nothing is guessed |
+| Somebody else signed in in the same browser | The page of the earlier person is covered, with "Load again". It names nobody | Same |
 | No permission | Page says which role can use it and whom to ask | Same |
 | Previous step missing | Page names the step and links to it | – |
 | Configuration changed | Amber notice on the run (RUN-05) | – |

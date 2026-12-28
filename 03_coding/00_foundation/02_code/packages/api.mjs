@@ -17,7 +17,8 @@ export const isFeature = (name) =>
 /**
  * Prepares the server: closed routes only, and who may use them.
  * address: where people open this application, for example https://sia.example.com
- * check(request, feature, project): gives the person, { id, name, role }, or throws a Refusal with 401, 403 or 404.
+ * check(request, feature, project): gives the person, { id, name, role }, or throws a Refusal with 401, 403 or 404, and
+ * with 409 when the page belongs to somebody else. request: { cookie, unattended, page: the code of that person }.
  */
 export function guard(server, { address, check = nobody }) {
   server.addHook('onRoute', refuseOpenRoute);
@@ -29,12 +30,25 @@ export function guard(server, { address, check = nobody }) {
       throw new Refusal(403, 'wrong_origin', 'This request did not come from a page of this application.');
     }
     const { feature } = request.routeOptions.config;
-    if (feature === EVERYONE) return;
-    const { cookie, unattended } = request.headers;
-    const person = await check({ cookie, unattended: unattended === '1' }, feature, projectOf(request));
+    const { cookie, unattended, 'page-person': page } = request.headers;
+    const asking = { cookie, unattended: unattended === '1', page };
+    if (feature === EVERYONE) return page === undefined ? undefined : refuseOtherPerson(check, asking);
+    const person = await check(asking, feature, projectOf(request));
     if (!person?.id) throw new Error('The check gave no person');
     request.person = person;
   });
+}
+
+/**
+ * Signing out and in again are open to everybody, so nobody is checked there. But a page of one person must not end the
+ * session that somebody else started in the same browser.
+ */
+async function refuseOtherPerson(check, asking) {
+  try {
+    await check(asking, SIGNED_IN);
+  } catch (error) {
+    if (!(error instanceof Refusal) || error.status !== 401) throw error; // 401: nobody is signed in any more
+  }
 }
 
 /** Until 04_user-access connects its check, nobody can be signed in. */

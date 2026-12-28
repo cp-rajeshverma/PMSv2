@@ -1,6 +1,6 @@
 // What a person entered about a project: as it is saved, or refused with a text at each wrong field.
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
-import { cleanLine, hasHidden, problemOf } from '../../../../00_foundation/02_code/packages/text.mjs';
+import { cleanLine, problemOf, withoutHidden } from '../../../../00_foundation/02_code/packages/text.mjs';
 
 // The same lengths as in the contract.
 const LONGEST = { title: 80, customer: 80, compliance_owner: 80, description: 500 };
@@ -21,9 +21,7 @@ const NOT_BUILT = [
 
 /** Several lines are allowed here. */
 const cleanText = (text) =>
-  text
-    .replace(/\r\n?/g, '\n')
-    .replace(/\t/g, ' ')
+  withoutHidden(text.replace(/\r\n?|[\v\f\u0085\u2028\u2029]/g, '\n').replace(/\t/g, ' '))
     .split('\n')
     .map((line) => line.trimEnd())
     .join('\n')
@@ -46,8 +44,6 @@ export function readProfile(given) {
   }
   if ([...values.description].length > LONGEST.description)
     wrong.description = `This has more than ${LONGEST.description} characters.`; // RULE-PRJ-04
-  else if (values.description.split('\n').some(hasHidden))
-    wrong.description = 'This has characters that nobody can see.';
   if (Object.keys(wrong).length > 0)
     throw new Refusal(400, 'wrong_input', 'Some fields are not filled in correctly.', { fields: wrong });
 

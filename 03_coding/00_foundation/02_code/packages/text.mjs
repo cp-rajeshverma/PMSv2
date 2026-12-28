@@ -8,6 +8,17 @@ const LOOSE_JOINER = /(?<![\p{L}\p{M}])[\u200c\u200d]|[\u200c\u200d](?!\p{L})/u;
 /** True for more than one line, and for characters that nobody can see. Two texts that look the same could differ. */
 export const hasHidden = (text) => HIDDEN.test(text) || LOOSE_JOINER.test(text);
 
+// An emoji as a whole, because some hold characters that nobody can see and would fall apart without them.
+const HIDDEN_BUT_NOT_IN_EMOJI = new RegExp(
+  `(?<emoji>\\p{RGI_Emoji})|(?!\\n)(?:${HIDDEN.source}|${LOOSE_JOINER.source})`,
+  'gv',
+);
+/**
+ * Takes out what nobody can see, for a longer text: copied from Word or a web page it can hold such characters, and the
+ * person could not find them. They could also hide something in a prompt (S05-9). Lines, emoji and joined letters stay.
+ */
+export const withoutHidden = (text) => text.replace(HIDDEN_BUT_NOT_IN_EMOJI, (_found, emoji) => emoji ?? '');
+
 /** Not only spaces and signs. */
 export const saysSomething = (text) => /[\p{L}\p{N}]/u.test(text);
 

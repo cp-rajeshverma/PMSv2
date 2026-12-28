@@ -51,6 +51,7 @@ const ajv = new Ajv({ strict: false });
 ajv.addSchema({ $id: 'https://x/common', ...JSON.parse(asText('02_design/00_foundation/05_contracts/common.yaml')) });
 ajv.addSchema({ $id: 'https://x/project', ...JSON.parse(asText('02_design/01_project/02_contracts/api.yaml')) });
 export const fits = ajv.compile({ $ref: 'https://x/project#/components/schemas/ProjectAnswer' });
+export const fitsSuggestion = ajv.compile({ $ref: 'https://x/project#/components/schemas/SuggestionAnswer' });
 export const fitsList = ajv.compile({ $ref: 'https://x/project#/components/schemas/ProjectListAnswer' });
 
 /** address and pages: for a test in a browser. */
@@ -129,14 +130,19 @@ export async function siaOf(t, { address = ADDRESS, pages } = {}) {
     add('user_session', { org_id: orgOf(user_id), user_id, token_hash, last_used_at: at, expires_at: '2027-01-01' });
     return `__Host-sia_session=${secret}`;
   };
-  const send = async (method, url, { body, cookie, key } = {}) => {
+  const send = async (method, url, { body, cookie, key, page } = {}) => {
     const answer = await server.inject({
       method,
       url: `/api/v1${url}`,
-      headers: { origin: address, ...(cookie ? { cookie } : {}), ...(key ? { 'request-key': key } : {}) },
+      headers: {
+        origin: address,
+        ...(cookie ? { cookie } : {}),
+        ...(key ? { 'request-key': key } : {}),
+        ...(page ? { 'page-person': page } : {}),
+      },
       ...(body ? { payload: body } : {}),
     });
-    return { status: answer.statusCode, body: answer.json() };
+    return { status: answer.statusCode, body: answer.json(), set: answer.headers['set-cookie'] };
   };
   const tools = { add, giveRole, person, create, save, setProject, approve, all, entries, projectId, signIn, send };
   return { ...place, ...tools, access, projects, server, lines };

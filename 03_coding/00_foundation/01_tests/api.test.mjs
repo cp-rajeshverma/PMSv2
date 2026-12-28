@@ -333,13 +333,13 @@ test('S05-2: the check is asked for every route except "everyone", with feature 
   const frame = await place(t, { getAccount: done, listProjectUsers: done, signOut: done }, { check });
   const headers = { cookie: 'sia_session=abc', unattended: '1' };
   assert.deepEqual((await frame.send('GET', '/account', { headers })).body, { data: NINA });
-  await frame.send('GET', '/projects/SIARAM/users');
+  await frame.send('GET', '/projects/SIARAM/users', { headers: { 'page-person': 'nina-park' } });
   assertError(await frame.send('GET', '/projects/SECRET/users'), 404, 'not_found');
   assert.deepEqual((await frame.send('DELETE', '/session')).body, { data: null });
   assert.deepEqual(asked, [
-    [{ cookie: 'sia_session=abc', unattended: true }, 'signed_in', undefined],
-    [{ cookie: undefined, unattended: false }, 'user.read', 'SIARAM'],
-    [{ cookie: undefined, unattended: false }, 'user.read', 'SECRET'],
+    [{ cookie: 'sia_session=abc', unattended: true, page: undefined }, 'signed_in', undefined],
+    [{ cookie: undefined, unattended: false, page: 'nina-park' }, 'user.read', 'SIARAM'],
+    [{ cookie: undefined, unattended: false, page: undefined }, 'user.read', 'SECRET'],
   ]);
 });
 

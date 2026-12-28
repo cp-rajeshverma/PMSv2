@@ -14,6 +14,8 @@ h1 { font-size: var(--fs-title); line-height: 1.25; font-weight: 600; }
 h2 { font-size: var(--fs-section); line-height: 1.35; font-weight: 600; }
 h3 { font-size: var(--fs-body); font-weight: 600; }
 h1:focus { outline: none; }
+/* A long word that a person typed never makes the page wider */
+h1, .crumb li, .note > div, .state, dialog, .kv dd { min-width: 0; overflow-wrap: anywhere; }
 a { color: var(--accent); text-underline-offset: 2px; }
 code, .mono { font-family: var(--mono); font-size: .93em; }
 svg.ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -89,7 +91,7 @@ button:hover, .btn:hover { border-color: var(--accent); color: var(--accent); }
 .quiet { border-color: transparent; background: none; color: var(--accent); }
 .quiet.danger { color: var(--bad); }
 .icon { width: 34px; padding: 0; border-color: transparent; background: none; color: var(--muted); }
-button:disabled, select:disabled, input:disabled:not([type=checkbox], [type=radio]), textarea:disabled { opacity: 1; background: var(--none-soft); border-color: var(--line); color: var(--none); cursor: not-allowed; filter: none; }
+button:disabled, select:disabled, input:disabled:not([type=checkbox], [type=radio]), textarea:disabled, :is(input, textarea).fixed[readonly] { opacity: 1; background: var(--none-soft); border-color: var(--line); color: var(--none); cursor: not-allowed; filter: none; }
 input:not([type=checkbox], [type=radio]), select, textarea { min-height: 34px; padding: 5px 9px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); color: var(--ink); font: inherit; }
 ::placeholder { color: var(--muted); opacity: 1; }
 textarea { width: 100%; min-height: 120px; resize: vertical; }
