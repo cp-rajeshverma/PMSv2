@@ -50,7 +50,7 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 | 16 | List and save, revisions, conflict. Server. With `projectsOf` | PRJ-08, PRJ-10, RULE-PRJ-17, 18, AD-9 | Done, `2444983` |
 | 17 | Project list as first page of SIA | PRJ-10 | Done, `9464f69` |
 | 18 | Project page with the part "Your idea" and a suggested code, unsaved text, and another person in the same browser | PRJ-01, PRJ-02, PRJ-11, PRJ-13, AD-12 | Done, `de6981f` |
-| 19 | Folders: default, choose, check, create | PRJ-06, PRJ-07, PRJ-15, PRJ-16 | Planned |
+| 19 | Folders: default, choose, check, create | PRJ-06, PRJ-07, PRJ-15, PRJ-16 | Done, `bd1ef22` |
 | 20 | Library, loading part, of `08_configuration`. It needs its own approved design first | AD-14, stories 21 and 22 | Planned |
 | 21 | Domains, regions, data types, packs and their suggestions | PRJ-03 to PRJ-05, PRJ-17 | Planned |
 | 22 | Send, withdraw, send back, approve, read earlier revisions | PRJ-12 | Planned |
