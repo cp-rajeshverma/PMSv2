@@ -35,7 +35,7 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 | 10 | Signing in and out: cookie and network address in the API frame, password hash, attempts and wait, limit, removal at night, and the nightly look for rows that point to nothing (S04-2) | RULE-ACC-18 to 20 | Done, `d48f38d` |
 | 11 | Using a link, common passwords, own account, new password, signing out elsewhere | RULE-ACC-13, 16, 17, 20 | Done, `b6c0966` |
 | 12 | Serving pages: page frame, theme, `keep`, minifying, content security policy | Every page (AD-3, AD-12, S05-7) | Done, `4be92bd` |
-| 13 | Sign-in pages: sign in, forgotten password, welcome, new password | ACC-05 | |
+| 13 | Sign-in pages: sign in, forgotten password, welcome, new password | ACC-05 | Built, waits for review |
 | 14 | "Your account" and "Sign in again", and the key flow in a browser | ACC-05, S09-3 | |
 
 `01_project` can start its server part after story 11 and its pages after story 14.
@@ -93,6 +93,7 @@ On 28 December 2026, before story 8. What is not in a design yet gets there with
 | 12 | `/` gives the sign-in pages without a session, and the application with one. Scripts of the application need a session. Links from emails open `/link`, for example `/link#/welcome/<secret>` |
 | 12 | The first pages are only placeholders. Story 13 and 14 replace them |
 | 12 | esbuild 0.28.2 with a decision record, LowDB 7.0.1 for `keep`, which holds only settings for now. Styles inside HTML become classes |
+| 13 | The mockup shows a short message after signing up or choosing a new password ("Your account is ready."). The frame gets such messages with story 14, so they come then |
 | 13 | Until email exists, "I forgot my password" says that SIA cannot send email yet and whom to ask |
 | 13, 14 | Browser tests control Edge and Chrome directly, without a package. Firefox (S11-8) is not installed on the development computer |
 | 11 | A test through the real start of SIA shows that `check` is connected. Planned for story 10, but the first route that needs a person is the own account |
@@ -109,7 +110,6 @@ On 28 December 2026, before story 8. What is not in a design yet gets there with
 | A project gets another customer in SIA while people of the earlier one still have a role in RAM. RAM then refuses the import (RULE-ACC-04), each time again | `04_user-access`, step 6 |
 | Tests in Firefox (S11-8). It is not installed on the development computer, and the helper of the tests controls only Edge and Chrome. Decided by Rajesh Verma on 28 December 2026: later | Before go-live |
 | The link to RAM in the top bar needs the address of RAM. No setting has it yet | The first story that shows something of RAM |
-| A wrong address, for example an old link, or an error of the server on `/` gives the answer of the API and no page. After "#" the pages say it themselves | 13 |
 | After a restore, jobs that were open in the backup run again. An email could be sent twice. For publishing it is solved: the same file counts as written, and another one gets a new number | Email |
 | The exchange folder on a network share: hard links, and what happens when the share is gone for a while. Seen already: when it does not answer, SIA starts after 8 seconds, and its process ends about 10 seconds after "stopped". When four questions to dead computers are open, all work with files waits for some seconds, also local work. Try too: a mapped drive as workspace. On this computer it was tried only through its own share | Before go-live, if SIA and RAM get different computers |
 | `projectWithId(id)` gives user access the code and title of a project, for the own account. `01_project` has to offer it next to `findProject` | `01_project` |

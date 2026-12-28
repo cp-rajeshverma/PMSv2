@@ -123,6 +123,8 @@ Browser code is in a folder `browser` of each part. `pages.mjs` makes the pages 
 | Styles | Classes, never `style="..."`. Colours only from the theme (S05-7, S11-2) |
 | Before sign-in | Only code of the foundation, and of a capability only from its folder `browser/sign-in`. Otherwise the build stops (AD-3) |
 | Stored in the browser | Only through `keep.mjs` (AD-12) |
+| Forms | With `form.mjs`: labels, errors at their field, sending only once |
+| A page of a capability | In its `browser/pages.mjs`, the only file that others import there |
 | Addresses | Nothing from another address (S11-9) |
 
 `npm run check` looks for all of this. Tests in Edge and Chrome use `01_tests/browser.mjs`. A browser that is not installed is left out.

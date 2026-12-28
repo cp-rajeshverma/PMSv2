@@ -2,7 +2,10 @@
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { after, test } from 'node:test';
+import { readPages } from '../02_code/packages/pages.mjs';
+import { buildPages } from '../02_code/pages.mjs';
 
 const PLACES = {
   Edge: [
@@ -13,9 +16,7 @@ const PLACES = {
   Chrome: ['C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome'],
 };
 /** The file of each, or undefined when it is not installed. */
-export const BROWSERS = new Map(
-  Object.entries(PLACES).map(([name, files]) => [name, files.find((one) => existsSync(one))]),
-);
+const BROWSERS = new Map(Object.entries(PLACES).map(([name, files]) => [name, files.find((one) => existsSync(one))]));
 
 const SECONDS = 20;
 const soon = () => new Promise((done) => setTimeout(done, 25));
@@ -28,7 +29,7 @@ async function waitFor(condition, problem) {
 }
 
 /** Starts a browser without a window. Gives { newPage, close }. */
-export async function startBrowser(file) {
+async function startBrowser(file) {
   const folder = mkdtempSync(join(tmpdir(), 'sdlcpipe-browser-'));
   const onlyOnce = '--edge-skip-compat-layer-relaunch'; // Edge would start itself again, as a program nobody can end
   const options = ['--headless=new', '--remote-debugging-port=0', onlyOnce, '--no-first-run', '--disable-extensions'];
@@ -141,6 +142,21 @@ function pageOf(send, problems) {
       await send('Input.dispatchKeyEvent', { type: 'keyDown', ...event });
       await send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
     },
+    /** Types into the field with this name, in place of what is there. */
+    async type(name, text) {
+      await read(`(() => { const one = document.querySelector('[name="${name}"]'); one.focus(); one.select(); })()`);
+      await send('Input.insertText', { text });
+    },
+    /** Without a connection, or with one again. */
+    offline: async (offline) => {
+      await send('Network.enable');
+      await send('Network.emulateNetworkConditions', {
+        offline,
+        latency: 0,
+        downloadThroughput: -1,
+        uploadThroughput: -1,
+      });
+    },
     /** Waits until the page has been drawn with it, because only then its scripts know. */
     async size(width, height = 800) {
       await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
@@ -151,4 +167,39 @@ function pageOf(send, problems) {
     /** A picture of the page, for a person who compares it with the mockup. */
     picture: async () => Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64'),
   };
+}
+
+/** Contrast of every visible text with what is behind it, the smallest one (S09-6). */
+export const CONTRAST = `(() => {
+  const canvas = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
+  const parts = (colour) => { canvas.clearRect(0, 0, 1, 1); canvas.fillStyle = colour; canvas.fillRect(0, 0, 1, 1); return [...canvas.getImageData(0, 0, 1, 1).data]; };
+  const light = ([r, g, b]) => { const [x, y, z] = [r, g, b].map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * x + 0.7152 * y + 0.0722 * z; };
+  const behind = (element) => { for (let one = element; one; one = one.parentElement) { const found = parts(getComputedStyle(one).backgroundColor); if (found[3] === 255) return found; } return [255, 255, 255]; };
+  const texts = [...document.querySelectorAll('body *')].filter((one) => one.checkVisibility() && !one.closest('.sr, .skip') && [...one.childNodes].some((node) => node.nodeType === 3 && node.data.trim()));
+  return Math.min(...texts.map((one) => { const [a, b] = [light(parts(getComputedStyle(one).color)), light(behind(one))].sort((x, y) => y - x); return (a + 0.05) / (b + 0.05); }));
+})()`;
+/** Nothing is wider than the window. */
+export const FITS = 'document.documentElement.scrollWidth <= innerWidth';
+
+/**
+ * Runs tests of the pages of SIA, as built, in one browser. name: Edge or Chrome. tests: [[title, run]].
+ * use({ browser, pages }): what the tests need.
+ */
+export async function browserTests(name, tests, use) {
+  const file = BROWSERS.get(name);
+  if (!file) {
+    test(name, { skip: `${name} is not installed` }, () => {});
+    return;
+  }
+  const folder = mkdtempSync(join(tmpdir(), 'sdlcpipe-test-'));
+  buildPages({ coding: resolve(import.meta.dirname, '../..'), app: 'sia', target: join(folder, 'pages') });
+  const pages = readPages(join(folder, 'pages'));
+  rmSync(folder, { recursive: true });
+  const browser = await startBrowser(file);
+  after(browser.close);
+  use({ browser, pages });
+  // Side by side, because each has a page that shares nothing with the others.
+  test(name, { concurrency: 3 }, async (all) => {
+    await Promise.all(tests.map(([title, run]) => all.test(title, run)));
+  });
 }

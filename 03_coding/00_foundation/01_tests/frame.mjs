@@ -1,17 +1,10 @@
 // The frame of the pages in a real browser: as built, with the content security policy. One file for each browser uses it.
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { after, test } from 'node:test';
 import { createLog } from '../02_code/packages/log.mjs';
-import { readPages } from '../02_code/packages/pages.mjs';
 import { Refusal } from '../02_code/packages/refusal.mjs';
 import { createServer } from '../02_code/packages/server.mjs';
-import { buildPages } from '../02_code/pages.mjs';
-import { BROWSERS, startBrowser } from './browser.mjs';
+import { browserTests, CONTRAST, FITS } from './browser.mjs';
 
-const CODING = resolve(import.meta.dirname, '../..');
 const NAME = 'Ana <img src=x onerror=alert(1)> & "Ruiz"';
 const contract = {
   source: 'test',
@@ -47,16 +40,6 @@ async function place(t) {
   return { ...page, address, state };
 }
 
-/** Contrast of every visible text with what is behind it, the smallest one (S09-6). */
-const CONTRAST = `(() => {
-  const canvas = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
-  const parts = (colour) => { canvas.clearRect(0, 0, 1, 1); canvas.fillStyle = colour; canvas.fillRect(0, 0, 1, 1); return [...canvas.getImageData(0, 0, 1, 1).data]; };
-  const light = ([r, g, b]) => { const [x, y, z] = [r, g, b].map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * x + 0.7152 * y + 0.0722 * z; };
-  const behind = (element) => { for (let one = element; one; one = one.parentElement) { const found = parts(getComputedStyle(one).backgroundColor); if (found[3] === 255) return found; } return [255, 255, 255]; };
-  const texts = [...document.querySelectorAll('body *')].filter((one) => one.checkVisibility() && !one.closest('.sr, .skip') && [...one.childNodes].some((node) => node.nodeType === 3 && node.data.trim()));
-  return Math.min(...texts.map((one) => { const [a, b] = [light(parts(getComputedStyle(one).color)), light(behind(one))].sort((x, y) => y - x); return (a + 0.05) / (b + 0.05); }));
-})()`;
-const FITS = 'document.documentElement.scrollWidth <= innerWidth';
 const theme = '[document.documentElement.dataset.theme, document.documentElement.dataset.palette].join()';
 
 const tests = [
@@ -77,7 +60,7 @@ const tests = [
       assert.equal(await read(theme), 'dark,plum');
       const accent = await read("getComputedStyle(document.querySelector('.swatch.plum')).backgroundColor");
       assert.equal(accent, 'rgb(238, 150, 203)');
-      await open(`${address}/link#/welcome/x`);
+      await open(`${address}/link`);
       assert.equal(await read(theme), 'dark,plum');
       await press('Tab');
       assert.equal(await read('document.activeElement.textContent'), 'Skip to content');
@@ -256,21 +239,7 @@ let browser;
 let pages;
 
 /** name: Edge or Chrome. */
-export async function frameTests(name) {
-  const file = BROWSERS.get(name);
-  if (!file) {
-    test(`${name}: the frame`, { skip: `${name} is not installed` }, () => {});
-    return;
-  }
-  const folder = mkdtempSync(join(tmpdir(), 'sdlcpipe-test-'));
-  buildPages({ coding: CODING, app: 'sia', target: join(folder, 'pages') });
-  pages = readPages(join(folder, 'pages'));
-  rmSync(folder, { recursive: true });
-  browser = await startBrowser(file);
-  after(browser.close);
-
-  // Side by side, because each has a page that shares nothing with the others.
-  test(name, { concurrency: 3 }, async (frame) => {
-    await Promise.all(tests.map(([title, run]) => frame.test(title, run)));
+export const frameTests = (name) =>
+  browserTests(name, tests, (parts) => {
+    ({ browser, pages } = parts);
   });
-}

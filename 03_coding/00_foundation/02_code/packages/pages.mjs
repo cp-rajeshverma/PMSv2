@@ -42,6 +42,8 @@ export function readPages(folder) {
     return {
       signIn: readFileSync(join(folder, 'sign-in.html')),
       application: readFileSync(join(folder, 'application.html')),
+      notFound: readFileSync(join(folder, 'not-found.html')),
+      failed: readFileSync(join(folder, 'failed.html')),
       open: assetsIn('assets'),
       closed: assetsIn('assets', 'application'),
     };
@@ -49,6 +51,18 @@ export function readPages(folder) {
     if (error.code === 'ENOENT') return undefined;
     throw error;
   }
+}
+
+/** Somebody opened an address in the browser and gets an error, so it is a page. A script gets the format of all errors. */
+export function sendProblem({ pages, request, reply, status }) {
+  const { method, url, headers } = request;
+  if (!pages || method !== 'GET' || !headers.accept?.includes('text/html') || /^\/(?:api|assets)\//.test(url))
+    return false;
+  reply
+    .headers({ ...HEADERS, 'cache-control': 'no-store' })
+    .code(status)
+    .send(status === 404 ? pages.notFound : pages.failed);
+  return true;
 }
 
 /** check: as for every other route, see guard. */

@@ -234,6 +234,8 @@ The features of this capability, as they are after installation. Other modules a
 - Ended sessions and attempts older than an hour are removed at each start and every night, links 30 days after they were used or have ended.
 - After 401 the page shows "Sign in again" on top. The email is known to the page and only the password is asked, so typed text stays with the person it belongs to (AD-12).
 - Before sign-in the server sends only the small script of the sign-in pages (AD-3).
+- After signing in, the page opens that the address names. After a link the first page opens, and the link is no longer in the address.
+- Until SIA can send emails, "I forgot my password" says so and whom to ask.
 - **SIA and RAM on one computer need two host names**, for example `sia.` and `ram.`. Browsers do not separate cookies by port, so with one name each server would receive the cookie of the other.
 
 ### Links

@@ -17,7 +17,9 @@ const NOT_FOUND = {
  * Shows the page that the address names, now and whenever the part after "#" changes.
  * name, longName: of the application. user: { name, role }, left out before sign-in: then there is no navigation.
  * nav: [{ label, items: [{ href, label }] }].
- * routes: [[/^\/runs$/, (...found) => page]]. page: { crumbs, title, intro, content }, the last two as html`...`.
+ * routes: [[/^\/runs$/, (...found) => page]].
+ * page: { crumbs, title, intro, content: html`...`, after(view, showPage) }. after: makes it work, once it is shown.
+ * showPage(page): puts another one in its place, for example when an answer has arrived.
  */
 export function openFrame({ name, longName, user, nav = [], routes }) {
   document.body.classList.toggle('bare', !user);
@@ -27,21 +29,32 @@ export function openFrame({ name, longName, user, nav = [], routes }) {
   $('#palette').onchange = ({ target }) => choosePalette(target.value);
   if (user) startNavigation();
 
-  const render = () => {
-    const path = location.hash.slice(1) || '/';
-    const page = pageAt(routes, path);
-    const { title, intro, content, crumbs = [] } = page;
+  const focusTitle = () => $('#view h1').focus({ preventScroll: true });
+  let visit = 0;
+  const showPage = (page, path) => {
+    const { title, intro, content, crumbs = [], after } = page;
     show($('.crumb'), html`<ol>${crumbs.map((crumb) => html`<li>${crumb}</li>`)}</ol>`);
     $('.crumb li:last-child')?.setAttribute('aria-current', 'page');
     const head = html`<div class="head"><div><h1 tabindex="-1">${title}</h1>${intro && html`<p>${intro}</p>`}</div></div>`;
     show($('#view'), html`${head}${content}`);
     if (user) show($('#side'), navigationOf(nav, path));
     document.title = `${title} · ${name}`;
+    const thisVisit = visit;
+    after?.($('#view'), (next) => {
+      if (thisVisit !== visit) return; // the person is on another page already
+      showPage(next, path);
+      focusTitle();
+    });
+  };
+  const render = () => {
+    visit += 1;
+    const path = location.hash.slice(1) || '/';
+    showPage(pageAt(routes, path), path);
   };
   addEventListener('hashchange', () => {
     render();
     scrollTo(0, 0);
-    $('#view h1').focus({ preventScroll: true });
+    focusTitle();
   });
   render();
 }

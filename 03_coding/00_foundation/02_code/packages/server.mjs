@@ -3,7 +3,7 @@ import fastify from 'fastify';
 import { addApis, guard, routeOf } from './api.mjs';
 import contract from './contract.json' with { type: 'json' };
 import { inputCheck, notFound, unreadable, wrongInput } from './input.mjs';
-import { addPages } from './pages.mjs';
+import { addPages, sendProblem } from './pages.mjs';
 import { Refusal } from './refusal.mjs';
 
 const newNumber = () => randomBytes(6).toString('hex');
@@ -39,6 +39,7 @@ export function createServer({
 }) {
   const answerError = (error, request, reply) => {
     const { status, code, message, more } = refusalFor(error, request, log);
+    if (sendProblem({ pages, request, reply, status })) return reply;
     protect(reply); // for some errors no hook runs
     return reply.code(status).send({ code, message, ...more, request: request.id });
   };

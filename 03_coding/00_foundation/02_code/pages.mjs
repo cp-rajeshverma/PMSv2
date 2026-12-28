@@ -9,7 +9,7 @@ const BROWSERS = ['chrome140', 'edge140', 'firefox140'];
 const MOST_BYTES = 200_000; // scripts and styles of one page (S07-5)
 
 /**
- * Writes sign-in.html, application.html and the folder "assets" into target. A new content has a new name, so browsers
+ * Writes the HTML files and the folder "assets" into target. A new content has a new name, so browsers
  * may keep the files. An application without pages gets nothing.
  */
 export function buildPages({ coding, app, target }) {
@@ -50,20 +50,34 @@ export function buildPages({ coding, app, target }) {
   mkdirSync(join(target, 'assets/application'), { recursive: true });
   const folderOf = (file) => (file === application ? 'assets/application' : 'assets');
   for (const file of files) writeFileSync(join(target, folderOf(file), file.name), file.contents);
-  const documentWith = (script) =>
-    documentOf({
-      app,
-      first: first.name,
-      theme: theme.name,
-      icon: icon.name,
-      script: `${folderOf(script)}/${script.name}`,
-    });
-  writeFileSync(join(target, 'sign-in.html'), documentWith(signIn));
-  writeFileSync(join(target, 'application.html'), documentWith(application));
+  const write = (name, more) => {
+    const parts = { app, first: first.name, theme: theme.name, icon: icon.name, ...more };
+    writeFileSync(join(target, `${name}.html`), documentOf(parts));
+  };
+  const content = waitingPage(app.toUpperCase());
+  write('sign-in', { script: `${folderOf(signIn)}/${signIn.name}`, content });
+  write('application', { script: `${folderOf(application)}/${application.name}`, content });
+  for (const [name, problem] of Object.entries(PROBLEMS)) write(name, { content: problemPage(problem) });
   writeFileSync(join(target, 'licences.txt'), licences);
 }
 
-const documentOf = ({ app, first, theme, icon, script }) => `<!doctype html>
+/** For a person who gets no page. Without a script, so that they work in any case. */
+const PROBLEMS = {
+  'not-found': [
+    'This page does not exist',
+    'The address may be old, or there is a mistake in it.',
+    'Go to the first page',
+  ],
+  failed: ['This page cannot be shown at the moment', 'Nothing you saved is lost. Try again in a minute.', 'Try again'],
+};
+const problemPage = ([title, text, link]) =>
+  `<main class="problem"><h1>${title}</h1><p>${text}</p><a class="btn" href="/">${link}</a></main>`;
+const waitingPage = (name) => `<noscript>${name} needs JavaScript. Switch it on for this page.</noscript>
+<div class="waiting"><div class="skel"></div><div class="skel"></div><div class="skel"></div>
+<p>${name} is loading. If nothing happens, <a href="/">try again</a>.</p></div>`;
+
+/** content: of the page. script: left out when it needs none. The first script only sets light or dark. */
+const documentOf = ({ app, first, theme, icon, script, content }) => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -73,11 +87,8 @@ const documentOf = ({ app, first, theme, icon, script }) => `<!doctype html>
 <link rel="icon" href="/assets/${icon}" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/${theme}">
 <script src="/assets/${first}"></script>
-<script type="module" src="/${script}"></script>
-</head>
-<body><noscript>${app.toUpperCase()} needs JavaScript. Switch it on for this page.</noscript>
-<div class="waiting"><div class="skel"></div><div class="skel"></div><div class="skel"></div>
-<p>${app.toUpperCase()} is loading. If nothing happens, <a href="/">try again</a>.</p></div></body>
+${script ? `<script type="module" src="/${script}"></script>\n` : ''}</head>
+<body>${content}</body>
 </html>
 `;
 

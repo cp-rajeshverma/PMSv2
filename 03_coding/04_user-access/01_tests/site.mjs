@@ -38,8 +38,11 @@ const PROJECTS = new Map([
   [2, { code: 'SDC', title: 'Software Development Center' }],
 ]);
 
-/** The server of SIA with eight people. Everybody who has signed up has the same password. */
-export async function siteOf(t) {
+/**
+ * The server of SIA with eight people. Everybody who has signed up has the same password.
+ * origin and pages: for a test in a browser.
+ */
+export async function siteOf(t, { origin: address = ORIGIN, pages } = {}) {
   const people = await peopleOf(t);
   const { database, change, newAccess, now } = people;
   change((transaction) => transaction.run('UPDATE user SET password_hash = ? WHERE password_hash IS NOT NULL', [HASH]));
@@ -48,7 +51,8 @@ export async function siteOf(t) {
   const server = createServer({
     log: createLog({ write: (line) => lines.push(line), now }),
     health: {},
-    address: ORIGIN,
+    address,
+    pages,
     check: access.check,
     features: access.saveFeatures(),
     database,

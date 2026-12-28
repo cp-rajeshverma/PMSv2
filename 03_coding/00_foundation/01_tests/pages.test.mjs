@@ -142,9 +142,11 @@ test('AD-3, S07-5: scripts are small, without source maps and comments, and the 
     ...[
       'application.html',
       'application.js',
+      'failed.html',
       'first.js',
       'icon.svg',
       'licences.txt',
+      'not-found.html',
       'sign-in.html',
       'sign-in.js',
       'theme.css',
@@ -218,4 +220,38 @@ test('a build with less files removes the earlier ones, and too much script stop
   const coding = small(t, { [`${SOURCE}sia/browser/sign-in.mjs`]: large });
   mkdirSync(join(coding, 'out'));
   assert.throws(() => buildPages({ coding, app: 'sia', target: join(coding, 'out') }), /S07-5 sign-in/);
+});
+
+test('somebody who opens a wrong address gets a page, and a script gets the format of all errors', async (t) => {
+  const { server } = place(t);
+  const open = (url, more) =>
+    server.inject({ url, headers: { accept: 'text/html,application/xhtml+xml,*/*;q=0.8' }, ...more });
+  for (const url of ['/abc', '/%', '/link/x']) {
+    const { statusCode, headers, body } = await open(url);
+    assert.equal(statusCode, 404, url);
+    assert.match(body, /This page does not exist.*href="\/"/s);
+    assert.match(headers['content-type'], /^text\/html/);
+    assert.match(headers['content-security-policy'], /script-src 'self'/);
+    assert.equal(headers['cache-control'], 'no-store');
+    assert.ok(!body.includes('type="module"'));
+  }
+  const others = [
+    await open('/api/v1/nothing'),
+    await open('/assets/x.js'),
+    await open('/abc', { method: 'POST' }),
+    await server.inject('/abc'),
+  ];
+  for (const { headers } of others) assert.match(headers['content-type'], /^application\/json/);
+});
+
+test('an error of the server is a page too, without the reason', async (t) => {
+  const { server } = place(t, {
+    check: () => {
+      throw new Error('The disk is full');
+    },
+  });
+  const { statusCode, body } = await server.inject({ url: '/', headers: { accept: 'text/html' } });
+  assert.equal(statusCode, 500);
+  assert.match(body, /cannot be shown at the moment.*Try again/s);
+  assert.ok(!body.includes('disk'));
 });
