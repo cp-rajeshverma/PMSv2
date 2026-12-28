@@ -50,6 +50,14 @@ export function webAddress(value) {
   return origin;
 }
 
+/** A name that people see, for example of an organization. */
+export function shortName(value) {
+  const name = value.trim().replace(/ +/g, ' ');
+  if (name.length > 80 || /\p{Cc}/u.test(name))
+    throw new Error('must be a name in one line, with at most 80 characters');
+  return name;
+}
+
 /** 0 takes any free port. */
 export function port(value) {
   if (!/^\d{1,5}$/.test(value) || Number(value) > 65535) throw new Error('must be a whole number from 0 to 65535');

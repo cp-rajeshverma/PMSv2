@@ -63,7 +63,7 @@ export const rolesInMap = (database, feature) =>
     .map(({ code }) => code);
 
 export const findOwner = (database) =>
-  database.get('SELECT id FROM organization WHERE is_platform_owner = 1 AND is_active = 1');
+  database.get('SELECT id, name FROM organization WHERE is_platform_owner = 1 AND is_active = 1');
 
 export const allRoles = (database) => database.all('SELECT code, name, scope, is_reviewer, sort_order FROM role');
 
@@ -119,4 +119,70 @@ export const disallow = (transaction, { feature, role, at, by }) =>
     `UPDATE role_feature_map SET is_active = 0, changed_at = :at, changed_by = :by
      WHERE role_id = (SELECT id FROM role WHERE code = :role) AND feature_id = (SELECT id FROM feature WHERE code = :feature)`,
     [{ feature, role, at, by }],
+  );
+
+/** The own organization belongs to itself, and has no onboarding. */
+export const addOwner = (transaction, { name, code, at, by }) =>
+  Number(
+    transaction.run(
+      `INSERT INTO organization (
+         id, org_id, code, name, is_platform_owner, onboarded_at, created_at, created_by, changed_at, changed_by
+       ) SELECT n, n, :code, :name, 1, :at, :at, :by, :at, :by FROM (SELECT coalesce(max(id), 0) + 1 AS n FROM organization)`,
+      [{ name, code, at, by }],
+    ).lastInsertRowid,
+  );
+
+export const findUserByEmail = (database, email) =>
+  database.get('SELECT id, org_id, name, password_hash, is_active FROM user WHERE email = ?', [email]);
+
+export const hasUserCode = (transaction, code) =>
+  transaction.get('SELECT 1 FROM user WHERE code = ?', [code]) !== undefined;
+
+export const addUser = (transaction, { org, code, name, email, at, by }) =>
+  Number(
+    transaction.run(
+      `INSERT INTO user (org_id, code, name, email, created_at, created_by, changed_at, changed_by)
+       VALUES (:org, :code, :name, :email, :at, :by, :at, :by)`,
+      [{ org, code, name, email, at, by }],
+    ).lastInsertRowid,
+  );
+
+/** After a change of roles, so that a page which is open does not save over it (AD-9). */
+export const raiseVersion = (transaction, { user, at, by }) =>
+  transaction.run('UPDATE user SET version = version + 1, changed_at = :at, changed_by = :by WHERE id = :user', [
+    { user, at, by },
+  ]);
+
+/** Also those who have not signed up yet. */
+export const activeAdmins = (database) =>
+  database
+    .all(
+      `SELECT u.id FROM user u JOIN user_role_map m ON m.user_id = u.id JOIN role r ON r.id = m.role_id
+       WHERE r.code = 'platform_admin' AND m.project_id IS NULL AND m.is_active = 1 AND u.is_active = 1`,
+    )
+    .map(({ id }) => id);
+
+/** A role that counts everywhere. One row for each pair, so an earlier one is switched on again. */
+export const givePlatformRole = (transaction, { org, user, role, at, by }) =>
+  transaction.run(
+    `INSERT INTO user_role_map (org_id, user_id, role_id, created_at, created_by, changed_at, changed_by)
+     SELECT :org, :user, id, :at, :by, :at, :by FROM role WHERE code = :role
+     ON CONFLICT (user_id, role_id, coalesce(project_id, 0)) DO UPDATE SET is_active = 1, changed_at = :at, changed_by = :by`,
+    [{ org, user, role, at, by }],
+  );
+
+/** Ends every open link of a user. */
+export const endTokens = (transaction, { user, at, by }) =>
+  transaction.run(
+    'UPDATE user_token SET is_active = 0, changed_at = :at, changed_by = :by WHERE user_id = :user AND is_active = 1',
+    [{ user, at, by }],
+  );
+
+/** A link that is shown at once, so nothing has to be sent. */
+export const addToken = (transaction, { org, user, purpose, hash, expires, at, by }) =>
+  transaction.run(
+    `INSERT INTO user_token (
+       org_id, user_id, purpose, token_hash, delivery, expires_at, created_at, created_by, changed_at, changed_by
+     ) VALUES (:org, :user, :purpose, :hash, 'copied', :expires, :at, :by, :at, :by)`,
+    [{ org, user, purpose, hash, expires, at, by }],
   );

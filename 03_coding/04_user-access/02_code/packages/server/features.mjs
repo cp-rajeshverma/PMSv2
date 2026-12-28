@@ -28,18 +28,21 @@ export function featureList({ database, now, activity }) {
   };
   declare(FEATURES);
 
-  /** Saves what is new or different, with one entry. Gives the names of all features. */
-  const save = () => {
+  const stepsNow = () => [...roleSteps(database), ...featureSteps(database, [...declared.values()])];
+  /** Saves what is new or different for the own organization, with one entry. Gives the names of all features. */
+  const save = (owner) => {
     isSaved = true;
-    const owner = store.findOwner(database);
     // Before the first person there is no organization and no user, so there is nobody to ask for a role.
-    if (owner) {
-      const steps = [...roleSteps(database), ...featureSteps(database, [...declared.values()])];
-      if (steps.length > 0) database.change((transaction) => carryOut(transaction, steps, { owner, now, activity }));
-    }
+    const steps = owner ? stepsNow() : [];
+    if (steps.length > 0) database.change((transaction) => carryOut(transaction, steps, { owner, now, activity }));
     return [...declared.keys()];
   };
-  return { declare, save, has: (code) => declared.has(code) };
+  /** The same inside a change. */
+  const saveIn = (transaction, owner) => {
+    const steps = stepsNow();
+    if (steps.length > 0) carryOut(transaction, steps, { owner, now, activity });
+  };
+  return { declare, save, saveIn, has: (code) => declared.has(code) };
 }
 
 function checkDeclaration(feature) {

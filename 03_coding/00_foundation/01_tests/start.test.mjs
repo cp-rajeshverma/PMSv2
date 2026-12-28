@@ -29,7 +29,7 @@ function settings(t, app, changes = {}) {
     DATABASE_FILE: join(root, 'data', `${app}.db`),
     BACKUP_DIR: join(root, 'backup'),
     EXCHANGE_DIR: join(root, 'exchange'),
-    ...(app === 'sia' ? { WORKSPACE_DIR: join(root, 'workspace') } : {}),
+    ...(app === 'sia' ? { WORKSPACE_DIR: join(root, 'workspace'), OWN_COMPANY: 'SOFTSMITH' } : {}),
     ...changes,
   };
 }
@@ -165,7 +165,7 @@ test('S08-5: without a needed setting it does not start, and names it', async ()
   assert.equal(sia.lines.length, 1);
   assert.equal(sia.lines[0].level, 'error');
   assert.equal(sia.lines[0].event, 'settings_wrong');
-  for (const name of ['PORT', 'ADDRESS', 'DATABASE_FILE', 'BACKUP_DIR', 'EXCHANGE_DIR', 'WORKSPACE_DIR'])
+  for (const name of ['PORT', 'ADDRESS', 'DATABASE_FILE', 'BACKUP_DIR', 'EXCHANGE_DIR', 'WORKSPACE_DIR', 'OWN_COMPANY'])
     assert.ok(sia.lines[0].problems.includes(`${name} is missing`));
 });
 

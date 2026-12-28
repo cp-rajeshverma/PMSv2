@@ -1,8 +1,9 @@
 // Who is asking, and what this person may do. Other modules use only this file.
-import { createHash } from 'node:crypto';
 import { timeText } from '../../../../00_foundation/02_code/packages/database.mjs';
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
 import { featureList } from './features.mjs';
+import { ACTIONS, firstPerson, ownOrganization } from './first-person.mjs';
+import { hashOf } from './links.mjs';
 import { ROLES } from './roles.mjs';
 import { findSession, noteUse, rolesThatCount, rolesWith } from './store.mjs';
 
@@ -16,9 +17,11 @@ const ROLES_IN_PROJECT = ROLES.filter(({ scope }) => scope === 'project').length
 
 /**
  * Access of one application. The start makes one. app: sia or ram, because each has its own cookie (RULE-ACC-01).
+ * organization: name of the own one (OWN_COMPANY). address: where people open this application, for links.
  * findProject(code): { id, org_id: the customer }, or undefined. The module that owns the projects gives it.
  */
-export function accessService({ app, database, now, activity, findProject = () => undefined }) {
+export function accessService({ app, database, now, activity, organization, address, findProject = () => undefined }) {
+  activity.declare(ACTIONS);
   const features = featureList({ database, now, activity });
   // With this beginning browsers refuse a cookie that another host name, for example the one of RAM, sets for this one.
   const cookieName = `__Host-${app}_session`;
@@ -31,7 +34,7 @@ export function accessService({ app, database, now, activity, findProject = () =
     const found =
       secret &&
       findSession(database, {
-        hash: createHash('sha256').update(secret).digest('hex'),
+        hash: hashOf(secret),
         endsAfter: timeText(time),
         usedAfter: before(MINUTES_WITHOUT_USE),
       });
@@ -48,7 +51,13 @@ export function accessService({ app, database, now, activity, findProject = () =
     /** Makes the features of a module known: [{ code, name, module, roles: those that have it at first, locked }]. */
     declareFeatures: features.declare,
     /** Called by the start, after every module has declared its features. Gives the names of all of them. */
-    saveFeatures: features.save,
+    saveFeatures: () => features.save(ownOrganization(database, organization)),
+    /**
+     * For the command on the server: makes a platform admin, and gives a link that works once (RULE-ACC-28).
+     * given: { email, name, reason }. All modules have declared their features before.
+     */
+    firstPerson: (given) =>
+      firstPerson(given, { database, now, activity, address, organization, saveFeatures: features.saveIn }),
     /**
      * For every route that is not open to everyone. feature: what the contract names. project: its code, if the
      * address has one. Gives { id, name, role } for the activity entry, or refuses with 401, 403 or 404.

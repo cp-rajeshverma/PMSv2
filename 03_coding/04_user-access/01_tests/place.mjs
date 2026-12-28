@@ -79,18 +79,30 @@ export async function emptyOf(t, { app = 'sia', features = OTHER_FEATURES } = {}
   const at = installation(t);
   const database = await at.open({ app, scripts: findScripts({ root: CODING, app }) });
   const change = (work) => database.housekeeping(work);
-  /** As a start of the server does it. more: features of a newer build. */
-  const start = (declared = features) => {
-    const activity = activityService({ now: at.now });
-    const findProject = (code) => PROJECTS.get(code);
-    const access = accessService({ app: 'sia', database, now: at.now, activity, findProject });
+  /** The access service of a new process, before anything is saved. */
+  const newAccess = ({ features: declared = features, ...changes } = {}) => {
+    const access = accessService({
+      app: 'sia',
+      database,
+      now: at.now,
+      activity: activityService({ now: at.now }),
+      organization: 'SOFTSMITH',
+      address: 'https://sia.example.com',
+      findProject: (code) => PROJECTS.get(code),
+      ...changes,
+    });
     access.declareFeatures(declared);
+    return access;
+  };
+  /** As a start of the server does it. declared: features of another build. */
+  const start = (declared = features) => {
+    const access = newAccess({ features: declared });
     return { ...access, names: access.saveFeatures() };
   };
   const addOwner = () =>
     change((transaction) => insert(transaction, 'organization', { ...ORGANIZATIONS[0], ...AUDIT }));
   const entries = () => database.all('SELECT * FROM activity ORDER BY id');
-  return { database, change, start, addOwner, entries, now: at.now, later: at.later };
+  return { database, change, newAccess, start, addOwner, entries, now: at.now, later: at.later };
 }
 
 /** The same with three organizations, three projects and eight people. */

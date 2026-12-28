@@ -280,6 +280,10 @@ Users of a customer have roles only in projects of that customer (RULE-ACC-04). 
 
 A command on the server creates the own organization and the first platform admin, and prints the link once. The same command helps when nobody can sign in as platform admin any more. Each use has an activity entry "SIA, by itself" with the reason.
 
+- It works only while SIA is stopped, and shows the link only in the console. The link opens `/link#/welcome/` or `/link#/reset/`, followed by the secret.
+- While somebody is platform admin, another person needs a reason. Inactive accounts and people of customers are refused.
+- The name of the own organization comes from the setting `OWN_COMPANY`. When it later names another one, SIA does not start.
+
 A second command removes the email address of an inactive account, when a person asks for it (RULE-ACC-23).
 
 ## What could be misused

@@ -14,6 +14,7 @@ Node.js 26.15.1 is needed (`.nvmrc`). Run the commands in this folder.
 | `npm run check` | Everything that has to be right before a merge |
 | `npm test` | Only the tests |
 | `npm run sia`, `npm run ram` | Starts the application from the source, with the settings in `.env.sia` or `.env.ram` in this folder. Git ignores these files. Ctrl+C stops it |
+| `npm run sia:first-person -- --email ... --name "..."` | Makes the first platform admin and shows a link once, see [below](#first-person) |
 | `npm run contracts` | Writes `contract.json` next to the code, from the approved contracts. Run it after a contract changed |
 | `npm run format` | Corrects the format |
 | `npm run build` | Writes `dist/sia` and `dist/ram`. `npm run build -- sia` builds only one |
@@ -34,8 +35,27 @@ Environment variables. The server does not start when a needed one is missing or
 | `BACKUP_DIR` | Yes | Complete path of the folder for backups, on another disk or computer. When it is missing, the server starts with a warning, but an update that changes the structure of the database does not start |
 | `EXCHANGE_DIR` | Yes | Complete path of the folder in which SIA and RAM exchange files, the same for both. Each makes its own half in it, `from-sia` or `from-ram`. When it is missing, the server starts with a warning, and only publishing waits |
 | `WORKSPACE_DIR` | SIA | Complete path of the folder with all project folders. When it is missing, SIA starts with a warning, and only what needs project folders is off. It must be apart from the code, the database, the backups and the exchange folder: not the same, not inside and not above. Otherwise SIA does not start |
+| `OWN_COMPANY` | SIA | Name of the organization that runs the platform. The command for the first person saves it. If the setting later names another one, SIA does not start. Capital letters and spaces make no difference |
 
 The server log goes to the standard output, one line of JSON for each event. Whoever installs the server directs it into the `logs` folder and keeps it for 30 days (S06-7). `GET /health` says whether each part can be used.
+
+## First person
+
+Nobody can sign in to a new installation. The command makes the own organization and the first platform admin, and shows a link that works once, for 72 hours (RULE-ACC-28). It works only while SIA is stopped.
+
+```text
+npm run sia:first-person -- --email ana@example.com --name "Ana Ruiz"
+npm run first-person -- --email ana@example.com --name "Ana Ruiz"      in a build, with the same environment variables as the server
+```
+
+| Situation | What the command does |
+|---|---|
+| The link was lost or is too old | The same email gives a new link. The earlier one ends. Who has signed up already gets one for a new password |
+| Nobody can sign in as platform admin any more | Makes another person platform admin. While an active account has this role, `--reason "..."` is needed |
+| The person has an account | It stays as it is, with its name and roles |
+| The account is inactive, or of a customer | Refuses |
+
+The link is shown only in the console, and not stored. Each use is in the activity log, with its reason. Whoever may use this command can become platform admin, so only those who run the server have access to it.
 
 ## Backup
 

@@ -7,6 +7,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeF
 import { join, resolve } from 'node:path';
 
 const APPS = ['sia', 'ram'];
+const FIRST_PERSON = '00_foundation/02_code/sia/first-person.mjs';
 const START = (app) => `00_foundation/02_code/${app}/start.mjs`;
 
 /** For example 20261227-090507-2dd07d0. "changed": files were not committed, so nobody can build it again. */
@@ -38,7 +39,10 @@ export function build({ coding, app, number, files, dist = join(coding, 'dist'),
     private: true,
     type: 'module',
     engines,
-    scripts: { start: `node ${START(app)}` },
+    scripts: {
+      start: `node ${START(app)}`,
+      ...(app === 'sia' ? { 'first-person': `node ${FIRST_PERSON}` } : {}), // RAM gets it with its sign-in
+    },
   };
   writeJson(join(unfinished, 'package.json'), description);
   writeJson(join(unfinished, 'build.json'), { app, number });

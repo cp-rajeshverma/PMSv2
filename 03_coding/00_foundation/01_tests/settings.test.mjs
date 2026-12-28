@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { absolutePath, ipAddress, port, readSettings, webAddress } from '../02_code/packages/settings.mjs';
+import { absolutePath, ipAddress, port, readSettings, shortName, webAddress } from '../02_code/packages/settings.mjs';
 
 const text = (value) => value;
 const wanted = { PORT: { read: port }, HOST: { read: text, default: '127.0.0.1' }, OWN_COMPANY: { read: text } };
@@ -62,4 +62,10 @@ test('AD-7: the address is compared with what a browser sends, and is secure exc
   const wrong = ['sia.example.com', 'http://sia.example.com', 'ftp://localhost', 'http://localhost.example.com', 'x'];
   const more = ['https://sia.example.com/sia', 'https://a:b@sia.example.com', 'https://sia.example.com/?a', '*'];
   for (const address of [...wrong, ...more]) assert.throws(() => read(address), undefined, address);
+});
+
+test('the name of an organization is one line with at most 80 characters', () => {
+  const only = { OWN_COMPANY: { read: shortName } };
+  for (const OWN_COMPANY of ['x'.repeat(81), 'A\nB']) assert.throws(() => readSettings({ OWN_COMPANY }, only), /./);
+  assert.equal(readSettings({ OWN_COMPANY: '  SOFT  SMITH ' }, only).OWN_COMPANY, 'SOFT SMITH');
 });

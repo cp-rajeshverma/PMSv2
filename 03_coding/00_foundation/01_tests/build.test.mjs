@@ -128,3 +128,10 @@ test('S10-4: a package that is installed in another version than locked is refus
   const coding = folderWith(t, { ...source, 'node_modules/used/package.json': { name: 'used', version: '0.9.0' } });
   assert.throws(() => build({ coding, app: 'sia', number: '1' }), /used.*0\.9\.0.*1\.0\.0/);
 });
+
+test('RULE-ACC-28: a build of SIA has the command for the first person, and the file is there', (t) => {
+  const dist = folderWith(t, {});
+  build({ coding: folderWith(t, source), app: 'sia', number: '1', dist });
+  const file = json(join(dist, 'sia'), 'package.json').scripts['first-person'].replace(/^node /, '');
+  assert.ok(existsSync(join(import.meta.dirname, '../..', file)));
+});
