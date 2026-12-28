@@ -1,40 +1,132 @@
 // The projects of SIA. Every rule about them is here (ADR-010). Other modules use only this file.
 import { timeText } from '../../../../00_foundation/02_code/packages/database.mjs';
+import { isSame, pathKey } from '../../../../00_foundation/02_code/packages/folders.mjs';
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
 import { keyOf } from '../../../../00_foundation/02_code/packages/text.mjs';
 import { customerName, lockOf, projectAnswer, projectRows, revisionText } from './answer.mjs';
 import contract from './contract.json' with { type: 'json' };
 import { featuresOf } from './features.mjs';
+import { FOLDERS, KINDS, problemText, ruleOf, savedLines } from './folder-texts.mjs';
 import { readProfile } from './profile.mjs';
+import { isUsed, projectFolders } from './project-folders.mjs';
 import * as store from './store.mjs';
 import { suggestCode } from './suggest.mjs';
 
 const CREATE = 'project_create';
 const SAVE = 'project_save';
 const SAVE_REVISION = 'project_save_revision';
+const PREPARE_FOLDERS = 'project_prepare_folders';
 const CREATE_FEATURE = 'project.create';
 const READ_FEATURE = 'project.read';
+const SAVE_FEATURE = 'project.update';
 const CUSTOMER = 'Customer';
 const NEW_CUSTOMER = 'New customer';
 const TITLE = 'Title';
 const DESCRIPTION = 'Description';
 const OWNER = 'Compliance owner';
 const REVISION = 'Revision';
-const SAVED = [REVISION, TITLE, DESCRIPTION, CUSTOMER, NEW_CUSTOMER, OWNER];
+const FOLDER_CHECK = 'Folder check';
+const FOLDER_NAMES = KINDS.map((kind) => FOLDERS[kind].name);
+const SAVED = [REVISION, TITLE, DESCRIPTION, CUSTOMER, NEW_CUSTOMER, OWNER, ...FOLDER_NAMES];
 const ACTIONS = [
   { action: CREATE, area: 'setup', fields: [CUSTOMER, NEW_CUSTOMER] },
   { action: SAVE, area: 'setup', fields: SAVED },
   { action: SAVE_REVISION, area: 'setup', fields: SAVED },
+  { action: PREPARE_FOLDERS, area: 'setup', fields: [FOLDER_CHECK] },
 ];
 const FIRST_REVISION = 1;
 const TITLE_TAKEN = ['RULE-PRJ-01', 'Another project already has this title.'];
 /** Ends a change in which there is nothing to do. It would need an entry otherwise (AD-8). */
 const NOTHING_TO_SAVE = new Error('Nothing was saved, because it is saved already');
+/** Ends a change that only looked whether everything is right. */
+const ONLY_TRIED = new Error('Nothing was saved, because this was only a try');
 
-/** access: the service of 04_user-access. The start makes both, and hands three functions of this one to access. */
-export function projectService({ database, now, activity, access }) {
+/**
+ * access: the service of 04_user-access. The start makes both, and hands functions of this one to access.
+ * folders: the folders module. A command has none.
+ */
+export function projectService({ database, now, activity, access, folders }) {
   activity.declare(ACTIONS);
   access.declareFeatures(featuresOf(access.rolesInProject));
+  const ofProjects = projectFolders(folders);
+
+  /**
+   * The folders to save, inside the change: { repository: { path } or { problem }, output, isOther }. found: what "find"
+   * gave for the same texts before the change, because a change cannot wait for the disk. saved: the row of the project.
+   */
+  const foldersToSave = (values, found, saved) => {
+    const inUse = store.foldersInUse(database, saved?.id);
+    const parts = KINDS.map((kind) => {
+      const { field } = FOLDERS[kind];
+      const text = values[field];
+      if (text === (saved?.[field] ?? '')) return [kind, found?.[kind] ?? { path: text }];
+      if (text === '') return [kind, { path: '' }];
+      if (found?.[kind]?.text !== text) throw new Error(`The ${kind} folder was not looked up before the change`);
+      const { path, problem } = found[kind];
+      // Again: somebody else can have saved it a moment ago (RULE-PRJ-10).
+      return [kind, path && isUsed(path, inUse) ? { problem: { reason: 'used' } } : { path, problem }];
+    });
+    const isOther = parts.some(([kind, { path }]) => !isSame(path ?? '\0', saved?.[FOLDERS[kind].field] ?? ''));
+    return { ...Object.fromEntries(parts), isOther };
+  };
+  /** Only for other folders: a project keeps those that it has. */
+  const problemsOfFolders = (given) =>
+    Object.fromEntries(
+      KINDS.filter((kind) => given.isOther && given[kind].problem).map((kind) => {
+        const { problem } = given[kind];
+        return [FOLDERS[kind].field, [ruleOf(problem), problemText(problem)]];
+      }),
+    );
+  const repositoryKey = ({ repository }) => (repository.path ? pathKey(repository.path) : null);
+  const textsOf = (values) => Object.fromEntries(KINDS.map((kind) => [kind, values[FOLDERS[kind].field]]));
+
+  /** What a project of this person cannot have. except: the id of the project itself. A function, because it asks the disk. */
+  const closedFor =
+    (person, except = null) =>
+    () =>
+      ofProjects.closedFor(store.foldersInUse(database), {
+        except,
+        isForeign: (organization) => access.mayHaveCustomer({ person: person.id, organization }).only !== undefined,
+      });
+
+  /** Which project this person may leave out, because it is the one of the page. Any other code changes nothing. */
+  const ownId = (person, code) => {
+    const project = code && store.findByCode(database, code);
+    return project && access.mayUse(person.id, READ_FEATURE, project) ? project.id : null;
+  };
+
+  /**
+   * After a save: creates the missing folders and keeps how the check ended (RULE-PRJ-13, RULE-PRJ-22). The project stays
+   * saved whatever happens here, and the next save tries it again. role: the one that allowed the save.
+   */
+  const prepareFolders = async (person, code, role) => {
+    const project = store.findProject(database, code);
+    const { repository_folder: repository, output_folder: output, revision: number, title } = project;
+    if (!repository || !output || project.folders_passed_at || project.approved_at || lockOf(project)) return;
+    const problems = await ofProjects.prepare({ repository, output });
+    const isSameResult = KINDS.every((kind) => problems[kind] === project[`${kind}_problem`]);
+    const hasPassed = !problems.repository && !problems.output;
+    if (isSameResult && !hasPassed) return;
+    const at = timeText(now());
+    try {
+      database.change((transaction) => {
+        const result = { repository, output, passedAt: hasPassed ? at : null, problems };
+        if (!store.setFolderCheck(transaction, { project: project.id, number, ...result })) throw NOTHING_TO_SAVE;
+        activity.write(transaction, {
+          action: PREPARE_FOLDERS,
+          person: { id: person.id, name: person.name, role },
+          text: `prepared the folders of the project ${title}`,
+          project: { id: project.id, code },
+          item: { kind: 'project', code },
+          changed: [
+            { field: FOLDER_CHECK, before: checkText(project), after: checkText(store.findProject(transaction, code)) },
+          ],
+        });
+      });
+    } catch (error) {
+      if (error !== NOTHING_TO_SAVE) throw error; // somebody else has saved other folders meanwhile
+    }
+  };
 
   /** What is taken already, and a customer that this person cannot choose: { field: [rule, text] }. */
   const problemsOf = ({ code, titleKey, customer }, person) => {
@@ -52,11 +144,12 @@ export function projectService({ database, now, activity, access }) {
     project.title === values.title &&
     project.description === values.description &&
     project.compliance_owner === values.compliance_owner &&
+    !values.folders.isOther &&
     keyOf(customerName(project, access)) === keyOf(values.customer);
 
   /** What a save of this project may not do: { field: [rule, text] }. customer: undefined when it stays. */
   const problemsOfSave = (project, { values, titleKey, customer }, person) => {
-    const problems = {};
+    const problems = problemsOfFolders(values.folders);
     if (store.hasTitle(database, titleKey, project.id)) problems.title = TITLE_TAKEN;
     if (customer !== undefined) {
       const organization = customer?.id ?? null;
@@ -67,12 +160,17 @@ export function projectService({ database, now, activity, access }) {
     if (project.status === 'approved') {
       if (!values.description) problems.description = ['RULE-PRJ-14', 'An approved project needs a short description.'];
       if (!values.customer) problems.customer = ['RULE-PRJ-14', 'An approved project needs its customer.'];
+      for (const kind of KINDS) {
+        const { field, name } = FOLDERS[kind];
+        if ((project[field] || values.folders.isOther) && values.folders[kind].path === '')
+          problems[field] = ['RULE-PRJ-14', `An approved project needs its folder: ${name}.`];
+      }
     }
     return problems;
   };
 
   /** Writes what was checked. Gives the number of the revision that holds it. */
-  const writeSave = (transaction, project, { values, titleKey, customer, startsNext }, stamp) => {
+  const writeSave = (transaction, project, { values, titleKey, customer, startsNext, hasPassed }, stamp) => {
     const number = startsNext ? project.revision + 1 : project.revision;
     if (startsNext)
       store.copyRevision(transaction, { project: project.id, from: project.revision, to: number, ...stamp });
@@ -82,6 +180,13 @@ export function projectService({ database, now, activity, access }) {
       customer: customer === undefined ? project.customer_id : (customer?.id ?? null),
     });
     store.updateProject(transaction, { project: project.id, titleKey, number, ...stamp });
+    const { repository, output, isOther } = values.folders;
+    if (isOther) {
+      store.updateFolders(transaction, {
+        ...{ project: project.id, number, repository: repository.path, output: output.path },
+        ...{ repositoryKey: repositoryKey(values.folders), passedAt: hasPassed ? stamp.at : null },
+      });
+    }
     if (customer !== undefined) {
       store.changeOrganization(transaction, { project: project.id, org: customer?.id ?? access.ownerId() });
     }
@@ -91,7 +196,7 @@ export function projectService({ database, now, activity, access }) {
   /** Project setup is for those who may open or create a project, whichever project it is. */
   const mayOpenSetup = (id) => access.mayUse(id, READ_FEATURE) || access.mayUse(id, CREATE_FEATURE);
 
-  return {
+  const service = {
     /** For 04_user-access: whether the menu of this person has Project setup. */
     mayOpenSetup,
     /** For 04_user-access: { id, org_id: the customer }, or undefined. */
@@ -121,9 +226,10 @@ export function projectService({ database, now, activity, access }) {
 
     /**
      * Saves a new project as a draft in r0.1, with its creator as project admin.
-     * person: what the check gave. given: { code, profile }. change: the one of the request key.
+     * person: what the check gave. given: { code, profile }. change: the one of the request key. found: its folders, see
+     * createWithFolders.
      */
-    createProject(person, { code, profile }, change) {
+    createProject(person, { code, profile }, change, found) {
       const values = readProfile(profile);
       return change((transaction) => {
         // Again: the check was before the content arrived, and a role that was taken away counts at once (RULE-ACC-10).
@@ -134,13 +240,18 @@ export function projectService({ database, now, activity, access }) {
         const stamp = { at: timeText(now()), by: person.id };
         const customer = values.customer && access.organizationNamed(transaction, values.customer, person.id);
         const titleKey = keyOf(values.title);
-        refuse(problemsOf({ code, titleKey, customer }, person));
+        const folders = foldersToSave(values, found);
+        refuse({ ...problemsOf({ code, titleKey, customer }, person), ...problemsOfFolders(folders) });
         const org = customer ? customer.id : access.ownerId();
-        const id = store.addProject(transaction, { org, code, titleKey, ...stamp });
+        const id = store.addProject(transaction, {
+          ...{ org, code, titleKey, repositoryKey: repositoryKey(folders) },
+          ...stamp,
+        });
         store.addRevision(transaction, {
           ...{ org, project: id, number: FIRST_REVISION, ...stamp },
           ...{ title: values.title, description: values.description, owner: values.compliance_owner },
           customer: customer ? customer.id : null,
+          ...{ repository: folders.repository.path, output: folders.output.path },
         });
         activity.write(transaction, {
           action: CREATE,
@@ -164,16 +275,29 @@ export function projectService({ database, now, activity, access }) {
     },
 
     /**
-     * Saves the whole form (RULE-PRJ-18). person: what the check gave. given: { version: the one that the page saw,
-     * save: update or revision, profile }.
+     * The same with its folders. They are created after the save, which is what counts. The answer that a repeat gets too
+     * is from before that, so the page reads the project afterwards (S03-5).
      */
-    saveProject(person, code, { version, save, profile }) {
+    async createWithFolders(person, given, change) {
+      const values = readProfile(given.profile);
+      const found = await ofProjects.find(textsOf(values), { inUse: closedFor(person) });
+      service.createProject(person, given, change, found);
+      await prepareFolders(person, given.code, access.roleWith(person.id, CREATE_FEATURE) ?? person.role);
+    },
+
+    /**
+     * Saves the whole form (RULE-PRJ-18). person: what the check gave. given: { version: the one that the page saw,
+     * save: update or revision, profile }. found: its folders, see saveWithFolders. hasPassed: other folders are there and
+     * have passed the check. isTry: says no as a save would, and writes nothing.
+     */
+    saveProject(person, code, { version, save, profile }, { found, hasPassed = false, isTry = false } = {}) {
       const values = readProfile(profile);
       try {
         return database.change((transaction) => {
           const project = store.findProject(transaction, code);
+          values.folders = foldersToSave(values, found, project);
           // Again: a role that was taken away while the content was on its way counts at once (RULE-ACC-10).
-          const role = access.roleWith(person.id, 'project.update', project);
+          const role = access.roleWith(person.id, SAVE_FEATURE, project);
           if (!role) {
             throw new Refusal(403, 'not_allowed', 'You cannot change this project any more. Ask a project admin.');
           }
@@ -190,9 +314,18 @@ export function projectService({ database, now, activity, access }) {
           }
           const form = {
             ...{ values, customer, titleKey: keyOf(values.title) },
-            startsNext: save === 'revision' || project.approved_at !== null, // RULE-PRJ-17
+            // RULE-PRJ-17. And runs may have written in the folders of an approved project, so their revision stays (RULE-PRJ-10).
+            startsNext:
+              save === 'revision' ||
+              project.approved_at !== null ||
+              (project.status === 'approved' && values.folders.isOther),
+            hasPassed,
           };
           refuse(problemsOfSave(project, form, person));
+          if (isTry) throw ONLY_TRIED;
+          // Nobody checks an approved project again, so its folders have to be ready before (RULE-PRJ-14).
+          if (project.status === 'approved' && values.folders.isOther && !hasPassed)
+            throw new Error('The folders of an approved project were not prepared before the save');
           const number = writeSave(transaction, project, form, { at: timeText(now()), by: person.id });
           const after = store.findProject(transaction, code);
           activity.write(transaction, {
@@ -206,22 +339,71 @@ export function projectService({ database, now, activity, access }) {
           return projectAnswer(after, person, access);
         });
       } catch (error) {
+        if (error === ONLY_TRIED) return undefined;
         if (error !== NOTHING_TO_SAVE) throw error;
         return projectAnswer(store.findProject(database, code), person, access);
       }
     },
 
     /**
-     * What fits the text so far. given: { title, code: only for a project that is saved, and what is chosen }.
-     * Domains and packs come with the library, and the default folders with the story about folders.
+     * The same with its folders. Missing ones are created after the save, and the answer says how that went. The next save
+     * tries it again, also without another change.
      */
-    suggest: ({ title, code }) => ({
-      data: {
-        // The code of a saved project is fixed (RULE-PRJ-03).
-        code: code === undefined ? suggestCode(title, (one) => store.findByCode(database, one) !== undefined) : null,
-        ...{ domains: [], packs: [], not_covered: [], repository_folder: '', output_folder: '' },
-      },
-    }),
+    async saveWithFolders(person, code, given) {
+      const values = readProfile(given.profile);
+      const project = store.findProject(database, code);
+      const saved = Object.fromEntries(KINDS.map((kind) => [kind, project[FOLDERS[kind].field]]));
+      const found = await ofProjects.find(textsOf(values), {
+        inUse: closedFor(person, project.id),
+        saved,
+      });
+      const isOther = KINDS.some((kind) => found[kind].path && !isSame(found[kind].path, saved[kind]));
+      let hasPassed = false;
+      if (project.status === 'approved' && isOther) {
+        service.saveProject(person, code, given, { found, isTry: true });
+        const problems = await ofProjects.prepare({ repository: found.repository.path, output: found.output.path });
+        refuse(
+          Object.fromEntries(
+            KINDS.filter((kind) => problems[kind]).map((kind) => [
+              FOLDERS[kind].field,
+              ['RULE-PRJ-14', problemText({ reason: problems[kind] })],
+            ]),
+          ),
+        );
+        hasPassed = true;
+      }
+      service.saveProject(person, code, given, { found, hasPassed });
+      await prepareFolders(person, code, access.roleWith(person.id, SAVE_FEATURE, project) ?? person.role);
+      return service.getProject(person, code);
+    },
+
+    /**
+     * What fits the text so far. given: { title, customer, code: only for a project that is saved, chosen_code: typed for a
+     * new one, repository_folder: the one that the person chose, and what else is chosen }.
+     * Domains and packs come with the library.
+     */
+    async suggest(person, { title, customer, code, chosen_code, repository_folder: chosen }) {
+      // The code of a saved project is fixed (RULE-PRJ-03).
+      const free = code ? null : suggestCode(title, (one) => store.findByCode(database, one) !== undefined);
+      const about = { title, customer, code: code ?? chosen_code ?? free, chosen };
+      const folders = await ofProjects.suggest(about, closedFor(person, ownId(person, code)));
+      return { data: { code: free, domains: [], packs: [], not_covered: [], ...folders } };
+    },
+
+    /** The folders inside one, for choosing (PRJ-15). Folders of projects that this person may not open are left out. */
+    async listFolders(person, near) {
+      const canOpen = access.projectsOf(person.id, READ_FEATURE);
+      const { open = [], hidden = [] } = Object.groupBy(store.foldersInUse(database), ({ id }) =>
+        canOpen === 'all' || canOpen.includes(id) ? 'open' : 'hidden',
+      );
+      return { data: await ofProjects.list(near, { open, hidden }) };
+    },
+
+    /** One line for each folder, before it is saved. given: { code: only for a project that is saved, both folders }. */
+    async checkFolders(person, given) {
+      const texts = Object.fromEntries(KINDS.map((kind) => [kind, given[FOLDERS[kind].field].trim()]));
+      return { data: await ofProjects.check(texts, closedFor(person, ownId(person, given.code))) };
+    },
 
     /** One project in its current revision. The check has found it already. */
     getProject: (person, code) => projectAnswer(store.findProject(database, code), person, access),
@@ -239,7 +421,15 @@ export function projectService({ database, now, activity, access }) {
       return [...sums, ...store.lostRows(database).map((row) => ({ ...row }))];
     },
   };
+  return service;
 }
+
+/** For the entry: never a path. */
+const checkText = (row) =>
+  savedLines(row)
+    .filter(({ result }) => result === 'blocking')
+    .map(({ text }) => text)
+    .join(' ') || (row.folders_passed_at ? 'Passed' : 'Not checked yet');
 
 const ownCompany = (name) => `The customer has to stay your own company, ${name}.`;
 const peopleStay = (people) =>
@@ -283,6 +473,7 @@ function differences(before, after, { access, customerField }) {
     [DESCRIPTION, (row) => row.description],
     [customerField, (row) => customerName(row, access)],
     [OWNER, (row) => row.compliance_owner],
+    ...KINDS.map((kind) => [FOLDERS[kind].name, (row) => row[FOLDERS[kind].field]]),
   ];
   return parts
     .map(([field, read]) => ({ field, before: read(before), after: read(after) }))
@@ -301,10 +492,12 @@ function refuse(problems) {
 export const projectApi = (projects) => ({
   contract,
   handlers: {
-    createProject: ({ person, body, change }) => projects.createProject(person, body, change),
+    createProject: ({ person, body, change }) => projects.createWithFolders(person, body, change),
     listProjects: ({ person, query }) => projects.listProjects(person, query),
-    saveProject: ({ person, path, body }) => projects.saveProject(person, path.code, body),
+    saveProject: ({ person, path, body }) => projects.saveWithFolders(person, path.code, body),
     getProject: ({ person, path }) => projects.getProject(person, path.code),
-    suggest: ({ body }) => projects.suggest(body),
+    suggest: ({ person, body }) => projects.suggest(person, body),
+    listFolders: ({ person, query }) => projects.listFolders(person, query.near),
+    checkFolders: ({ person, body }) => projects.checkFolders(person, body),
   },
 });

@@ -4,8 +4,9 @@ import { html, show } from './html.mjs';
 /**
  * type: text, email or password, or lines for a text with several. autocomplete: what the browser or a password manager
  * may fill in. isCode: letters of equal width. isFixed: only to read. It keeps its place for the keyboard.
+ * beside: a button next to the field.
  */
-export function field({ name, label, type = 'text', autocomplete, hint, value, longest, isCode, isFixed }) {
+export function field({ name, label, type = 'text', autocomplete, hint, value, longest, isCode, isFixed, beside }) {
   const same = html`id="${name}" name="${name}" autocomplete="${autocomplete}" aria-describedby="${name}-hint"${
     longest && html` maxlength="${longest}"`
   } class="${isCode && 'mono'}${isFixed && ' fixed'}"${isFixed && html` readonly`}`;
@@ -14,7 +15,9 @@ export function field({ name, label, type = 'text', autocomplete, hint, value, l
     type === 'lines'
       ? html`<textarea ${same}>\n${value}</textarea>`
       : html`<input ${same} type="${type}" value="${value}">`;
-  return html`<div class="field"><label for="${name}">${label}</label>${input}
+  return html`<div class="field"><label for="${name}">${label}</label>${
+    beside ? html`<div class="path">${input}${beside}</div>` : input
+  }
     <span class="hint" id="${name}-hint">${hint}</span></div>`;
 }
 

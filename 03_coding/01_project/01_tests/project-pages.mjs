@@ -11,7 +11,7 @@ const SCRIPT = '<img src=x onerror=alert(1)> & "Co"';
 const FIELDS = ['title', 'description', 'customer', 'compliance_owner'];
 
 /** What the tests of these pages need besides the site. */
-const toolsOf = (place) => {
+export const toolsOf = (place) => {
   const { read, until, texts } = place;
   const click = (selector) => read(`document.querySelector('${selector}').click()`);
   const typedIn = (name) => read(`document.querySelector('[name="${name}"]').value`);
@@ -1023,12 +1023,19 @@ export const projectPageTests = (siteOf) => {
         await size(1280);
         await read("document.querySelector('h1').focus()");
         const order = [];
-        for (let i = 0; i < 7; i += 1) {
+        for (let i = 0; i < 12; i += 1) {
           await press('Tab');
-          order.push(await read('document.activeElement.name || document.activeElement.dataset.save'));
+          order.push(
+            await read(
+              '{ const { name, dataset } = document.activeElement; name || dataset.save || (dataset.choose ? "choose" : Object.keys(dataset)[0]); }',
+            ),
+          );
           assert.notEqual(await read('getComputedStyle(document.activeElement).outlineStyle'), 'none');
         }
-        assert.deepEqual(order, ['title', 'description', 'customer', 'code', 'compliance_owner', 'update', 'revision']);
+        assert.deepEqual(order, [
+          ...['title', 'description', 'customer', 'code', 'compliance_owner'],
+          ...['repository_folder', 'choose', 'output_folder', 'choose', 'check', 'update', 'revision'],
+        ]);
         // A long text can be read with the keyboard also when nobody may change it.
         await goTo('#/setup/SDC');
         await titled(SDC);

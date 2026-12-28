@@ -72,7 +72,7 @@ test('a new revision takes over everything that the form does not send yet', asy
   };
   const set = Object.keys(kept).map((name) => `${name} = ?`);
   change((transaction) => transaction.run(`UPDATE project_revision SET ${set}`, Object.values(kept)));
-  save(FULL, { by, as: 'revision' });
+  save({ ...FULL, repository_folder: 'D:\\a', output_folder: 'D:\\a\\sia' }, { by, as: 'revision' });
   const next = revisions()[1];
   for (const [name, value] of Object.entries(kept)) assert.equal(next[name], value, name);
 });

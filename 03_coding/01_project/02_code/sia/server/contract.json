@@ -771,6 +771,16 @@
             "pattern": "^[A-Z]{3,6}$",
             "description": "Left out for a new project"
           },
+          "chosen_code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "The code that the person typed for a new project. Only the default folder uses it"
+          },
+          "repository_folder": {
+            "type": "string",
+            "maxLength": 400,
+            "description": "The repository that the person chose. Then the default is only the output folder inside it"
+          },
           "title": {
             "type": "string",
             "maxLength": 80
@@ -901,7 +911,7 @@
           "code": {
             "type": "string",
             "pattern": "^[A-Z]{3,6}$",
-            "description": "Left out for a new project"
+            "description": "Left out for a new project. Its own folders are free then. It counts only for a person who may open this project"
           },
           "repository_folder": {
             "type": "string",

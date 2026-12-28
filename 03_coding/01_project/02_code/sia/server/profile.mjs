@@ -4,7 +4,7 @@ import { cleanLine, problemOf, withoutHidden } from '../../../../00_foundation/0
 
 // The same lengths as in the contract.
 const LONGEST = { title: 80, customer: 80, compliance_owner: 80, description: 500 };
-/** Nothing checks these yet, so nothing of them is saved. The stories with the folders and the library take them out. */
+/** Nothing checks these yet, so nothing of them is saved. The story with the library takes them out. */
 const NOT_BUILT = [
   'primary_domain',
   'other_domain',
@@ -15,8 +15,6 @@ const NOT_BUILT = [
   'data_types',
   'packs',
   'packs_removed',
-  'repository_folder',
-  'output_folder',
 ];
 
 /** Several lines are allowed here. */
@@ -28,13 +26,16 @@ const cleanText = (text) =>
     .trim()
     .normalize('NFC');
 
-/** Gives { title, description, customer, compliance_owner }. What was left out is ''. */
+/** Gives { title, description, customer, compliance_owner, repository_folder, output_folder }. What was left out is ''. */
 export function readProfile(given) {
   const values = {
     title: cleanLine(given.title),
     description: cleanText(given.description),
     customer: cleanLine(given.customer),
     compliance_owner: cleanLine(given.compliance_owner),
+    // As typed: a name on the disk can have two spaces. The folders module says what is wrong with a path.
+    repository_folder: given.repository_folder.trim(),
+    output_folder: given.output_folder.trim(),
   };
   const wrong = {};
   if (!values.title) wrong.title = 'Give your idea a title.'; // RULE-PRJ-01

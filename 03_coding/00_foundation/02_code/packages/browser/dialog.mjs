@@ -5,9 +5,9 @@ import { html, show } from './html.mjs';
 /**
  * Gives true when it was confirmed and "send" went well, false when it was closed.
  * content: what stands above the buttons. confirm: the words of its button, red with isDanger. check and send: see startForm.
- * signal: closes it when the question has become pointless.
+ * signal: closes it when the question has become pointless. start(dialog): makes its content work, once it is shown.
  */
-export function openDialog({ title, content, confirm, isDanger = false, check, send, signal }) {
+export function openDialog({ title, content, confirm, isDanger = false, check, send, signal, start = () => {} }) {
   const dialog = document.createElement('dialog');
   dialog.setAttribute('aria-labelledby', 'dialog-title');
   show(
@@ -51,5 +51,6 @@ export function openDialog({ title, content, confirm, isDanger = false, check, s
     dialog.showModal();
     // Not a field that only a password manager reads.
     dialog.querySelector('input:not([aria-hidden])')?.focus();
+    start(dialog);
   });
 }

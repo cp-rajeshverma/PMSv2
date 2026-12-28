@@ -32,7 +32,7 @@ const CODE = resolve(import.meta.dirname, '../../..');
 
 /**
  * Runs SIA or RAM until the process is asked to stop. The server log goes to the standard output.
- * connect({ database, now, settings }): makes the modules of this application, and gives { check, features, apis } for the
+ * connect({ database, now, settings, folders }): makes the modules of this application, and gives { check, features, apis } for the
  * server, { removeOld, lostRows } for the start and the nightly job, see nightlyBackup,
  * and { pages }: the folder with its pages.
  */
@@ -53,9 +53,9 @@ export async function runApplication(app, connect = () => ({})) {
     const build = buildNumber();
     database = await openDatabaseOf(app, settings, { now, log });
     if (!existsSync(settings.BACKUP_DIR)) log.warn('server', 'folder_missing', { setting: 'BACKUP_DIR' });
-    const parts = await openFolders(app, settings, log);
+    const { parts, folders } = await openFolders(app, settings, log);
     const { DATABASE_FILE: databaseFile, BACKUP_DIR: backupFolder } = settings;
-    const { removeOld = () => {}, lostRows, pages: folder, ...routes } = connect({ database, now, settings });
+    const { removeOld = () => {}, lostRows, pages: folder, ...routes } = connect({ database, now, settings, folders });
     const pages = folder && readPages(folder);
     if (folder && !pages) log.warn('server', 'pages_missing');
     const ofModules = { removeOld, lostRows };
@@ -126,13 +126,14 @@ export async function runCommand(app, work) {
 const openDatabaseOf = (app, { DATABASE_FILE: file, BACKUP_DIR: backupFolder }, { now, log }) =>
   openDatabase({ app, file, backupFolder, scripts: findScripts({ root: CODE, app }), now, log });
 
-/** The project folders and the exchange folder. A missing one is a warning (S08-5). Gives their checks for /health. */
+/** The project folders and the exchange folder. A missing one is a warning (S08-5). Gives { parts: their checks for /health, folders: of the projects, only in SIA }. */
 async function openFolders(app, settings, log) {
   const exchange = createExchange({ folder: settings.EXCHANGE_DIR, app, log });
   const starts = { EXCHANGE_DIR: exchange.open };
   const parts = { exchange: withLimit(exchange.check, TIME_FOR_FOLDERS) };
+  let folders;
   if (app === 'sia') {
-    const folders = createFolders({ workspace: settings.WORKSPACE_DIR, platform: Object.values(platformOf(settings)) });
+    folders = createFolders({ workspace: settings.WORKSPACE_DIR, platform: Object.values(platformOf(settings)) });
     starts.WORKSPACE_DIR = folders.check;
     parts.folders = withLimit(folders.check, TIME_FOR_FOLDERS);
   }
@@ -143,7 +144,7 @@ async function openFolders(app, settings, log) {
       ),
     ),
   );
-  return parts;
+  return { parts, folders };
 }
 
 /** Where the platform itself runs. No project may use these folders (RULE-PRJ-10). */

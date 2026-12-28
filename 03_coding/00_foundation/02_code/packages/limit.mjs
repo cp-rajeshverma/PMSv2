@@ -8,6 +8,7 @@ export function withLimit(ask, milliseconds) {
   let isLate = false;
   return async () => {
     const error = new Error(`The folder did not answer within ${milliseconds / 1000} seconds`);
+    error.isLate = true;
     if (isLate) throw error;
     asking ??= ask().finally(() => {
       asking = undefined;

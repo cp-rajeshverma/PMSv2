@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { insert } from '../../04_user-access/01_tests/place.mjs';
 import { projectService } from '../02_code/sia/server/service.mjs';
-import { siaOf } from './place.mjs';
+import { form, PEOPLE, siaOf } from './place.mjs';
 
 /** One for each action, as it is carried out once. A new action without one here fails the test. */
 const TRIES = {
@@ -16,6 +16,10 @@ const TRIES = {
     create();
     save({}, { as: 'revision' });
   },
+  project_prepare_folders: async ({ projects, person, database, inside }) => {
+    const folders = { repository_folder: inside('a'), output_folder: inside('a', 'sia') };
+    await projects.createWithFolders(person(PEOPLE.meera, 'Platform admin'), form(folders), database.change);
+  },
 };
 
 test('BR-ACT-01: each declared action has a try, and gives one entry', async (t) => {
@@ -26,7 +30,7 @@ test('BR-ACT-01: each declared action has a try, and gives one entry', async (t)
   assert.deepEqual(declared.sort(), Object.keys(TRIES).sort());
   for (const [action, act] of Object.entries(TRIES)) {
     const place = await siaOf(t);
-    act(place);
+    await act(place);
     assert.equal(place.entries().filter((entry) => entry.action === action).length, 1);
   }
 });

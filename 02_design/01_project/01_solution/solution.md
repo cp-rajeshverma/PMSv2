@@ -4,7 +4,7 @@ template: solution-design
 capability: 01_project
 status: final
 created: 2026-12-26
-updated: 2026-12-28
+updated: 2026-12-29
 sources:
   - ../../../01_mockup/01_project/02_brd/BRD.md
   - ../../../01_mockup/01_project/01_ux/EXPERIENCE.md
@@ -57,7 +57,7 @@ A module never calls one that is built later (S01-4). That is why the run module
 
 ### What it needs from the foundation
 
-Access, activity, folders, jobs and exchange exist. The library is built before domains, regions, data types and packs can be chosen. Until then the service refuses these fields, and until the story with the folders also the two folders.
+Access, activity, folders, jobs and exchange exist. The library is built before domains, regions, data types and packs can be chosen. Until then the service refuses these fields.
 
 | Part | Needed here | Its own design |
 |---|---|---|
@@ -103,11 +103,11 @@ All rules are in the service (ADR-010). The last column names the function that 
 | 07 A decision is kept | Removed packs are stored as `pack_removed` and sent with each suggestion request | `suggest` |
 | 08 Packs are checklists | `not_covered` in the answer; fixed text on the page | `suggest` |
 | 09 Default folder | [Default folders](#default-folders) | `suggest` |
-| 10 One repository each | Real paths of all projects are compared: same, inside or above. Both folders of every project count, also archived ones. The folder of the platform is that of the running code, the database, the backups and the exchange, not a clone of its repository in the workspace | `saveProject`, `checkFolders` |
+| 10 One repository each | Real paths of all projects are compared: same, inside or above. Both folders of every project count, also archived ones, and after the first approval also those of earlier revisions: SIA may have written there. The folder of the platform is that of the running code, the database, the backups and the exchange, not a clone of its repository in the workspace | `saveProject`, `checkFolders` |
 | 11 Folders on the server | Every path goes through the folders module (AD-11) | Folders module |
 | 12 Folders of the server only | The page has no other way to choose a folder | Page |
-| 13 Output folder | Not the repository and not above it. Writing goes only through the folders module | `checkFolders`, folders module |
-| 14 Complete before sending | The service lists what is missing. The folder check runs again when sending. After the approval nobody checks again, so an approved project cannot lose what it needed: description and customer, and the other parts once they can be saved | `sendProject`, `saveProject` |
+| 13 Output folder | Not the repository and not above it. Writing goes only through the folders module | `saveProject`, `checkFolders`, folders module |
+| 14 Complete before sending | The service lists what is missing. The folder check runs again when sending. After the approval nobody checks again, so an approved project cannot lose what it needed: description, customer and folders, and the other parts once they can be saved. Other folders are created and pass the check before they are saved | `sendProject`, `saveProject` |
 | 15 Locked in review | No save while the status is in review, or while archived | `saveProject` |
 | 16 Own project | Allowed. The activity entry says "own project" | `approveProject` |
 | 17 Change after approval | An approved revision cannot change; the next save copies it | `saveProject` |
@@ -127,7 +127,7 @@ First letters of the words, then the next consonants of the last word, up to thr
 - Accents are removed, and only the letters A to Z count. "Children's" is one word, "E-commerce" are two.
 - The page asks 300 ms after the last key in the title, and only while the code is empty or suggested. A code that the person typed stays.
 - A suggestion can be taken by somebody else before the save. Then the save is refused at the field.
-- Until the stories about folders and the library, the same answer gives no domains, no packs and empty folders.
+- Until the story about the library, the same answer gives no domains and no packs.
 
 ### Suggesting domains and packs
 
@@ -142,7 +142,11 @@ First letters of the words, then the next consonants of the last word, up to thr
 - `<workspace>\<customer>\<title>` in lower case. Accents are removed, everything except letters a–z and digits becomes a hyphen, and each name has at most 60 characters.
 - Names that Windows reserves, such as `con` or `nul`, get `-project` added.
 - If nothing is left of the title, the code is used. If nothing is left of the customer, there is no default and the person chooses a folder.
-- If the default is already used by another project, the code is added: `shop-orders-sho`.
+- If the default is already used by another project, the code is added: `shop-orders-sho`. If that one is used too, there is no default.
+- The code is the one that the person typed (`chosen_code`), otherwise the suggested one.
+- When the person chose the repository, the request names it, and the default is only `sia` inside it. The server puts the path together, because it knows its own signs between folders.
+- With each change of customer or title a default disappears until the new one is there, like the suggested code. So an early save cannot keep the folder of an earlier title.
+- Without the workspace there is no default. `folders_problem` says why, and code and everything else still work.
 
 ### Sending back
 
@@ -154,6 +158,8 @@ The comment needs more than spaces. `sendProjectBack` refuses it otherwise, with
 
 - **Without a difference** "update" writes nothing: no version, no revision, no entry. "Save as revision" always starts the next revision, with an entry.
 - **A repeat** of the last save gets the saved project, not 409, because perhaps only the answer was lost (S03-4). It is a repeat when the version is one higher than the page saw, the same person made this save as the last change, and the content is the same. Times have whole seconds. So if one person starts a revision and changes it again within one second, a third request for another revision with the same text counts as a repeat too. No text is lost, but there is no further revision. This is accepted.
+- **Folders** are looked up before the transaction, because a change cannot wait for the disk. Inside it the service compares their real paths again with those of all other projects.
+- **What is saved** is only a real path that the project can use. Anything else is refused at its field (422): not complete, outside, a wrong name, the platform, another project, an output folder above the repository, and a folder that cannot be reached. Folders that did not change need no disk, so a project can be saved while the workspace is away.
 - **The entry** names every changed value before and after, and the revision when a new one starts. Its role is the one that allows the save at that moment.
 
 **The description** is saved without characters that nobody can see, such as a soft hyphen from Word. The person could not find them, and they could hide something from the reader of a prompt. Emoji stay whole, and every kind of line break becomes a normal one. A title, a customer or a compliance owner with such characters is refused, because these are compared or stand for a person.
@@ -167,7 +173,9 @@ The comment needs more than spaces. `sendProjectBack` refuses it otherwise, with
 - When a save got no answer, nobody knows what is saved. The fields that were sent count as changed from then on, also when the person takes the change back.
 - Fields that the person did not change follow the project. Otherwise "Keep my text" would take back what somebody else saved in them.
 - While nobody may save, for example in review, the text stays in the browser and is shown next to the saved one.
+- A default folder that SIA filled in is not typed text: it asks nobody before leaving, and is not compared after a conflict. Once it was sent without an answer, it counts, because it can be saved.
 - Two tabs with the same project: the store has the text of the one that was typed last. Saving in one tab never removes the text of the other. A tab whose text is not stored asks before it closes.
+- While it is not known whether a new project was saved, SIA fills in no code and no folders by itself. Otherwise the repeat would differ from the first request.
 - A new project keeps its request key with the text. So when only the answer was lost, saving again after a reload opens the project and makes no second one.
 
 ### The list
@@ -197,9 +205,14 @@ Two projects can get the same title, code or folder at nearly the same moment. S
 ### Creating folders
 
 1. The save is written to the database. This is what counts.
-2. SIA creates missing folders. A repository folder that SIA created, or that is empty, gets `01_mockup`, `02_design`, `03_coding` and `docs`. One that holds only some of these, all empty, is completed: an earlier attempt ended halfway.
+2. SIA creates missing folders, and tries both. A repository folder that SIA created, or that is empty, gets `01_mockup`, `02_design`, `03_coding` and `docs`. One that holds only some of these, all empty, is completed: an earlier attempt ended halfway.
 3. The project keeps the real paths. If one leads somewhere else later, every access is refused.
-4. If that fails, the project stays saved, the folder line says what went wrong, and sending for approval is off until the check passes.
+4. If that fails, the project stays saved, the folder line says what went wrong, and sending for approval is off until the check passes. The next save tries it again, also when nothing else has changed.
+
+- **The result** is kept with the revision: `folders_passed_at`, or a short word for what is wrong in `repository_problem` and `output_problem`. It has an entry of its own (`project_prepare_folders`), without a path. Nobody entered it, so `changed_at`, `changed_by` and the version stay, and a page that is open can still save. It counts only when the revision still has these folders.
+- **After creating a project** the page reads it again. The first answer is stored with the request key before the folders exist, and a repeat can come after somebody else has saved. So the page never works with an earlier version.
+- **When the server ends in between,** the project has folders without a result: "Not checked yet". The next save makes them.
+- **An approved project** gets other folders only when they are there and have passed. They always start the next revision, also with "update". Otherwise nobody would know any more in which folders its runs have written. Steps 1 and 2 change places: first everything is checked as for a save, then the folders are made, then the project is saved. If the save is refused at the last moment, empty folders stay behind.
 
 ### Customer and people
 
@@ -215,6 +228,14 @@ Approving, archiving, restoring, and a new title or customer of an approved proj
 
 Only a real attempt shows whether SIA can write in a folder. If the output folder exists, the check writes an empty file and removes it at once. If not, the line says that SIA will create the folder.
 
+The folder of another project is recognized before anything in it is read, also when the path goes through a link or a file. So the check says only "already used", whatever is in there. The code of the project counts only for somebody who may open it. Otherwise a person could name a foreign project to look into its folder.
+
+### The list of folders
+
+- It starts at the nearest folder that exists and that this person may see. For a hidden folder it gives the same answer as for one that does not exist.
+- Hidden are the folders of projects that this person may not open, everything in them, and each folder above that holds no project they may open. With such a folder everything in it is hidden too.
+- Links, hidden folders of the system and names that cannot be used are left out.
+
 ## What could be misused
 
 | Misuse | Prevented by |
@@ -223,6 +244,8 @@ Only a real attempt shows whether SIA can write in a folder. If the output folde
 | Someone opens a project of another customer by typing its code | 404, the same answer as for an unknown code (S03-8) |
 | The folder list shows names of other customers | Folders of projects a person may not open are left out, and so is a customer folder that holds only those |
 | A path with `..`, a link or a network address leads out of the workspace | The real path is checked on every access, not only at setup (AD-11) |
+| Somebody saves a project in the customer folder of another company, to see the names in there | For people of a customer a folder directly in the workspace is closed when it holds only projects of other companies. The answer is "already used". A folder without any project is open for everybody who may set up projects. This is accepted |
+| Asking about paths outside the workspace, to learn which files the server has | Every such path gets the same answer. Another disk is not touched |
 | A folder is replaced by a link after the check | The same: checked again before every write |
 | A network address makes SIA contact a computer of the person's choice | Refused before anything is contacted, except the share of the workspace |
 | Trying titles, codes or folders to find out about other projects | The answer only says "already used", without a name. This remains visible and is accepted |
@@ -268,6 +291,8 @@ Changed on 28 December 2026 with story 16, as agreed by Rajesh Verma: [saving](#
 Changed on 28 December 2026 with story 17: `for_setup`, `can.setup` and `mayOpenSetup`, see [the list](#the-list).
 
 Changed on 28 December 2026 with story 18: details of [suggesting a code](#suggesting-a-code), characters that nobody can see, [text that is not saved yet](#text-that-is-not-saved-yet), and the texts for a missing title and a wrong code, which are in the contract (`x-text`).
+
+Changed on 29 December 2026 with story 19: [default folders](#default-folders), [saving](#saving), [creating folders](#creating-folders), [the check](#checking-the-output-folder) and [the list](#the-list-of-folders), folders of earlier revisions (rule 10), and two columns for what is wrong. In the contract: `chosen_code` and `repository_folder` for a suggestion, and `folders_problem` in its answer.
 
 ## Approval
 

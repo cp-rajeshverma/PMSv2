@@ -5,8 +5,9 @@ import { accessService } from '../../../04_user-access/02_code/packages/server/s
 /**
  * The modules of SIA, with the features of all of them declared but not saved. For the server and for
  * commands: a module that is missing here would lose its features when a command saves them.
+ * folders: the project folders. Only the server has them.
  */
-export function modulesOf({ database, now, settings }) {
+export function modulesOf({ database, now, settings, folders }) {
   const activity = activityService({ now });
   const { ADDRESS: address, OWN_COMPANY: organization } = settings;
   // User access asks for projects, and the project module asks who somebody is. Neither imports the other's code
@@ -19,6 +20,6 @@ export function modulesOf({ database, now, settings }) {
     projectsOfCustomer: (organization) => projects.projectsOfCustomer(organization),
     mayOpenSetup: (person) => projects.mayOpenSetup(person),
   });
-  projects = projectService({ database, now, activity, access });
+  projects = projectService({ database, now, activity, access, folders });
   return { access, projects };
 }

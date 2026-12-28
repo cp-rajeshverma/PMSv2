@@ -7,6 +7,9 @@ const STATUS = {
   in_review: ['In review', '◔', 'info'],
   approved: ['Approved', '✓', 'ok'],
   archived: ['Archived', '▣', ''],
+  // Of a check
+  passed: ['Passed', '✓', 'ok'],
+  blocking: ['Blocking', '✕', 'bad'],
 };
 export const statusName = (status) => STATUS[status][0];
 export function badge(status) {

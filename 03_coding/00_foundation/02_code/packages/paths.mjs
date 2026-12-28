@@ -1,6 +1,7 @@
 // Names and places of files: what may be used, and where a path really leads (AD-11).
 import { lstat, realpath, stat } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
+import { hasHidden } from './text.mjs';
 
 const onWindows = process.platform === 'win32';
 // Windows gives these to devices, also with an ending like .txt. Windows 11 creates them, but other programs fail on them.
@@ -8,11 +9,19 @@ const DEVICE = /^(con|prn|aux|nul|conin\$|conout\$|(com|lpt)[0-9¹²³]) *(\.|$)
 const NOT_IN_NAMES = /[<>:"/\\|?*]/; // ":" would write into a hidden part of another file
 const LONGEST_NAME = 255;
 
-/** reason: a short fixed word for the module that asked. The message never holds a path, which can name a person (S06-4). */
+/**
+ * reason: a short fixed word for the module that asked. The message never holds a path, which can name a person (S06-4).
+ * way: the real places on the way to the folder, the deepest first. Only to compare them, never for a text or the log.
+ */
 export class FolderProblem extends Error {
-  constructor(reason, message) {
+  #way;
+  constructor(reason, message, way = []) {
     super(message);
     this.reason = reason;
+    this.#way = way;
+  }
+  get way() {
+    return this.#way;
   }
 }
 
@@ -32,6 +41,7 @@ export function nameProblem(name) {
   if (name.length > LONGEST_NAME) return 'is too long';
   if (NOT_IN_NAMES.test(name) || [...name].some((sign) => sign < ' '))
     return 'has a sign that is not possible in a name';
+  if (hasHidden(name)) return 'has a sign that nobody can see'; // two folders would look the same
   if (/[. ]$/.test(name)) return 'ends with a dot or a space';
   if (DEVICE.test(name)) return 'is reserved by Windows';
   return undefined;
@@ -47,13 +57,14 @@ export function isComplete(path) {
 /** The computer and its share in a network address, or nothing for a path on a disk. */
 export const shareOf = (path) => /^[\\/]{2}([^\\/]+)[\\/]+([^\\/]+)/.exec(path)?.slice(1).join('/').toLowerCase();
 
-const key = (path) => (onWindows ? path.toLowerCase() : path);
-export const isSame = (one, other) => key(one) === key(other);
+/** The same for two paths of one folder. */
+export const pathKey = (path) => (onWindows ? path.toLowerCase() : path);
+export const isSame = (one, other) => pathKey(one) === pathKey(other);
 
 /** How the first of two real places lies to the second: "same", "inside", "above", or nothing. */
 export function relation(one, other) {
   if (isSame(one, other)) return 'same';
-  const within = (inner, outer) => key(inner).startsWith(key(outer.endsWith(sep) ? outer : outer + sep));
+  const within = (inner, outer) => pathKey(inner).startsWith(pathKey(outer.endsWith(sep) ? outer : outer + sep));
   if (within(one, other)) return 'inside';
   return within(other, one) ? 'above' : undefined;
 }
@@ -77,6 +88,14 @@ export async function realPlace(path) {
     if (dirname(at) === at) throw new FolderProblem('unreachable', 'The disk or computer cannot be reached');
     missing.unshift(basename(at));
   }
+}
+
+/** Where each part of a path really is, the deepest first. Parts that are not there or cannot be read are left out. */
+export async function realWay(path) {
+  const parts = [path];
+  while (dirname(parts.at(-1)) !== parts.at(-1)) parts.push(dirname(parts.at(-1)));
+  const places = await Promise.all(parts.map((part) => realpath(part).catch(() => undefined)));
+  return places.filter((place) => place !== undefined);
 }
 
 async function isThere(path) {

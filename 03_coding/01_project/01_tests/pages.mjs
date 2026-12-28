@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { browserTests, CONTRAST, FITS } from '../../00_foundation/01_tests/browser.mjs';
 import { freePort } from '../../04_user-access/01_tests/pages.mjs';
 import { cheapHash, PASSWORD } from '../../04_user-access/01_tests/site.mjs';
+import { folderPageTests } from './folder-pages.mjs';
 import { PEOPLE, siaOf } from './place.mjs';
 import { projectPageTests } from './project-pages.mjs';
 
@@ -21,10 +22,10 @@ let browser;
 let pages;
 
 /** SIA with four projects: SDC in review, OCP approved, OWN a draft without a customer, OLD archived. */
-async function siteOf(t, { isEmpty = false } = {}) {
+async function siteOf(t, { isEmpty = false, files } = {}) {
   const port = await freePort();
   const address = `http://sia.localhost:${port}`; // browsers accept the cookie there without HTTPS
-  const sia = await siaOf(t, { address, pages });
+  const sia = await siaOf(t, { address, pages, files });
   const { create, setProject, change, server, later } = sia;
   change((transaction) => transaction.run('UPDATE user SET password_hash = ?', [HASH]));
   later((Date.now() - sia.now().getTime()) / 60_000); // the clock of this computer, as the browser has it
@@ -429,6 +430,6 @@ const tests = [
 
 /** name: Edge or Chrome. */
 export const projectTests = (name) =>
-  browserTests(name, [...tests, ...projectPageTests(siteOf)], (parts) => {
+  browserTests(name, [...tests, ...projectPageTests(siteOf), ...folderPageTests(siteOf)], (parts) => {
     ({ browser, pages } = parts);
   });

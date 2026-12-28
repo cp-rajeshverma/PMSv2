@@ -138,8 +138,18 @@ On 28 December 2026, before story 15. What is not in a design yet gets there wit
 | 18 | Every request names the person to whom the page belongs. When somebody else is signed in, the server refuses, and the page covers its content and offers to load again. It also asks when the tab becomes visible |
 | 18 | Unsaved text comes back after a reload or a closed tab, with a notice and "Discard". Leaving the page asks, and "Leave" deletes it. Signing out names what is unsaved, and deletes it |
 | 18 | After a conflict the page shows which fields differ, with "Use the saved version" and "Keep my text" |
-| 19 | The first answer with a request key is saved before the folders exist. The story decides how the page learns of the result without an outdated version |
+| 19 | The first answer with a request key is saved before the folders exist. The page reads the project after creating it, so it never has an outdated version |
+| 21 | `getProjectOptions` comes with the lists of the library. Until then the page says "inside the workspace" without its path |
 | 02_run | The project selector comes with the first page that depends on it |
+
+Decided while story 19 was built, on 29 December 2026, and reported to Rajesh Verma with it. Details are in the [design](../02_design/01_project/01_solution/solution.md#creating-folders).
+
+| Story | Decided |
+|---|---|
+| 19 | A path that no project can use is refused at its field when saving. What is saved without a passed check is a folder that SIA could not create or cannot use |
+| 19 | After the first approval the folders of earlier revisions stay with their project, because SIA may have written there |
+| 19 | An approved project gets other folders only when they are there and have passed the check. This always starts the next revision |
+| 19 | For people of a customer, a folder directly in the workspace is closed when it holds only projects of other companies |
 
 ## Open points
 
@@ -154,7 +164,7 @@ On 28 December 2026, before story 15. What is not in a design yet gets there wit
 | On the development computer the start of any program is slow: 0.2 seconds for the smallest one, more than a second while browsers run, and up to 48 seconds for a page of a browser. Two security programs are installed, and they are the likely reason, which was not proven. An exception for the folder of the project would make `npm run check` faster | Whoever manages the computer |
 | Tests in Firefox (S11-8). It is not installed on the development computer, and the helper of the tests controls only Edge and Chrome. Decided by Rajesh Verma on 28 December 2026: later | Before go-live |
 | The dialog "Sign in again" says "Your session has ended. This page stays as it is." and shows the email. The mockup says "after a time without use", which is not always the reason. The mockup gets the new text | With the other texts of user access, before step 2 |
-| The page of a project lists everything that is missing for the approval, also what has no field yet: domain, region, data types and folders | Stories 19 and 21 |
+| The page of a project lists everything that is missing for the approval, also what has no field yet: domain, region and data types | Story 21 |
 | Two windows next to each other: when somebody else signs in in one, the other stays visible until its next request | Accepted, look at it again before go-live |
 | "What each role may do" has no page yet, so "Your account" has no link to it | Step 2 of user access |
 | The key flow of user access in the UX (a project admin brings a designer into the project) needs inviting. Until then the whole path of a person is tested: link, account, new password, out and in | Step 2 of user access |
