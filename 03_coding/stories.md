@@ -51,7 +51,7 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 | 17 | Project list as first page of SIA | PRJ-10 | Done, `9464f69` |
 | 18 | Project page with the part "Your idea" and a suggested code, unsaved text, and another person in the same browser | PRJ-01, PRJ-02, PRJ-11, PRJ-13, AD-12 | Done, `de6981f` |
 | 19 | Folders: default, choose, check, create | PRJ-06, PRJ-07, PRJ-15, PRJ-16 | Done, `bd1ef22` |
-| 20 | Library, loading part, of `08_configuration`. It needs its own approved design first | AD-14, stories 21 and 22 | Planned |
+| 20 | Library, loading part, of `08_configuration`. Its [design](../02_design/08_configuration/01_solution/solution.md) is approved. Server only | AD-14, stories 21 and 22 | Planned |
 | 21 | Domains, regions, data types, packs and their suggestions | PRJ-03 to PRJ-05, PRJ-17 | Planned |
 | 22 | Send, withdraw, send back, approve, read earlier revisions | PRJ-12 | Planned |
 | 23 | Archive, restore, and the project list for RAM | PRJ-14 | Planned |
@@ -151,6 +151,12 @@ Decided while story 19 was built, on 29 December 2026, and reported to Rajesh Ve
 | 19 | An approved project gets other folders only when they are there and have passed the check. This always starts the next revision |
 | 19 | For people of a customer, a folder directly in the workspace is closed when it holds only projects of other companies |
 
+On 29 December 2026, with the design of `08_configuration`, loading part.
+
+| Story | Agreed |
+|---|---|
+| 21 | The gaps in `01_project` that the design names under [what stories 21 and 22 need](../02_design/08_configuration/01_solution/solution.md#what-stories-21-and-22-need): `offered`, the list of packs, "Starter" and "No longer offered". Mockup and UX get the two words first |
+
 ## Open points
 
 | Point | Decide with |
@@ -164,6 +170,7 @@ Decided while story 19 was built, on 29 December 2026, and reported to Rajesh Ve
 | On the development computer the start of any program is slow: 0.2 seconds for the smallest one, more than a second while browsers run, and up to 48 seconds for a page of a browser. Two security programs are installed, and they are the likely reason, which was not proven. An exception for the folder of the project would make `npm run check` faster | Whoever manages the computer |
 | Tests in Firefox (S11-8). It is not installed on the development computer, and the helper of the tests controls only Edge and Chrome. Decided by Rajesh Verma on 28 December 2026: later | Before go-live |
 | The dialog "Sign in again" says "Your session has ended. This page stays as it is." and shows the email. The mockup says "after a time without use", which is not always the reason. The mockup gets the new text | With the other texts of user access, before step 2 |
+| Who confirms the starter packs, and how a project learns that a new pack may concern it | Before the first project with sensitive data of a real customer; the page for packs (CFG-03) |
 | The page of a project lists everything that is missing for the approval, also what has no field yet: domain, region and data types | Story 21 |
 | Two windows next to each other: when somebody else signs in in one, the other stays visible until its next request | Accepted, look at it again before go-live |
 | "What each role may do" has no page yet, so "Your account" has no link to it | Step 2 of user access |

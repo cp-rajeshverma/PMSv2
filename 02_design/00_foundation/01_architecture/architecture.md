@@ -195,9 +195,9 @@ A module may use a module with a lower or equal build order. It never uses one t
 
 ### AD-14 — The library fills the database once
 
-- **Applies to:** templates, compliance packs, rubrics, metrics, model profiles
+- **Applies to:** domains, regions, data types, templates, compliance packs, rubrics, metrics, model profiles
 - **Prevents:** two versions of the same template in force
-- **Rule:** files in `library/` are loaded when the platform is installed or when a platform admin imports a new version. After that the database is the truth. Every item has revisions, and a run records which ones it used.
+- **Rule:** files in `library/` are loaded when the platform is installed, or when a new version is imported after a platform admin decided so. After that the database is the truth. Every item has revisions, and a run records which ones it used.
 
 ## Conventions
 
@@ -327,6 +327,7 @@ Activity and usage keep the number of a run as text, so they stay when the run i
 | Published run | SIA | RAM | Approved | `02_design/02_run/02_contracts/` |
 | History of a project, a part of the published run | SIA | RAM | Approved | `02_design/03_activity-log/02_contracts/` |
 | Go or no-go decision | RAM | SIA | To be written | `02_design/15_quality/02_contracts/` |
+| Library, delivered with SIA and not exchanged. So it has no sequence number and no project code | The platform | SIA | Approved | `02_design/08_configuration/02_contracts/` |
 | Parts shared by all APIs | – | All APIs | Approved | `02_design/00_foundation/05_contracts/common.yaml` |
 | API of each capability | Its server | Its browser pages | `01_project` to `04_user-access` approved, others with the capability | `02_design/<capability>/02_contracts/` |
 
@@ -376,9 +377,12 @@ Changed on 27 December 2026, as approved by Rajesh Verma with the plan of the co
 
 Changed on 28 December 2026, after decisions of Rajesh Verma on the database: AD-2, AD-4 and AD-7, see [ADR-010](../04_adr/ADR-010-database-holds-entities-only.md). With story 18 of the coding lane: the header `Page-Person`.
 
+Changed on 29 December 2026, as approved by Rajesh Verma with the design of `08_configuration`, loading part: AD-14, and the contract of the library.
+
 ## Approval
 
 | Role | Name | Decision | Date |
 |---|---|---|---|
 | Owner of the MVP scope | Rajesh Verma | Approved | 26 Dec 2026 |
 | Owner of the MVP scope | Rajesh Verma | Changes of 28 December approved | 28 Dec 2026 |
+| Owner of the MVP scope | Rajesh Verma | Changes of 29 December approved | 29 Dec 2026 |

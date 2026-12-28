@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "version": 2,
+  "domains": [
+    { "id": "it", "name": "Information Technology", "words": ["software", "development"], "sub_domains": [{ "id": "software-development", "name": "Software development" }, { "id": "platforms-and-tools", "name": "Platforms and tools", "offered": false }] },
+    { "id": "other", "name": "Other", "words": [], "sub_domains": [] }
+  ],
+  "regions": [{ "id": "in", "name": "India" }],
+  "data_types": [{ "id": "personal", "name": "Personal data of people" }, { "id": "none", "name": "None of these" }],
+  "not_covered": [{ "id": "it", "text": "There is no pack yet for rules on artificial intelligence.", "domains": ["it"] }],
+  "packs": [
+    {
+      "id": "dpdp",
+      "short_name": "DPDP",
+      "name": "DPDP Act (India)",
+      "standard": "Digital Personal Data Protection Act, 2023, and the Rules of November 2025 (India)",
+      "scope": "Solutions that process digital personal data of people in India",
+      "reason": "Personal data of people in India",
+      "data_types": ["personal"],
+      "regions": ["in"],
+      "confirmed": { "by": "Data protection officer", "on": "2027-01-15" },
+      "rules": [{ "id": "DPDP-01", "title": "Personal data and purpose identified", "text": "Every personal data item and the purpose it is processed for are identified in the requirements and the data model.", "stages": [2, 3], "artifacts": ["brd", "design"] }]
+    },
+    {
+      "id": "iso-27001",
+      "short_name": "ISO 27001",
+      "name": "ISO/IEC 27001 (information security)",
+      "standard": "ISO/IEC 27001:2022",
+      "scope": "Any solution that holds or processes business or personal data",
+      "reason": "Not tied to a domain or a region.",
+      "for_any_project": true,
+      "confirmed": null,
+      "rules": [{ "id": "ISO27001-02", "title": "Access control", "text": "Access follows least privilege, roles are defined per function, and a periodic review of access is described.", "stages": [3], "artifacts": ["design"] }]
+    }
+  ]
+}

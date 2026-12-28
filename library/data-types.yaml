@@ -1,0 +1,8 @@
+# Sensitive data. "none" always has to be there: it is the answer "I looked, and there is nothing".
+data_types:
+  - { id: personal, name: Personal data of people }
+  - { id: health, name: Health data }
+  - { id: cards, name: Payment card data }
+  - { id: children, name: Data of children }
+  - { id: financial, name: Financial records or transactions }
+  - { id: none, name: None of these }

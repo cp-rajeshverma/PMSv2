@@ -1,0 +1,110 @@
+# Business domains, with the words that point to them in a title or description.
+# Words: single, English, lower case, only letters and digits. SIA also finds them with an added "s", so other plurals are written out.
+# Left out on purpose, because they are common in any description of software, some of them as verbs: appointment, card, claim,
+# course, credit, delivery, learning, leave, library, licence, machine, network, order, permit, plant, policy, premium, production,
+# public, store.
+# The order here decides when two domains have the same number of words. "other" always has to be there, without words.
+domains:
+  - id: healthcare
+    name: Healthcare
+    words: [clinic, patient, doctor, nurse, hospital, medical, health, healthcare, pharmacy, pharmacies, telehealth]
+    sub_domains:
+      - { id: clinical-records, name: Clinical records }
+      - { id: healthcare-billing, name: Claims and billing }
+      - { id: pharmacy, name: Pharmacy }
+      - { id: telehealth, name: Telehealth }
+      - { id: medical-devices, name: Medical devices }
+      - { id: public-health, name: Public health }
+  - id: education
+    name: Education
+    words: [student, school, teacher, exam, college, university, universities, classroom, education]
+    sub_domains:
+      - { id: admissions, name: Admissions }
+      - { id: learning-management, name: Learning management }
+      - { id: student-records, name: Student records }
+      - { id: examinations, name: Examinations }
+      - { id: education-fees, name: Fees and finance }
+  - id: retail
+    name: Retail and e-commerce
+    words: [shop, webshop, cart, checkout, catalogue, catalog, retail, retailer, commerce, ecommerce]
+    sub_domains:
+      - { id: online-store, name: Online store }
+      - { id: point-of-sale, name: Point of sale }
+      - { id: inventory-and-supply, name: Inventory and supply }
+      - { id: retail-loyalty, name: Loyalty }
+      - { id: retail-delivery, name: Delivery }
+  - id: banking
+    name: Banking and financial services
+    words: [bank, banking, payment, lending, loan, wallet, treasury]
+    sub_domains:
+      - { id: retail-banking, name: Retail banking }
+      - { id: payments, name: Payments }
+      - { id: cards, name: Cards }
+      - { id: lending, name: Lending }
+      - { id: treasury-and-markets, name: Treasury and markets }
+      - { id: know-your-customer, name: Know your customer }
+      - { id: wealth-management, name: Wealth management }
+  - id: insurance
+    name: Insurance
+    words: [insurance, insurer, underwriting, policyholder]
+    sub_domains:
+      - { id: policy-administration, name: Policy administration }
+      - { id: insurance-claims, name: Claims }
+      - { id: underwriting, name: Underwriting }
+      - { id: distribution-and-agents, name: Distribution and agents }
+  - id: public
+    name: Public sector and government
+    words: [citizen, council, government, ministry, ministries, municipal, tax, taxes]
+    sub_domains:
+      - { id: citizen-services, name: Citizen services }
+      - { id: licences-and-permits, name: Licences and permits }
+      - { id: tax-and-revenue, name: Tax and revenue }
+      - { id: social-benefits, name: Social benefits }
+      - { id: public-records, name: Records }
+  - id: telecom
+    name: Telecom
+    words: [telecom, subscriber, broadband, sim, roaming]
+    sub_domains:
+      - { id: telecom-billing, name: Billing }
+      - { id: network-operations, name: Network operations }
+      - { id: customer-care, name: Customer care }
+      - { id: service-provisioning, name: Service provisioning }
+  - id: manufacturing
+    name: Manufacturing
+    words: [factory, factories, manufacturing, manufacturer, assembly]
+    sub_domains:
+      - { id: production-planning, name: Production planning }
+      - { id: manufacturing-quality, name: Quality }
+      - { id: maintenance, name: Maintenance }
+      - { id: supply-chain, name: Supply chain }
+  - id: travel
+    name: Travel and hospitality
+    words: [hotel, travel, flight, trip, guest, airline, reservation]
+    sub_domains:
+      - { id: booking, name: Booking }
+      - { id: travel-loyalty, name: Loyalty }
+      - { id: travel-operations, name: Operations }
+  - id: hr
+    name: HR and payroll
+    words: [employee, payroll, attendance, recruitment, salary, salaries, timesheet]
+    sub_domains:
+      - { id: payroll, name: Payroll }
+      - { id: attendance, name: Attendance }
+      - { id: absence, name: Leave }
+      - { id: employee-records, name: Employee records }
+      - { id: recruitment, name: Recruitment }
+      - { id: performance, name: Performance }
+  - id: it
+    name: Information Technology
+    words: [software, development, developer, platform, sdlc, devops, cybersecurity]
+    sub_domains:
+      - { id: software-development, name: Software development }
+      - { id: platforms-and-tools, name: Platforms and tools }
+      - { id: infrastructure-and-cloud, name: Infrastructure and cloud }
+      - { id: cyber-security, name: Cyber security }
+      - { id: data-and-ai, name: Data and AI }
+      - { id: it-service-management, name: IT service management }
+  - id: other
+    name: Other
+    words: []
+    sub_domains: []

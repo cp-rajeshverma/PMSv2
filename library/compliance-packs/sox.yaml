@@ -1,0 +1,43 @@
+# Starter checklist in our own words, not the text of the standard, and not legal advice.
+# To confirm by an expert: That the region stands for the listing of the company in the United States, not for its customers.
+id: sox
+short_name: SOX
+name: SOX IT controls (US)
+standard: Sarbanes-Oxley Act (US), general IT controls
+scope: Solutions whose data or processing feeds financial reporting
+reason: Financial reporting controls for organisations listed in the United States. The region means the listing, not the customers
+domains: [banking, insurance]
+data_types: [financial]
+regions: [us]
+confirmed: null
+rules:
+  - id: SOX-01
+    title: Financial scope identified
+    text: The functions and data that feed financial reports are identified in the requirements and the design.
+    stages: [2, 3]
+    artifacts: [brd, design]
+  - id: SOX-02
+    title: Access and segregation of duties
+    text: Roles are defined so that no one person can both create and approve a financial transaction; access reviews are described.
+    stages: [2, 3]
+    artifacts: [brd, design]
+  - id: SOX-03
+    title: Change control
+    text: Changes to in-scope functions and data are approved, tested and traceable to a record.
+    stages: [3]
+    artifacts: [design]
+  - id: SOX-04
+    title: Audit trail
+    text: Every financial transaction and every change to it is logged with who, what and when, and the log cannot be edited.
+    stages: [3]
+    artifacts: [design]
+  - id: SOX-05
+    title: Operations and recovery
+    text: Batch and interface jobs are monitored, failures are handled, and backup and recovery of financial data are stated.
+    stages: [3]
+    artifacts: [design]
+  - id: SOX-06
+    title: Evidence for auditors
+    text: The evidence an auditor can ask for (reports, logs, approvals) is listed, with where it is kept and for how long.
+    stages: [2, 3]
+    artifacts: [brd, design]

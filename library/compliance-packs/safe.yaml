@@ -1,0 +1,41 @@
+# Starter checklist in our own words, not the text of the standard, and not legal advice.
+# To confirm by an expert: Which form of SAFe the teams use.
+id: safe
+short_name: SAFe
+name: SAFe (agile delivery)
+standard: Scaled Agile Framework. It no longer has version numbers
+scope: Planning and delivery artifacts for agile teams
+reason: Not tied to a domain or a region.
+for_any_project: true
+confirmed: null
+rules:
+  - id: SAFE-01
+    title: Work broken down by level
+    text: Work is organised as epics, features and stories, and each story traces to a feature and a requirement.
+    stages: [4]
+    artifacts: [stories]
+  - id: SAFE-02
+    title: Acceptance criteria
+    text: Each story has acceptance criteria that can be tested.
+    stages: [4]
+    artifacts: [stories]
+  - id: SAFE-03
+    title: Definition of done
+    text: A definition of done is stated and covers quality, test and documentation work.
+    stages: [4, 5]
+    artifacts: [stories]
+  - id: SAFE-04
+    title: Prioritisation basis
+    text: The order of features follows a stated basis, such as weighted shortest job first.
+    stages: [4]
+    artifacts: [stories]
+  - id: SAFE-05
+    title: Dependencies visible
+    text: Dependencies between teams, modules and releases are listed with an owner.
+    stages: [3, 4]
+    artifacts: [design, stories]
+  - id: SAFE-06
+    title: Built-in quality
+    text: Test levels and non-functional checks are planned inside the iteration, not after it.
+    stages: [4, 6]
+    artifacts: [stories]
