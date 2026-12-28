@@ -1,0 +1,128 @@
+// SIA with its real modules and invented people, in a temporary folder. Projects are made by the tests.
+import { createHash } from 'node:crypto';
+import { resolve } from 'node:path';
+import Ajv from 'ajv/dist/2020.js';
+import { readContracts } from '../../00_foundation/02_code/contract-files.mjs';
+import { timeText } from '../../00_foundation/02_code/packages/database.mjs';
+import { createLog } from '../../00_foundation/02_code/packages/log.mjs';
+import { createServer } from '../../00_foundation/02_code/packages/server.mjs';
+import { modulesOf } from '../../00_foundation/02_code/sia/modules.mjs';
+import { emptyOf, insert } from '../../04_user-access/01_tests/place.mjs';
+import { accessApi } from '../../04_user-access/02_code/sia/server/service.mjs';
+import { projectApi } from '../02_code/sia/server/service.mjs';
+
+const ADDRESS = 'https://sia.example.com';
+const AT = '2026-12-27T09:00:00Z';
+const TIMES = { created_at: AT, changed_at: AT };
+/** SOFTSMITH is the own company, with Meera as platform admin. Elena and Paul work for the customer AISMITH. */
+export const PEOPLE = { meera: 1, rajesh: 2, elena: 3, paul: 4, tom: 5 };
+const USERS = [
+  [PEOPLE.meera, 1, 'meera-shah', 'Meera Shah'],
+  [PEOPLE.rajesh, 1, 'rajesh-v', 'Rajesh V'],
+  [PEOPLE.elena, 2, 'elena-rossi', 'Elena Rossi'],
+  [PEOPLE.paul, 2, 'paul-weber', 'Paul Weber'],
+  [PEOPLE.tom, 1, 'tom-berg', 'Tom Berg'],
+];
+
+const PROFILE = {
+  title: 'Software Development Center',
+  description: '',
+  customer: '',
+  primary_domain: null,
+  other_domain: '',
+  secondary_domain: null,
+  sub_domains: [],
+  other_sub_domains: '',
+  regions: [],
+  data_types: [],
+  packs: [],
+  packs_removed: [],
+  compliance_owner: '',
+  repository_folder: '',
+  output_folder: '',
+};
+/** What the form sends for a new project. */
+export const form = ({ code = 'SDC', ...profile } = {}) => ({ code, profile: { ...PROFILE, ...profile } });
+
+const documents = readContracts(resolve(import.meta.dirname, '../../..'));
+const asText = (file) =>
+  JSON.stringify(documents.get(file)).replaceAll('../../00_foundation/05_contracts/common.yaml', 'https://x/common');
+const ajv = new Ajv({ strict: false });
+ajv.addSchema({ $id: 'https://x/common', ...JSON.parse(asText('02_design/00_foundation/05_contracts/common.yaml')) });
+ajv.addSchema({ $id: 'https://x/project', ...JSON.parse(asText('02_design/01_project/02_contracts/api.yaml')) });
+export const fits = ajv.compile({ $ref: 'https://x/project#/components/schemas/ProjectAnswer' });
+
+export async function siaOf(t) {
+  const place = await emptyOf(t);
+  const { database, change, now } = place;
+  place.addOwner();
+  const modules = modulesOf({ database, now, settings: { ADDRESS, OWN_COMPANY: 'SOFTSMITH' } });
+  const { access, projects } = modules;
+  const features = access.saveFeatures();
+  const add = (table, row) => change((transaction) => insert(transaction, table, { ...TIMES, ...row }));
+  add('organization', { id: 2, org_id: 2, code: 'aismith', name: 'AISMITH' });
+  for (const [id, org_id, code, name] of USERS)
+    add('user', { id, org_id, code, name, email: `${code}@x.example`, password_hash: 'hash' });
+  const orgOf = (user) => database.get('SELECT org_id FROM user WHERE id = ?', [user]).org_id;
+  const giveRole = (user_id, role, project_id = null) => {
+    const { id: role_id } = database.get('SELECT id FROM role WHERE code = ?', [role]);
+    add('user_role_map', { org_id: orgOf(user_id), user_id, role_id, project_id });
+  };
+  giveRole(PEOPLE.meera, 'platform_admin');
+
+  /** What the check of a request gives. */
+  const person = (id, role = 'Project admin') => {
+    const { name } = database.get('SELECT name FROM user WHERE id = ?', [id]);
+    return { id, name, role };
+  };
+  const create = (given = {}, by = person(PEOPLE.meera, 'Platform admin')) =>
+    projects.createProject(by, form(given), database.change);
+  /** Everything that can change, to see that a refused request changed nothing. */
+  const all = () =>
+    ['project', 'project_revision', 'organization', 'user', 'user_role_map', 'activity', 'request_key'].map((table) =>
+      database.all(`SELECT * FROM ${table} ORDER BY id`).map((row) => ({ ...row })),
+    );
+  const entries = () => place.entries().filter(({ action }) => action !== 'feature_update');
+  const projectId = (code) => database.get('SELECT id FROM project WHERE code = ?', [code]).id;
+
+  const lines = [];
+  const server = createServer({
+    log: createLog({ write: (line) => lines.push(line), now }),
+    health: {},
+    address: ADDRESS,
+    check: access.check,
+    features,
+    database,
+    now,
+    apis: [accessApi(access), projectApi(projects)],
+  });
+  t.after(() => server.close());
+  const signIn = (user_id) => {
+    const secret = String(user_id).repeat(43);
+    const at = timeText(now());
+    const token_hash = createHash('sha256').update(secret).digest('hex');
+    add('user_session', { org_id: orgOf(user_id), user_id, token_hash, last_used_at: at, expires_at: '2027-01-01' });
+    return `__Host-sia_session=${secret}`;
+  };
+  const send = async (method, url, { body, cookie, key } = {}) => {
+    const answer = await server.inject({
+      method,
+      url: `/api/v1${url}`,
+      headers: { origin: ADDRESS, ...(cookie ? { cookie } : {}), ...(key ? { 'request-key': key } : {}) },
+      ...(body ? { payload: body } : {}),
+    });
+    return { status: answer.statusCode, body: answer.json() };
+  };
+  return { ...place, access, projects, add, giveRole, person, create, all, entries, projectId, signIn, send, lines };
+}
+
+/** What a refused action says: [status, code, the wrong fields]. */
+export function refusal(work) {
+  try {
+    work();
+  } catch (error) {
+    if (!error.status) throw error;
+    return [error.status, error.code, error.more.fields ?? {}];
+  }
+  return 'accepted';
+}

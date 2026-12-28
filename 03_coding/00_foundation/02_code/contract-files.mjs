@@ -12,6 +12,11 @@ const CONTRACTS = [
     target: '00_foundation/02_code/packages/contract.json',
   },
   {
+    source: '02_design/01_project/02_contracts/api.yaml',
+    app: 'sia',
+    target: '01_project/02_code/sia/server/contract.json',
+  },
+  {
     source: '02_design/04_user-access/02_contracts/api.yaml',
     app: 'sia',
     target: '04_user-access/02_code/sia/server/contract.json',

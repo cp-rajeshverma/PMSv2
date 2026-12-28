@@ -4,6 +4,7 @@ import { accounts as accountsOf } from './account.mjs';
 import { networkLimit, removeOldAttempts, WAIT_ACTIONS, wrongAttempts } from './attempts.mjs';
 import { featureList } from './features.mjs';
 import { ACTIONS, firstPerson, ownOrganization } from './first-person.mjs';
+import { checkPlace, forProjects, PROJECT_ACTIONS } from './for-projects.mjs';
 import { removeOldLinks } from './links.mjs';
 import { OWN_ACCOUNT, OWN_ACTIONS, ownAccount } from './own-account.mjs';
 import { passwordHashes } from './passwords.mjs';
@@ -13,7 +14,7 @@ import { signingIn } from './sign-in.mjs';
 import { lostProjects, lostRows, rolesThatCount, rolesWith } from './store.mjs';
 
 const SIGNED_IN = 'signed_in';
-const ROLES_IN_PROJECT = ROLES.filter(({ scope }) => scope === 'project').length;
+const ROLES_IN_PROJECT = ROLES.filter(({ scope }) => scope === 'project').map(({ code }) => code);
 
 /**
  * Access of one application. The start makes one. app: sia or ram, because each has its own cookie (RULE-ACC-01).
@@ -31,7 +32,7 @@ export function accessService({
   findProject = () => undefined,
   projectWithId = () => undefined,
 }) {
-  activity.declare([...ACTIONS, ...WAIT_ACTIONS, ...OWN_ACTIONS]);
+  activity.declare([...ACTIONS, ...WAIT_ACTIONS, ...OWN_ACTIONS, ...PROJECT_ACTIONS]);
   const features = featureList({ database, now, activity });
   const sessions = sessionsOf({ app, database, now });
   const own = {
@@ -46,6 +47,10 @@ export function accessService({
     // signIn, signOut, checkToken, signUp, resetPassword, changePassword, signOutElsewhere, getAccount
     ...signingIn(own),
     ...ownAccount(own),
+    // mayUse, mayHaveCustomer, addProjectAdmin, organizationNamed, ownerId, nameOfUser, nameOfOrganization
+    ...forProjects({ ...own, features }),
+    /** The codes of all roles that somebody can have in a project, for a feature that everybody there has. */
+    rolesInProject: ROLES_IN_PROJECT,
     /** At each start and every night. What has ended is of no use any more, and a part of it is about people (S04-9). */
     removeOld(transaction) {
       sessions.removeEnded(transaction);
@@ -80,21 +85,13 @@ export function accessService({
       const roles = project !== undefined && !place ? [] : rolesThatCount(database, { user, feature, project: place });
       // The same answer for a project that does not exist and for one without a role (S03-8).
       if (project !== undefined && roles.length === 0) {
-        throw new Refusal(404, 'not_found', 'This project does not exist, or you cannot see it.');
+        throw new Refusal(404, 'not_found', 'This project does not exist, or you cannot open it.');
       }
       const role = roles.find(({ allowed }) => allowed === 1);
       if (!role) throw notAllowed(rolesWith(database, feature), roles, project);
       return { id, name, role: role.name, session };
     },
   };
-}
-
-/** Without its ids the roles of all projects, or of another customer, could count. */
-function checkPlace(place) {
-  for (const part of ['id', 'org_id']) {
-    if (!Number.isSafeInteger(place[part]) || place[part] < 1)
-      throw new Error(`The project was found without its ${part}`);
-  }
 }
 
 /** Says which role is needed, and who can give it. needed: the roles with the feature. held: those of the user that count. */
@@ -111,7 +108,7 @@ function notAllowed(needed, held, project) {
   const where = project === undefined ? 'in a project' : 'in this project';
   const oneOf =
     names.length === 1 ? `the role ${names[0]} ${where}` : `one of these roles ${where}: ${names.join(', ')}`;
-  const role = names.length === ROLES_IN_PROJECT ? `a role ${where}` : oneOf;
+  const role = names.length === ROLES_IN_PROJECT.length ? `a role ${where}` : oneOf;
   // Nobody changes their own roles (RULE-ACC-08).
   const isAdmin = held.some(({ code }) => code === 'project_admin' || code === 'platform_admin');
   return refuse(`This needs ${role}. ${isAdmin ? 'Another admin can give it to you.' : 'Ask a project admin.'}`);

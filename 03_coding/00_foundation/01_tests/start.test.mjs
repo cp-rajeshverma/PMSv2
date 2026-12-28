@@ -285,6 +285,41 @@ test('RULE-ACC-18, RULE-ACC-20: the started SIA signs in and out, removes ended 
     assert.ok(!JSON.stringify(sia.lines).includes(text), text);
 });
 
+test('BR-PRJ-02: in the started SIA a new project is there after a restart, and its creator has the role', async (t) => {
+  const password = 'correct horse battery';
+  const env = settings(t, 'sia');
+  await withAna(env, password);
+  const profile = {
+    ...{ title: 'Shop Orders', description: '', customer: 'AISMITH', compliance_owner: '' },
+    ...{ primary_domain: null, other_domain: '', secondary_domain: null, sub_domains: [], other_sub_domains: '' },
+    ...{ regions: [], data_types: [], packs: [], packs_removed: [], repository_folder: '', output_folder: '' },
+  };
+  const first = start('sia', env);
+  const { address } = await first.line('started');
+  const post = (path, body, headers = {}) =>
+    fetch(`${address}/api/v1${path}`, {
+      method: 'POST',
+      headers: { origin: env.ADDRESS, 'content-type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+    });
+  const signedIn = await post('/session', { email: 'ana@softsmith.example', password });
+  const cookie = signedIn.headers.get('set-cookie').split(';')[0];
+  const key = { cookie, 'request-key': 'a-key-of-this-form' };
+  assert.equal((await post('/projects', { code: 'SHO', profile }, key)).status, 201);
+  first.child.send('stop');
+  assert.equal(await first.ended, 0);
+
+  const second = start('sia', env);
+  const again = (await second.line('started')).address;
+  const read = async (path) => (await (await fetch(`${again}/api/v1${path}`, { headers: { cookie } })).json()).data;
+  assert.deepEqual((await read('/projects/SHO')).profile, profile);
+  assert.deepEqual((await read('/account')).projects, [
+    { project: 'SHO', title: 'Shop Orders', roles: [{ role: 'project_admin', name: 'Project admin' }] },
+  ]);
+  second.child.send('stop');
+  assert.equal(await second.ended, 0);
+});
+
 test('S04-9: ended sessions are removed at each start, also when the nightly job has already run', async (t) => {
   const env = settings(t, 'sia');
   await withAna(env, 'correct horse battery');

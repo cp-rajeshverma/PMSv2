@@ -1,7 +1,9 @@
 // The first platform admin of an installation, and help when nobody can sign in as one any more (RULE-ACC-28).
 import { timeText } from '../../../../00_foundation/02_code/packages/database.mjs';
+import { cleanLine, keyOf, problemOf } from '../../../../00_foundation/02_code/packages/text.mjs';
+import { freeCode } from './codes.mjs';
 import { newLink } from './links.mjs';
-import { emailOf, LONGEST_NAME, nameOf, problemOf } from './person-input.mjs';
+import { emailOf, LONGEST_NAME } from './person-input.mjs';
 import * as store from './store.mjs';
 
 const INVITE = 'user_invite';
@@ -17,8 +19,6 @@ export const ACTIONS = [
 const EMAIL = /^[\w.!#$%&'*+/=?^`{|}~-]+@[a-z\d-]+(\.[a-z\d-]+)+$/;
 // The same lengths as in the contract.
 const LONGEST = { email: 120, name: LONGEST_NAME, reason: 1000 };
-
-const keyOf = (name) => name.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
 
 /** The own organization, or undefined before the first person. name: the setting OWN_COMPANY, which cannot change later. */
 export function ownOrganization(database, name) {
@@ -48,12 +48,11 @@ export function firstPerson(given, { database, now, activity, address, organizat
   return database.change((transaction) => {
     const time = now();
     const stamp = { at: timeText(time), by: null };
-    const code = codeOf(organization) || 'organization';
-    const org = owner?.id ?? store.addOwner(transaction, { name: organization, code, ...stamp });
+    const org = owner?.id ?? addOwner(transaction, { name: organization, ...stamp });
     saveFeatures(transaction, { id: org });
     const user = known ?? addUser(transaction, { org, name, email, ...stamp });
     if (!isAdmin) {
-      store.givePlatformRole(transaction, { org, user: user.id, role: 'platform_admin', ...stamp });
+      store.giveRole(transaction, { org, user: user.id, role: 'platform_admin', project: null, ...stamp });
       if (known) store.raiseVersion(transaction, { user: user.id, ...stamp });
     }
     const [action, text, did] = known
@@ -78,7 +77,7 @@ export function firstPerson(given, { database, now, activity, address, organizat
 export function readPerson({ email = '', name = '', reason = '' }) {
   const values = {
     email: emailOf(email),
-    name: nameOf(name),
+    name: cleanLine(name),
     reason: reason.trim(),
   };
   if (!EMAIL.test(values.email)) throw new Error('The email is missing or is not one email address');
@@ -101,19 +100,13 @@ function defaultReason({ owner, isAdmin }) {
   return isAdmin ? 'A new link was needed.' : 'Nobody was platform admin any more.';
 }
 
+function addOwner(transaction, { name, at, by }) {
+  const code = freeCode(name, 'organization', () => false);
+  return store.addOrganization(transaction, { name, code, isOwner: true, at, by });
+}
+
 function addUser(transaction, { org, name, email, at, by }) {
-  const base = codeOf(name) || 'user';
-  let code = base;
-  for (let number = 2; store.hasUserCode(transaction, code); number++) code = `${base}-${number}`;
+  const code = freeCode(name, 'user', (one) => store.hasUserCode(transaction, one));
   const id = store.addUser(transaction, { org, code, name, email, at, by });
   return { id, org_id: org, name, password_hash: null };
 }
-
-/** For addresses: "Zoë Müller" is zoe-muller. Nothing is left of a name without Latin letters. */
-const codeOf = (name) =>
-  name
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');

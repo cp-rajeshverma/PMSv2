@@ -33,6 +33,15 @@ const TRIES = {
     const place = await peopleOf(t);
     return { place, act: () => place.newAccess().firstPerson({ email: 'tom-berg@softsmith.example', reason: 'x' }) };
   },
+  user_become_project_admin: async (t) => {
+    const place = await peopleOf(t);
+    const [project, person] = [
+      { id: 9, org_id: 1, code: 'NEW' },
+      { id: PEOPLE.tom, name: 'Tom Berg', role: 'Project admin' },
+    ];
+    const { addProjectAdmin } = place.newAccess();
+    return { place, act: () => place.database.change((transaction) => addProjectAdmin(transaction, project, person)) };
+  },
   user_send_link: async (t) => {
     const place = await peopleOf(t);
     return { place, act: () => place.newAccess().firstPerson({ email: 'meera-shah@softsmith.example' }) };

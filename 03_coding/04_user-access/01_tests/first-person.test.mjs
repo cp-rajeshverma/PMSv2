@@ -296,3 +296,13 @@ test('the same name in another form of its letters is the same organization', as
   place.newAccess({ organization: 'M\u00fcller' }).firstPerson(ANA);
   place.newAccess({ organization: 'Mu\u0308ller' }).saveFeatures();
 });
+
+test('RULE-ACC-28: when the role cannot be given, the command says so and changes nothing', async (t) => {
+  const { newAccess, change, database } = await peopleOf(t);
+  change((transaction) => transaction.run("UPDATE role SET is_active = 0 WHERE code = 'platform_admin'"));
+  const users = () => database.get('SELECT count(*) AS n FROM user').n;
+  const before = users();
+  const ana = { email: 'ana.new@softsmith.example', name: 'Ana New', reason: 'Meera is ill.' };
+  assert.throws(() => newAccess().firstPerson(ana), /role platform_admin/);
+  assert.equal(users(), before);
+});

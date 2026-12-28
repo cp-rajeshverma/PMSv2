@@ -1,10 +1,11 @@
 // What people do with their own account: accept an invitation, choose a password, look, sign out elsewhere.
 import { timeText } from '../../../../00_foundation/02_code/packages/database.mjs';
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
+import { cleanLine, problemOf } from '../../../../00_foundation/02_code/packages/text.mjs';
 import { isCommon, SHORTEST } from './common-passwords.mjs';
 import { openLink } from './links.mjs';
 import { oneForm } from './passwords.mjs';
-import { LONGEST_NAME, nameOf, problemOf } from './person-input.mjs';
+import { LONGEST_NAME } from './person-input.mjs';
 import * as store from './store.mjs';
 
 const ACCEPT = 'user_accept_invitation';
@@ -68,7 +69,7 @@ export function ownAccount({ database, now, activity, sessions, passwords, accou
     },
     /** given: { secret, name, password }. Accepts the invitation, and signs in. Gives { answer, cookie }. */
     signUp(given, browser) {
-      const name = nameOf(given.name);
+      const name = cleanLine(given.name);
       if (problemOf(name, LONGEST_NAME)) {
         refuseField(
           400,

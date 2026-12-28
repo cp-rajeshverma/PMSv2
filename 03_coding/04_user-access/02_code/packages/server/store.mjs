@@ -191,6 +191,11 @@ export const rolesInMap = (database, feature) =>
 
 export const findOwner = (database) => database.get('SELECT id, name FROM organization WHERE is_platform_owner = 1');
 
+export const allOrganizations = (database) => database.all('SELECT id, code, name FROM organization ORDER BY id');
+
+export const findOrganization = (database, id) =>
+  database.get('SELECT id, name, is_platform_owner FROM organization WHERE id = ?', [id]);
+
 export const allRoles = (database) => database.all('SELECT code, name, scope, is_reviewer, sort_order FROM role');
 
 export const addRole = (transaction, { code, name, scope, isReviewer, order, org, at, by }) =>
@@ -247,14 +252,14 @@ export const disallow = (transaction, { feature, role, at, by }) =>
     [{ feature, role, at, by }],
   );
 
-/** The own organization belongs to itself, and has no onboarding. */
-export const addOwner = (transaction, { name, code, at, by }) =>
+/** An organization belongs to itself. The own one has no onboarding. */
+export const addOrganization = (transaction, { name, code, isOwner, at, by }) =>
   Number(
     transaction.run(
       `INSERT INTO organization (
          id, org_id, code, name, is_platform_owner, onboarded_at, created_at, created_by, changed_at, changed_by
-       ) SELECT n, n, :code, :name, 1, :at, :at, :by, :at, :by FROM (SELECT coalesce(max(id), 0) + 1 AS n FROM organization)`,
-      [{ name, code, at, by }],
+       ) SELECT n, n, :code, :name, :owner, :onboarded, :at, :by, :at, :by FROM (SELECT coalesce(max(id), 0) + 1 AS n FROM organization)`,
+      [{ name, code, owner: isOwner ? 1 : 0, onboarded: isOwner ? at : null, at, by }],
     ).lastInsertRowid,
   );
 
@@ -300,14 +305,32 @@ export const activeAdmins = (database) =>
     )
     .map(({ id }) => id);
 
-/** A role that counts everywhere. One row for each pair, so an earlier one is switched on again. */
-export const givePlatformRole = (transaction, { org, user, role, at, by }) =>
-  transaction.run(
-    `INSERT INTO user_role_map (org_id, user_id, role_id, created_at, created_by, changed_at, changed_by)
-     SELECT :org, :user, id, :at, :by, :at, :by FROM role WHERE code = :role
+/**
+ * project: its id, or null for a role that counts everywhere. One row for each combination, so an earlier one is
+ * switched on again. Throws when no such role is in use, because nobody would notice that it is missing.
+ */
+export function giveRole(transaction, { org, user, role, project, at, by }) {
+  const { changes } = transaction.run(
+    `INSERT INTO user_role_map (org_id, user_id, role_id, project_id, created_at, created_by, changed_at, changed_by)
+     SELECT :org, :user, id, :project, :at, :by, :at, :by FROM role WHERE code = :role AND is_active = 1
      ON CONFLICT (user_id, role_id, coalesce(project_id, 0)) DO UPDATE SET is_active = 1, changed_at = :at, changed_by = :by`,
-    [{ org, user, role, at, by }],
+    [{ org, user, role, project, at, by }],
   );
+  if (changes !== 1) throw new Error(`The role ${role} is not in use`);
+}
+
+/** Also of people who were invited or are inactive. */
+export const hasPeople = (database, project) =>
+  database.get('SELECT 1 FROM user_role_map WHERE project_id = ? AND is_active = 1', [project]) !== undefined;
+
+/** How many people of other customers have a role in a project. organization: its id, or null: then all customers. */
+export const countOtherCustomers = (database, { project, organization }) =>
+  database.get(
+    `SELECT count(DISTINCT u.id) AS people FROM user_role_map m
+     JOIN user u ON u.id = m.user_id JOIN organization o ON o.id = u.org_id
+     WHERE m.project_id = :project AND m.is_active = 1 AND o.is_platform_owner = 0 AND u.org_id IS NOT :organization`,
+    [{ project, organization }],
+  ).people;
 
 /** Ends every open link of a user. */
 export const endTokens = (transaction, { user, at, by }) =>

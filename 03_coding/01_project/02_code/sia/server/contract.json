@@ -1,0 +1,911 @@
+{
+  "source": "02_design/01_project/02_contracts/api.yaml",
+  "operations": {
+    "listProjects": {
+      "method": "GET",
+      "address": "/api/v1/projects",
+      "feature": "project.list",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "status": {
+            "enum": [
+              "draft",
+              "in_review",
+              "approved",
+              "archived"
+            ]
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "default": 100
+          }
+        }
+      }
+    },
+    "createProject": {
+      "method": "POST",
+      "address": "/api/v1/projects",
+      "feature": "project.create",
+      "status": 201,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "requestKey": {
+        "type": "string",
+        "minLength": 16,
+        "maxLength": 64
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "profile"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "profile": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "title",
+              "description",
+              "customer",
+              "primary_domain",
+              "other_domain",
+              "secondary_domain",
+              "sub_domains",
+              "other_sub_domains",
+              "regions",
+              "data_types",
+              "packs",
+              "packs_removed",
+              "compliance_owner",
+              "repository_folder",
+              "output_folder"
+            ],
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "description": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "customer": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "primary_domain": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[a-z0-9-]{1,40}$",
+                    "description": "Id of a library item"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "other_domain": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "secondary_domain": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[a-z0-9-]{1,40}$",
+                    "description": "Id of a library item"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "sub_domains": {
+                "type": "array",
+                "maxItems": 100,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9-]{1,40}$",
+                  "description": "Id of a library item"
+                }
+              },
+              "other_sub_domains": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "regions": {
+                "type": "array",
+                "maxItems": 100,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9-]{1,40}$",
+                  "description": "Id of a library item"
+                }
+              },
+              "data_types": {
+                "type": "array",
+                "maxItems": 100,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9-]{1,40}$",
+                  "description": "Id of a library item"
+                }
+              },
+              "packs": {
+                "type": "array",
+                "maxItems": 100,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9-]{1,40}$",
+                  "description": "Id of a library item"
+                }
+              },
+              "packs_removed": {
+                "type": "array",
+                "maxItems": 100,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9-]{1,40}$",
+                  "description": "Id of a library item"
+                }
+              },
+              "compliance_owner": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "repository_folder": {
+                "type": "string",
+                "maxLength": 400
+              },
+              "output_folder": {
+                "type": "string",
+                "maxLength": 400
+              }
+            }
+          }
+        }
+      }
+    },
+    "getProject": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code",
+      "feature": "project.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "saveProject": {
+      "method": "PUT",
+      "address": "/api/v1/projects/:code",
+      "feature": "project.update",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "save",
+          "profile"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          },
+          "save": {
+            "enum": [
+              "update",
+              "revision"
+            ]
+          },
+          "profile": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "title",
+              "description",
+              "customer",
+              "primary_domain",
+              "other_domain",
+              "secondary_domain",
+              "sub_domains",
+              "other_sub_domains",
+              "regions",
+              "data_types",
+              "packs",
+              "packs_removed",
+              "compliance_owner",
+              "repository_folder",
+              "output_folder"
+            ],
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "description": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "customer": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "primary_domain": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[a-z0-9-]{1,40}$",
+                    "description": "Id of a library item"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "other_domain": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "secondary_domain": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[a-z0-9-]{1,40}$",
+                    "description": "Id of a library item"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "sub_domains": {
+                "type": "array",
+                "maxItems": 100,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9-]{1,40}$",
+                  "description": "Id of a library item"
+                }
+              },
+              "other_sub_domains": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "regions": {
+                "type": "array",
+                "maxItems": 100,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9-]{1,40}$",
+                  "description": "Id of a library item"
+                }
+              },
+              "data_types": {
+                "type": "array",
+                "maxItems": 100,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9-]{1,40}$",
+                  "description": "Id of a library item"
+                }
+              },
+              "packs": {
+                "type": "array",
+                "maxItems": 100,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9-]{1,40}$",
+                  "description": "Id of a library item"
+                }
+              },
+              "packs_removed": {
+                "type": "array",
+                "maxItems": 100,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9-]{1,40}$",
+                  "description": "Id of a library item"
+                }
+              },
+              "compliance_owner": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "repository_folder": {
+                "type": "string",
+                "maxLength": 400
+              },
+              "output_folder": {
+                "type": "string",
+                "maxLength": 400
+              }
+            }
+          }
+        }
+      }
+    },
+    "listRevisions": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/revisions",
+      "feature": "project.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "getRevision": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/revisions/:revision",
+      "feature": "project.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "revision"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^r0\\.[1-9][0-9]*$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "sendProject": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/send",
+      "feature": "project.send",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          }
+        }
+      }
+    },
+    "withdrawProject": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/withdraw",
+      "feature": "project.send",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          }
+        }
+      }
+    },
+    "approveProject": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/approve",
+      "feature": "project.approve",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          }
+        }
+      }
+    },
+    "sendProjectBack": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/send-back",
+      "feature": "project.approve",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "comment"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          },
+          "comment": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        }
+      }
+    },
+    "archiveProject": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/archive",
+      "feature": "project.archive",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          }
+        }
+      }
+    },
+    "restoreProject": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/restore",
+      "feature": "project.archive",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          }
+        }
+      }
+    },
+    "getProjectOptions": {
+      "method": "GET",
+      "address": "/api/v1/project-options",
+      "feature": "project.prepare",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "suggest": {
+      "method": "POST",
+      "address": "/api/v1/project-suggestions",
+      "feature": "project.prepare",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "description",
+          "customer",
+          "primary_domain",
+          "secondary_domain",
+          "regions",
+          "data_types",
+          "packs",
+          "packs_removed"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Left out for a new project"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "customer": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "primary_domain": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9-]{1,40}$",
+                "description": "Id of a library item"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "secondary_domain": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9-]{1,40}$",
+                "description": "Id of a library item"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "regions": {
+            "type": "array",
+            "maxItems": 100,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,40}$",
+              "description": "Id of a library item"
+            }
+          },
+          "data_types": {
+            "type": "array",
+            "maxItems": 100,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,40}$",
+              "description": "Id of a library item"
+            }
+          },
+          "packs": {
+            "type": "array",
+            "maxItems": 100,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,40}$",
+              "description": "Id of a library item"
+            }
+          },
+          "packs_removed": {
+            "type": "array",
+            "maxItems": 100,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,40}$",
+              "description": "Id of a library item"
+            }
+          }
+        }
+      }
+    },
+    "listFolders": {
+      "method": "GET",
+      "address": "/api/v1/folders",
+      "feature": "project.prepare",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "near": {
+            "type": "string",
+            "maxLength": 400
+          }
+        }
+      }
+    },
+    "checkFolders": {
+      "method": "POST",
+      "address": "/api/v1/folder-checks",
+      "feature": "project.prepare",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "repository_folder",
+          "output_folder"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Left out for a new project"
+          },
+          "repository_folder": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "output_folder": {
+            "type": "string",
+            "maxLength": 400
+          }
+        }
+      }
+    }
+  }
+}

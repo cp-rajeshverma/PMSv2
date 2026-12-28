@@ -53,16 +53,17 @@ flowchart LR
 | Function | Gives | First used by |
 |---|---|---|
 | `check(request, feature, project)` | Who is asking and in which role, or 401, 403, 404. The API frame calls it for every route except `everyone` | Every route |
-| `addProjectAdmin(transaction, project, user)` | The creator becomes project admin | `01_project` |
-| `mayHaveCustomer(project, organization)` | No, with the number of people concerned, while users of the earlier customer have a role in the project | `01_project` |
+| `addProjectAdmin(transaction, project, person)` | The creator becomes project admin. Only while nobody else has a role in the project | `01_project` |
+| `mayHaveCustomer({ person, organization, project })` | No, with the name of the own company, when a person of a customer chooses another one. No, with the number of people concerned, while users of another customer have a role in the project, also invited and inactive ones | `01_project` |
 | `mayUse(user, feature, project)` | Yes or no, for a button or a part of a page. Without a project, a role in any project counts | `01_project`, to create a project |
 | `organizationNamed(transaction, name)` | The organization with this name. Creates it when it is new; capital letters and extra spaces make no difference | `01_project`, for the customer; in RAM the import |
 | `declareFeatures(features)` | Makes the features of a module known at start, with their first roles | Every module |
-| `projectsOf(user)` | The projects a user may see, for lists and selectors | `01_project` |
+| `projectsOf(user, feature)` | All, or the ids of the projects in which the user has this feature, for lists and selectors. Access has no list of projects itself | `01_project`, story 16 |
+| `ownerId()`, `nameOfUser(id)`, `nameOfOrganization(id)` | The organization that owns the platform, and the current name for an id | `01_project` |
 | `reviewRoles(user, project)` | The reviewer roles, to decide on a chunk or a gate | `10_review`, `15_quality` |
 | `seesCost(user, project)` | Yes for the own organization in its projects, and for platform admins | `06_usage` |
 
-Access must know the title and the customer of a project, but it keeps no copy. At start it receives one function that finds a project. In SIA the project module offers it, in RAM the import. So neither module depends on the other in a circle.
+Access must know the title and the customer of a project, but it keeps no copy. At start it receives two functions that find a project, by its code and by its id. In SIA the project module offers it, in RAM the import. So neither module depends on the other in a circle.
 
 ## Data
 
@@ -287,6 +288,7 @@ Users of a customer have roles only in projects of that customer (RULE-ACC-04). 
 
 - While users of the current customer have a role in a project, its customer cannot be changed. `01_project` asks `mayHaveCustomer` before it saves, in the same transaction. The message says how many people are concerned.
 - A project admin from a customer can create projects only for their own organization.
+- A project admin from the own organization can also name a new customer. It becomes an organization whose onboarding is open.
 
 ### Correcting name and email
 

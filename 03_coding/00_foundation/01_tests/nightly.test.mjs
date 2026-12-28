@@ -180,7 +180,7 @@ test('Backup: when a failed update leaves a damaged database, its backup stays',
   const { root, database, open, backups, log } = await place(t);
   fill(database);
   database.close();
-  const broken = { module: '01_project', number: 1, name: '001_broken.sql', sql: 'INSERT INTO nowhere VALUES (1);' };
+  const broken = { module: '99_test', number: 1, name: '001_broken.sql', sql: 'INSERT INTO nowhere VALUES (1);' };
   const damaging = (_module, event) => event === 'backup_made' && damageFile(join(root, 'sia.db'));
   await assert.rejects(open({ more: [broken], log: { ...log, info: damaging } }), /nowhere/);
   assert.equal(backups().length, 1);
