@@ -4,7 +4,7 @@ template: solution-design
 capability: 03_activity-log
 status: final
 created: 2026-12-26
-updated: 2026-12-27
+updated: 2026-12-28
 sources:
   - ../../../01_mockup/03_activity-log/02_brd/BRD.md
   - ../../../01_mockup/03_activity-log/01_ux/EXPERIENCE.md
@@ -18,7 +18,7 @@ How SIA and RAM build what the [activity log BRD](../../../01_mockup/03_activity
 
 | Part | File |
 |---|---|
-| Tables | [tables-sia.sql](tables-sia.sql), [tables-ram.sql](tables-ram.sql) |
+| Entities | [tables-sia.sql](tables-sia.sql), [tables-ram.sql](tables-ram.sql). Only entities, see [ADR-010](../../00_foundation/04_adr/ADR-010-database-holds-entities-only.md) |
 | API | [api-sia.yaml](../02_contracts/api-sia.yaml), [api-ram.yaml](../02_contracts/api-ram.yaml), with an example of every answer in `examples/` |
 | History for RAM | [published-activity.schema.json](../02_contracts/published-activity.schema.json), [example](../02_contracts/examples/published-activity.json). It is the part `activity` of a [published run](../../02_run/02_contracts/published-run.schema.json) |
 
@@ -29,13 +29,13 @@ flowchart LR
   subgraph SIA
     M[Every module] -- write --> S[Activity service]
     P[Activity page] --> S
-    S --> D[(activity tables)]
+    S --> D[(activity entities)]
     R[Run module] -- "asks for the history" --> S
     S --> G[Folders module: commits]
   end
   R -- published run --> X[Exchange] --> I[RAM: import]
   subgraph RAM
-    I --> T[Activity service] --> E[(activity tables)]
+    I --> T[Activity service] --> E[(activity entities)]
     N[Every RAM module] -- write --> T
     Q[Activity page] --> T
   end
@@ -53,6 +53,7 @@ The activity module calls no other capability. Every module uses it, so a call b
 | `ofPerson(person, projects, page)` | History of access | Both | `04_user-access` |
 | `freeze(transaction, publish)`, `addCommits(publish)` | The part for RAM, see [Publishing](#publishing) | SIA | `02_run` |
 | `replacePublished(transaction, project, part)` | Takes over what SIA published | RAM | Import |
+| `customerChanged(transaction, project, organization)` | Changes `org_id` of commits, publishes and, in RAM, published entries | Both | `01_project`, in RAM the import |
 
 | Handed over at start | By | Until then |
 |---|---|---|
@@ -63,46 +64,49 @@ The activity module calls no other capability. Every module uses it, so a call b
 
 ```mermaid
 erDiagram
-  activity_entry ||--o{ activity_publish : "was the newest one at"
-  activity_commit }o--|| project : "found in its repository"
-  activity_published }o--|| project : "RAM only, replaced by each publish"
+  activity ||--o{ activity_publish : "was the newest one at"
+  repository_commit }o--|| project : "found in its repository"
+  published_activity }o--|| project : "RAM only, replaced by each publish"
 ```
 
-- **An entry is one row that explains itself.** Name, role, project code and run number are in it as they were at that moment. So it stays readable when the run is deleted, the account blocked or a name corrected.
+The lines show meaning. They are not foreign keys.
+
+- **An entry is one row that explains itself.** Name, role, project code and run number are in it as they were at that moment. So it stays readable when the run is deleted, the account deactivated or a name corrected.
 - **Two sentences.** `text` is for the team: "validated journey UJ-02". `ram_text` is for readers of RAM: "Journey UJ-02 was validated". An entry without `ram_text` never leaves SIA.
 - **Order is the number of the entry**, not the time, so entries of the same second keep their order.
+- **An entry has `created_at` and `created_by`** and no columns about a change, because nothing changes it (S04-4).
 - **Configuration is not stored as a mark.** It is every entry in the areas Project setup and Templates, packs and models, so the filter cannot miss one.
 
 **Personal data (S04-9):** name, role and internal number of the person who acted, and of the person whose access changed; name of the author of a commit. The email of a commit is used to find the account and is not stored.
 
 ## How each rule is kept
 
-"DB" means that the database refuses it too, even if the code has a mistake.
+All rules are in the service (ADR-010). The last column names the function that decides. Each has a test that sends the forbidden request.
 
-| Rule | How | DB |
+| Rule | How | Where |
 |---|---|---|
-| 01 One action, one entry | The service of the module writes one entry for each run, project or person it affects | – |
-| 02 Together | [Writing](#writing): a change without an entry is taken back | – |
-| 03 Written by the application | No request writes. Rows cannot be changed, deleted or replaced | Yes |
-| 04 Role of the moment | Access names the role with each request, see [user access](../../04_user-access/01_solution/solution.md#checking-a-request) | – |
-| 05 Without a person | No person and no role; a reason is then needed | Yes |
-| 06 Values | `changed` holds field, before, after. Only declared fields are accepted | – |
-| 07 Reasons | `reason`; an action can be declared as needing one | – |
-| 08 Not recorded | Reading changes nothing. Sessions are housekeeping, see [Writing](#writing) | – |
-| 09 Refused actions | The transaction is taken back, and the entry with it. The wait after wrong passwords is an action of its own | – |
-| 10 Never in an entry | Only declared fields. A test searches all entries after a full run (BR-ACT-12) | – |
-| 11 How long | Nothing removes entries | Yes |
-| 12 Deleted run | The number stays. "Deleted" is known from the entry of the deletion itself | Yes |
-| 13 Name of a person | Stored with the entry | Yes |
-| 14 Who sees what | Area People is left out for a team member, in list, search and counts | – |
-| 15 Whole platform | A route of its own, for platform admins | – |
-| 16 Order and time | Number of the entry. UTC in the answer, the page shows the person's time zone | – |
-| 17 When | RAM changes its copy only with a publish | – |
-| 18 Which runs | [Publishing](#publishing) | – |
-| 19 Six types | One type for each action, declared once | Yes |
-| 20 Commits | [Reading commits](#reading-commits) | – |
-| 21 Working sessions | The contract has no place for tokens or cost. The start is a field of its own, so the page can show it in the person's time zone | – |
-| 22 Never in RAM | People and platform cannot have a type for RAM. In RAM, entries about people have none | Yes |
+| 01 One action, one entry | The service of the module writes one entry for each run, project or person it affects | `write`, called by the module |
+| 02 Together | [Writing](#writing): a change without an entry is taken back | `change` of the foundation |
+| 03 Written by the application | No request writes, and no function changes or deletes, see [Writing](#writing) | Store, check command |
+| 04 Role of the moment | Access names the role with each request, see [user access](../../04_user-access/01_solution/solution.md#checking-a-request) | `check` |
+| 05 Without a person | No person and no role; a reason is then needed | `write` |
+| 06 Values | `changed` holds field, before, after. Only declared fields are accepted | `write` |
+| 07 Reasons | `reason`; an action can be declared as needing one | `write` |
+| 08 Not recorded | Reading changes nothing. Sessions are housekeeping, see [Writing](#writing) | `housekeeping` |
+| 09 Refused actions | The transaction is taken back, and the entry with it. The wait after wrong passwords is an action of its own | `change` of the foundation |
+| 10 Never in an entry | Only declared fields. A test searches all entries after a full run (BR-ACT-12) | `write`, test |
+| 11 How long | Nothing removes entries | – |
+| 12 Deleted run | The number stays. "Deleted" is known from the entry of the deletion itself | `deleteRun`, `listActivity` |
+| 13 Name of a person | Stored with the entry | `write` |
+| 14 Who sees what | Without `activity.read_people` the area People is left out, in list, search and counts | `listActivity` |
+| 15 Whole platform | A route of its own, for platform admins | `check` |
+| 16 Order and time | Number of the entry. UTC in the answer, the page shows the person's time zone | `listActivity` |
+| 17 When | RAM changes its copy only with a publish | `replacePublished` |
+| 18 Which runs | [Publishing](#publishing) | `freeze` |
+| 19 Six types | One type for each action, declared once | `declare` |
+| 20 Commits | [Reading commits](#reading-commits) | `addCommits` |
+| 21 Working sessions | The contract has no place for tokens or cost. The start is a field of its own, so the page can show it in the person's time zone | `freeze` |
+| 22 Never in RAM | People and platform cannot have a type for RAM. In RAM, entries about people have none | `declare`, `write` |
 
 ## Details worth fixing now
 
@@ -120,6 +124,25 @@ Each module declares its actions once, at start:
 - `write` refuses an action, a field or a missing reason that does not fit, and a sentence for RAM that is missing or was not declared. A module cannot invent a type for RAM in passing.
 - **A test goes through all declared actions** and fails when one has no test of its own. This is how the [list of recorded actions](../../../01_mockup/03_activity-log/02_brd/BRD.md#recorded-actions) stays complete (BR-ACT-01).
 - The foundation offers two ways to change data. `change` takes everything back when no entry was written. `housekeeping` needs none and may be used only for jobs, sessions and imports. The check command lists every use of it.
+
+**How entries stay as they are.** The database has no protection of its own (ADR-010). Four things in the code take its place:
+
+1. The store of this module has one statement that writes to `activity`: a plain `INSERT` without a number. No function changes or deletes.
+2. The database module of the foundation refuses every statement that changes, replaces or deletes rows of `activity`, before SQLite runs it. A script of an update is not refused, so point 3 looks at the scripts too.
+3. The check command reads all SQL of the product, scripts included. It fails when another statement changes, replaces or deletes rows of `activity`, or when another module writes there.
+4. `write` checks what the tables no longer check: an entry without a person has a reason, a person has a role, and a sentence for RAM comes with its type and its project. A sentence has at most 300 characters, a reason 1,000. Ids and the number of a run are whole numbers above 0, and a value like 0 or an empty text is refused, not saved as if it were left out.
+
+The stories that first write to `activity_publish`, `repository_commit` and `published_activity` also keep the rules for these rows in the service, each with a test: sequence and position are above 0, the form of a hash, at most 300 characters of text, the entry in `last_activity_id` exists, and only a working session has a start.
+
+### Features
+
+| Feature | Who has it at first | Locked |
+|---|---|---|
+| `activity.read` | Every role in a project, platform admin | |
+| `activity.read_people` | Project admin, platform admin | Rule 14 |
+| `activity.read_platform` | Platform admin | Rule 15 |
+
+`activity.read_people` has no route. It decides whether list, search and counts contain the area People. RAM has only `activity.read`.
 
 ### Reading in SIA
 
@@ -172,7 +195,7 @@ The page joins the published entries with those made in RAM, by time. At the sam
 
 | Misuse | Prevented by |
 |---|---|
-| Changing or deleting an entry to hide something | No route, and the database refuses it. Someone with access to the database file can still do it; this is accepted in the BRD |
+| Changing or deleting an entry to hide something | No route, no function, and a check of all SQL, see [Writing](#writing). Someone with access to the database file can do it; this is accepted in the BRD |
 | A team member finds out about roles through search or numbers | People are left out before searching and counting |
 | Reading the log of another project | Project in the address and in every query; 404 |
 | Script text in a purpose, a reason or a commit | Shown as text everywhere, also in RAM (S05-6) |
@@ -196,11 +219,11 @@ Tried on 26 December 2026 with Node.js 26.15.1 and 1,000,000 entries, 20,000 for
 
 The slowest search is within the target of 1 second, but other requests wait meanwhile. This is accepted, because only platform admins can start it and the log needs years to reach this size. A search index is added when a measurement on the live server asks for it (S07-6).
 
-The tables were tried with 26 allowed and refused changes, and all examples against the contracts.
+These times are from the tables before 28 December. The indexes are the same, so they are not measured again before step 2.
 
 ## Order of building
 
-1. Foundation, before the first story of `01_project`: tables, `declare`, `write`, and the change that needs an entry. SIA and RAM.
+1. Foundation, before the first story of `01_project`: tables, `declare`, `write`, and the change that needs an entry. SIA and RAM. Built, and changed to these tables by a new script.
 2. Activity in SIA: list, filters, pages, whole platform; latest entries on the run page.
 3. History for RAM without commits: freeze, contract, import, page in RAM.
 4. Commits.
@@ -221,6 +244,14 @@ On 27 December 2026, with the coding of the writing part:
 | An action that is possible in every stage is declared once, and each entry says which stage | [Writing](#writing) |
 | Only the type for RAM is declared. The sentence comes with each entry, because it names the item | [Writing](#writing) |
 
+On 28 December 2026:
+
+| Decision | Described in |
+|---|---|
+| The activity log has no triggers either. The service alone protects its entries | [Writing](#writing) |
+
+With it: new names and columns of the tables, and features instead of roles.
+
 ## Open questions
 
 None.
@@ -230,3 +261,4 @@ None.
 | Role | Name | Decision | Date |
 |---|---|---|---|
 | Owner of the MVP scope | Rajesh Verma | Approved | 26 Dec 2026 |
+| Owner of the MVP scope | Rajesh Verma | Changes of 28 December approved | 28 Dec 2026 |

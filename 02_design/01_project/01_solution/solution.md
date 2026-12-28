@@ -4,7 +4,7 @@ template: solution-design
 capability: 01_project
 status: final
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-28
 sources:
   - ../../../01_mockup/01_project/02_brd/BRD.md
   - ../../../01_mockup/01_project/01_ux/EXPERIENCE.md
@@ -17,7 +17,7 @@ How SIA builds what the [project setup BRD](../../../01_mockup/01_project/02_brd
 
 | Part | File |
 |---|---|
-| Tables | [tables.sql](tables.sql) |
+| Entities | [tables.sql](tables.sql). Only entities, see [ADR-010](../../00_foundation/04_adr/ADR-010-database-holds-entities-only.md) |
 | API | [api.yaml](../02_contracts/api.yaml), with an example of every answer in `examples/`. Parts shared by all APIs are in [common.yaml](../../00_foundation/05_contracts/common.yaml) |
 | Project list for RAM | [project-list.schema.json](../02_contracts/project-list.schema.json), [example](../02_contracts/examples/project-list.json) |
 
@@ -27,7 +27,7 @@ How SIA builds what the [project setup BRD](../../../01_mockup/01_project/02_brd
 flowchart LR
   P[Setup pages] --> A[Routes]
   A --> S[Project service]
-  S --> D[(project tables)]
+  S --> D[(project entities)]
   S --> G[Suggestions]
   S --> F[Folders module]
   S --> L[Library module]
@@ -47,6 +47,8 @@ flowchart LR
 | `snapshot(code)` | Revision, its version, when it was saved, packs with their revisions | `02_run`, to record the configuration of a run |
 | `outputFolder(code)` | The checked path | Every stage that writes documents |
 | `onArchive(fn)` | Calls `fn` inside the archiving transaction | `02_run`, to deactivate the active run |
+| `onCustomerChange(fn)` | Calls `fn` inside the transaction that gives a project another customer | `02_run` and `03_activity-log`, to change `org_id` in their rows |
+| `findProject(code)` | Id, code, title, customer, status, archived or not | `04_user-access`, handed over at start |
 
 A module never calls one that is built later (S01-4). That is why the run module registers for archiving, and the project module does not know runs.
 
@@ -56,7 +58,7 @@ These parts do not exist yet. They are built before the first story of this capa
 
 | Part | Needed here | Its own design |
 |---|---|---|
-| Access | Who is signed in; role in a project; may this person create a project | `04_user-access`, basic part |
+| Access | Who is signed in; role in a project; which features this person has; the organization for the name of a customer | `04_user-access`, basic part |
 | Activity | `write(transaction, entry)` | `03_activity-log`, writing part |
 | Library | Domains, sub-domains, regions, data types and packs, each with the words, domains and regions it matches | `08_configuration`; the loading part comes first (AD-14) |
 | Folders, jobs, exchange | As in AD-6, AD-10 and AD-11 | Foundation in `03_coding/00_foundation/` |
@@ -65,46 +67,52 @@ These parts do not exist yet. They are built before the first story of this capa
 
 ```mermaid
 erDiagram
-  project_project ||--|{ project_revision : "is described by"
+  project ||--|{ project_revision : "is described by"
+  organization |o--o{ project_revision : "is customer in"
   project_revision ||--o{ project_choice : "has ticks"
-  project_project ||--o{ project_approval : "went through"
+  project ||--o{ project_approval : "went through"
 ```
 
-- `project_project` holds identity and status. `project_revision` holds what was entered. `project_approval` holds every step of the approval and is only added to.
-- "Save" changes the current revision. When that revision is approved, and always with "Save as revision", SIA copies it to the next number and changes the copy. `2` in the table is `r0.2` for people.
+The lines show meaning. They are not foreign keys. `organization` belongs to `04_user-access`.
+
+- `project` holds identity and status. `project_revision` holds what was entered. `project_approval` holds every step of the approval and is only added to.
+- "Save" changes the current revision. When that revision is approved, and always with "Save as revision", SIA copies it to the next number and changes the copy. `2` in the table is `r0.2` for people. An approved revision is never changed.
+- **Archived is `is_active` = 0.** The status stays as it was, so restoring needs no second column. Pages and API still show the status "Archived".
+- **The customer is an organization,** not a text. The page sends a name. Access finds the organization, or creates it, in the same transaction. Capital letters and extra spaces make no difference. If the name is corrected later, every project shows the new one.
+- `org_id` of a project and of everything in it is the customer of the current revision, or the owner of the platform while there is none. One function changes it everywhere when the customer changes.
 - `version` of the project goes up with every change, also of its revision, and is what the browser sends back (AD-9).
-- The title of the current revision is also kept in lower case, with single spaces, in `title_key`. The database refuses a second one.
+- The title of the current revision is also kept in lower case, with single spaces, in `title_key`, which has a unique index.
 
 **Personal data (S04-9):** who changed, sent and approved a project (internal number of the person); the name of the compliance owner; folder paths, which may contain a name. The description could hold more, so its hint asks for what the application does, not for names.
 
 ## How each rule is kept
 
-"DB" means that the database refuses it too, even if the code has a mistake.
+All rules are in the service (ADR-010). The last column names the function that decides. Each has a test that sends the forbidden request.
 
-| Rule | How | DB |
+| Rule | How | Where |
 |---|---|---|
-| 01 Title | Compared through `title_key`; archived projects count | Yes |
-| 02 Code | See [Suggesting a code](#suggesting-a-code) | Yes |
-| 03 Code is fixed | The save request has no field for it | Yes |
-| 04 Description | Length in the contract | Yes |
-| 05 A person decides | Suggestions are a separate request that saves nothing | – |
-| 06 When a pack is suggested | [Suggesting packs](#suggesting-domains-and-packs) | – |
-| 07 A decision is kept | Removed packs are stored as `pack_removed` and sent with each suggestion request | – |
-| 08 Packs are checklists | `not_covered` in the answer; fixed text on the page | – |
-| 09 Default folder | [Default folders](#default-folders) | – |
-| 10 One repository each | Real paths of all projects are compared: same, inside or above. Both folders of every project count, also archived ones. The folder of the platform is that of the running code, the database, the backups and the exchange, not a clone of its repository in the workspace | Same folder only |
-| 11 Folders on the server | Every path goes through the folders module (AD-11) | – |
-| 12 Folders of the server only | The page has no other way to choose a folder | – |
-| 13 Output folder | Not the repository and not above it. Writing goes only through the folders module | – |
-| 14 Complete before sending | The service lists what is missing. The folder check runs again when sending | – |
-| 15 Locked in review | Service | Yes |
-| 16 Own project | Allowed. The activity entry says "own project" | – |
-| 17 Change after approval | An approved revision cannot change; the next save copies it | Yes |
-| 18 Two ways to save | `save: update` or `revision` | – |
-| 19 Who archives | Roles of the route; not while in review | – |
-| 20 What archiving does | `status_before` keeps the way back; `onArchive`; nothing can be deleted | Yes |
-| 21 Compliance owner | Optional text | – |
-| 22 Standard folders | [Creating folders](#creating-folders) | – |
+| 01 Title | Compared through `title_key`; archived projects count | `saveProject` |
+| 02 Code | See [Suggesting a code](#suggesting-a-code) | `createProject` |
+| 03 Code is fixed | The save request has no field for it | Contract |
+| 04 Description | Length in the contract | Contract |
+| 05 A person decides | Suggestions are a separate request that saves nothing | `suggest` |
+| 06 When a pack is suggested | [Suggesting packs](#suggesting-domains-and-packs) | `suggest` |
+| 07 A decision is kept | Removed packs are stored as `pack_removed` and sent with each suggestion request | `suggest` |
+| 08 Packs are checklists | `not_covered` in the answer; fixed text on the page | `suggest` |
+| 09 Default folder | [Default folders](#default-folders) | `suggest` |
+| 10 One repository each | Real paths of all projects are compared: same, inside or above. Both folders of every project count, also archived ones. The folder of the platform is that of the running code, the database, the backups and the exchange, not a clone of its repository in the workspace | `saveProject`, `checkFolders` |
+| 11 Folders on the server | Every path goes through the folders module (AD-11) | Folders module |
+| 12 Folders of the server only | The page has no other way to choose a folder | Page |
+| 13 Output folder | Not the repository and not above it. Writing goes only through the folders module | `checkFolders`, folders module |
+| 14 Complete before sending | The service lists what is missing. The folder check runs again when sending | `sendProject` |
+| 15 Locked in review | No save while the status is in review, or while archived | `saveProject` |
+| 16 Own project | Allowed. The activity entry says "own project" | `approveProject` |
+| 17 Change after approval | An approved revision cannot change; the next save copies it | `saveProject` |
+| 18 Two ways to save | `save: update` or `revision` | `saveProject` |
+| 19 Who archives | Feature of the route; not while in review | `check`, `archiveProject` |
+| 20 What archiving does | `is_active` = 0, the status stays; `onArchive`; there is no request to delete a project | `archiveProject`, `restoreProject` |
+| 21 Compliance owner | Optional text | Contract |
+| 22 Standard folders | [Creating folders](#creating-folders) | Folders module |
 
 ## Details worth fixing now
 
@@ -114,6 +122,7 @@ First letters of the words, then the next consonants of the last word, up to thr
 
 ### Suggesting domains and packs
 
+- The second domain differs from the first. `saveProject` refuses the same one twice, with the message at the field.
 - **Domain:** whole words of title and description are compared with the words of each domain, also with an added "s". The two domains with the most words are suggested. If equal, the order of the library decides.
 - **Pack:** a domain or a data type matches, and the region matches when the pack names regions. Without a region the pack is suggested with "check the region".
 - **Tick:** a suggested pack is ticked unless its id is in `packs_removed`. A saved pack that no longer matches stays ticked in the group "chosen earlier".
@@ -126,6 +135,26 @@ First letters of the words, then the next consonants of the last word, up to thr
 - If nothing is left of the title, the code is used. If nothing is left of the customer, there is no default and the person chooses a folder.
 - If the default is already used by another project, the code is added: `shop-orders-sho`.
 
+### Sending back
+
+The comment needs more than spaces. `sendProjectBack` refuses it otherwise, with the message at the field.
+
+### Two people save at once
+
+Two projects can get the same title, code or folder at nearly the same moment. Saves run one after the other, so the second one sees the first and gets the message at the field. The unique indexes stay as identity of a project. The service never relies on their error.
+
+### Features
+
+| Feature | Who has it at first | Locked |
+|---|---|---|
+| `project.list` | Every role in a project, platform admin | |
+| `project.read`, `project.update`, `project.send` | Project admin, platform admin | |
+| `project.create`, `project.prepare` | Project admin, platform admin | |
+| `project.approve` | Platform admin | Rule 16 |
+| `project.archive` | Project admin, platform admin | Rule 19 |
+
+`project.prepare` covers the lists, suggestions and the folder check of the setup page, for a new project and for a change.
+
 ### Creating folders
 
 1. The save is written to the database. This is what counts.
@@ -135,8 +164,8 @@ First letters of the words, then the next consonants of the last word, up to thr
 
 ### Customer and people
 
-- Every save tells the access service code, title and customer (`placeProject`), in the same transaction. Creating a project also makes the creator its project admin (`addProjectAdmin`).
-- Access refuses two cases, and the page shows the message at the field Customer: the customer changes while its people have a role in the project, or a person from a customer creates a project for another company or for none. More in [user access](../../04_user-access/01_solution/solution.md#customer-of-a-project).
+- Before a save with another customer, the service asks access whether that is allowed (`mayHaveCustomer`), in the same transaction. Creating a project also makes the creator its project admin (`addProjectAdmin`).
+- Two cases are refused, and the page shows the message at the field Customer: the customer changes while its people have a role in the project, or a person from a customer creates a project for another company or for none. More in [user access](../../04_user-access/01_solution/solution.md#customer-of-a-project).
 
 ### Project list for RAM
 
@@ -150,7 +179,7 @@ Only a real attempt shows whether SIA can write in a folder. If the output folde
 
 | Misuse | Prevented by |
 |---|---|
-| A project admin approves their own project | Only a platform admin has the route (RULE-PRJ-16 allows it for that role) |
+| A project admin approves their own project | Only a platform admin has the feature (RULE-PRJ-16 allows it for that role) |
 | Someone opens a project of another customer by typing its code | 404, the same answer as for an unknown code (S03-8) |
 | The folder list shows names of other customers | Folders of projects a person may not open are left out, and so is a customer folder that holds only those |
 | A path with `..`, a link or a network address leads out of the workspace | The real path is checked on every access, not only at setup (AD-11) |
@@ -170,7 +199,7 @@ Each step can be shown and tested on its own.
 4. Send, withdraw, send back, approve; revisions.
 5. Archive, restore, and the project list for RAM.
 
-**Tried on 26 December 2026:** the tables on Node.js 26.15.1, with allowed and refused changes for every "Yes" above; all examples against the contract.
+**Tried on 28 December 2026** with Node.js 26.15.1: the tables have the common columns, no trigger and no foreign key; all examples fit the contract.
 
 ## Open questions
 
@@ -190,8 +219,11 @@ Changed after approval, on 26 December 2026, as approved by Rajesh Verma with th
 
 Changed on 27 December 2026, as approved by Rajesh Verma with story 7 of the coding foundation: what the folder of the platform is, half-made repositories, the number of the project list, and [checking the output folder](#checking-the-output-folder).
 
+Changed on 28 December 2026, after decisions of Rajesh Verma on the database: tables without rules and with the common columns, the customer as an organization, archived as `is_active`, and features instead of roles.
+
 ## Approval
 
 | Role | Name | Decision | Date |
 |---|---|---|---|
 | Owner of the MVP scope | Rajesh Verma | Approved | 26 Dec 2026 |
+| Owner of the MVP scope | Rajesh Verma | Changes of 28 December approved | 28 Dec 2026 |

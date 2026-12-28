@@ -1,5 +1,5 @@
 {
-  "code": "blocked",
-  "message": "Your account is blocked. Ask an admin.",
+  "code": "not_allowed",
+  "message": "This needs the role Project admin in this project. Ask a project admin.",
   "request": "req-4103"
 }

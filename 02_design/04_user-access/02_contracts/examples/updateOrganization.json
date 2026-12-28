@@ -1,0 +1,18 @@
+{
+  "data": {
+    "organization": "rv-tech",
+    "name": "RV Technologies",
+    "initiator": null,
+    "onboarded_at": null,
+    "version": 2,
+    "can": {
+      "update": {
+        "ok": true
+      },
+      "finish": {
+        "ok": false,
+        "why": "Name an initiator first."
+      }
+    }
+  }
+}

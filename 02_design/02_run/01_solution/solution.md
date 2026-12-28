@@ -4,7 +4,7 @@ template: solution-design
 capability: 02_run
 status: final
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-28
 sources:
   - ../../../01_mockup/02_run/02_brd/BRD.md
   - ../../../01_mockup/02_run/01_ux/EXPERIENCE.md
@@ -18,7 +18,7 @@ How SIA builds what the [run BRD](../../../01_mockup/02_run/02_brd/BRD.md) asks 
 
 | Part | File |
 |---|---|
-| Tables | [tables.sql](tables.sql) |
+| Entities | [tables.sql](tables.sql). Only entities, see [ADR-010](../../00_foundation/04_adr/ADR-010-database-holds-entities-only.md) |
 | API | [api.yaml](../02_contracts/api.yaml), with an example of every answer in `examples/` |
 | Published run for RAM | [published-run.schema.json](../02_contracts/published-run.schema.json), [example](../02_contracts/examples/published-run.json) |
 | Who owns documents | [ADR-007](../../00_foundation/04_adr/ADR-007-run-module-holds-documents.md) |
@@ -29,7 +29,7 @@ How SIA builds what the [run BRD](../../../01_mockup/02_run/02_brd/BRD.md) asks 
 flowchart LR
   P[Run pages] --> A[Routes] --> S[Run service]
   ST[Stages: vision, BRD ...] -- save a chunk --> S
-  S --> D[(run tables)]
+  S --> D[(run entities)]
   S --> PR[Project service]
   S --> AC[Activity service]
   S -- job --> F[Files in the output folder]
@@ -61,16 +61,22 @@ Until `06_usage` exists, a run shows no usage.
 
 ```mermaid
 erDiagram
-  run_counter ||--o{ run_run : numbers
-  run_run ||--|{ run_configuration : "started with"
-  run_run ||--o{ run_document : contains
-  run_document ||--|{ run_chunk : "is split into"
-  run_chunk ||--o{ run_text : "has text in revisions"
-  run_document ||--o{ run_file : "is written as"
-  run_run }o..o{ run_publish : "shown by, number only"
+  project ||--o{ run : has
+  run ||--|{ run_configuration : "started with"
+  run ||--o{ document : contains
+  document ||--|{ document_chunk : "is split into"
+  document_chunk ||--o{ chunk_text : "has text in revisions"
+  document ||--o{ document_file : "is written as"
+  run ||--o{ run_publish : "was published by"
 ```
 
-- **Revisions belong to the document.** `run_text` holds a row only for a revision in which that chunk changed. The document in `r0.4` is the newest text of each chunk up to `r0.4`. Unchanged chunks are not copied.
+The lines show meaning. They are not foreign keys. `project` belongs to `01_project`.
+
+- **The active run is the one with `is_active` = 1.** There is no second column for it.
+- **The row of a deleted run stays,** with `deleted_at` and an empty purpose. So the next number is always the highest one plus 1, and no counter is needed.
+- **`org_id`** is the customer of the project. When the project gets another customer, the project service calls the run module in the same transaction (`onCustomerChange`).
+
+- **Revisions belong to the document.** `chunk_text` holds a row only for a revision in which that chunk changed. The document in `r0.4` is the newest text of each chunk up to `r0.4`. Unchanged chunks are not copied.
 - **Two counters on a run.** `version` goes up when the status changes and protects the actions on the run. `changes` goes up with every saved text and chunk status, and says what was not published yet. So a colleague who saves a chunk does not stop someone from deactivating the run.
 - **What RAM shows** is the newest row of `run_publish` that was written. It is not stored a second time.
 
@@ -78,33 +84,42 @@ erDiagram
 
 ## How each rule is kept
 
-"DB" means that the database refuses it too, even if the code has a mistake.
+All rules are in the service (ADR-010). The last column names the function that decides. Each has a test that sends the forbidden request.
 
-| Rule | How | DB |
+| Rule | How | Where |
 |---|---|---|
-| 01 Approved projects only | `requireApproved` of the project service, inside the transaction | – |
-| 02 Purpose | Length in the contract; no request changes it | Yes |
-| 03 Number | `run_counter` only goes up and is never deleted | Yes |
-| 04 Starts empty | Starting writes no document | – |
-| 05 Configuration is recorded | Three rows with the text people read and a mark | Yes |
-| 06 One active run | Deactivate, then activate, in one transaction | Yes |
-| 07 Where drafts go | `requireActive` in every save | Yes |
-| 08 Unsaved text | The save is refused, the page keeps the text in `keep` (AD-12) | – |
-| 09 Two people at once | `version`, and `replaces`: the run that the dialog named. If either is outdated, 409 | – |
-| 10 Archived project | The run module registers with `onArchive` of the project service | – |
-| 11 What counts | The mark changes with every save of that part | – |
-| 12 Effect | Each text keeps the marks it was built with | – |
-| 13 What is published | [Publishing](#publishing) freezes the run in the transaction | – |
-| 14 One run in RAM | A publish replaces everything RAM showed for the project | – |
-| 15 Nothing to publish | No document, or RAM shows this run and `changes` is the same | – |
+| 01 Approved projects only | `requireApproved` of the project service, inside the transaction | `startRun` |
+| 02 Purpose | Length in the contract; more than spaces; no request changes it | Contract, `startRun` |
+| 03 Number | The highest number of the project plus 1. Deleted runs count, because their row stays | `startRun` |
+| 04 Starts empty | Starting writes no document | `startRun` |
+| 05 Configuration is recorded | Three rows with the text people read and a mark. No function changes them | `startRun` |
+| 06 One active run | Every other run of the project is switched off in the same transaction | `startRun`, `activateRun` |
+| 07 Where drafts go | `requireActive` in every save | `requireActive` |
+| 08 Unsaved text | The save is refused, the page keeps the text in `keep` (AD-12) | Page |
+| 09 Two people at once | `version`, and `replaces`: the run that the dialog named. If either is outdated, 409 | Every action on a run |
+| 10 Archived project | The run module registers with `onArchive` of the project service | `onArchive` |
+| 11 What counts | The mark changes with every save of that part | `getRun` |
+| 12 Effect | Each text keeps the marks it was built with | `saveChunk` |
+| 13 What is published | [Publishing](#publishing) freezes the run in the transaction | `publishRun` |
+| 14 One run in RAM | A publish replaces everything RAM showed for the project | Import in RAM |
+| 15 Nothing to publish | No document, or RAM shows this run and `changes` is the same | `publishRun` |
 | 16 No minimum quality | No check | – |
-| 17 RAM not available | SIA only writes a file. It never waits for RAM | – |
-| 18 What can be deleted | Service. A publish on its way counts too | Yes |
-| 19 What goes and what stays | [Deleting](#deleting) | Yes |
-| 20 Two runs of one project | One project in the address, two different numbers. Reading only | – |
-| 21 Same or different | [Comparing](#comparing). Usage is a fact for internal roles | – |
+| 17 RAM not available | SIA only writes a file. It never waits for RAM | Exchange job |
+| 18 What can be deleted | Service. A publish on its way counts too | `deleteRun` |
+| 19 What goes and what stays | [Deleting](#deleting) | `deleteRun` |
+| 20 Two runs of one project | One project in the address, two different numbers. Reading only | `compareRuns` |
+| 21 Same or different | [Comparing](#comparing). Usage is a fact for internal roles | `compareRuns` |
 
 ## Details worth fixing now
+
+### Features
+
+| Feature | Who has it at first | Locked |
+|---|---|---|
+| `run.read` | Every role in a project, platform admin | |
+| `run.start`, `run.activate`, `run.publish`, `run.delete` | Project admin, platform admin | |
+
+`run.read` covers list, page, document and comparison. `run.activate` covers activating and deactivating.
 
 ### Saving a chunk
 
@@ -155,7 +170,7 @@ sequenceDiagram
 ### Deleting
 
 1. SIA compares the files of the run with what it wrote last.
-2. In one transaction, the documents, chunks, texts and everything that later modules registered are deleted. The paths and hashes of the files go to `run_file_removal`, because the input of a job holds only ids. The entry in the activity log stays and names the run.
+2. In one transaction, the service deletes texts, chunks, documents, the configuration and what later modules registered, in this order. The row of the run stays, marked as deleted. The paths and hashes of the files stay in `document_file`, switched off and without the id of the document. The entry in the activity log stays and names the run.
 3. A job deletes the files, then the folder of the run if it is empty, and then the rows. A file that someone changed by hand stays, and the page names it.
 
 ### Comparing
@@ -168,7 +183,7 @@ sequenceDiagram
 
 | Misuse | Prevented by |
 |---|---|
-| A team member starts, publishes or deletes with a request of their own | Roles of the route (AD-7) |
+| A team member starts, publishes or deletes with a request of their own | Feature of the route (AD-7) |
 | Reading a run of another project | The project is in every address and in every query; 404 |
 | Script text in a document or a purpose | Shown as text everywhere, also in RAM (S05-6) |
 | A document code or run number that leads to another file | Both must match a fixed pattern; the folders module checks the real path (AD-11) |
@@ -189,7 +204,15 @@ Tried on 26 December 2026 with Node.js 26.15.1, 1,001 runs, 102,000 chunks of 4,
 
 While a run is frozen, other requests wait. A quarter of a second in the largest case is accepted, because publishing is rare.
 
-The tables were tried with allowed and refused changes for every "Yes" above, and all examples against the contract.
+**Tried again on 28 December 2026** with the new tables and 102,000 chunks: no action is slower than above, and all examples fit the contract. New are:
+
+| Action | Time |
+|---|---|
+| Delete a run of 2,000 chunks | 11 ms |
+| Another customer for a project with 22 runs and 5,960 chunks | 0.6 s |
+| Look every night for rows that point to nothing | 43 ms |
+
+Other requests wait while a project gets another customer. This is accepted, because it is rare and only possible while no user of the earlier customer has a role in the project.
 
 ## Order of building
 
@@ -214,6 +237,8 @@ Changed after approval, on 26 December 2026, as approved by Rajesh Verma with th
 
 Changed on 27 December 2026, as approved by Rajesh Verma with story 7 of the coding foundation: `next_hash`, `run_file_removal`, and the number of a publish.
 
+Changed on 28 December 2026, after decisions of Rajesh Verma on the database: tables without rules and with the common columns, the active run as `is_active`, the row of a deleted run stays, `run_counter` and `run_file_removal` are gone, and features instead of roles.
+
 ## Open questions
 
 | Question | Owner | Until then |
@@ -225,3 +250,4 @@ Changed on 27 December 2026, as approved by Rajesh Verma with story 7 of the cod
 | Role | Name | Decision | Date |
 |---|---|---|---|
 | Owner of the MVP scope | Rajesh Verma | Approved | 26 Dec 2026 |
+| Owner of the MVP scope | Rajesh Verma | Changes of 28 December approved | 28 Dec 2026 |

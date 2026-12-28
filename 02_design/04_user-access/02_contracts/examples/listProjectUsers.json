@@ -1,72 +1,90 @@
 {
   "data": [
     {
-      "person": "nina-park",
+      "user": "nina-park",
       "name": "Nina Park",
       "email": "nina.park@softsmith.example",
-      "company": {
-        "company": "softsmith",
+      "organization": {
+        "organization": "softsmith",
         "name": "SOFTSMITH",
         "own": true
       },
       "status": "invited",
       "platform_admin": false,
       "initiator": false,
-      "roles": [
+      "projects": [
         {
           "project": "SIARAM",
           "title": "AI SDLC Pipe Platform",
-          "level": "team_member",
-          "reviews_as": [
-            "experience_designer"
+          "roles": [
+            {
+              "role": "experience_designer",
+              "name": "Experience designer"
+            },
+            {
+              "role": "team_member",
+              "name": "Team member"
+            }
           ]
         }
       ],
       "last_sign_in_at": null
     },
     {
-      "person": "rajesh-v",
+      "user": "rajesh-v",
       "name": "Rajesh V",
       "email": "rajesh.v@softsmith.example",
-      "company": {
-        "company": "softsmith",
+      "organization": {
+        "organization": "softsmith",
         "name": "SOFTSMITH",
         "own": true
       },
       "status": "active",
       "platform_admin": false,
       "initiator": false,
-      "roles": [
+      "projects": [
         {
           "project": "SIARAM",
           "title": "AI SDLC Pipe Platform",
-          "level": "project_admin",
-          "reviews_as": [
-            "business_analyst"
+          "roles": [
+            {
+              "role": "business_analyst",
+              "name": "Business analyst"
+            },
+            {
+              "role": "project_admin",
+              "name": "Project admin"
+            }
           ]
         }
       ],
       "last_sign_in_at": "2026-12-26T03:42:00Z"
     },
     {
-      "person": "ravi-menon",
+      "user": "ravi-menon",
       "name": "Ravi Menon",
       "email": "ravi.menon@softsmith.example",
-      "company": {
-        "company": "softsmith",
+      "organization": {
+        "organization": "softsmith",
         "name": "SOFTSMITH",
         "own": true
       },
       "status": "active",
       "platform_admin": false,
       "initiator": false,
-      "roles": [
+      "projects": [
         {
           "project": "SIARAM",
           "title": "AI SDLC Pipe Platform",
-          "level": "team_member",
-          "reviews_as": [
-            "product_owner"
+          "roles": [
+            {
+              "role": "product_owner",
+              "name": "Product owner"
+            },
+            {
+              "role": "team_member",
+              "name": "Team member"
+            }
           ]
         }
       ],

@@ -1,22 +1,28 @@
 {
   "data": {
-    "person": "nina-park",
+    "user": "nina-park",
     "name": "Nina Park",
     "email": "nina.park@softsmith.example",
-    "company": {
-      "company": "softsmith",
+    "organization": {
+      "organization": "softsmith",
       "name": "SOFTSMITH",
       "own": true
     },
     "platform_admin": false,
     "initiator": false,
-    "roles": [
+    "projects": [
       {
         "project": "SIARAM",
         "title": "AI SDLC Pipe Platform",
-        "level": "team_member",
-        "reviews_as": [
-          "experience_designer"
+        "roles": [
+          {
+            "role": "experience_designer",
+            "name": "Experience designer"
+          },
+          {
+            "role": "team_member",
+            "name": "Team member"
+          }
         ]
       }
     ],
@@ -29,17 +35,17 @@
     "session_ends_at": "2026-12-26T13:00:00Z"
   },
   "can": {
-    "people": {
-      "ok": false,
-      "why": "Ask a project admin to invite someone or to change a role."
-    },
-    "invite": {
+    "users": {
       "ok": false,
       "why": "Ask a project admin to invite someone or to change a role."
     },
     "platform": {
       "ok": false,
       "why": "Only a platform admin changes platform settings."
+    },
+    "invite": {
+      "ok": false,
+      "why": "Ask a project admin to invite someone or to change a role."
     }
   }
 }

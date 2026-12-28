@@ -2,7 +2,7 @@
 title: "sdlcpipe standards"
 status: final
 created: 2026-12-26
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 
 # sdlcpipe standards
@@ -62,8 +62,16 @@ On 27 December 2026, with the plan of the coding foundation:
 | `/health` shows only yes or no. Details are in the server log until there is a page | S06-8 |
 | A missing folder does not stop the start, a wrong setting or a database problem does | S08-5 |
 
+On 28 December 2026:
+
+| Decision | Rule |
+|---|---|
+| The database holds entities only. Rules are in the service, and every business table has the same columns | S04-1 to S04-4 |
+| A route names a feature. Which roles have it is data | S05-1 to S05-3 |
+
 ## Approval
 
 | Role | Name | Decision | Date |
 |---|---|---|---|
 | Owner of the MVP scope | Rajesh Verma | Approved | 26 Dec 2026 |
+| Owner of the MVP scope | Rajesh Verma | Changes of 28 December approved | 28 Dec 2026 |

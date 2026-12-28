@@ -4,9 +4,9 @@
 
 | Id | Rule | Checked by |
 |---|---|---|
-| S05-1 | A route without roles stops the server from starting | Auto |
-| S05-2 | Role and project are checked on the server for every request, also for lists, exports and files | Test |
-| S05-3 | For each route a test proves that a wrong role and a person of another project are refused | Test |
+| S05-1 | A route without a feature stops the server from starting | Auto |
+| S05-2 | Feature and project are checked on the server for every request, also for lists, exports and files | Test |
+| S05-3 | For each route a test proves that a user without the feature and a person of another project are refused | Test |
 | S05-4 | A password has at least 12 characters and is checked against a list of common ones. After 5 wrong attempts the account waits 15 minutes | Test |
 | S05-5 | An invitation link works once and for 72 hours. A session ends after 8 hours, or 1 hour without use | Test |
 | S05-6 | Text from people, files and models is shown as text. HTML is never built from it without escaping | Test |

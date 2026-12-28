@@ -4,14 +4,14 @@
       "at": "2026-12-26T03:12:00Z",
       "by": "Meera Shah",
       "role": "Platform admin",
-      "text": "blocked the account of Omar Haddad",
+      "text": "deactivated Omar Haddad",
       "reason": "",
       "project": null,
       "changed": [
         {
           "field": "Status",
           "before": "Active",
-          "after": "Blocked"
+          "after": "Inactive"
         }
       ]
     },
@@ -27,7 +27,7 @@
     {
       "at": "2026-12-02T05:50:00Z",
       "by": "Omar Haddad",
-      "role": "Team member",
+      "role": "QA",
       "text": "accepted the invitation",
       "reason": "",
       "project": "SIARAM",
@@ -48,14 +48,9 @@
       "project": "SIARAM",
       "changed": [
         {
-          "field": "Role",
+          "field": "Roles",
           "before": "No access",
-          "after": "Team member"
-        },
-        {
-          "field": "Reviews as",
-          "before": "Nothing",
-          "after": "QA"
+          "after": "QA, Team member"
         }
       ]
     }

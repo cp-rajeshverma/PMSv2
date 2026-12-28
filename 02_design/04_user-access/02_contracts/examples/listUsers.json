@@ -1,87 +1,105 @@
 {
   "data": [
     {
-      "person": "elena-rossi",
+      "user": "elena-rossi",
       "name": "Elena Rossi",
       "email": "elena.rossi@aismith.example",
-      "company": {
-        "company": "aismith",
+      "organization": {
+        "organization": "aismith",
         "name": "AISMITH",
         "own": false
       },
       "status": "active",
       "platform_admin": false,
       "initiator": true,
-      "roles": [
+      "projects": [
         {
           "project": "SDC",
           "title": "Software Development Center",
-          "level": "team_member",
-          "reviews_as": [
-            "sponsor"
+          "roles": [
+            {
+              "role": "sponsor",
+              "name": "Sponsor"
+            },
+            {
+              "role": "team_member",
+              "name": "Team member"
+            }
           ]
         }
       ],
       "last_sign_in_at": "2026-12-24T10:40:00Z"
     },
     {
-      "person": "meera-shah",
+      "user": "meera-shah",
       "name": "Meera Shah",
       "email": "meera.shah@softsmith.example",
-      "company": {
-        "company": "softsmith",
+      "organization": {
+        "organization": "softsmith",
         "name": "SOFTSMITH",
         "own": true
       },
       "status": "active",
       "platform_admin": true,
       "initiator": false,
-      "roles": [],
+      "projects": [],
       "last_sign_in_at": "2026-12-26T03:10:00Z"
     },
     {
-      "person": "nina-park",
+      "user": "nina-park",
       "name": "Nina Park",
       "email": "nina.park@softsmith.example",
-      "company": {
-        "company": "softsmith",
+      "organization": {
+        "organization": "softsmith",
         "name": "SOFTSMITH",
         "own": true
       },
       "status": "invited",
       "platform_admin": false,
       "initiator": false,
-      "roles": [
+      "projects": [
         {
           "project": "SIARAM",
           "title": "AI SDLC Pipe Platform",
-          "level": "team_member",
-          "reviews_as": [
-            "experience_designer"
+          "roles": [
+            {
+              "role": "experience_designer",
+              "name": "Experience designer"
+            },
+            {
+              "role": "team_member",
+              "name": "Team member"
+            }
           ]
         }
       ],
       "last_sign_in_at": null
     },
     {
-      "person": "omar-haddad",
+      "user": "omar-haddad",
       "name": "Omar Haddad",
       "email": "omar.haddad@softsmith.example",
-      "company": {
-        "company": "softsmith",
+      "organization": {
+        "organization": "softsmith",
         "name": "SOFTSMITH",
         "own": true
       },
-      "status": "blocked",
+      "status": "inactive",
       "platform_admin": false,
       "initiator": false,
-      "roles": [
+      "projects": [
         {
           "project": "SIARAM",
           "title": "AI SDLC Pipe Platform",
-          "level": "team_member",
-          "reviews_as": [
-            "qa"
+          "roles": [
+            {
+              "role": "qa",
+              "name": "QA"
+            },
+            {
+              "role": "team_member",
+              "name": "Team member"
+            }
           ]
         }
       ],

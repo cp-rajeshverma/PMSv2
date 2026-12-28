@@ -1,38 +1,52 @@
 {
   "data": {
-    "person": "nina-park",
+    "user": "nina-park",
     "name": "Nina Park",
     "email": "nina.park@softsmith.example",
-    "company": {
-      "company": "softsmith",
+    "organization": {
+      "organization": "softsmith",
       "name": "SOFTSMITH",
       "own": true
     },
     "status": "invited",
-    "version": 1,
+    "version": 2,
     "this_is_you": false,
     "platform_admin": false,
-    "roles": [
+    "projects": [
       {
         "project": "SIARAM",
         "title": "AI SDLC Pipe Platform",
-        "level": "team_member",
-        "reviews_as": [
-          "experience_designer"
+        "roles": [
+          {
+            "role": "experience_designer",
+            "name": "Experience designer"
+          },
+          {
+            "role": "qa",
+            "name": "QA"
+          },
+          {
+            "role": "team_member",
+            "name": "Team member"
+          }
         ]
       }
     ],
     "last_sign_in_at": null,
     "invited_at": "2026-12-25T10:35:00Z",
     "link": {
-      "purpose": "invitation",
-      "state": "waiting",
+      "purpose": "sign_up",
+      "state": "sent",
       "until": "2026-12-28T10:35:00Z"
     },
     "initiator": null,
     "only_admin_of": []
   },
   "can": {
+    "update": {
+      "ok": false,
+      "why": "Only a platform admin does this."
+    },
     "save_roles": {
       "ok": true
     },
@@ -42,11 +56,11 @@
     "copy_link": {
       "ok": true
     },
-    "block": {
+    "activate": {
       "ok": false,
       "why": "Only a platform admin does this."
     },
-    "unblock": {
+    "deactivate": {
       "ok": false,
       "why": "Only a platform admin does this."
     },
@@ -60,7 +74,7 @@
     },
     "make_initiator": {
       "ok": false,
-      "why": "The company of this person is not being onboarded."
+      "why": "This organization is not being onboarded."
     },
     "history": {
       "ok": true

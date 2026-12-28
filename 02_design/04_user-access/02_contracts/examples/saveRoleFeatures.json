@@ -1,0 +1,244 @@
+{
+  "data": {
+    "roles": [
+      {
+        "role": "sponsor",
+        "name": "Sponsor",
+        "scope": "project",
+        "reviewer": true,
+        "version": 1,
+        "features": []
+      },
+      {
+        "role": "product_owner",
+        "name": "Product owner",
+        "scope": "project",
+        "reviewer": true,
+        "version": 1,
+        "features": []
+      },
+      {
+        "role": "business_analyst",
+        "name": "Business analyst",
+        "scope": "project",
+        "reviewer": true,
+        "version": 1,
+        "features": []
+      },
+      {
+        "role": "stakeholder",
+        "name": "Stakeholder",
+        "scope": "project",
+        "reviewer": true,
+        "version": 1,
+        "features": []
+      },
+      {
+        "role": "module_sme",
+        "name": "Module SME",
+        "scope": "project",
+        "reviewer": true,
+        "version": 1,
+        "features": []
+      },
+      {
+        "role": "architect",
+        "name": "Architect",
+        "scope": "project",
+        "reviewer": true,
+        "version": 1,
+        "features": []
+      },
+      {
+        "role": "dev_lead",
+        "name": "Dev lead",
+        "scope": "project",
+        "reviewer": true,
+        "version": 1,
+        "features": []
+      },
+      {
+        "role": "dba",
+        "name": "DBA",
+        "scope": "project",
+        "reviewer": true,
+        "version": 1,
+        "features": []
+      },
+      {
+        "role": "experience_designer",
+        "name": "Experience designer",
+        "scope": "project",
+        "reviewer": true,
+        "version": 1,
+        "features": []
+      },
+      {
+        "role": "qa",
+        "name": "QA",
+        "scope": "project",
+        "reviewer": true,
+        "version": 1,
+        "features": []
+      },
+      {
+        "role": "project_admin",
+        "name": "Project admin",
+        "scope": "project",
+        "reviewer": false,
+        "version": 2,
+        "features": [
+          "user.read",
+          "user.invite",
+          "user.assign_role",
+          "user.send_link",
+          "organization.name_initiator"
+        ]
+      },
+      {
+        "role": "platform_admin",
+        "name": "Platform admin",
+        "scope": "platform",
+        "reviewer": false,
+        "version": 1,
+        "features": [
+          "user.read",
+          "user.invite",
+          "user.assign_role",
+          "user.send_link",
+          "user.read_history",
+          "user.update",
+          "user.activate",
+          "user.deactivate",
+          "user.assign_platform_admin",
+          "role.change_features",
+          "organization.read",
+          "organization.create",
+          "organization.update",
+          "organization.name_initiator",
+          "organization.finish_onboarding"
+        ]
+      },
+      {
+        "role": "initiator",
+        "name": "Initiator",
+        "scope": "organization",
+        "reviewer": false,
+        "version": 1,
+        "features": [
+          "user.read",
+          "user.invite",
+          "user.assign_role",
+          "user.send_link",
+          "organization.read",
+          "organization.finish_onboarding"
+        ]
+      },
+      {
+        "role": "team_member",
+        "name": "Team member",
+        "scope": "project",
+        "reviewer": false,
+        "version": 1,
+        "features": []
+      }
+    ],
+    "features": [
+      {
+        "feature": "user.read",
+        "name": "See users and their roles",
+        "module": "04_user-access",
+        "locked": false
+      },
+      {
+        "feature": "user.invite",
+        "name": "Invite a user",
+        "module": "04_user-access",
+        "locked": true
+      },
+      {
+        "feature": "user.assign_role",
+        "name": "Give and take away roles in a project",
+        "module": "04_user-access",
+        "locked": true
+      },
+      {
+        "feature": "user.send_link",
+        "name": "Send an invitation or a link for a new password",
+        "module": "04_user-access",
+        "locked": true
+      },
+      {
+        "feature": "user.read_history",
+        "name": "See the history of access",
+        "module": "04_user-access",
+        "locked": false
+      },
+      {
+        "feature": "user.update",
+        "name": "Correct the name of a user",
+        "module": "04_user-access",
+        "locked": false
+      },
+      {
+        "feature": "user.activate",
+        "name": "Activate a user",
+        "module": "04_user-access",
+        "locked": true
+      },
+      {
+        "feature": "user.deactivate",
+        "name": "Deactivate a user",
+        "module": "04_user-access",
+        "locked": true
+      },
+      {
+        "feature": "user.assign_platform_admin",
+        "name": "Make or remove a platform admin",
+        "module": "04_user-access",
+        "locked": true
+      },
+      {
+        "feature": "role.change_features",
+        "name": "Change what a role may do",
+        "module": "04_user-access",
+        "locked": true
+      },
+      {
+        "feature": "organization.read",
+        "name": "See customers and their onboarding",
+        "module": "04_user-access",
+        "locked": false
+      },
+      {
+        "feature": "organization.create",
+        "name": "Add a customer",
+        "module": "04_user-access",
+        "locked": false
+      },
+      {
+        "feature": "organization.update",
+        "name": "Correct the name of a customer",
+        "module": "04_user-access",
+        "locked": false
+      },
+      {
+        "feature": "organization.name_initiator",
+        "name": "Name the initiator of a customer",
+        "module": "04_user-access",
+        "locked": true
+      },
+      {
+        "feature": "organization.finish_onboarding",
+        "name": "Finish the onboarding of a customer",
+        "module": "04_user-access",
+        "locked": true
+      }
+    ]
+  },
+  "can": {
+    "change": {
+      "ok": true
+    }
+  }
+}

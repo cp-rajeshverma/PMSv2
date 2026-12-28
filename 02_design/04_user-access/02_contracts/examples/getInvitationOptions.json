@@ -1,13 +1,13 @@
 {
   "data": {
-    "companies": [
+    "organizations": [
       {
-        "company": "softsmith",
+        "organization": "softsmith",
         "name": "SOFTSMITH",
         "own": true
       },
       {
-        "company": "aismith",
+        "organization": "aismith",
         "name": "AISMITH",
         "own": false
       }

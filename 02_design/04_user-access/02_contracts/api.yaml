@@ -1,76 +1,103 @@
 openapi: 3.1.0
 info:
   title: SIA and RAM, user access
-  version: 0.1.0
+  version: 0.2.0
   description: >-
-    Contract of the capability 04_user-access. SIA and RAM each offer it for their own accounts (RULE-ACC-01).
-    `x-only: sia` marks what RAM does not have. RAM never sends the role initiator, and its cookie is `ram_session`.
-    Two words in `x-roles` are not roles: `everyone` needs no sign-in, `signed_in` needs a session and no role.
+    Contract of the capability 04_user-access. SIA and RAM each offer it for their own users (RULE-ACC-01).
+    `x-feature` names the feature that a person needs. Which roles have it is data, see listRoles.
+    Two words in `x-feature` are not features: `everyone` needs no sign-in, `signed_in` needs a session and no role.
+    `x-browser: true` marks what gets the cookie and the network address of the browser, and may set the cookie.
+    `x-only: sia` marks what RAM does not have. The cookie of RAM is `__Host-ram_session`.
     An example of every answer is in `examples/`. Requests that change something are accepted only from the application's own address (AD-7).
 servers:
   - url: /api/v1
 security:
   - session: []
 paths:
+  # Sign-in
+  /sign-ups:
+    post:
+      operationId: signUp
+      summary: Accept an invitation, choose name and password, activate the account and sign in
+      description: 'Only with the link of an invitation (RULE-ACC-12). 422 with RULE-ACC-13 when the link does not work, with RULE-ACC-16 for a common password.'
+      x-feature: everyone
+      x-browser: true
+      security: []
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SignUp' } } } }
+      responses:
+        '200': { description: 'The account is active and the person is signed in', headers: { Set-Cookie: { $ref: '#/components/headers/Session' } }, content: { application/json: { schema: { $ref: '#/components/schemas/AccountAnswer' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
   /session:
     post:
       operationId: signIn
       summary: Sign in, also from the dialog after a session ended
-      description: '401 for a wrong email or password, with one text for both. 422 with RULE-ACC-18 during the wait, also for an email without an account. 403 when the account is blocked, only after the right password (RULE-ACC-19).'
-      x-roles: [everyone]
+      description: '401 for a wrong email or password, with one text for both. 422 with RULE-ACC-18 during the wait, also for an email that no user has. 403 when the account is not active, only after the right password (RULE-ACC-19).'
+      x-feature: everyone
+      x-browser: true
       security: []
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SignIn' } } } }
       responses:
-        '200': { description: 'Signed in', headers: { Set-Cookie: { description: 'The session. HttpOnly, Secure, SameSite=Lax', schema: { type: string } } }, content: { application/json: { schema: { $ref: '#/components/schemas/AccountAnswer' } } } }
+        '200': { description: 'Signed in', headers: { Set-Cookie: { $ref: '#/components/headers/Session' } }, content: { application/json: { schema: { $ref: '#/components/schemas/AccountAnswer' } } } }
         '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
     delete:
       operationId: signOut
-      summary: End this session. A repeat gives the same answer
-      x-roles: [everyone]
+      summary: End this session and remove the cookie. A repeat gives the same answer
+      x-feature: everyone
+      x-browser: true
       security: []
       responses:
-        '200': { description: 'Signed out', content: { application/json: { schema: { $ref: '#/components/schemas/DoneAnswer' } } } }
+        '200': { description: 'Signed out', headers: { Set-Cookie: { $ref: '#/components/headers/Session' } }, content: { application/json: { schema: { $ref: '#/components/schemas/DoneAnswer' } } } }
+  /token-checks:
+    post:
+      operationId: checkToken
+      summary: What a link is for. Does not use it up
+      description: 'The link has its secret after the #, so it is in no server log. The page sends it in the body.'
+      x-feature: everyone
+      x-browser: true
+      security: []
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TokenCheck' } } } }
+      responses:
+        '200': { description: 'The link works', content: { application/json: { schema: { $ref: '#/components/schemas/TokenAnswer' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  # Password
   /password-requests:
     post:
-      operationId: requestPassword
+      operationId: forgotPassword
       summary: I forgot my password. The answer is always the same
-      x-roles: [everyone]
+      x-feature: everyone
+      x-browser: true
       security: []
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PasswordRequest' } } } }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ForgotPassword' } } } }
       responses:
         '202': { description: 'If there is an account, a link is on its way', content: { application/json: { schema: { $ref: '#/components/schemas/DoneAnswer' } } } }
         '400': { $ref: '#/components/responses/Error' }
-  /link-checks:
+        '429': { $ref: '#/components/responses/Error' }
+  /password-resets:
     post:
-      operationId: checkLink
-      summary: What a link is for. Does not use it up
-      description: 'The link has its secret after the #, so it is in no server log. The page sends it in the body.'
-      x-roles: [everyone]
+      operationId: resetPassword
+      summary: Choose a new password with a link, and sign in. All other sessions end
+      x-feature: everyone
+      x-browser: true
       security: []
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/LinkCheck' } } } }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ResetPassword' } } } }
       responses:
-        '200': { description: 'The link works', content: { application/json: { schema: { $ref: '#/components/schemas/LinkAnswer' } } } }
+        '200': { description: 'The password is saved and the person is signed in', headers: { Set-Cookie: { $ref: '#/components/headers/Session' } }, content: { application/json: { schema: { $ref: '#/components/schemas/AccountAnswer' } } } }
         '400': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
-  /link-uses:
-    post:
-      operationId: useLink
-      summary: Accept the invitation or choose a new password, and sign in
-      x-roles: [everyone]
-      security: []
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/LinkUse' } } } }
-      responses:
-        '200': { description: 'The password is saved and the person is signed in', headers: { Set-Cookie: { description: 'The session. HttpOnly, Secure, SameSite=Lax', schema: { type: string } } }, content: { application/json: { schema: { $ref: '#/components/schemas/AccountAnswer' } } } }
-        '400': { $ref: '#/components/responses/Error' }
-        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
   /account:
     get:
       operationId: getAccount
       summary: Who is signed in, and what the menu may show
-      x-roles: [signed_in]
+      x-feature: signed_in
       responses:
         '200': { description: 'The own account', content: { application/json: { schema: { $ref: '#/components/schemas/AccountAnswer' } } } }
         '401': { $ref: '#/components/responses/Error' }
@@ -78,8 +105,9 @@ paths:
     post:
       operationId: changePassword
       summary: Change the own password. All other sessions end
-      x-roles: [signed_in]
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PasswordChange' } } } }
+      description: '422 with wrong_password and the field "current" when the current password is wrong. 401 always means that nobody is signed in.'
+      x-feature: signed_in
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ChangePassword' } } } }
       responses:
         '200': { description: 'Changed', content: { application/json: { schema: { $ref: '#/components/schemas/AccountAnswer' } } } }
         '400': { $ref: '#/components/responses/Error' }
@@ -89,100 +117,175 @@ paths:
     post:
       operationId: signOutElsewhere
       summary: End all other sessions of this person
-      x-roles: [signed_in]
+      x-feature: signed_in
       responses:
         '200': { description: 'Only this browser is signed in', content: { application/json: { schema: { $ref: '#/components/schemas/AccountAnswer' } } } }
         '401': { $ref: '#/components/responses/Error' }
-  /role-table:
+  # Roles and features
+  /roles:
     get:
-      operationId: getRoleTable
-      summary: What each role may do in this application
-      x-roles: [signed_in]
+      operationId: listRoles
+      summary: All roles with their features, for the forms and for "What each role may do"
+      x-feature: signed_in
       responses:
-        '200': { description: 'One row for each action', content: { application/json: { schema: { $ref: '#/components/schemas/RoleTableAnswer' } } } }
+        '200': { description: 'Roles and features, each in the order of the page', content: { application/json: { schema: { $ref: '#/components/schemas/RolesAnswer' } } } }
         '401': { $ref: '#/components/responses/Error' }
-  /projects/{code}/people:
+  /roles/{role}/features:
     parameters:
-      - { name: code, in: path, required: true, schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' } }
-    get:
-      operationId: listProjectPeople
-      summary: People with a role in one project
-      x-roles: [project_admin, platform_admin]
-      parameters:
-        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
-      responses:
-        '200': { description: 'By name', content: { application/json: { schema: { $ref: '#/components/schemas/PeopleAnswer' } } } }
-        '403': { $ref: '#/components/responses/Error' }
-        '404': { $ref: '#/components/responses/Error' }
-  /people:
-    get:
-      operationId: listPeople
-      summary: Everyone. For an initiator, the people of the company
-      x-roles: [platform_admin, initiator]
-      parameters:
-        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
-      responses:
-        '200': { description: 'By name', content: { application/json: { schema: { $ref: '#/components/schemas/PeopleAnswer' } } } }
-        '403': { $ref: '#/components/responses/Error' }
-  /invitation-options:
-    get:
-      operationId: getInvitationOptions
-      summary: Companies and projects this person may choose in an invitation
-      x-roles: [project_admin, platform_admin, initiator]
-      parameters:
-        - { name: project, in: query, description: 'Only this project. A project admin leaves it out to see all projects they manage', schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' } }
-      responses:
-        '200': { description: 'The lists', content: { application/json: { schema: { $ref: '#/components/schemas/OptionsAnswer' } } } }
-        '403': { $ref: '#/components/responses/Error' }
-  /invitations:
-    post:
-      operationId: invite
-      summary: Invite a person, or give a known person a role in more projects
-      description: 'Every project in the request is checked: the person who invites must manage all of them. For a known email, name and company in the request are not used (RULE-ACC-03).'
-      x-roles: [project_admin, platform_admin, initiator]
-      parameters:
-        - { name: Request-Key, in: header, required: true, description: 'Made by the page for each new form. A repeat gets the first answer (S03-5).', schema: { type: string, minLength: 16, maxLength: 64 } }
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Invitation' } } } }
-      responses:
-        '201': { description: 'Invited, or the known person with the new roles', content: { application/json: { schema: { $ref: '#/components/schemas/PersonAnswer' } } } }
-        '400': { $ref: '#/components/responses/Error' }
-        '403': { $ref: '#/components/responses/Error' }
-        '422': { $ref: '#/components/responses/Error' }
-  /people/{person}:
-    parameters:
-      - { $ref: '#/components/parameters/Person' }
-    get:
-      operationId: getPerson
-      summary: One person, with the projects in which the reader may give roles
-      x-roles: [project_admin, platform_admin, initiator]
-      parameters:
-        - { name: project, in: query, description: 'Only this project. A project admin leaves it out to see all projects they manage', schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' } }
-      responses:
-        '200': { description: 'The person', content: { application/json: { schema: { $ref: '#/components/schemas/PersonAnswer' } } } }
-        '404': { $ref: '#/components/responses/Error' }
-  /people/{person}/roles:
-    parameters:
-      - { $ref: '#/components/parameters/Person' }
+      - { name: role, in: path, required: true, schema: { $ref: '#/components/schemas/RoleCode' } }
     put:
-      operationId: saveRoles
-      summary: Save the roles in the projects of the form. Other projects stay as they are
-      x-roles: [project_admin, platform_admin, initiator]
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SaveRoles' } } } }
+      operationId: saveRoleFeatures
+      summary: Change what a role may do. Counts from the next request of everyone who has it
+      description: 'The complete list of the role. 422 when it adds or removes a locked feature, because a business rule names its roles.'
+      x-feature: role.change_features
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SaveRoleFeatures' } } } }
       responses:
-        '200': { description: 'Saved. They count from the next request of the person', content: { application/json: { schema: { $ref: '#/components/schemas/PersonAnswer' } } } }
+        '200': { description: 'Saved', content: { application/json: { schema: { $ref: '#/components/schemas/RolesAnswer' } } } }
         '400': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
-  /people/{person}/link:
+  # Users
+  /projects/{code}/users:
     parameters:
-      - { $ref: '#/components/parameters/Person' }
+      - { name: code, in: path, required: true, schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' } }
+    get:
+      operationId: listProjectUsers
+      summary: Users with a role in one project
+      x-feature: user.read
+      parameters:
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { description: 'By name', content: { application/json: { schema: { $ref: '#/components/schemas/UsersAnswer' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /users:
+    get:
+      operationId: listUsers
+      summary: All users that this person manages. For a platform admin everyone, for an initiator the own organization
+      x-feature: user.read
+      parameters:
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { description: 'By name', content: { application/json: { schema: { $ref: '#/components/schemas/UsersAnswer' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+  /invitation-options:
+    get:
+      operationId: getInvitationOptions
+      summary: Organizations and projects this person may choose in an invitation
+      x-feature: user.invite
+      parameters:
+        - { $ref: '#/components/parameters/OnlyProject' }
+      responses:
+        '200': { description: 'The lists', content: { application/json: { schema: { $ref: '#/components/schemas/OptionsAnswer' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+  /invitations:
+    post:
+      operationId: inviteUser
+      summary: Invite a person, or give a known user a role in more projects
+      description: 'Every project in the request is checked: the person who invites must manage all of them. For a known email, name and organization in the request are not used (RULE-ACC-03).'
+      x-feature: user.invite
+      parameters:
+        - { $ref: '#/components/parameters/RequestKey' }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Invitation' } } } }
+      responses:
+        '201': { description: 'Invited, or the known user with the new roles', content: { application/json: { schema: { $ref: '#/components/schemas/UserAnswer' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /users/{user}:
+    parameters:
+      - { $ref: '#/components/parameters/User' }
+    get:
+      operationId: getUser
+      summary: One user, with the projects in which the reader may give roles
+      x-feature: user.read
+      parameters:
+        - { $ref: '#/components/parameters/OnlyProject' }
+      responses:
+        '200': { description: 'The user', content: { application/json: { schema: { $ref: '#/components/schemas/UserAnswer' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      operationId: updateUser
+      summary: Correct the name, and the email of a user who has not signed up yet
+      description: 'Another email ends the earlier link, and the invitation has to be sent again. The email of a user who has signed up cannot be changed (422): whoever changes it could take over the account.'
+      x-feature: user.update
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/UpdateUser' } } } }
+      responses:
+        '200': { description: 'Saved', content: { application/json: { schema: { $ref: '#/components/schemas/UserAnswer' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /users/{user}/roles:
+    parameters:
+      - { $ref: '#/components/parameters/User' }
+    put:
+      operationId: saveUserRoles
+      summary: Assign and remove roles in the projects of the form. Other projects stay as they are
+      description: 'For each project the complete list of roles. An empty list takes the access away.'
+      x-feature: user.assign_role
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SaveUserRoles' } } } }
+      responses:
+        '200': { description: 'Saved. They count from the next request of the user', content: { application/json: { schema: { $ref: '#/components/schemas/UserAnswer' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /users/{user}/platform-admin:
+    parameters:
+      - { $ref: '#/components/parameters/User' }
+    put:
+      operationId: setPlatformAdmin
+      summary: Make or remove a platform admin
+      x-feature: user.assign_platform_admin
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PlatformAdmin' } } } }
+      responses:
+        '200': { description: 'The user as they are now', content: { application/json: { schema: { $ref: '#/components/schemas/UserAnswer' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /users/{user}/deactivate:
+    parameters:
+      - { $ref: '#/components/parameters/User' }
+    post:
+      operationId: deactivateUser
+      summary: Switch the account off. Sessions and open links end at once, roles are kept
+      x-feature: user.deactivate
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Step' } } } }
+      responses:
+        '200': { description: 'The user as they are now', content: { application/json: { schema: { $ref: '#/components/schemas/UserAnswer' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /users/{user}/activate:
+    parameters:
+      - { $ref: '#/components/parameters/User' }
+    post:
+      operationId: activateUser
+      summary: Switch the account on again. A user who has not signed up yet needs a new link
+      x-feature: user.activate
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Step' } } } }
+      responses:
+        '200': { description: 'The user as they are now', content: { application/json: { schema: { $ref: '#/components/schemas/UserAnswer' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /users/{user}/link:
+    parameters:
+      - { $ref: '#/components/parameters/User' }
     post:
       operationId: sendLink
       summary: Send the invitation again, or a link for a new password. The earlier link ends
-      description: 'An invited person gets an invitation, an active one a password link. With copy, the answer holds the link once and no email is sent. See the solution for who may copy.'
-      x-roles: [project_admin, platform_admin, initiator]
+      description: 'A user who has not signed up gets an invitation, another one a link for a new password. With copy, the answer holds the link once and no email is sent. See the solution for who may copy.'
+      x-feature: user.send_link
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SendLink' } } } }
       responses:
         '200': { description: 'On its way, or the link to copy', content: { application/json: { schema: { $ref: '#/components/schemas/SentLinkAnswer' } } } }
@@ -190,117 +293,122 @@ paths:
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
-  /people/{person}/history:
+  /users/{user}/history:
     parameters:
-      - { $ref: '#/components/parameters/Person' }
+      - { $ref: '#/components/parameters/User' }
     get:
-      operationId: listHistoryOfAccess
+      operationId: listUserHistory
       summary: History of access, newest first, 50 on a page
-      x-roles: [project_admin, platform_admin]
+      x-feature: user.read_history
       parameters:
-        - { name: project, in: query, description: 'Only this project. A project admin leaves it out to see all projects they manage', schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' } }
+        - { $ref: '#/components/parameters/OnlyProject' }
         - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 1000000, default: 1 } }
       responses:
-        '200': { description: 'Entries of the activity log about this person', content: { application/json: { schema: { $ref: '#/components/schemas/HistoryAnswer' } } } }
+        '200': { description: 'Entries of the activity log about this user', content: { application/json: { schema: { $ref: '#/components/schemas/HistoryAnswer' } } } }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
-  /people/{person}/block:
-    parameters:
-      - { $ref: '#/components/parameters/Person' }
-    post:
-      operationId: blockPerson
-      summary: Block. Sessions and open links end at once
-      x-roles: [platform_admin]
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Step' } } } }
-      responses:
-        '200': { description: 'The person as it is now', content: { application/json: { schema: { $ref: '#/components/schemas/PersonAnswer' } } } }
-        '403': { $ref: '#/components/responses/Error' }
-        '404': { $ref: '#/components/responses/Error' }
-        '409': { $ref: '#/components/responses/Error' }
-        '422': { $ref: '#/components/responses/Error' }
-  /people/{person}/unblock:
-    parameters:
-      - { $ref: '#/components/parameters/Person' }
-    post:
-      operationId: unblockPerson
-      summary: Return to the status before the block
-      x-roles: [platform_admin]
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Step' } } } }
-      responses:
-        '200': { description: 'The person as it is now', content: { application/json: { schema: { $ref: '#/components/schemas/PersonAnswer' } } } }
-        '403': { $ref: '#/components/responses/Error' }
-        '404': { $ref: '#/components/responses/Error' }
-        '409': { $ref: '#/components/responses/Error' }
-        '422': { $ref: '#/components/responses/Error' }
-  /people/{person}/platform-admin:
-    parameters:
-      - { $ref: '#/components/parameters/Person' }
-    put:
-      operationId: setPlatformAdmin
-      summary: Make or remove a platform admin
-      x-roles: [platform_admin]
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PlatformAdmin' } } } }
-      responses:
-        '200': { description: 'The person as it is now', content: { application/json: { schema: { $ref: '#/components/schemas/PersonAnswer' } } } }
-        '403': { $ref: '#/components/responses/Error' }
-        '404': { $ref: '#/components/responses/Error' }
-        '409': { $ref: '#/components/responses/Error' }
-        '422': { $ref: '#/components/responses/Error' }
-  /companies:
+  # Organizations
+  /organizations:
     get:
-      operationId: listCompanies
-      summary: Customers and their onboarding. For an initiator, the own company
-      x-roles: [platform_admin, initiator]
+      operationId: listOrganizations
+      summary: Customers and their onboarding. For an initiator, the own organization
+      x-feature: organization.read
       x-only: sia
       responses:
-        '200': { description: 'By name', content: { application/json: { schema: { $ref: '#/components/schemas/CompaniesAnswer' } } } }
+        '200': { description: 'By name', content: { application/json: { schema: { $ref: '#/components/schemas/OrganizationsAnswer' } } } }
         '403': { $ref: '#/components/responses/Error' }
-  /companies/{company}/initiator:
+    post:
+      operationId: createOrganization
+      summary: Add a customer before its first project
+      x-feature: organization.create
+      x-only: sia
+      parameters:
+        - { $ref: '#/components/parameters/RequestKey' }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CreateOrganization' } } } }
+      responses:
+        '201': { description: 'Added', content: { application/json: { schema: { $ref: '#/components/schemas/OrganizationAnswer' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /organizations/{organization}:
     parameters:
-      - { name: company, in: path, required: true, schema: { $ref: '#/components/schemas/Handle' } }
+      - { $ref: '#/components/parameters/Organization' }
+    put:
+      operationId: updateOrganization
+      summary: Correct the name of a customer. Its name in addresses stays
+      x-feature: organization.update
+      x-only: sia
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/UpdateOrganization' } } } }
+      responses:
+        '200': { description: 'Saved', content: { application/json: { schema: { $ref: '#/components/schemas/OrganizationAnswer' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /organizations/{organization}/initiator:
+    parameters:
+      - { $ref: '#/components/parameters/Organization' }
     put:
       operationId: nameInitiator
       summary: Name the initiator. The earlier one loses the role
-      x-roles: [project_admin, platform_admin]
+      x-feature: organization.name_initiator
       x-only: sia
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/NameInitiator' } } } }
       responses:
-        '200': { description: 'The company as it is now', content: { application/json: { schema: { $ref: '#/components/schemas/CompanyAnswer' } } } }
+        '200': { description: 'The organization as it is now', content: { application/json: { schema: { $ref: '#/components/schemas/OrganizationAnswer' } } } }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
-  /companies/{company}/finish-onboarding:
+  /organizations/{organization}/finish-onboarding:
     parameters:
-      - { name: company, in: path, required: true, schema: { $ref: '#/components/schemas/Handle' } }
+      - { $ref: '#/components/parameters/Organization' }
     post:
       operationId: finishOnboarding
       summary: Finish onboarding. The initiator role ends
-      x-roles: [platform_admin, initiator]
+      x-feature: organization.finish_onboarding
       x-only: sia
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Step' } } } }
       responses:
-        '200': { description: 'The company as it is now', content: { application/json: { schema: { $ref: '#/components/schemas/CompanyAnswer' } } } }
+        '200': { description: 'The organization as it is now', content: { application/json: { schema: { $ref: '#/components/schemas/OrganizationAnswer' } } } }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
 components:
   securitySchemes:
-    session: { type: apiKey, in: cookie, name: sia_session }
+    session: { type: apiKey, in: cookie, name: __Host-sia_session }
+  headers:
+    Session: { description: 'The session. HttpOnly, Secure, SameSite=Lax, Path=/. Empty and expired after signing out', schema: { type: string } }
   parameters:
-    Person: { name: person, in: path, required: true, schema: { $ref: '#/components/schemas/Handle' } }
+    User: { name: user, in: path, required: true, schema: { $ref: '#/components/schemas/Handle' } }
+    Organization: { name: organization, in: path, required: true, schema: { $ref: '#/components/schemas/Handle' } }
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
+    OnlyProject: { name: project, in: query, description: 'Only this project. Left out: all projects that the reader manages', schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' } }
+    RequestKey: { name: Request-Key, in: header, required: true, description: 'Made by the page for each new form. A repeat gets the first answer (S03-5).', schema: { type: string, minLength: 16, maxLength: 64 } }
   responses:
     Error: { description: 'What is wrong, in plain words', content: { application/json: { schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Error' } } } }
   schemas:
-    Handle: { type: string, pattern: '^[a-z0-9-]{1,90}$', description: 'Name of a person or company in an address: nina-park' }
+    # Values
+    Handle: { type: string, pattern: '^[a-z0-9-]{1,90}$', description: 'Name of a user or an organization in an address: nina-park' }
+    RoleCode: { type: string, pattern: '^[a-z_]{2,40}$', description: 'project_admin. The roles are data, so the contract has no list of them' }
+    FeatureCode: { type: string, pattern: '^[a-z_]{2,30}\.[a-z_]{2,40}$', description: user.invite }
     Email: { type: string, maxLength: 120, pattern: '^\S+@\S+\.\S+$' }
     Name: { type: string, minLength: 1, maxLength: 80 }
     Secret: { type: string, pattern: '^[A-Za-z0-9_-]{43}$', description: 32 random bytes }
     NewPassword: { type: string, minLength: 12, maxLength: 200 }
-    Level: { enum: [team_member, project_admin] }
-    ReviewRole: { enum: [sponsor, product_owner, business_analyst, stakeholder, module_sme, architect, dev_lead, dba, experience_designer, qa] }
-    ReviewRoles: { type: array, uniqueItems: true, maxItems: 10, items: { $ref: '#/components/schemas/ReviewRole' }, description: Always in the order of the list }
+    Status: { enum: [invited, active, inactive], description: 'Not stored: inactive when switched off, invited while there is no password, otherwise active' }
+    Purpose: { enum: [sign_up, password] }
+    # What the pages send
+    SignUp:
+      type: object
+      additionalProperties: false
+      required: [secret, name, password]
+      properties:
+        secret: { $ref: '#/components/schemas/Secret' }
+        name: { $ref: '#/components/schemas/Name' }
+        password: { $ref: '#/components/schemas/NewPassword' }
     SignIn:
       type: object
       additionalProperties: false
@@ -308,27 +416,26 @@ components:
       properties:
         email: { $ref: '#/components/schemas/Email' }
         password: { type: string, minLength: 1, maxLength: 200 }
-    PasswordRequest:
-      type: object
-      additionalProperties: false
-      required: [email]
-      properties:
-        email: { $ref: '#/components/schemas/Email' }
-    LinkCheck:
+    TokenCheck:
       type: object
       additionalProperties: false
       required: [secret]
       properties:
         secret: { $ref: '#/components/schemas/Secret' }
-    LinkUse:
+    ForgotPassword:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email: { $ref: '#/components/schemas/Email' }
+    ResetPassword:
       type: object
       additionalProperties: false
       required: [secret, password]
       properties:
         secret: { $ref: '#/components/schemas/Secret' }
-        name: { $ref: '#/components/schemas/Name', description: Only for an invitation }
         password: { $ref: '#/components/schemas/NewPassword' }
-    PasswordChange:
+    ChangePassword:
       type: object
       additionalProperties: false
       required: [current, new]
@@ -341,6 +448,44 @@ components:
       required: [version]
       properties:
         version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }
+    SaveRoleFeatures:
+      type: object
+      additionalProperties: false
+      required: [version, features]
+      properties:
+        version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }
+        features: { type: array, uniqueItems: true, maxItems: 500, items: { $ref: '#/components/schemas/FeatureCode' } }
+    GivenRoles:
+      type: object
+      additionalProperties: false
+      required: [project, roles]
+      properties:
+        project: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' }
+        roles: { type: array, uniqueItems: true, maxItems: 30, items: { $ref: '#/components/schemas/RoleCode' }, description: 'Team member or project admin, and any number of reviewer roles' }
+    Invitation:
+      type: object
+      additionalProperties: false
+      required: [email, name, organization, projects]
+      properties:
+        email: { $ref: '#/components/schemas/Email' }
+        name: { $ref: '#/components/schemas/Name' }
+        organization: { $ref: '#/components/schemas/Handle' }
+        projects: { type: array, minItems: 1, maxItems: 100, items: { $ref: '#/components/schemas/GivenRoles' } }
+    UpdateUser:
+      type: object
+      additionalProperties: false
+      required: [version, name, email]
+      properties:
+        version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }
+        name: { $ref: '#/components/schemas/Name' }
+        email: { $ref: '#/components/schemas/Email' }
+    SaveUserRoles:
+      type: object
+      additionalProperties: false
+      required: [version, projects]
+      properties:
+        version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }
+        projects: { type: array, minItems: 1, maxItems: 100, items: { $ref: '#/components/schemas/GivenRoles' } }
     PlatformAdmin:
       type: object
       additionalProperties: false
@@ -348,13 +493,6 @@ components:
       properties:
         version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }
         platform_admin: { type: boolean }
-    NameInitiator:
-      type: object
-      additionalProperties: false
-      required: [version, person]
-      properties:
-        version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }
-        person: { $ref: '#/components/schemas/Handle' }
     SendLink:
       type: object
       additionalProperties: false
@@ -362,54 +500,57 @@ components:
       properties:
         version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }
         delivery: { enum: [email, copy] }
-    Role:
+    CreateOrganization:
       type: object
       additionalProperties: false
-      required: [project, level, reviews_as]
+      required: [name]
       properties:
-        project: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' }
-        level: { $ref: '#/components/schemas/Level' }
-        reviews_as: { $ref: '#/components/schemas/ReviewRoles' }
-    Invitation:
-      type: object
-      additionalProperties: false
-      required: [email, name, company, roles]
-      properties:
-        email: { $ref: '#/components/schemas/Email' }
         name: { $ref: '#/components/schemas/Name' }
-        company: { $ref: '#/components/schemas/Handle' }
-        roles: { type: array, minItems: 1, maxItems: 100, items: { $ref: '#/components/schemas/Role' } }
-    SaveRoles:
+    UpdateOrganization:
       type: object
       additionalProperties: false
-      required: [version, roles]
+      required: [version, name]
       properties:
         version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }
-        roles: { type: array, minItems: 1, maxItems: 100, items: { type: object, additionalProperties: false, required: [project, level, reviews_as], properties: { project: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' }, level: { anyOf: [{ $ref: '#/components/schemas/Level' }, { type: 'null' }], description: 'Null: no access' }, reviews_as: { $ref: '#/components/schemas/ReviewRoles' } } } }
+        name: { $ref: '#/components/schemas/Name' }
+    NameInitiator:
+      type: object
+      additionalProperties: false
+      required: [version, user]
+      properties:
+        version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }
+        user: { $ref: '#/components/schemas/Handle' }
+    # What the pages get
     DoneAnswer:
       type: object
       additionalProperties: false
       required: [data]
       properties:
         data: { type: object, additionalProperties: false, required: [done], properties: { done: { const: true } } }
-    Company:
+    Organization:
       type: object
       additionalProperties: false
-      required: [company, name, own]
+      required: [organization, name, own]
       properties:
-        company: { $ref: '#/components/schemas/Handle' }
+        organization: { $ref: '#/components/schemas/Handle' }
         name: { type: string }
-        own: { type: boolean }
+        own: { type: boolean, description: The organization that owns the platform }
     NamedRole:
       type: object
       additionalProperties: false
-      required: [project, title, level, reviews_as]
+      required: [role, name]
+      properties:
+        role: { $ref: '#/components/schemas/RoleCode' }
+        name: { type: string }
+    ProjectRoles:
+      type: object
+      additionalProperties: false
+      required: [project, title, roles]
       properties:
         project: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' }
         title: { type: string }
-        level: { $ref: '#/components/schemas/Level' }
-        reviews_as: { $ref: '#/components/schemas/ReviewRoles' }
-    LinkAnswer:
+        roles: { type: array, items: { $ref: '#/components/schemas/NamedRole' }, description: In the order of the page. Empty for no access }
+    TokenAnswer:
       type: object
       additionalProperties: false
       required: [data]
@@ -417,13 +558,13 @@ components:
         data:
           type: object
           additionalProperties: false
-          required: [purpose, email, name, invited_by, roles, until]
+          required: [purpose, email, name, invited_by, projects, until]
           properties:
-            purpose: { enum: [invitation, password] }
+            purpose: { $ref: '#/components/schemas/Purpose' }
             email: { type: string }
             name: { type: string }
             invited_by: { type: [string, 'null'], description: 'Null for a password link and for the first person' }
-            roles: { type: array, items: { $ref: '#/components/schemas/NamedRole' } }
+            projects: { type: array, items: { $ref: '#/components/schemas/ProjectRoles' } }
             until: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
     AccountAnswer:
       type: object
@@ -433,59 +574,58 @@ components:
         data:
           type: object
           additionalProperties: false
-          required: [person, name, email, company, platform_admin, initiator, roles, signed_in, session_ends_at]
+          required: [user, name, email, organization, platform_admin, initiator, projects, signed_in, session_ends_at]
           properties:
-            person: { $ref: '#/components/schemas/Handle' }
+            user: { $ref: '#/components/schemas/Handle' }
             name: { type: string }
             email: { type: string }
-            company: { $ref: '#/components/schemas/Company' }
+            organization: { $ref: '#/components/schemas/Organization' }
             platform_admin: { type: boolean }
             initiator: { type: boolean }
-            roles: { type: array, items: { $ref: '#/components/schemas/NamedRole' } }
+            projects: { type: array, items: { $ref: '#/components/schemas/ProjectRoles' } }
             signed_in: { type: array, minItems: 1, items: { type: object, additionalProperties: false, required: [since, this_browser], properties: { since: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }, this_browser: { type: boolean } } } }
             session_ends_at: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
         can:
           type: object
           additionalProperties: false
-          required: [people, platform, invite]
+          required: [users, platform, invite]
           properties:
-            people: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
+            users: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
             platform: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
             invite: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
-    RoleTableAnswer:
+    RolesAnswer:
       type: object
       additionalProperties: false
-      required: [data]
+      required: [data, can]
       properties:
-        data: { type: array, items: { type: object, additionalProperties: false, required: [action, team_member, reviewer, project_admin, platform_admin], properties: { action: { type: string }, team_member: { $ref: '#/components/schemas/Right' }, reviewer: { $ref: '#/components/schemas/Right' }, project_admin: { $ref: '#/components/schemas/Right' }, platform_admin: { $ref: '#/components/schemas/Right' } } } }
-    Right:
+        data:
+          type: object
+          additionalProperties: false
+          required: [roles, features]
+          properties:
+            roles: { type: array, items: { type: object, additionalProperties: false, required: [role, name, scope, reviewer, version, features], properties: { role: { $ref: '#/components/schemas/RoleCode' }, name: { type: string }, scope: { enum: [platform, organization, project] }, reviewer: { type: boolean }, version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }, features: { type: array, items: { $ref: '#/components/schemas/FeatureCode' } } } } }
+            features: { type: array, items: { type: object, additionalProperties: false, required: [feature, name, module, locked], properties: { feature: { $ref: '#/components/schemas/FeatureCode' }, name: { type: string }, module: { type: string }, locked: { type: boolean } } } }
+        can: { type: object, additionalProperties: false, required: [change], properties: { change: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' } } }
+    UserRow:
       type: object
       additionalProperties: false
-      required: [ok]
+      required: [user, name, email, organization, status, platform_admin, initiator, projects, last_sign_in_at]
       properties:
-        ok: { type: boolean }
-        only: { type: string, description: 'A condition: own company' }
-    PersonRow:
-      type: object
-      additionalProperties: false
-      required: [person, name, email, company, status, platform_admin, initiator, roles, last_sign_in_at]
-      properties:
-        person: { $ref: '#/components/schemas/Handle' }
+        user: { $ref: '#/components/schemas/Handle' }
         name: { type: string }
         email: { type: [string, 'null'] }
-        company: { $ref: '#/components/schemas/Company' }
+        organization: { $ref: '#/components/schemas/Organization' }
         status: { $ref: '#/components/schemas/Status' }
         platform_admin: { type: boolean }
         initiator: { type: boolean }
-        roles: { type: array, items: { $ref: '#/components/schemas/NamedRole' }, description: Only projects this reader may see }
+        projects: { type: array, items: { $ref: '#/components/schemas/ProjectRoles' }, description: Only projects this reader may see }
         last_sign_in_at: { anyOf: [{ $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }, { type: 'null' }] }
-    Status: { enum: [invited, active, blocked] }
-    PeopleAnswer:
+    UsersAnswer:
       type: object
       additionalProperties: false
       required: [data, more, can]
       properties:
-        data: { type: array, items: { $ref: '#/components/schemas/PersonRow' } }
+        data: { type: array, items: { $ref: '#/components/schemas/UserRow' } }
         more: { type: boolean }
         can:
           type: object
@@ -502,54 +642,55 @@ components:
         data:
           type: object
           additionalProperties: false
-          required: [companies, projects]
+          required: [organizations, projects]
           properties:
-            companies: { type: array, items: { $ref: '#/components/schemas/Company' } }
+            organizations: { type: array, items: { $ref: '#/components/schemas/Organization' } }
             projects: { type: array, items: { type: object, additionalProperties: false, required: [project, title], properties: { project: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' }, title: { type: string } } } }
-    PersonAnswer:
+    UserAnswer:
       type: object
       additionalProperties: false
       required: [data, can]
       properties:
-        data: { $ref: '#/components/schemas/PersonData' }
-        can: { $ref: '#/components/schemas/PersonCan' }
+        data: { $ref: '#/components/schemas/UserData' }
+        can: { $ref: '#/components/schemas/UserCan' }
     SentLinkAnswer:
       type: object
       additionalProperties: false
       required: [data, can, link]
       properties:
-        data: { $ref: '#/components/schemas/PersonData' }
-        can: { $ref: '#/components/schemas/PersonCan' }
+        data: { $ref: '#/components/schemas/UserData' }
+        can: { $ref: '#/components/schemas/UserCan' }
         link: { type: [string, 'null'], description: 'Only with copy, and only in this answer' }
-    PersonData:
+    UserData:
       type: object
       additionalProperties: false
-      required: [person, name, email, company, status, version, this_is_you, platform_admin, roles, last_sign_in_at, invited_at, link, initiator, only_admin_of]
+      required: [user, name, email, organization, status, version, this_is_you, platform_admin, projects, last_sign_in_at, invited_at, link, initiator, only_admin_of]
       properties:
-        person: { $ref: '#/components/schemas/Handle' }
+        user: { $ref: '#/components/schemas/Handle' }
         name: { type: string }
         email: { type: [string, 'null'], description: 'Null when it was removed (RULE-ACC-23)' }
-        company: { $ref: '#/components/schemas/Company' }
+        organization: { $ref: '#/components/schemas/Organization' }
         status: { $ref: '#/components/schemas/Status' }
         version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }
         this_is_you: { type: boolean }
         platform_admin: { type: boolean }
-        roles: { type: array, description: 'Every project in which the reader may give roles, also without a role', items: { type: object, additionalProperties: false, required: [project, title, level, reviews_as], properties: { project: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' }, title: { type: string }, level: { anyOf: [{ $ref: '#/components/schemas/Level' }, { type: 'null' }] }, reviews_as: { $ref: '#/components/schemas/ReviewRoles' } } } }
+        projects: { type: array, items: { $ref: '#/components/schemas/ProjectRoles' }, description: 'Every project in which the reader may give roles, also without a role' }
         last_sign_in_at: { anyOf: [{ $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }, { type: 'null' }] }
         invited_at: { anyOf: [{ $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }, { type: 'null' }] }
-        link: { anyOf: [{ type: 'null' }, { type: object, additionalProperties: false, required: [purpose, state, until], properties: { purpose: { enum: [invitation, password] }, state: { enum: [waiting, sent, failed, no_mail_server, copied, expired] }, until: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' } } }], description: 'The open link. While it is waiting, the page asks again every 2 seconds' }
-        initiator: { anyOf: [{ type: 'null' }, { type: object, additionalProperties: false, required: [is, current, company_version], properties: { is: { type: boolean }, current: { type: [string, 'null'], description: Name of the one there is now }, company_version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' } } }], description: 'Null in RAM, for the own company and after onboarding' }
-        only_admin_of: { type: array, items: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' }, description: 'Projects that have no active project admin after a block (RULE-ACC-22). Empty for anyone but a platform admin' }
-    PersonCan:
+        link: { anyOf: [{ type: 'null' }, { type: object, additionalProperties: false, required: [purpose, state, until], properties: { purpose: { $ref: '#/components/schemas/Purpose' }, state: { enum: [waiting, sent, failed, no_mail_server, copied, expired] }, until: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' } } }], description: 'The open link. While it is waiting, the page asks again every 2 seconds' }
+        initiator: { anyOf: [{ type: 'null' }, { type: object, additionalProperties: false, required: [is, current, organization_version], properties: { is: { type: boolean }, current: { type: [string, 'null'], description: Name of the one there is now }, organization_version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' } } }], description: 'Null in RAM, for the own organization and after onboarding' }
+        only_admin_of: { type: array, items: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' }, description: 'Projects without an active project admin after deactivating (RULE-ACC-22). Empty for anyone but a platform admin' }
+    UserCan:
       type: object
       additionalProperties: false
-      required: [save_roles, send_link, copy_link, block, unblock, make_platform_admin, remove_platform_admin, make_initiator, history]
+      required: [update, save_roles, send_link, copy_link, activate, deactivate, make_platform_admin, remove_platform_admin, make_initiator, history]
       properties:
+        update: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
         save_roles: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
         send_link: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
         copy_link: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
-        block: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
-        unblock: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
+        activate: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
+        deactivate: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
         make_platform_admin: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
         remove_platform_admin: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
         make_initiator: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
@@ -563,31 +704,33 @@ components:
         page: { type: integer, minimum: 1 }
         pages: { type: integer, minimum: 1 }
         total: { type: integer, minimum: 0 }
-    CompanyRow:
+    OrganizationRow:
       type: object
       additionalProperties: false
-      required: [company, name, initiator, onboarded_at, version, can]
+      required: [organization, name, initiator, onboarded_at, version, can]
       properties:
-        company: { $ref: '#/components/schemas/Handle' }
+        organization: { $ref: '#/components/schemas/Handle' }
         name: { type: string }
-        initiator: { anyOf: [{ type: 'null' }, { type: object, additionalProperties: false, required: [person, name], properties: { person: { $ref: '#/components/schemas/Handle' }, name: { type: string } } }] }
+        initiator: { anyOf: [{ type: 'null' }, { type: object, additionalProperties: false, required: [user, name], properties: { user: { $ref: '#/components/schemas/Handle' }, name: { type: string } } }] }
         onboarded_at: { anyOf: [{ $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }, { type: 'null' }] }
         version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }
         can:
           type: object
           additionalProperties: false
-          required: [finish]
+          required: [update, finish]
           properties:
+            update: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
             finish: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
-    CompaniesAnswer:
+    OrganizationsAnswer:
+      type: object
+      additionalProperties: false
+      required: [data, can]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/OrganizationRow' } }
+        can: { type: object, additionalProperties: false, required: [create], properties: { create: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' } } }
+    OrganizationAnswer:
       type: object
       additionalProperties: false
       required: [data]
       properties:
-        data: { type: array, items: { $ref: '#/components/schemas/CompanyRow' } }
-    CompanyAnswer:
-      type: object
-      additionalProperties: false
-      required: [data]
-      properties:
-        data: { $ref: '#/components/schemas/CompanyRow' }
+        data: { $ref: '#/components/schemas/OrganizationRow' }

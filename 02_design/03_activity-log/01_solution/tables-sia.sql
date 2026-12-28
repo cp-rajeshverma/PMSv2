@@ -1,75 +1,69 @@
--- Tables of the capability 03_activity-log in the SIA database. RAM has its own: tables-ram.sql.
--- The coding lane turns this file into a numbered script (S04-6).
--- project_id and person_id are plain ids: projects and people belong to other modules (S04-2).
+-- Entities of the capability 03_activity-log in the SIA database. RAM has its own: tables-ram.sql.
+-- Only entities: no triggers, no foreign keys, no cascades. Every rule is in the activity service (ADR-010).
+-- Script 002 of the coding lane turns the earlier tables into these (S04-6).
+-- The common columns are explained in standard S04-4.
 
--- One entry for one action. Rows are only added
-CREATE TABLE activity_entry (
-  id              INTEGER PRIMARY KEY,                -- also the order: a later entry has a higher number, RULE-ACT-16
-  at              TEXT NOT NULL,
-  person_id       INTEGER,                            -- null: SIA acted by itself, RULE-ACT-05
-  person_name     TEXT NOT NULL CHECK (person_name <> ''),  -- as it was then; stays when the account is blocked, RULE-ACT-13
-  role            TEXT,                               -- the role that allowed the action, RULE-ACT-04
-  action          TEXT NOT NULL CHECK (action <> ''), -- from the list that the modules declare: run_publish
-  text            TEXT NOT NULL CHECK (text <> '' AND length(text) <= 300),   -- "validated journey UJ-02"
-  reason          TEXT NOT NULL DEFAULT '' CHECK (length(reason) <= 1000),    -- what the person gave as reason, RULE-ACT-07
-  area            TEXT NOT NULL CHECK (area IN ('setup', 'runs', 'people', 'platform', 'stage_0', 'stage_1', 'stage_2', 'stage_3', 'stage_4', 'stage_5', 'stage_6', 'stage_7', 'stage_8')),
-  project_id      INTEGER,                            -- null: the whole platform or an account
-  project_code    TEXT,                               -- never changes (RULE-PRJ-03), so it can be kept here
-  run_number      INTEGER,                            -- the number, not a reference: it stays when the run is deleted, RULE-ACT-12
-  item_kind       TEXT CHECK (item_kind IN ('project', 'document')),
-  item_code       TEXT,
-  about_person_id INTEGER,                            -- whose access changed, for "History of access"
-  changed         TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(changed) AND json_type(changed) = 'array'),  -- [["Status","In review","Validated"]], RULE-ACT-06
-  ram_type        TEXT CHECK (ram_type IN ('decision', 'status_change', 'review')),  -- null: never in RAM
-  ram_text        TEXT CHECK (length(ram_text) <= 300),                       -- "Journey UJ-02 was validated"
-  ram_item_kind   TEXT CHECK (ram_item_kind IN ('project', 'document', 'run', 'stage', 'decision')),
-  ram_item_code   TEXT,
-  search          TEXT NOT NULL,                      -- everything the search looks at, in lower case
-  CHECK (person_id IS NOT NULL OR reason <> ''),                              -- RULE-ACT-05
-  CHECK ((person_id IS NULL) = (role IS NULL)),
-  CHECK ((project_id IS NULL) = (project_code IS NULL)),
-  CHECK (run_number IS NULL OR project_id IS NOT NULL),
-  CHECK ((item_kind IS NULL) = (item_code IS NULL)),
-  CHECK ((ram_type IS NULL) = (ram_text IS NULL)),
-  CHECK ((ram_item_kind IS NULL) = (ram_item_code IS NULL)),
-  CHECK (ram_type IS NULL OR project_id IS NOT NULL),
-  CHECK (ram_type IS NULL OR area NOT IN ('people', 'platform')),             -- RULE-ACT-22
-  CHECK (area <> 'platform' OR project_id IS NULL),
-  CHECK (about_person_id IS NULL OR area = 'people')
+-- One entry for one action. The service only adds rows, so there are no columns about a change
+CREATE TABLE activity (
+  id             INTEGER PRIMARY KEY,                    -- also the order: a later entry has a higher number
+  created_at     TEXT NOT NULL,                          -- when it happened
+  created_by     INTEGER,                                -- user. Null: SIA acted by itself
+  user_name      TEXT NOT NULL,                          -- as it was then
+  role           TEXT,                                   -- the role that allowed the action
+  action         TEXT NOT NULL,                          -- from the list that the modules declare: run_publish
+  text           TEXT NOT NULL,                          -- "validated journey UJ-02"
+  reason         TEXT NOT NULL DEFAULT '',
+  area           TEXT NOT NULL CHECK (area IN ('setup', 'runs', 'people', 'platform', 'stage_0', 'stage_1', 'stage_2', 'stage_3', 'stage_4', 'stage_5', 'stage_6', 'stage_7', 'stage_8')),
+  project_id     INTEGER,                                -- project. Null: the whole platform or an account
+  project_code   TEXT,                                   -- never changes (RULE-PRJ-03), so it can be kept here
+  run_number     INTEGER,
+  item_kind      TEXT CHECK (item_kind IN ('project', 'document')),
+  item_code      TEXT,
+  about_user_id  INTEGER,                                -- user: whose access changed, for "History of access"
+  changed        TEXT NOT NULL DEFAULT '[]',             -- [["Status","In review","Validated"]]
+  ram_type       TEXT CHECK (ram_type IN ('decision', 'status_change', 'review')),  -- null: never in RAM
+  ram_text       TEXT,                                   -- "Journey UJ-02 was validated"
+  ram_item_kind  TEXT CHECK (ram_item_kind IN ('project', 'document', 'run', 'stage', 'decision')),
+  ram_item_code  TEXT,
+  search         TEXT NOT NULL                           -- everything the search looks at, in lower case
 ) STRICT;
-CREATE INDEX activity_of_project ON activity_entry (project_id, area, id);
-CREATE INDEX activity_of_run ON activity_entry (project_id, run_number, id);
-CREATE INDEX activity_of_person ON activity_entry (about_person_id, id) WHERE about_person_id IS NOT NULL;
-CREATE INDEX activity_of_area ON activity_entry (area, id);
-CREATE INDEX activity_for_ram ON activity_entry (project_id, id) WHERE ram_type IS NOT NULL;
-CREATE INDEX activity_run_deleted ON activity_entry (project_id, run_number) WHERE action = 'run_delete';
+CREATE INDEX activity_project ON activity (project_id, area, id);
+CREATE INDEX activity_run ON activity (project_id, run_number, id);
+CREATE INDEX activity_about_user ON activity (about_user_id, id) WHERE about_user_id IS NOT NULL;
+CREATE INDEX activity_area ON activity (area, id);
+CREATE INDEX activity_for_ram ON activity (project_id, id) WHERE ram_type IS NOT NULL;
+CREATE INDEX activity_run_deleted ON activity (project_id, run_number) WHERE action = 'run_delete';
 
--- How far the log was when a run was published, RULE-ACT-18. Whether the file was written is known by the run module
+-- How far the log was when a run was published. Whether the file was written is known by the run module
 CREATE TABLE activity_publish (
+  id                INTEGER PRIMARY KEY,
+  org_id            INTEGER NOT NULL,                    -- organization, that of the project
+  project_id        INTEGER NOT NULL,                    -- project
+  sequence          INTEGER NOT NULL,                    -- the number of the publish, from the run module
+  run_number        INTEGER NOT NULL,
+  last_activity_id  INTEGER NOT NULL,                    -- activity
+  is_active         INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+  created_at        TEXT NOT NULL,
+  created_by        INTEGER,
+  changed_at        TEXT NOT NULL,
+  changed_by        INTEGER
+) STRICT;
+CREATE UNIQUE INDEX activity_publish_sequence ON activity_publish (project_id, sequence);
+
+-- A commit that a publish found in the repository. It stays when the repository cannot be read later
+CREATE TABLE repository_commit (
   id            INTEGER PRIMARY KEY,
-  project_id    INTEGER NOT NULL,
-  sequence      INTEGER NOT NULL CHECK (sequence > 0),  -- the number of the publish, from the run module
-  run_number    INTEGER NOT NULL,
-  last_entry_id INTEGER NOT NULL REFERENCES activity_entry (id),
-  UNIQUE (project_id, sequence)
+  org_id        INTEGER NOT NULL,                        -- organization, that of the project
+  project_id    INTEGER NOT NULL,                        -- project
+  hash          TEXT NOT NULL,
+  committed_at  TEXT NOT NULL,
+  author_name   TEXT NOT NULL,                           -- from the account, otherwise from the repository. The email is not stored
+  role          TEXT,                                    -- null when the email belongs to no account
+  text          TEXT NOT NULL,                           -- first line of the message
+  is_active     INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+  created_at    TEXT NOT NULL,                           -- when SIA found it
+  created_by    INTEGER,
+  changed_at    TEXT NOT NULL,
+  changed_by    INTEGER
 ) STRICT;
-
--- Commits that a publish found in the repository. They stay when the repository cannot be read later, RULE-ACT-20
-CREATE TABLE activity_commit (
-  id          INTEGER PRIMARY KEY,
-  project_id  INTEGER NOT NULL,
-  hash        TEXT NOT NULL CHECK (length(hash) IN (40, 64) AND hash NOT GLOB '*[^0-9a-f]*'),
-  at          TEXT NOT NULL,
-  person_name TEXT NOT NULL,                          -- from the account, otherwise from the repository. The email is not stored
-  role        TEXT,                                   -- null when the email belongs to no account
-  text        TEXT NOT NULL CHECK (length(text) <= 300),  -- first line of the message
-  UNIQUE (project_id, hash)
-) STRICT;
-
--- RULE-ACT-03: nobody changes or deletes an entry. The third one stops INSERT OR REPLACE
-CREATE TRIGGER activity_entry_no_change BEFORE UPDATE ON activity_entry
-BEGIN SELECT RAISE(ABORT, 'RULE-ACT-03'); END;
-CREATE TRIGGER activity_entry_no_delete BEFORE DELETE ON activity_entry
-BEGIN SELECT RAISE(ABORT, 'RULE-ACT-03'); END;
-CREATE TRIGGER activity_entry_no_replace BEFORE INSERT ON activity_entry WHEN EXISTS (SELECT 1 FROM activity_entry WHERE id = new.id)
-BEGIN SELECT RAISE(ABORT, 'RULE-ACT-03'); END;
+CREATE UNIQUE INDEX repository_commit_hash ON repository_commit (project_id, hash);

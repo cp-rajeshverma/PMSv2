@@ -1,38 +1,43 @@
 {
   "data": {
-    "person": "nina-park",
-    "name": "Nina Park",
-    "email": "nina.park@softsmith.example",
-    "company": {
-      "company": "softsmith",
+    "user": "nina-park",
+    "name": "Nina Parker",
+    "email": "nina.parker@softsmith.example",
+    "organization": {
+      "organization": "softsmith",
       "name": "SOFTSMITH",
       "own": true
     },
     "status": "invited",
-    "version": 1,
+    "version": 2,
     "this_is_you": false,
     "platform_admin": false,
-    "roles": [
+    "projects": [
       {
         "project": "SIARAM",
         "title": "AI SDLC Pipe Platform",
-        "level": "team_member",
-        "reviews_as": [
-          "experience_designer"
+        "roles": [
+          {
+            "role": "experience_designer",
+            "name": "Experience designer"
+          },
+          {
+            "role": "team_member",
+            "name": "Team member"
+          }
         ]
       }
     ],
     "last_sign_in_at": null,
     "invited_at": "2026-12-25T10:35:00Z",
-    "link": {
-      "purpose": "invitation",
-      "state": "failed",
-      "until": "2026-12-28T10:35:00Z"
-    },
+    "link": null,
     "initiator": null,
     "only_admin_of": []
   },
   "can": {
+    "update": {
+      "ok": true
+    },
     "save_roles": {
       "ok": true
     },
@@ -42,25 +47,24 @@
     "copy_link": {
       "ok": true
     },
-    "block": {
+    "activate": {
       "ok": false,
-      "why": "Only a platform admin does this."
+      "why": "This user is active."
     },
-    "unblock": {
-      "ok": false,
-      "why": "Only a platform admin does this."
+    "deactivate": {
+      "ok": true
     },
     "make_platform_admin": {
       "ok": false,
-      "why": "Only a platform admin does this."
+      "why": "This user has not signed up yet."
     },
     "remove_platform_admin": {
       "ok": false,
-      "why": "Only a platform admin does this."
+      "why": "This user is not a platform admin."
     },
     "make_initiator": {
       "ok": false,
-      "why": "The company of this person is not being onboarded."
+      "why": "This organization is not being onboarded."
     },
     "history": {
       "ok": true

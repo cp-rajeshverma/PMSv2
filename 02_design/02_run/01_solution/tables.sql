@@ -1,167 +1,135 @@
--- Tables of the capability 02_run in the SIA database.
+-- Entities of the capability 02_run in the SIA database.
+-- Only entities: no triggers, no foreign keys, no cascades. Every rule is in the run service (ADR-010).
 -- The coding lane turns this file into a numbered script (S04-6).
--- project_id is a plain id: projects belong to another module (S04-2).
+-- The common columns are explained in standard S04-4. org_id is that of the project.
 
--- The last run number used in a project. It only goes up, RULE-RUN-03
-CREATE TABLE run_counter (
-  id          INTEGER PRIMARY KEY,                    -- the id of the project
-  last_number INTEGER NOT NULL CHECK (last_number > 0)
-) STRICT;
-
-CREATE TABLE run_run (
+-- One run. The row stays when the run is deleted, so its number is never used again
+CREATE TABLE run (
   id          INTEGER PRIMARY KEY,
-  project_id  INTEGER NOT NULL,
-  number      INTEGER NOT NULL CHECK (number > 0),    -- 3 is shown as RUN-003
-  purpose     TEXT NOT NULL CHECK (trim(purpose) <> '' AND length(purpose) <= 200),  -- RULE-RUN-02
-  status      TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive')),
-  changes     INTEGER NOT NULL DEFAULT 0,             -- counts every saved text and chunk status
-  version     INTEGER NOT NULL DEFAULT 1,             -- goes up when the status changes, not when a chunk is saved
+  org_id      INTEGER NOT NULL,                          -- organization
+  project_id  INTEGER NOT NULL,                          -- project, of 01_project
+  number      INTEGER NOT NULL,                          -- 3 is shown as RUN-003
+  purpose     TEXT NOT NULL,                             -- emptied when the run is deleted
+  changes     INTEGER NOT NULL DEFAULT 0,                -- counts every saved text and chunk status
+  version     INTEGER NOT NULL DEFAULT 1,                -- goes up when the run is switched on or off, not when a chunk is saved
+  deleted_at  TEXT,
+  is_active   INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),  -- 1: the active run of its project
   created_at  TEXT NOT NULL,
-  created_by  INTEGER NOT NULL,
+  created_by  INTEGER,                                   -- user
   changed_at  TEXT NOT NULL,
-  changed_by  INTEGER NOT NULL,
-  UNIQUE (project_id, number)
+  changed_by  INTEGER                                    -- user
 ) STRICT;
-CREATE UNIQUE INDEX run_one_active ON run_run (project_id) WHERE status = 'active';  -- RULE-RUN-06
+CREATE UNIQUE INDEX run_number ON run (project_id, number);
 
--- The configuration when the run started, RULE-RUN-05
+-- One part of the configuration when the run started
 CREATE TABLE run_configuration (
-  id     INTEGER PRIMARY KEY,
-  run_id INTEGER NOT NULL REFERENCES run_run (id) ON DELETE CASCADE,
-  part   TEXT NOT NULL CHECK (part IN ('profile', 'packs', 'models')),
-  shown  TEXT NOT NULL,                               -- what people read: "r0.1, saved 30 Nov 2026"
-  mark   TEXT NOT NULL,                               -- changes with every save of this part, RULE-RUN-11
-  UNIQUE (run_id, part)
-) STRICT;
-
--- Documents of every stage, see ADR-007
-CREATE TABLE run_document (
   id          INTEGER PRIMARY KEY,
-  run_id      INTEGER NOT NULL REFERENCES run_run (id) ON DELETE CASCADE,
-  code        TEXT NOT NULL,                          -- SIARAM-BRD-PROJECT
-  stage       INTEGER NOT NULL CHECK (stage BETWEEN 0 AND 8),
-  type        TEXT NOT NULL,                          -- vision, journeys, brd ...
+  org_id      INTEGER NOT NULL,
+  run_id      INTEGER NOT NULL,                          -- run
+  part        TEXT NOT NULL CHECK (part IN ('profile', 'packs', 'models')),
+  shown       TEXT NOT NULL,                             -- what people read: "r0.1, saved 30 Nov 2026"
+  mark        TEXT NOT NULL,                             -- changes with every save of this part
+  is_active   INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+  created_at  TEXT NOT NULL,
+  created_by  INTEGER,
+  changed_at  TEXT NOT NULL,
+  changed_by  INTEGER
+) STRICT;
+CREATE UNIQUE INDEX run_configuration_part ON run_configuration (run_id, part);
+
+-- One document of a run, of every stage (ADR-007)
+CREATE TABLE document (
+  id          INTEGER PRIMARY KEY,
+  org_id      INTEGER NOT NULL,
+  run_id      INTEGER NOT NULL,                          -- run
+  code        TEXT NOT NULL,                             -- SIARAM-BRD-PROJECT
+  stage       INTEGER NOT NULL,                          -- 0 to 8
+  type        TEXT NOT NULL,                             -- vision, journeys, brd ...
   title       TEXT NOT NULL,
   position    INTEGER NOT NULL,
-  revision    INTEGER NOT NULL DEFAULT 1 CHECK (revision > 0),
+  revision    INTEGER NOT NULL DEFAULT 1,                -- the current one
   version     INTEGER NOT NULL DEFAULT 1,
+  is_active   INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
   created_at  TEXT NOT NULL,
-  created_by  INTEGER NOT NULL,
+  created_by  INTEGER,
   changed_at  TEXT NOT NULL,
-  changed_by  INTEGER NOT NULL,
-  UNIQUE (run_id, code)
+  changed_by  INTEGER
 ) STRICT;
+CREATE UNIQUE INDEX document_code ON document (run_id, code);
 
-CREATE TABLE run_chunk (
-  id            INTEGER PRIMARY KEY,
-  document_id   INTEGER NOT NULL REFERENCES run_document (id) ON DELETE CASCADE,
-  code          TEXT NOT NULL,                        -- A, B or UJ-01
-  title         TEXT NOT NULL,
-  position      INTEGER NOT NULL,
-  status        TEXT NOT NULL DEFAULT 'not_started' CHECK (status IN ('not_started', 'draft', 'in_review', 'validated', 'rework', 'needs_regeneration')),
-  status_reason TEXT NOT NULL DEFAULT '',
-  version       INTEGER NOT NULL DEFAULT 1,
-  created_at    TEXT NOT NULL,
-  created_by    INTEGER NOT NULL,
-  changed_at    TEXT NOT NULL,
-  changed_by    INTEGER NOT NULL,
-  UNIQUE (document_id, code)
+CREATE TABLE document_chunk (
+  id             INTEGER PRIMARY KEY,
+  org_id         INTEGER NOT NULL,
+  document_id    INTEGER NOT NULL,                       -- document
+  code           TEXT NOT NULL,                          -- A, B or UJ-01
+  title          TEXT NOT NULL,
+  position       INTEGER NOT NULL,
+  status         TEXT NOT NULL DEFAULT 'not_started' CHECK (status IN ('not_started', 'draft', 'in_review', 'validated', 'rework', 'needs_regeneration')),
+  status_reason  TEXT NOT NULL DEFAULT '',
+  version        INTEGER NOT NULL DEFAULT 1,
+  is_active      INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+  created_at     TEXT NOT NULL,
+  created_by     INTEGER,
+  changed_at     TEXT NOT NULL,
+  changed_by     INTEGER
 ) STRICT;
+CREATE UNIQUE INDEX document_chunk_code ON document_chunk (document_id, code);
 
--- The text of a chunk in the revisions of the document in which it changed
-CREATE TABLE run_text (
+-- The text of a chunk, one row for each revision of the document in which it changed
+CREATE TABLE chunk_text (
   id          INTEGER PRIMARY KEY,
-  chunk_id    INTEGER NOT NULL REFERENCES run_chunk (id) ON DELETE CASCADE,
-  revision    INTEGER NOT NULL CHECK (revision > 0),
-  text        TEXT NOT NULL,
-  same_mark   TEXT NOT NULL,                          -- hash with spaces and line breaks evened out, RULE-RUN-21
-  built_with  TEXT NOT NULL,                          -- marks of the configuration used, RULE-RUN-12
-  locked      INTEGER NOT NULL DEFAULT 0 CHECK (locked IN (0, 1)),  -- validated or scored, GEN-06
-  version     INTEGER NOT NULL DEFAULT 1,
-  created_at  TEXT NOT NULL,
-  created_by  INTEGER NOT NULL,
-  changed_at  TEXT NOT NULL,
-  changed_by  INTEGER NOT NULL,
-  UNIQUE (chunk_id, revision)
-) STRICT;
-
--- The files SIA wrote, so that it never overwrites or deletes a file someone changed (AD-5)
-CREATE TABLE run_file (
-  id          INTEGER PRIMARY KEY,
-  document_id INTEGER NOT NULL REFERENCES run_document (id) ON DELETE CASCADE,
+  org_id      INTEGER NOT NULL,
+  chunk_id    INTEGER NOT NULL,                          -- document_chunk
   revision    INTEGER NOT NULL,
-  path        TEXT NOT NULL,                          -- inside the output folder
-  hash        TEXT,                                   -- of what was written last, with even line endings
-  next_hash   TEXT,                                   -- saved before writing, so that a stop in between is no change by hand
-  written_at  TEXT,
-  UNIQUE (document_id, revision),
-  CHECK ((hash IS NULL) = (written_at IS NULL)),
-  CHECK (hash IS NOT NULL OR next_hash IS NOT NULL)
+  text        TEXT NOT NULL,
+  same_mark   TEXT NOT NULL,                             -- hash with spaces and line breaks evened out
+  built_with  TEXT NOT NULL,                             -- marks of the configuration used
+  is_locked   INTEGER NOT NULL DEFAULT 0 CHECK (is_locked IN (0, 1)),  -- 1: validated or scored, the service changes it no more
+  version     INTEGER NOT NULL DEFAULT 1,
+  is_active   INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+  created_at  TEXT NOT NULL,
+  created_by  INTEGER,
+  changed_at  TEXT NOT NULL,
+  changed_by  INTEGER
 ) STRICT;
+CREATE UNIQUE INDEX chunk_text_revision ON chunk_text (chunk_id, revision);
 
--- Files of a deleted run, until the job has removed them. The run is gone by then, so there is no reference to it
-CREATE TABLE run_file_removal (
-  id          INTEGER PRIMARY KEY,
-  project_id  INTEGER NOT NULL,
-  run_number  INTEGER NOT NULL,
-  path        TEXT NOT NULL,                          -- inside the output folder
-  hash        TEXT,
-  next_hash   TEXT,
-  UNIQUE (project_id, run_number, path),
-  CHECK (hash IS NOT NULL OR next_hash IS NOT NULL)
+-- A file that SIA wrote, so that it never overwrites or deletes one that someone changed (AD-5)
+CREATE TABLE document_file (
+  id           INTEGER PRIMARY KEY,
+  org_id       INTEGER NOT NULL,
+  run_id       INTEGER NOT NULL,                         -- run
+  document_id  INTEGER,                                  -- document. Null once its run was deleted
+  revision     INTEGER NOT NULL,
+  path         TEXT NOT NULL,                            -- inside the output folder
+  hash         TEXT,                                     -- of what was written last, with even line endings
+  next_hash    TEXT,                                     -- saved before writing, so that a stop in between is no change by hand
+  written_at   TEXT,
+  is_active    INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),  -- 0: its run was deleted, the job removes the file and then this row
+  created_at   TEXT NOT NULL,
+  created_by   INTEGER,
+  changed_at   TEXT NOT NULL,
+  changed_by   INTEGER
 ) STRICT;
+CREATE UNIQUE INDEX document_file_revision ON document_file (document_id, revision);
+CREATE INDEX document_file_run ON document_file (run_id);
 
--- Every publish. The number of the run stays, so there is no reference to run_run
+-- One publish of a run
 CREATE TABLE run_publish (
   id          INTEGER PRIMARY KEY,
-  project_id  INTEGER NOT NULL,
-  sequence    INTEGER NOT NULL CHECK (sequence > 0),
-  run_number  INTEGER NOT NULL,
-  changes     INTEGER NOT NULL,                       -- run_run.changes at that moment
-  state       TEXT NOT NULL DEFAULT 'waiting' CHECK (state IN ('waiting', 'written', 'failed')),
-  content     TEXT,                                   -- the file to write, removed once it is written
-  created_at  TEXT NOT NULL,
-  created_by  INTEGER NOT NULL,
+  org_id      INTEGER NOT NULL,
+  project_id  INTEGER NOT NULL,                          -- project, of 01_project
+  run_id      INTEGER NOT NULL,                          -- run
+  sequence    INTEGER NOT NULL,                          -- number of the file in the exchange folder
+  changes     INTEGER NOT NULL,                          -- run.changes at that moment
+  state       TEXT NOT NULL CHECK (state IN ('waiting', 'written', 'failed')),
+  content     TEXT,                                      -- the file to write, removed once it is written
   written_at  TEXT,
-  UNIQUE (project_id, sequence),
-  CHECK ((state = 'written') = (written_at IS NOT NULL)),
-  CHECK (state <> 'waiting' OR content IS NOT NULL)
+  is_active   INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+  created_at  TEXT NOT NULL,
+  created_by  INTEGER,
+  changed_at  TEXT NOT NULL,
+  changed_by  INTEGER
 ) STRICT;
-CREATE UNIQUE INDEX run_one_publish_waiting ON run_publish (project_id) WHERE state = 'waiting';
-CREATE INDEX run_publish_shown ON run_publish (project_id, sequence) WHERE state = 'written';
-
--- RULE-RUN-03
-CREATE TRIGGER run_counter_up BEFORE UPDATE ON run_counter WHEN new.last_number <= old.last_number OR new.id <> old.id
-BEGIN SELECT RAISE(ABORT, 'RULE-RUN-03'); END;
-CREATE TRIGGER run_counter_stays BEFORE DELETE ON run_counter
-BEGIN SELECT RAISE(ABORT, 'RULE-RUN-03'); END;
-CREATE TRIGGER run_number_from_counter BEFORE INSERT ON run_run
-WHEN new.number IS NOT (SELECT last_number FROM run_counter WHERE id = new.project_id)
-BEGIN SELECT RAISE(ABORT, 'RULE-RUN-03'); END;
-CREATE TRIGGER run_identity_fixed BEFORE UPDATE OF project_id, number ON run_run
-BEGIN SELECT RAISE(ABORT, 'RULE-RUN-03'); END;
--- RULE-RUN-02
-CREATE TRIGGER run_purpose_fixed BEFORE UPDATE OF purpose ON run_run
-BEGIN SELECT RAISE(ABORT, 'RULE-RUN-02'); END;
--- RULE-RUN-05
-CREATE TRIGGER run_configuration_fixed BEFORE UPDATE ON run_configuration
-BEGIN SELECT RAISE(ABORT, 'RULE-RUN-05'); END;
--- RULE-RUN-07
-CREATE TRIGGER run_text_only_active_new BEFORE INSERT ON run_text
-WHEN (SELECT r.status FROM run_chunk c JOIN run_document d ON d.id = c.document_id JOIN run_run r ON r.id = d.run_id WHERE c.id = new.chunk_id) <> 'active'
-BEGIN SELECT RAISE(ABORT, 'RULE-RUN-07'); END;
-CREATE TRIGGER run_text_only_active_change BEFORE UPDATE ON run_text
-WHEN (SELECT r.status FROM run_chunk c JOIN run_document d ON d.id = c.document_id JOIN run_run r ON r.id = d.run_id WHERE c.id = new.chunk_id) <> 'active'
-BEGIN SELECT RAISE(ABORT, 'RULE-RUN-07'); END;
-CREATE TRIGGER run_chunk_only_active BEFORE UPDATE ON run_chunk
-WHEN (SELECT r.status FROM run_document d JOIN run_run r ON r.id = d.run_id WHERE d.id = new.document_id) <> 'active'
-BEGIN SELECT RAISE(ABORT, 'RULE-RUN-07'); END;
--- GEN-06
-CREATE TRIGGER run_text_locked BEFORE UPDATE ON run_text WHEN old.locked = 1
-BEGIN SELECT RAISE(ABORT, 'GEN-06'); END;
--- RULE-RUN-18: not active, not shown by RAM, no publish on its way
-CREATE TRIGGER run_delete_allowed BEFORE DELETE ON run_run
-WHEN old.status = 'active'
-  OR old.number = (SELECT run_number FROM run_publish WHERE project_id = old.project_id AND state = 'written' ORDER BY sequence DESC LIMIT 1)
-  OR EXISTS (SELECT 1 FROM run_publish WHERE project_id = old.project_id AND run_number = old.number AND state = 'waiting')
-BEGIN SELECT RAISE(ABORT, 'RULE-RUN-18'); END;
+CREATE UNIQUE INDEX run_publish_sequence ON run_publish (project_id, sequence);
+CREATE INDEX run_publish_shown ON run_publish (project_id, state, sequence);

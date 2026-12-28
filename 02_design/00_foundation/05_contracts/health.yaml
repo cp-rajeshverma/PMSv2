@@ -10,7 +10,7 @@ paths:
     get:
       operationId: getHealth
       summary: Can the application be used?
-      x-roles: [everyone]
+      x-feature: everyone
       responses:
         '200': { description: Every part can be used, content: { application/json: { schema: { $ref: '#/components/schemas/HealthAnswer' } } } }
         '503': { description: At least one part cannot be used. The others still work (S08-6), content: { application/json: { schema: { $ref: '#/components/schemas/HealthAnswer' } } } }

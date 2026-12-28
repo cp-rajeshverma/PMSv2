@@ -4,7 +4,7 @@ template: solution-design
 capability: 04_user-access
 status: final
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-28
 sources:
   - ../../../01_mockup/04_user-access/02_brd/BRD.md
   - ../../../01_mockup/04_user-access/01_ux/EXPERIENCE.md
@@ -18,123 +18,208 @@ How SIA and RAM build what the [user access BRD](../../../01_mockup/04_user-acce
 
 | Part | File |
 |---|---|
-| Tables | [tables.sql](tables.sql) for both applications, [tables-sia.sql](tables-sia.sql) for the onboarding of companies |
-| API | [api.yaml](../02_contracts/api.yaml) for both, with an example of every answer in `examples/`. `x-only: sia` marks what RAM does not have |
+| Entities | [tables.sql](tables.sql), the same nine tables in both applications |
+| API | [api.yaml](../02_contracts/api.yaml), 28 operations, with an example of every answer in `examples/`. `x-only: sia` marks what RAM does not have |
 | Sending email | [ADR-008](../../00_foundation/04_adr/ADR-008-mail-with-nodemailer.md) |
 
-**One design, two installations.** The build puts the same code into SIA and into RAM. Each has its own tables, people and passwords, and neither knows the other (RULE-ACC-01).
+**The database holds entities, the API holds the rules** ([ADR-010](../../00_foundation/04_adr/ADR-010-database-holds-entities-only.md)).
+
+**One design, two installations.** SIA and RAM get the same code. Each has its own database, users and passwords, and neither knows the other (RULE-ACC-01).
+
+The BRD says person, company and block. The tables and the API say user, organization and deactivate. They mean the same.
 
 ## Parts
 
 ```mermaid
 flowchart LR
-  B[Sign-in pages, own small script] --> A[Routes]
-  P[People and roles] --> A
-  O[Every other route] -- "who, and which role?" --> S
-  A --> S[Access service]
-  S --> D[(access tables)]
+  B[Pages] --> A[API: routes and contract]
+  A -- "who, and may they use this feature?" --> S[Access service: all rules]
+  O[Other modules] --> S
+  S --> R[Access store: only SQL]
+  R --> D[(Database: entities)]
   S --> Y[Activity service]
   S -- job --> M[Mail server]
-  J[Project module, or import in RAM] -- "project, title, customer" --> S
 ```
+
+| Layer | Does | Does not |
+|---|---|---|
+| Route | Checks the request against the contract, asks for the permission, calls one function of the service | Decide a business rule |
+| Service | Decides every rule, opens the transaction, writes the activity entry | Contain SQL |
+| Store | Reads and writes rows | Decide anything |
+| Database | Keeps rows | Decide anything |
 
 ### What other modules may call
 
 | Function | Gives | First used by |
 |---|---|---|
-| `check(request, roles, project)` | Who is asking and in which role, or 401, 403, 404. The API frame calls it for every route except `everyone`. `request` holds only the cookie, and whether a page asks by itself | Every route |
-| `placeProject(transaction, project)` | Notes code, title and customer of a project | `01_project`; in RAM the import |
-| `addProjectAdmin(transaction, project, person)` | The creator becomes project admin | `01_project` |
-| `mayCreateProject(person)` | Platform admin, or project admin of any project | `01_project` |
-| `projectsOf(person)` | The projects a person may see, for lists and selectors | `01_project` |
-| `reviewRoles(person, project)` | The reviewer roles, to decide on a chunk or a gate | `10_review`, `15_quality` |
-| `seesCost(person, project)` | Yes for the own company and for platform admins | `06_usage` |
+| `check(request, feature, project)` | Who is asking and in which role, or 401, 403, 404. The API frame calls it for every route except `everyone` | Every route |
+| `addProjectAdmin(transaction, project, user)` | The creator becomes project admin | `01_project` |
+| `mayHaveCustomer(project, organization)` | No, with the number of people concerned, while users of the earlier customer have a role in the project | `01_project` |
+| `mayUse(user, feature, project)` | Yes or no, for a button or a part of a page. Without a project, a role in any project counts | `01_project`, to create a project |
+| `organizationNamed(transaction, name)` | The organization with this name. Creates it when it is new; capital letters and extra spaces make no difference | `01_project`, for the customer; in RAM the import |
+| `declareFeatures(features)` | Makes the features of a module known at start, with their first roles | Every module |
+| `projectsOf(user)` | The projects a user may see, for lists and selectors | `01_project` |
+| `reviewRoles(user, project)` | The reviewer roles, to decide on a chunk or a gate | `10_review`, `15_quality` |
+| `seesCost(user, project)` | Yes for the own organization in its projects, and for platform admins | `06_usage` |
 
-Access calls only the activity service. It does not ask the project module, because that module already uses access. So the project module hands over what access needs, in the same transaction.
+Access must know the title and the customer of a project, but it keeps no copy. At start it receives one function that finds a project. In SIA the project module offers it, in RAM the import. So neither module depends on the other in a circle.
 
 ## Data
 
 ```mermaid
 erDiagram
-  access_company ||--o{ access_person : employs
-  access_company |o--o{ access_project : "is customer of"
-  access_person ||--o{ access_membership : has
-  access_project ||--o{ access_membership : "gives access through"
-  access_membership ||--o{ access_review_role : "also reviews as"
-  access_person ||--o{ access_link : receives
-  access_person ||--o{ access_session : "is signed in with"
-  access_company ||--o| access_onboarding : "SIA only"
+  organization ||--o{ user : employs
+  user ||--o{ user_role_map : has
+  role ||--o{ user_role_map : "is given in"
+  project |o--o{ user_role_map : "counts in"
+  role ||--o{ role_feature_map : allows
+  feature ||--o{ role_feature_map : "is allowed by"
+  user ||--o{ user_session : "is signed in with"
+  user ||--o{ user_token : "gets a link with"
 ```
 
-- **A role is a row, no access is no row.** What was before is in the activity log, so nothing is kept twice.
-- **A company is created with the first project that names it.** Capital letters and extra spaces make no difference: `RV tech` is `RV Tech`. The own company is a setting of the installation, `OWN_COMPANY`.
-- **Secrets are stored only as hashes:** passwords, links and sessions. A stolen copy of the database signs nobody in.
-- `version` of a person also goes up when a role changes, and is what the browser sends back (AD-9).
+The lines show meaning. They are not foreign keys. `project` belongs to `01_project`.
 
-**Personal data (S04-9):** name, email, company, last sign-in, who invited whom. Wrong attempts are stored under a hash of the email for one day. Network addresses are not stored in the database. The first answer to an invitation, with name and email, is kept with its request key for 24 hours (S03-5), and so also in the backups made in that time.
+| Entity | One row is | Worth knowing |
+|---|---|---|
+| `organization` | The organization that owns the platform, or a customer | `onboarded_at` is used only in SIA |
+| `user` | A person with an account | Status is not stored, see below |
+| `role` | One of the 14 roles | `scope` says where it counts: platform, organization or project |
+| `feature` | Something a person can be allowed to do: `user.invite`, `run.publish` | Each module makes its features known at start |
+| `role_feature_map` | One role may use one feature | Data, so a platform admin can change it |
+| `user_role_map` | One user has one role, in one project or for all | One row for each combination. Taking a role away switches it off |
+| `user_session` | One signed-in browser | Only the hash of the token |
+| `user_token` | One link that works once | To sign up, or to choose a new password. Only the hash |
+| `sign_in_attempt` | Wrong passwords for one email | Also for an email that no user has, so it cannot be a column of `user` |
+
+**Every table has** `org_id`, `is_active`, `created_at`, `created_by`, `changed_at` and `changed_by`. The service fills them in one place, so no function can forget them. `created_by` is empty when the application itself did it, for example at start.
+
+**What `org_id` means:** the organization a row belongs to. For users and everything of a user it is their employer. For roles, features and attempts it is the owner of the platform.
+
+**Status of a user** follows from two columns, so it can never contradict them:
+
+| `is_active` | `password_hash` | Status |
+|---|---|---|
+| 0 | any | Inactive |
+| 1 | empty | Invited |
+| 1 | filled | Active |
+
+**The initiator is a role like the others,** a row in `user_role_map`, and not also a column of `organization`. A fact kept twice can disagree.
+
+**Personal data (S04-9):** name, email, organization, last sign-in, who invited whom. Wrong attempts are kept under a hash of the email for one day. Network addresses are not stored. The first answer to an invitation, with name and email, is kept with its request key for 24 hours (S03-5), and so also in backups of that time.
+
+### What the database still checks
+
+Only what describes a single value or makes a row findable: the type, not empty, 0 or 1, one of a few fixed words, and unique codes, emails and pairs. A unique index is no business rule in the wrong place: it gives fast search, and one email can never lead to two accounts.
+
+### How data stays right without rules in the database
+
+- **All changes go through the service.** No other module and no script writes to these tables (AD-2).
+- **Read, decide and write are one transaction.** One process writes, and changes run one after the other. So what the service read, for example "there is a second project admin", is still true when it saves.
+- **The service checks every id** before it saves it.
+- **Nothing is deleted** except ended sessions, old attempts and used links. So no row can lose what it points to.
+- **A check every night** looks for rows that point to nothing, and writes what it finds to the server log. It repairs nothing by itself.
+- **Every rule has a test** that sends the forbidden request to the API, and looks into the database afterwards.
+
+What this costs: somebody who changes the database file by hand is stopped by nothing. The same is true for the activity log: only the service protects its entries. Access to the server is therefore limited to those who run it.
 
 ## How each rule is kept
 
-"DB" means that the database refuses it too, even if the code has a mistake.
+All rules are in the service. The last column names the function that decides.
 
-| Rule | How | DB |
+| Rule | How | Where |
 |---|---|---|
-| 01 Two applications | Two databases; the cookies have different names | – |
-| 02 One account for each email | Compared in lower case | Yes |
-| 03 One company | No request changes it | Yes |
-| 04 Projects of a customer | Company of the person and customer of the project are compared, also when the customer of a project changes | Yes |
-| 05 Roles for each project | One level, any number of the ten reviewer roles | Yes |
-| 06 Platform admin | Only for the own company | Yes |
-| 07 Decisions need the reviewer role | Such a route names only reviewer roles. No role includes another | – |
-| 08 Not for oneself | Service. Creating a project is the one exception | – |
-| 09 Last project admin | Compared with the other active ones | Yes |
-| 10 Works at once | Roles are read from the database with every request, not kept in the session | – |
-| 11 Tokens and cost | `seesCost`, asked by the usage module before it answers | – |
-| 12 Who invites | The service checks every project in the request | – |
-| 13 Link | [Links](#links): one open link for each person | Yes |
-| 14 Person already known | Role in the same transaction, email without a link | – |
-| 15 Email not sent | The invitation is saved before the email is tried | – |
-| 16 Password | Length in the contract; a list of common ones comes with the application | – |
-| 17 Only the person sets it | No request of an admin has a field for it | – |
-| 18 Wrong attempts | [Signing in](#signing-in) | Yes |
-| 19 Same answer | [Signing in](#signing-in) | – |
-| 20 Session | [Sessions](#sessions) | – |
-| 21 Block | The database itself ends sessions and links | Yes |
-| 22 Block comes first | Not stopped by rule 09. The page names the projects without an admin | Yes |
-| 23 Accounts stay | Cannot be deleted. The email can be empty only when blocked | Yes |
-| 24 Initiator | Active, of this company, one for each | Yes |
-| 25 What an initiator may do | The projects of the company, any level and reviewer role | – |
-| 26 Another initiator | One transaction, with an entry for each of the two people | – |
-| 27 End of onboarding | Only with an initiator, who is named in the activity entry. The role ends with it, and it cannot be reopened | Yes |
-| 28 First person | [The first person](#the-first-person) | – |
+| 01 Two applications | Two databases; the cookies have different names | Installation |
+| 02 One account for each email | Compared and stored in lower case. Also a unique index | `inviteUser`, `updateUser` |
+| 03 One organization | No request changes it | Contract |
+| 04 Projects of a customer | Organization of the user and customer of the project are compared, also when the customer changes | `saveUserRoles`, `inviteUser`, `mayHaveCustomer` |
+| 05 Roles for each project | Exactly one of team member and project admin, and any number of reviewer roles | `saveUserRoles`, `inviteUser` |
+| 06 Platform admin | Only for the own organization | `setPlatformAdmin` |
+| 07 Decisions need the reviewer role | These features are locked and belong only to reviewer roles | `check`, `saveRoleFeatures` |
+| 08 Not for oneself | Refused for the own account. Creating a project is the one exception | Every change of a user |
+| 09 Last project admin | Counted among the other active ones, in the same transaction | `saveUserRoles` |
+| 10 Works at once | Roles and features are read with every request, not kept in the session | `check` |
+| 11 Tokens and cost | Role and own organization | `seesCost` |
+| 12 Who invites | Every project in the request is checked. Signing up needs the link of an invitation | `inviteUser`, `signUp` |
+| 13 Link | [Links](#links) | `sendLink`, `signUp`, `resetPassword` |
+| 14 User already known | Role in the same transaction, email without a link | `inviteUser` |
+| 15 Email not sent | The invitation is saved before the email is tried | `inviteUser` |
+| 16 Password | Length in the contract; a list of common ones comes with the application | `signUp`, `resetPassword`, `changePassword` |
+| 17 Only the user sets it | No request of an admin has a field for it | Contract |
+| 18 Wrong attempts | [Signing in](#signing-in) | `signIn`, `changePassword` |
+| 19 Same answer | [Signing in](#signing-in) | `signIn`, `forgotPassword` |
+| 20 Session | [Sessions](#sessions) | `check` |
+| 21 Deactivate | Account, sessions and links in one transaction. Roles are not touched | `deactivateUser`, `activateUser` |
+| 22 Deactivating comes first | Not stopped by rule 09. The answer names the projects without an admin | `deactivateUser` |
+| 23 Accounts stay | There is no request to delete one. Only a command removes the email, of an inactive user | [Commands](#the-first-person) |
+| 24 Initiator | Active, of this organization, one for each | `nameInitiator` |
+| 25 What an initiator may do | The projects of the organization, every role except platform admin | `check`, `saveUserRoles` |
+| 26 Another initiator | One transaction, with an entry for each of the two | `nameInitiator` |
+| 27 End of onboarding | Only with an active initiator. The role ends with it, and it cannot be reopened | `finishOnboarding` |
+| 28 First person | [The first person](#the-first-person) | Command |
 
 ## Details worth fixing now
 
 ### Checking a request
 
-1. The cookie leads to a session, the session to an active person. Otherwise 401.
-2. With a project in the address: a person without a role in it gets 404, except a platform admin.
-3. The route names its roles. If the person has none of them, 403 says who can help.
-4. The role that allowed it goes into the activity entry (RULE-ACT-04). The first that fits: a reviewer role in the order of the list, project admin, platform admin, initiator, team member.
+A route names a **feature**, not roles. Which roles have the feature is data.
 
-- `team_member` on a route means everyone with access to the project. So a business analyst who saves a draft is named as business analyst.
+1. The cookie leads to a session, the session to an active user. Otherwise 401.
+2. The roles of the user that count here are collected: platform roles everywhere, organization roles in the projects of that organization, project roles in their project. No such role, or no such project: 404 for both, so nobody learns which projects exist.
+3. One of these roles must have the feature. Otherwise 403 names the roles that have it and who can help.
+4. The role that allowed it goes into the activity entry (RULE-ACT-04). If several do, the first in `sort_order`: reviewer roles, project admin, platform admin, initiator, team member.
+
+- A feature that everyone in a project has, such as saving a draft, belongs to every project role. So a business analyst who saves a draft is named as business analyst.
+- On a route without a project, a role in any project counts. If the request then names projects, for example an invitation, the service checks each of them again and finds the role for each entry.
 - A request that changes something must come from the application's own address, signing in included.
-- A route without roles stops the server (S05-1). Two words are allowed instead: `everyone` for the pages before sign-in, `signed_in` for the own account.
+- A route without `x-feature` stops the server (S05-1). Two words are allowed instead: `everyone` for the pages before sign-in, `signed_in` for the own account. An entry about the own account names "Own account" as role.
+
+### Roles and features
+
+The features of this capability, as they are after installation. Other modules add theirs.
+
+| Feature | Project admin | Platform admin | Initiator | Locked |
+|---|---|---|---|---|
+| `user.read` | Yes | Yes | Yes | |
+| `user.invite`, `user.send_link` | Yes | Yes | Yes | Rule 12 |
+| `user.assign_role` | Yes | Yes | Yes | Whoever has it can give every other role of a project |
+| `user.read_history` | Yes | Yes | | |
+| `user.update` | | Yes | | |
+| `user.activate`, `user.deactivate` | | Yes | | Rule 21 |
+| `user.assign_platform_admin` | | Yes | | Rule 06 |
+| `role.change_features` | | Yes | | Nobody can lock everyone out |
+| `organization.read` | | Yes | Yes | |
+| `organization.create`, `organization.update` | | Yes | | |
+| `organization.name_initiator` | Yes | Yes | | Rule 26 |
+| `organization.finish_onboarding` | | Yes | Yes | Rule 27 |
+
+- **A locked feature** has its roles from a business rule. `saveRoleFeatures` refuses to add or remove it. The decisions on chunks and gates are locked in the same way (rule 07).
+- **New features** come with an update. At start they are added once with their usual roles. What an admin changed later is never set back. A feature that no longer exists is switched off. Each start that changes something writes one activity entry.
+- Roles themselves are fixed. New roles are not in the MVP.
+
+### Roles
+
+- "Save roles" is one button for several projects, so `saveUserRoles` assigns and removes in one request and one transaction. Either all of it is saved or nothing.
+- Projects that the reader does not manage are neither shown nor changed.
+- One activity entry is written for each project whose roles changed, with the roles before and after.
+- When a user who works in several projects accepts the invitation, each of these projects gets the entry.
 
 ### Signing in
 
-- Passwords are hashed with `scrypt`, N = 65,536, r = 8, p = 2. One hash took 0.3 seconds and 64 MB on the development computer. At most two run at a time and the others wait, so many attempts cannot fill the memory.
+- Passwords are hashed with `scrypt`, N = 65,536, r = 8, p = 2. One hash took 0.3 seconds and 64 MB on the development computer. At most two run at a time and 20 wait; others get 503.
 - For an unknown email SIA calculates a hash as well, so the time of the answer tells nothing.
 - **Unknown emails also have to wait after 5 attempts.** Otherwise the wait itself would show who has an account. Only the wait of a real account has an activity entry.
-- "Blocked" is said only after the right password.
+- That an account is inactive is said only after the right password.
 - A successful sign-in, or a new password chosen with a link, sets the count to zero. The current password on "Your account" counts as an attempt too.
 - "I forgot my password" answers before it looks for the account. At most 3 links in an hour go to one email. The entry says "SIA, by itself", because nobody is signed in.
 
 ### Sessions
 
 - The cookie holds 32 random bytes. It is `HttpOnly`, `Secure` and `SameSite=Lax`.
+- It is called `__Host-sia_session`, in RAM `__Host-ram_session`. Browsers then refuse one that another host name sets for all names of the domain. Without this, a page of `ram.example.com` could give a person the session of somebody else in `sia.example.com`. Tried in Edge and Chrome on 28 December 2026, also without HTTPS on `http://sia.localhost`.
+- A session ends 1 hour after its last use and 8 hours after its start. The service compares both times with every request.
 - The time of last use is written at most once a minute.
-- A page that asks again by itself, for example while a run is being published, says so with the header `Unattended: 1`. Such a request does not keep the session alive.
+- A page that asks again by itself says so with the header `Unattended: 1`. Such a request does not keep the session alive.
 - After 401 the page shows "Sign in again" on top. The email is known to the page and only the password is asked, so typed text stays with the person it belongs to (AD-12).
 - Before sign-in the server sends only the small script of the sign-in pages (AD-3).
 - **SIA and RAM on one computer need two host names**, for example `sia.` and `ram.`. Browsers do not separate cookies by port, so with one name each server would receive the cookie of the other.
@@ -147,49 +232,53 @@ sequenceDiagram
   participant S as SIA
   participant M as Mail server
   participant P as Person
-  A->>S: invite
-  S->>S: save person, roles, open link, activity entries
+  A->>S: inviteUser
+  S->>S: save user, roles, token without secret, activity entries
   S-->>A: invited, email on its way
   S->>S: job makes the secret and stores its hash
   S->>M: email with the link
-  P->>S: opens the page, which asks what the link is for
-  P->>S: name and password
-  S->>S: use up the link, set the password, sign in
+  P->>S: checkToken: what is this link for?
+  P->>S: signUp: name and password
+  S->>S: use up the token, set the password, sign in
 ```
 
+- **Signing up is accepting an invitation.** It sets the password and so makes the account active. Without a link there is no way in (RULE-ACC-12).
 - The secret stands after `#` in the address. Browsers do not send that part, so it is in no log. Opening the link does not use it up, so a mail filter that looks at links cannot spoil it.
 - The secret is made when the email is written and is never stored. **"Copy link" therefore makes a new link** and shows it once. The earlier one ends.
+- A user has one open link at most. It works for 72 hours.
+- While the email is being sent, its link can end or be used. The job then leaves the link as it is, which is no error. Otherwise it would send a second email.
 - After three failed attempts the email is "failed", and the page offers "Copy link" and "Send again". Without a mail server this is so from the start.
 
-**Who may copy a link.** Whoever has a link can choose the password of that person. So copying is allowed to:
+**Who may copy a link.** Whoever has a link can choose the password of that user. So copying is allowed to:
 
 | Link | Who may copy |
 |---|---|
-| Invitation | An admin or initiator who manages every project in which the person has a role; a platform admin |
+| Invitation | An admin or initiator who manages every project in which the user has a role; a platform admin |
 | New password | A platform admin only. Others send it by email |
 
-### Roles
+### Activating and deactivating
 
-- "Save roles" sends the projects of the form. Projects that the reader does not manage are neither shown nor changed.
-- One entry is written for each project whose role changed, with role and reviewer roles before and after.
-- When a person who works in several projects accepts the invitation, each of these projects gets the entry.
+- `deactivateUser` switches the account off and ends all its sessions and links. Roles and password stay.
+- `activateUser` switches it on again. A user who had signed up can sign in with the same password. One who had not needs a new link.
+- Nobody does either to their own account.
 
 ### Customer of a project
 
-The database refuses a customer on a project that does not fit the people in it. This has two effects on `01_project`:
+Users of a customer have roles only in projects of that customer (RULE-ACC-04). This has two effects on `01_project`:
 
-- While people of the current customer have a role in a project, its customer cannot be changed. The message says how many people are concerned. Take their access away first.
-- A project admin from a customer can create projects only for their own company.
+- While users of the current customer have a role in a project, its customer cannot be changed. `01_project` asks `mayHaveCustomer` before it saves, in the same transaction. The message says how many people are concerned.
+- A project admin from a customer can create projects only for their own organization.
 
 ### Correcting name and email
 
-The person can correct the name when accepting the invitation. After that, no request changes name or email. If the email was wrong, a platform admin blocks the account and the person is invited again with the right one.
+- The person can correct the name when accepting the invitation. Later a platform admin can, with `updateUser`.
+- **The email can be corrected only until the person has signed up.** Whoever could change it later could send themselves a link for a new password and take over the account. For a wrong email after that, the account is deactivated and the person invited again.
 
 ### The first person
 
-A command on the server creates the own company and the first platform admin, and prints the link once. The same command helps when nobody can sign in as platform admin any more. Each use has an activity entry "SIA, by itself" with the reason.
+A command on the server creates the own organization and the first platform admin, and prints the link once. The same command helps when nobody can sign in as platform admin any more. Each use has an activity entry "SIA, by itself" with the reason.
 
-A second command removes the email address of a blocked account, when a person asks for it (RULE-ACC-23).
+A second command removes the email address of an inactive account, when a person asks for it (RULE-ACC-23).
 
 ## What could be misused
 
@@ -198,26 +287,39 @@ A second command removes the email address of a blocked account, when a person a
 | Trying passwords | 5 attempts for each email, a slow hash, and at most 60 sign-in requests in a minute from one network address |
 | Locking someone out on purpose with wrong passwords | Possible for 15 minutes. A link for a new password ends it. Sessions that are open go on. Accepted |
 | Finding out who has an account | Same text, same time, same wait. An admin who invites can learn that an email belongs to another customer: the refusal says only "cannot get a role in this project". Accepted |
-| An admin takes over an account by copying a link | [Who may copy](#links); every link has an entry |
+| Taking over an account by copying a link or changing the email | [Who may copy](#links), and [no change of email after signing up](#correcting-name-and-email). Every link has an entry |
 | An admin gives themselves a role | Refused, also for platform admins |
-| An initiator reaches another company | Project and company are checked, also by the database |
-| A project admin sees the roles a person has elsewhere | Only projects that the reader manages are in the answer |
+| A platform admin gives a role more than a business rule allows | Locked features |
+| An initiator reaches another organization | Project and organization are checked for each project in the request |
+| A project admin sees the roles a user has elsewhere | Only projects that the reader manages are in the answer |
 | A request sent from another website | `SameSite=Lax`, and the address of origin is checked |
 | A stolen session | Ends after 1 hour without use. "Sign out everywhere else" and a new password end it at once |
+| A stolen copy of the database | Passwords, links and sessions are stored only as hashes. It signs nobody in |
 | Using a role between losing it and the next sign-in | There is no such time: every request reads the role |
+
+## What still has to change elsewhere
+
+Standards, architecture and the designs of `01_project`, `02_run` and `03_activity-log` follow the new rules since 28 December 2026, and so do the checks of the code and the tables that were built before.
+
+| Where | Change | When |
+|---|---|---|
+| BRD and mockup of user access | "Inactive", "Activate" and "Deactivate" instead of "Blocked", "Block" and "Unblock" | Before the pages of step 2 |
+| BRD and mockup of user access | A rule and a page for changing the features of a role. Today the BRD excludes "roles that an admin defines" | After step 2 |
 
 ## Order of building
 
-1. Basic part, before any other page: tables, `check`, first person, signing in and out, sessions, own account. SIA.
-2. People and roles, invitation with "Copy link", changing roles, blocking.
+1. Basic part, before any other page: tables, roles and features, `check`, first person, signing in and out, signing up with a link, sessions, own account. SIA. Its stories are in the [coding lane](../../../03_coding/stories.md#user-access-basic-part).
+2. Users and roles, invitation with "Copy link", changing roles, activating and deactivating.
 3. Email: invitation, forgotten password, link for a new password.
-4. New companies: initiator and onboarding.
+4. New organizations: initiator and onboarding.
 5. History of access.
 6. The same parts in RAM, with the customer in the project list.
 
+Changing the features of a role comes after step 2, when its rule and its page are written. Until then every installation has the features above.
+
 After step 1, `01_project` can start.
 
-**Tried on 26 December 2026:** the tables on Node.js 26.15.1, with 51 allowed and refused changes that cover every "Yes" that is a constraint; all examples against the contract.
+**Tried on 28 December 2026** with Node.js 26.15.1: all nine tables have the common columns, no trigger and no foreign key. All examples fit the contract. Every feature of the contract belongs to a role. Finding the session and the permission takes 0.03 ms, with 500 users who each have two roles in 50 projects.
 
 ## Decisions
 
@@ -226,16 +328,28 @@ Made by Rajesh Verma on 26 December 2026.
 | Decision | Described in |
 |---|---|
 | The customer of a project cannot change while people of that customer have a role in it | [Customer of a project](#customer-of-a-project) |
-| Only a platform admin may copy a link for a new password. An invitation may be copied by whoever manages all projects of the person | [Links](#links) |
-| A person can correct their name when accepting the invitation. For a wrong email, the account is blocked and the person invited again | [Correcting name and email](#correcting-name-and-email) |
+| Only a platform admin may copy a link for a new password. An invitation may be copied by whoever manages all projects of the user | [Links](#links) |
+| A person can correct their name when accepting the invitation. For a wrong email after signing up, the account is deactivated and the person invited again | [Correcting name and email](#correcting-name-and-email) |
 | The command for the first person may also be used when no platform admin is left | [The first person](#the-first-person) |
 
 On 27 December 2026:
 
 | Decision | Described in |
 |---|---|
-| The database also refuses a new onboarding that is already finished, an end while the initiator is blocked, and starting an onboarding again | [How each rule is kept](#how-each-rule-is-kept), rule 27 |
-| A company must have an initiator, its primary contact, before its onboarding can be finished | [How each rule is kept](#how-each-rule-is-kept), rule 27 |
+| An organization must have an active initiator, its primary contact, before its onboarding can be finished. Onboarding cannot be started again | [How each rule is kept](#how-each-rule-is-kept), rule 27 |
+
+On 28 December 2026:
+
+| Decision | Described in |
+|---|---|
+| The database holds entities only: no triggers, no foreign keys, no cascades, in no capability. Every business table has `org_id`, `is_active` and audit columns | [Data](#data) |
+| Entities organization, user, role, feature, role_feature_map, user_role_map and user_session | [Data](#data) |
+| Signing up is only possible with an invitation | [Links](#links) |
+| The cookie has the beginning `__Host-` | [Sessions](#sessions) |
+| An entry about the own account names "Own account" as role | [Checking a request](#checking-a-request) |
+| A platform admin may change what a role may do, except locked features. Rule and page come after step 2 | [Roles and features](#roles-and-features) |
+| Pages, API and tables say "Inactive", "Activate" and "Deactivate" | [Data](#data) |
+| A platform admin may correct the name of a user, and the email until the person has signed up | [Correcting name and email](#correcting-name-and-email) |
 
 ## Open questions
 
@@ -245,4 +359,4 @@ None.
 
 | Role | Name | Decision | Date |
 |---|---|---|---|
-| Owner of the MVP scope | Rajesh Verma | Approved | 26 Dec 2026 |
+| Owner of the MVP scope | Rajesh Verma | Approved | 28 Dec 2026 |
