@@ -313,6 +313,7 @@ The MVP has a basic version of each.
 | Prompt templates, one for each chunk | from 28 drafts | `library/templates/` |
 | Stage prompts and vision questions | up to 12 | `library/templates/` |
 | Compliance packs, each with its certified PDF | 12 | `library/compliance-packs/` |
+| Domains, regions, sensitive data types, and notices about what no pack covers | 12, 7, 6 and 14 | `library/` |
 | Rubrics | 14 | `library/rubrics/` |
 | Metric catalogue | 1 | `library/metrics/` |
 | Standards of the platform | 12 areas | `02_design/00_foundation/03_standards/` |

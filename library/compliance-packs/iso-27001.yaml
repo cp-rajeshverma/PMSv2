@@ -1,0 +1,46 @@
+# Starter checklist in our own words, not the text of the standard, and not legal advice.
+# To confirm by an expert: The whole checklist.
+id: iso-27001
+short_name: ISO 27001
+name: ISO/IEC 27001 (information security)
+standard: ISO/IEC 27001:2022
+scope: Any solution that holds or processes business or personal data
+reason: Not tied to a domain or a region.
+for_any_project: true
+confirmed: null
+rules:
+  - id: ISO27001-01
+    title: Assets and classification
+    text: The data and systems are listed and classified, and the protection each class needs is stated.
+    stages: [2, 3]
+    artifacts: [brd, design]
+  - id: ISO27001-02
+    title: Access control
+    text: Access follows least privilege, roles are defined per function, and a periodic review of access is described.
+    stages: [3]
+    artifacts: [design]
+  - id: ISO27001-03
+    title: Cryptography and keys
+    text: What is encrypted in transit and at rest is stated, and who owns the keys and how they are rotated.
+    stages: [3]
+    artifacts: [design]
+  - id: ISO27001-04
+    title: Logging and monitoring
+    text: Security-relevant events are logged and monitored, and who is alerted is stated.
+    stages: [3]
+    artifacts: [design]
+  - id: ISO27001-05
+    title: Suppliers and third parties
+    text: Third-party services are listed with the data they see and the security expected of them.
+    stages: [2, 3]
+    artifacts: [brd, design]
+  - id: ISO27001-06
+    title: Continuity and recovery
+    text: Backup, recovery targets and the steps after a major failure are stated for the data in scope.
+    stages: [3]
+    artifacts: [design]
+  - id: ISO27001-07
+    title: Secure development
+    text: Security testing and the fixing of vulnerabilities are part of the delivery plan and the acceptance criteria.
+    stages: [2, 3]
+    artifacts: [brd, design]

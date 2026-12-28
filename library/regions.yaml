@@ -1,0 +1,9 @@
+# Where an application is used. The order here is the order on the page.
+regions:
+  - { id: in, name: India }
+  - { id: eu, name: European Union and EEA }
+  - { id: uk, name: United Kingdom }
+  - { id: us, name: United States }
+  - { id: me, name: Middle East }
+  - { id: apac, name: Other Asia-Pacific }
+  - { id: other, name: Other regions }

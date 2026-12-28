@@ -1,0 +1,36 @@
+# Starter checklist in our own words, not the text of the standard, and not legal advice.
+# To confirm by an expert: The editions that the customer uses.
+id: tm-forum
+short_name: TM Forum
+name: TM Forum (telecom)
+standard: "TM Forum: eTOM, SID and Open APIs"
+scope: Telecom solutions, with business processes, information model and APIs
+reason: Telecom processes, information model and APIs
+domains: [telecom]
+confirmed: null
+rules:
+  - id: TMF-01
+    title: Processes mapped to the process framework
+    text: Each business process in scope names the process-framework area it belongs to.
+    stages: [2]
+    artifacts: [brd]
+  - id: TMF-02
+    title: Information model aligned
+    text: Entities and attributes are named after, or mapped to, the information-framework entities they correspond to.
+    stages: [3]
+    artifacts: [design]
+  - id: TMF-03
+    title: Open API conformance
+    text: Where a TM Forum Open API exists for a capability, the API design states which one it follows and lists the deviations.
+    stages: [3]
+    artifacts: [design]
+  - id: TMF-04
+    title: Standard notifications
+    text: Events and notifications follow the Open API event pattern (topic, event type, payload) or state the difference.
+    stages: [3]
+    artifacts: [design]
+  - id: TMF-05
+    title: Service and product separation
+    text: Customer-facing products are kept apart from the services and resources that deliver them in the model.
+    stages: [2, 3]
+    artifacts: [brd, design]

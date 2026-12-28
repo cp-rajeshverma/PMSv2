@@ -1,0 +1,42 @@
+# Starter checklist in our own words, not the text of the standard, and not legal advice.
+# To confirm by an expert: Whether EU and UK still fit in one pack, after the changes of UK law in 2025.
+id: gdpr
+short_name: GDPR
+name: GDPR and UK GDPR
+standard: General Data Protection Regulation (EU) 2016/679, and UK GDPR
+scope: Solutions that process personal data of people in the EU or the UK
+reason: Personal data of people in the EU or the UK
+data_types: [personal, health, cards, children]
+regions: [eu, uk]
+confirmed: null
+rules:
+  - id: GDPR-01
+    title: Personal data identified
+    text: Every personal data item is identified in the requirements and the data model, with the purpose it is kept for.
+    stages: [2, 3]
+    artifacts: [brd, design]
+  - id: GDPR-02
+    title: Lawful basis and purpose
+    text: Each purpose of processing has a stated lawful basis, and data is not reused for another purpose without a new basis.
+    stages: [2]
+    artifacts: [brd]
+  - id: GDPR-03
+    title: Minimisation and retention
+    text: Only the data needed is collected, and a retention period and a deletion step are stated for each kind of personal data.
+    stages: [2, 3]
+    artifacts: [brd, design]
+  - id: GDPR-04
+    title: Rights of the person
+    text: "Access, correction, erasure and export of a person's data are supported by design: who handles the request, how, and within what time."
+    stages: [2, 3]
+    artifacts: [brd, design]
+  - id: GDPR-05
+    title: Security and breach handling
+    text: Access is limited by role, data is protected in transit and at rest, access is logged, and breach detection and notification steps are assigned.
+    stages: [3]
+    artifacts: [design]
+  - id: GDPR-06
+    title: Processors and transfers
+    text: Where data is stored and processed is stated, and third-party processors and transfers outside the EU or UK are listed with their safeguards.
+    stages: [3]
+    artifacts: [design]

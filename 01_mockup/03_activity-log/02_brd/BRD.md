@@ -171,6 +171,7 @@ This list grows with each capability. A capability is finished only when its act
 | People and roles | Become project admin by creating a project, invite, accept, send again, change a role, take away access, send a password link, set a new password, block, unblock, name or remove a platform admin or an initiator, finish onboarding, wait after wrong passwords | – |
 | Templates, packs and models | Create, save, save as revision, switch on or off | – |
 | | What roles may do changed with a new version, set by SIA | – |
+| | Load the library, set by SIA; import a new version of it | – |
 | Not an action in SIA | Commit in the repository | Commit |
 | | Period of work in the usage log | Working session |
 
@@ -246,3 +247,4 @@ None.
 |---|---|---|---|
 | Owner of the MVP scope | Rajesh Verma | Approved | 26 Dec 2026 |
 | Owner of the MVP scope | Rajesh Verma | Recorded actions: withdraw a project, become project admin by creating one | 28 Dec 2026 |
+| Owner of the MVP scope | Rajesh Verma | Recorded actions: load and import the library | 29 Dec 2026 |

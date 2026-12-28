@@ -1,0 +1,48 @@
+# Starter checklist in our own words, not the text of the standard, and not legal advice.
+# To confirm by an expert: Rule HIPAA-07 and the changes of the Privacy Rule of November 2026. Changes of the Security Rule are planned, not in force.
+id: hipaa
+short_name: HIPAA
+name: HIPAA (healthcare, US)
+standard: HIPAA Privacy Rule and Security Rule (US)
+scope: Solutions that handle protected health information
+reason: Health data in the United States
+domains: [healthcare]
+data_types: [health]
+regions: [us]
+confirmed: null
+rules:
+  - id: HIPAA-01
+    title: Protected data identified
+    text: Every data item that is protected health information is identified in the requirements and the data model.
+    stages: [2, 3]
+    artifacts: [brd, design]
+  - id: HIPAA-02
+    title: Minimum necessary access
+    text: Each role sees only the protected data its task needs; the role and data scope are stated per function.
+    stages: [2, 3]
+    artifacts: [brd, design]
+  - id: HIPAA-03
+    title: Audit controls
+    text: Access to and changes of protected data are logged with who, what and when, and the log is protected.
+    stages: [3]
+    artifacts: [design]
+  - id: HIPAA-04
+    title: Transmission and storage protection
+    text: Protected data is encrypted in transit; encryption at rest or the reason for not using it is stated.
+    stages: [3]
+    artifacts: [design]
+  - id: HIPAA-05
+    title: Person authentication
+    text: Each user has a unique identity, sessions end after inactivity, and emergency access is described.
+    stages: [3]
+    artifacts: [design]
+  - id: HIPAA-06
+    title: Business associates and breach handling
+    text: Third parties that touch protected data are listed, and the breach notification steps are assigned to a role.
+    stages: [2, 3]
+    artifacts: [brd, design]
+  - id: HIPAA-07
+    title: Access by the patient
+    text: "A patient can see and get a copy of their own health data: who handles the request, how, and within what time."
+    stages: [2, 3]
+    artifacts: [brd, design]

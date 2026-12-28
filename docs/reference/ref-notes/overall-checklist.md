@@ -68,6 +68,8 @@
   - [ ] Attach a certified PDF (or equivalent readable artifact) alongside each pack's structured rule checklist.
   - [ ] Tag every rule with the target SDLC stage(s) and artifact type(s) where SIA injects it.
   - [ ] Provide a "Manage Compliance Pack" admin screen restricted to Platform & Project Admins.
+  - [ ] Have every compliance pack confirmed by an expert before the first project with sensitive data of a real customer.
+  - [ ] Look at the preview before every import of the library, and record who decided.
 - [ ] **Manage LLM Models & Routing Rules:**
   - [ ] Define LLM model profiles at platform & project levels (provider, model ID, max prompt/context size, and environment variable name for credentials — **never store raw API keys**).
   - [ ] Define deterministic routing rules (by prompt type, SDLC stage, chunk, prompt size) with ordered fallback and manual mode fallback.

@@ -1,0 +1,41 @@
+# Starter checklist in our own words, not the text of the standard, and not legal advice.
+# To confirm by an expert: The edition.
+id: togaf
+short_name: TOGAF
+name: TOGAF (architecture)
+standard: TOGAF Standard, 10th Edition
+scope: Architecture documents and their governance
+reason: Not tied to a domain or a region.
+for_any_project: true
+confirmed: null
+rules:
+  - id: TOGAF-01
+    title: Architecture vision linked
+    text: The architecture states its vision, scope and stakeholders and traces them to the business objectives.
+    stages: [0, 3]
+    artifacts: [vision, design]
+  - id: TOGAF-02
+    title: Principles stated and applied
+    text: Architecture principles are listed, and each major decision shows which principle it follows.
+    stages: [3]
+    artifacts: [design]
+  - id: TOGAF-03
+    title: Four domains covered
+    text: Business, data, application and technology architecture are each described or their omission is justified.
+    stages: [3]
+    artifacts: [design]
+  - id: TOGAF-04
+    title: Requirements traced
+    text: Each architecture element traces to a business requirement, and each requirement to an element.
+    stages: [2, 3]
+    artifacts: [brd, design]
+  - id: TOGAF-05
+    title: Decisions recorded
+    text: Architecture decisions are recorded with context, options, decision and consequences.
+    stages: [3]
+    artifacts: [design]
+  - id: TOGAF-06
+    title: Compliance review
+    text: The design is reviewed against the architecture principles and standards, and deviations are recorded and approved.
+    stages: [3]
+    artifacts: [design]

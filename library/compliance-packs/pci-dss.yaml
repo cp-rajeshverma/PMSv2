@@ -1,0 +1,41 @@
+# Starter checklist in our own words, not the text of the standard, and not legal advice.
+# To confirm by an expert: The whole checklist against version 4.0.1.
+id: pci-dss
+short_name: PCI DSS
+name: PCI DSS (payment cards)
+standard: Payment Card Industry Data Security Standard 4.0.1
+scope: Solutions that store, process or transmit payment card data
+reason: Payment card data is stored, processed or sent
+data_types: [cards]
+confirmed: null
+rules:
+  - id: PCI-01
+    title: Card data scope stated
+    text: The design states whether card data is stored, processed or transmitted, and draws the boundary of the systems in scope.
+    stages: [2, 3]
+    artifacts: [brd, design]
+  - id: PCI-02
+    title: No sensitive authentication data stored
+    text: Full track data, card verification codes and PINs are not stored after authorisation.
+    stages: [3]
+    artifacts: [design]
+  - id: PCI-03
+    title: Stored card number protected
+    text: Where the card number is stored it is rendered unreadable (truncation, hashing, tokenisation or strong encryption) and shown masked.
+    stages: [3]
+    artifacts: [design]
+  - id: PCI-04
+    title: Encryption in transit
+    text: Card data sent over open or public networks is encrypted with strong cryptography.
+    stages: [3]
+    artifacts: [design]
+  - id: PCI-05
+    title: Access by need to know
+    text: Access to card data is restricted by role, each user has a unique identity, and the access is logged.
+    stages: [2, 3]
+    artifacts: [brd, design]
+  - id: PCI-06
+    title: Network segmentation
+    text: Systems in scope are separated from the others and the allowed flows are listed.
+    stages: [3]
+    artifacts: [design]

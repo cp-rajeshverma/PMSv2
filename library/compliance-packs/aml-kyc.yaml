@@ -1,0 +1,41 @@
+# Starter checklist in our own words, not the text of the standard, and not legal advice.
+# To confirm by an expert: Which law of which country it stands for, and whether it also belongs to insurance.
+id: aml-kyc
+short_name: AML and KYC
+name: AML and KYC controls
+standard: "Anti-money-laundering and know-your-customer controls. No single law: it differs by country"
+scope: Solutions that onboard customers or move money for them
+reason: Customer identification and financial-crime controls
+domains: [banking]
+confirmed: null
+rules:
+  - id: AMLKYC-01
+    title: Customer identification
+    text: The data and documents needed to identify a customer, and when they are checked, are stated for each customer type.
+    stages: [2, 3]
+    artifacts: [brd, design]
+  - id: AMLKYC-02
+    title: Risk rating
+    text: Customers receive a risk rating from stated factors, and the rating decides how closely they are monitored.
+    stages: [2, 3]
+    artifacts: [brd, design]
+  - id: AMLKYC-03
+    title: Transaction monitoring
+    text: Rules or scenarios that raise alerts on unusual transactions are described, with who reviews an alert and how fast.
+    stages: [2, 3]
+    artifacts: [brd, design]
+  - id: AMLKYC-04
+    title: Sanctions and watch-list screening
+    text: Customers and parties to a payment are screened against watch lists at onboarding and when the lists change.
+    stages: [2, 3]
+    artifacts: [brd, design]
+  - id: AMLKYC-05
+    title: Suspicious activity reporting
+    text: The steps from an alert to a report to the authority are defined, and access to these cases is restricted.
+    stages: [2, 3]
+    artifacts: [brd, design]
+  - id: AMLKYC-06
+    title: Record keeping
+    text: Identification records and transaction records are kept for the stated period and can be retrieved on request.
+    stages: [3]
+    artifacts: [design]

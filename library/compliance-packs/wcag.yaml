@@ -1,0 +1,41 @@
+# Starter checklist in our own words, not the text of the standard, and not legal advice.
+# To confirm by an expert: The level for each kind of customer, and laws that make it a duty.
+id: wcag
+short_name: WCAG
+name: WCAG 2.2 (accessibility)
+standard: Web Content Accessibility Guidelines 2.2
+scope: Screens and documents that people outside the team use
+reason: Public-facing screens that everyone must be able to use
+domains: [healthcare, education, retail, banking, insurance, public, travel]
+confirmed: null
+rules:
+  - id: WCAG-01
+    title: Target level stated
+    text: The accessibility level the product aims for (for example AA) is stated and applies to every screen.
+    stages: [2]
+    artifacts: [brd]
+  - id: WCAG-02
+    title: Keyboard operation
+    text: Every function can be used with a keyboard alone, and the focus order follows the reading order.
+    stages: [1, 3]
+    artifacts: [ux, design]
+  - id: WCAG-03
+    title: Text alternatives and labels
+    text: Images, icons and form fields have text labels, and errors are explained in words, not by colour alone.
+    stages: [1, 3]
+    artifacts: [ux, design]
+  - id: WCAG-04
+    title: Contrast and resizing
+    text: Text and controls meet the contrast target, and the screen stays usable when text is enlarged.
+    stages: [1, 3]
+    artifacts: [ux, design]
+  - id: WCAG-05
+    title: Time and motion
+    text: Time limits can be extended or turned off, and moving content can be paused.
+    stages: [1, 3]
+    artifacts: [ux, design]
+  - id: WCAG-06
+    title: Tested for accessibility
+    text: Accessibility checks are part of the acceptance criteria and the test plan.
+    stages: [2, 3]
+    artifacts: [brd, design]

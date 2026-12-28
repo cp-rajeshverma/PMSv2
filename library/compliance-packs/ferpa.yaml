@@ -1,0 +1,42 @@
+# Starter checklist in our own words, not the text of the standard, and not legal advice.
+# To confirm by an expert: The whole checklist.
+id: ferpa
+short_name: FERPA
+name: FERPA (student records, US)
+standard: Family Educational Rights and Privacy Act (US)
+scope: Solutions that hold education records of students at US institutions
+reason: Student education records in the United States
+domains: [education]
+regions: [us]
+confirmed: null
+rules:
+  - id: FERPA-01
+    title: Education records identified
+    text: Every data item that belongs to a student education record is identified in the requirements and the data model.
+    stages: [2, 3]
+    artifacts: [brd, design]
+  - id: FERPA-02
+    title: Legitimate educational interest
+    text: Each role sees only the student records its task needs; the role and data scope are stated per function.
+    stages: [2, 3]
+    artifacts: [brd, design]
+  - id: FERPA-03
+    title: Consent and disclosure log
+    text: Disclosure of records outside the institution needs consent or a stated exception, and each disclosure is recorded.
+    stages: [2, 3]
+    artifacts: [brd, design]
+  - id: FERPA-04
+    title: Inspect and correct
+    text: A student or parent can inspect records and ask for a correction; the process and its time limit are described.
+    stages: [2]
+    artifacts: [brd]
+  - id: FERPA-05
+    title: Directory information
+    text: Which data counts as directory information is stated, and the person's right to opt out is supported.
+    stages: [2, 3]
+    artifacts: [brd, design]
+  - id: FERPA-06
+    title: Audit and protection
+    text: Access to and changes of records are logged with who, what and when, and the data is protected in transit and at rest.
+    stages: [3]
+    artifacts: [design]

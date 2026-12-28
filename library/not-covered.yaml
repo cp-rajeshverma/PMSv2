@@ -1,0 +1,49 @@
+# What no pack covers yet. Shown when a domain or a data type matches. When regions are named, one of them has to be chosen too.
+# To confirm by an expert: whether the list is complete enough. It names topics, not every law.
+not_covered:
+  - id: health-outside-us
+    text: There is no pack yet for health rules outside the United States.
+    domains: [healthcare]
+    data_types: [health]
+    regions: [in, eu, uk, me, apac, other]
+  - id: privacy-other-regions
+    text: There is no pack yet for the privacy laws of the United States, the Middle East, other Asia-Pacific and other regions. The packs for health data and student records in the United States cover only these.
+    data_types: [personal, health, cards, children]
+    regions: [us, me, apac, other]
+  - id: children-online
+    text: There is no pack yet for rules on online services for children.
+    data_types: [children]
+  - id: education
+    text: There is no pack yet for education rules outside the United States.
+    domains: [education]
+    regions: [in, eu, uk, me, apac, other]
+  - id: banking
+    text: There is no pack yet for payments regulation, prudential rules or local banking rules.
+    domains: [banking]
+  - id: insurance
+    text: There is no pack yet for insurance regulation.
+    domains: [insurance]
+  - id: retail
+    text: There is no pack yet for consumer protection and e-commerce rules.
+    domains: [retail]
+  - id: public
+    text: There is no pack yet for government security baselines or records law.
+    domains: [public]
+  - id: telecom
+    text: There is no pack yet for telecom regulation. The TM Forum pack is about industry frameworks, not law.
+    domains: [telecom]
+  - id: manufacturing
+    text: There is no pack yet for quality management or functional safety standards.
+    domains: [manufacturing]
+  - id: travel
+    text: There is no pack yet for travel and hospitality rules.
+    domains: [travel]
+  - id: hr
+    text: There is no pack yet for labour, payroll tax and social security law.
+    domains: [hr]
+  - id: it
+    text: There is no pack yet for rules on artificial intelligence.
+    domains: [it]
+  - id: other
+    text: SIA can only suggest from the packs it holds.
+    domains: [other]
