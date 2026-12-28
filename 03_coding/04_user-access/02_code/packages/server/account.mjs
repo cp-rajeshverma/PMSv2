@@ -7,22 +7,24 @@ export function accounts({ database, sessions, projectWithId }) {
     store.rolesThatCount(database, { user, feature }).some((role) => role.allowed === 1);
   const allowed = (ok, why) => (ok ? { ok } : { ok, why });
 
+  /** The projects in which a user has a role, by title: [{ id, project: its code, title, roles }]. */
+  const projectsOf = (id) => {
+    const roles = store.rolesOfUser(database, id).filter(({ scope }) => scope === 'project');
+    const projects = [...Map.groupBy(roles, ({ project_id }) => project_id)].flatMap(([projectId, list]) => {
+      const project = projectWithId(projectId);
+      if (!project) return []; // the nightly look reports it
+      const named = list.map(({ code, name }) => ({ role: code, name }));
+      return [{ id: projectId, project: project.code, title: project.title, roles: named }];
+    });
+    return projects.sort((a, b) => a.title.localeCompare(b.title, 'en'));
+  };
+
   /** session: the one of this browser. */
-  return function accountOf(id, session) {
+  const accountOf = (id, session) => {
     const user = store.findAccount(database, id);
     const roles = store.rolesOfUser(database, id);
     const everywhere = (code) => roles.some((role) => role.code === code && role.project_id === null);
     const isPlatformAdmin = everywhere('platform_admin');
-    const inProjects = Map.groupBy(
-      roles.filter(({ scope }) => scope === 'project'),
-      ({ project_id }) => project_id,
-    );
-    const projects = [...inProjects].flatMap(([projectId, list]) => {
-      const project = projectWithId(projectId);
-      if (!project) return []; // the nightly look reports it
-      const named = list.map(({ code, name }) => ({ role: code, name }));
-      return [{ project: project.code, title: project.title, roles: named }];
-    });
     const open = sessions.openOnes(id);
     return {
       data: {
@@ -32,7 +34,7 @@ export function accounts({ database, sessions, projectWithId }) {
         organization: { organization: user.org_code, name: user.org_name, own: user.is_platform_owner === 1 },
         platform_admin: isPlatformAdmin,
         initiator: everywhere('initiator'),
-        projects: projects.sort((a, b) => a.title.localeCompare(b.title, 'en')),
+        projects: projectsOf(id).map(({ id: _id, ...project }) => project),
         signed_in: open.map((one) => ({ since: one.created_at, this_browser: one.id === session })),
         session_ends_at: open.find((one) => one.id === session).expires_at,
       },
@@ -43,4 +45,6 @@ export function accounts({ database, sessions, projectWithId }) {
       },
     };
   };
+
+  return { projectsOf, accountOf };
 }

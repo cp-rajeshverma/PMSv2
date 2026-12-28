@@ -1,7 +1,7 @@
 // The first platform admin of an installation, and help when nobody can sign in as one any more (RULE-ACC-28).
 import { timeText } from '../../../../00_foundation/02_code/packages/database.mjs';
-import { hasHidden, saysSomething } from '../../../../00_foundation/02_code/packages/text.mjs';
 import { newLink } from './links.mjs';
+import { emailOf, LONGEST_NAME, nameOf, problemOf } from './person-input.mjs';
 import * as store from './store.mjs';
 
 const INVITE = 'user_invite';
@@ -16,10 +16,8 @@ export const ACTIONS = [
 // Plain Latin letters only: with others two addresses can look the same and belong to two accounts (RULE-ACC-02).
 const EMAIL = /^[\w.!#$%&'*+/=?^`{|}~-]+@[a-z\d-]+(\.[a-z\d-]+)+$/;
 // The same lengths as in the contract.
-const LONGEST = { email: 120, name: 80, reason: 1000 };
+const LONGEST = { email: 120, name: LONGEST_NAME, reason: 1000 };
 
-/** The form in which an email is saved and compared (RULE-ACC-02). */
-export const emailOf = (text) => text.trim().toLowerCase();
 const keyOf = (name) => name.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
 
 /** The own organization, or undefined before the first person. name: the setting OWN_COMPANY, which cannot change later. */
@@ -80,17 +78,13 @@ export function firstPerson(given, { database, now, activity, address, organizat
 export function readPerson({ email = '', name = '', reason = '' }) {
   const values = {
     email: emailOf(email),
-    name: name.trim().replace(/ +/g, ' ').normalize('NFC'),
+    name: nameOf(name),
     reason: reason.trim(),
   };
   if (!EMAIL.test(values.email)) throw new Error('The email is missing or is not one email address');
   for (const [part, most] of Object.entries(LONGEST)) {
-    if (values[part].length > most) throw new Error(`The ${part} has more than ${most} characters`);
-    if (hasHidden(values[part]))
-      throw new Error(`The ${part} has more than one line, or characters that nobody can see`);
-  }
-  for (const part of ['name', 'reason']) {
-    if (values[part] && !saysSomething(values[part])) throw new Error(`The ${part} has no letter and no number`);
+    const problem = values[part] && problemOf(values[part], most);
+    if (problem) throw new Error(`The ${part} ${problem}`);
   }
   return values;
 }

@@ -7,6 +7,9 @@ import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs'
 export const tooManyRequests = () =>
   new Refusal(429, 'too_many_requests', 'Too many attempts from your network. Try again in a minute.');
 
+/** The same letter can be typed in two forms, for example ü on another keyboard. */
+export const oneForm = (password) => password.normalize('NFKC');
+
 const slowHash = promisify(scrypt);
 const COST = { N: 65_536, r: 8, p: 2 };
 const LENGTH = 32;
@@ -55,9 +58,8 @@ function fairQueue() {
 /** network: from which the request comes, see networkOf. */
 export function passwordHashes() {
   const inTurn = fairQueue();
-  // The same letter can be typed in two forms, for example ü on another keyboard.
   const calculate = (network, password, salt, { N, r, p }, length) =>
-    inTurn(network, () => slowHash(password.normalize('NFKC'), salt, length, { N, r, p, maxmem: 256 * N * r }));
+    inTurn(network, () => slowHash(oneForm(password), salt, length, { N, r, p, maxmem: 256 * N * r }));
 
   return {
     /**

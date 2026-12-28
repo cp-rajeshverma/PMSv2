@@ -69,6 +69,14 @@ export const endSession = (transaction, { hash, at }) =>
     [{ hash, at }],
   );
 
+/** All of a user. except: the one that goes on, or null. */
+export const endSessions = (transaction, { user, except, at, by }) =>
+  transaction.run(
+    `UPDATE user_session SET is_active = 0, changed_at = :at, changed_by = :by
+     WHERE user_id = :user AND is_active = 1 AND id IS NOT :except`,
+    [{ user, except, at, by }],
+  );
+
 export const openSessions = (database, { user, endsAfter, usedAfter, usedBefore }) =>
   database.all(
     `SELECT id, created_at, expires_at FROM user_session
@@ -253,6 +261,18 @@ export const addOwner = (transaction, { name, code, at, by }) =>
 export const findUserByEmail = (database, email) =>
   database.get('SELECT id, org_id, name, password_hash, is_active FROM user WHERE email = ?', [email]);
 
+export const findUser = (database, id) =>
+  database.get('SELECT id, org_id, name, email, password_hash, is_active FROM user WHERE id = ?', [id]);
+
+/** The status and the name of the user can change, so a page that shows them is out of date (AD-9).
+ * name: null keeps it. */
+export const savePassword = (transaction, { user, hash, name, at, by }) =>
+  transaction.run(
+    `UPDATE user SET password_hash = :hash, name = coalesce(:name, name), version = version + 1, changed_at = :at, changed_by = :by
+     WHERE id = :user`,
+    [{ user, hash, name, at, by }],
+  );
+
 export const hasUserCode = (transaction, code) =>
   transaction.get('SELECT 1 FROM user WHERE code = ?', [code]) !== undefined;
 
@@ -303,6 +323,23 @@ export const addToken = (transaction, { org, user, purpose, hash, expires, at, b
        org_id, user_id, purpose, token_hash, delivery, expires_at, created_at, created_by, changed_at, changed_by
      ) VALUES (:org, :user, :purpose, :hash, 'copied', :expires, :at, :by, :at, :by)`,
     [{ org, user, purpose, hash, expires, at, by }],
+  );
+
+/** With its user, and the name of who invited them, if that person is active. */
+export const findToken = (database, hash) =>
+  database.get(
+    `SELECT t.id, t.purpose, t.expires_at, t.is_active, u.id AS user_id, u.org_id, u.name, u.email,
+       u.is_active AS user_is_active, u.password_hash IS NOT NULL AS has_password, i.name AS invited_by
+     FROM user_token t JOIN user u ON u.id = t.user_id
+     LEFT JOIN user i ON i.id = u.created_by AND i.is_active = 1
+     WHERE t.token_hash = ?`,
+    [hash],
+  );
+
+export const useToken = (transaction, { token, at, by }) =>
+  transaction.run(
+    'UPDATE user_token SET is_active = 0, used_at = :at, changed_at = :at, changed_by = :by WHERE id = :token',
+    [{ token, at, by }],
   );
 
 /** Links that were used, or have ended, before this time. */

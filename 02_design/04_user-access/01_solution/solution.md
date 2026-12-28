@@ -218,6 +218,8 @@ The features of this capability, as they are after installation. Other modules a
 - That an account is inactive is said only after the right password.
 - A wrong attempt counts for one hour. With a longer time somebody could enter a few wrong passwords, and see later whether the person has signed in between.
 - A successful sign-in, or a new password chosen with a link, sets the count to zero. The current password on "Your account" counts as an attempt too.
+- **Common passwords:** a list of 29,940 passwords with 12 or more characters, from the first million of the public list Pwdb in [SecLists](https://github.com/danielmiessler/SecLists) (MIT licence, delivered with the list). Capital letters make no difference. The application has only the beginning of a hash of each, so nobody has to read what others chose. A command makes the list again from a newer version.
+- A password is compared in one form of its letters, because the same ü can be typed in two ways.
 - "I forgot my password" answers before it looks for the account. At most 3 links in an hour go to one email. The entry says "SIA, by itself", because nobody is signed in.
 
 ### Sessions
@@ -256,6 +258,9 @@ sequenceDiagram
 - The secret stands after `#` in the address. Browsers do not send that part, so it is in no log. Opening the link does not use it up, so a mail filter that looks at links cannot spoil it.
 - The secret is made when the email is written and is never stored. **"Copy link" therefore makes a new link** and shows it once. The earlier one ends.
 - A user has one open link at most. It works for 72 hours.
+- A link that does not work gets one answer, whatever the reason. For an invitation it names who invited, as long as that person is active.
+- A new password ends every other link of the user, and every other session. The browser in which it was chosen stays signed in, or is signed in.
+- Accepting an invitation writes one entry for each project of the user, or one without a project when there is none.
 - While the email is being sent, its link can end or be used. The job then leaves the link as it is, which is no error. Otherwise it would send a second email.
 - After three failed attempts the email is "failed", and the page offers "Copy link" and "Send again". Without a mail server this is so from the start.
 

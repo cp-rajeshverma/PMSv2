@@ -251,6 +251,10 @@ test('RULE-ACC-18, RULE-ACC-20: the started SIA signs in and out, removes ended 
   assert.equal(answer.status, 200);
   assert.equal((await answer.json()).data.name, 'Ana Ruiz');
   const cookie = answer.headers.get('set-cookie').split(';')[0];
+  // AD-7: the check of user access is connected.
+  const account = (headers) => fetch(`${address}/api/v1/account`, { headers });
+  assert.equal((await account({})).status, 401);
+  assert.equal((await (await account({ cookie })).json()).data.email, 'ana@softsmith.example');
   assert.equal((await send('DELETE', { cookie })).status, 200);
 
   // Two networks behind the same web server are counted apart.

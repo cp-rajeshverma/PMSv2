@@ -11,6 +11,8 @@ test('characters that nobody can see are found, and names of every language are 
     'a turn of the direction': 'Ana\u202eRuiz',
     'a soft hyphen': 'Ana\u00adRuiz',
     'a filler letter': '\u3164',
+    'a joiner of accents': 'Ana\u034fRuiz',
+    'a variation sign': 'Ana\ufe0f Ruiz',
     'a joiner that joins nothing': 'Ana\u200d',
     'a joiner at the beginning': '\u200cAna',
   };

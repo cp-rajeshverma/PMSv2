@@ -33,7 +33,7 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 | 8b | Tables, roles and features, and `check` for every route, connected to the start of SIA | ACC-01, and every route that needs a person (AD-7) | Done, `f4f2814` |
 | 9 | Command for the first person, `OWN_COMPANY`, the first declared actions with their test (BR-ACT-01) | RULE-ACC-28 | Done, `dda7c67` |
 | 10 | Signing in and out: cookie and network address in the API frame, password hash, attempts and wait, limit, removal at night, and the nightly look for rows that point to nothing (S04-2) | RULE-ACC-18 to 20 | Done, `d48f38d` |
-| 11 | Using a link, common passwords, own account, new password, signing out elsewhere | RULE-ACC-13, 16, 17, 20 | |
+| 11 | Using a link, common passwords, own account, new password, signing out elsewhere | RULE-ACC-13, 16, 17, 20 | Built, waits for review |
 | 12 | Serving pages: page frame, theme, `keep`, minifying, content security policy | Every page (AD-3, AD-12, S05-7) | |
 | 13 | Sign-in pages: sign in, forgotten password, welcome, new password | ACC-05 | |
 | 14 | "Your account" and "Sign in again", and the key flow in a browser | ACC-05, S09-3 | |

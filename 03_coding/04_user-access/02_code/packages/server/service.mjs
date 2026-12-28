@@ -1,18 +1,18 @@
 // Who is asking, and what this person may do. Other modules use only this file.
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
-import { accounts } from './account.mjs';
+import { accounts as accountsOf } from './account.mjs';
+import { networkLimit, removeOldAttempts, WAIT_ACTIONS, wrongAttempts } from './attempts.mjs';
 import { featureList } from './features.mjs';
 import { ACTIONS, firstPerson, ownOrganization } from './first-person.mjs';
 import { removeOldLinks } from './links.mjs';
+import { OWN_ACCOUNT, OWN_ACTIONS, ownAccount } from './own-account.mjs';
 import { passwordHashes } from './passwords.mjs';
 import { ROLES } from './roles.mjs';
 import { sessionsOf } from './sessions.mjs';
-import { removeOldAttempts, signingIn, WAIT_ACTIONS } from './sign-in.mjs';
+import { signingIn } from './sign-in.mjs';
 import { lostProjects, lostRows, rolesThatCount, rolesWith } from './store.mjs';
 
 const SIGNED_IN = 'signed_in';
-// The name that an entry gets for it. Nobody needs a role for their own account.
-const OWN_ACCOUNT = 'Own account';
 const ROLES_IN_PROJECT = ROLES.filter(({ scope }) => scope === 'project').length;
 
 /**
@@ -31,14 +31,21 @@ export function accessService({
   findProject = () => undefined,
   projectWithId = () => undefined,
 }) {
-  activity.declare([...ACTIONS, ...WAIT_ACTIONS]);
+  activity.declare([...ACTIONS, ...WAIT_ACTIONS, ...OWN_ACTIONS]);
   const features = featureList({ database, now, activity });
   const sessions = sessionsOf({ app, database, now });
-  const accountOf = accounts({ database, sessions, projectWithId });
+  const own = {
+    ...{ database, now, activity, sessions },
+    passwords: passwordHashes(),
+    accounts: accountsOf({ database, sessions, projectWithId }),
+    refuseTooMany: networkLimit(now),
+    attempts: wrongAttempts({ database, now, activity }),
+  };
 
   return {
-    /** { signIn, signOut } */
-    ...signingIn({ database, now, activity, sessions, passwords: passwordHashes(), accountOf }),
+    // signIn, signOut, checkToken, signUp, resetPassword, changePassword, signOutElsewhere, getAccount
+    ...signingIn(own),
+    ...ownAccount(own),
     /** At each start and every night. What has ended is of no use any more, and a part of it is about people (S04-9). */
     removeOld(transaction) {
       sessions.removeEnded(transaction);
@@ -60,13 +67,13 @@ export function accessService({
       firstPerson(given, { database, now, activity, address, organization, saveFeatures: features.saveIn }),
     /**
      * For every route that is not open to everyone. feature: what the contract names. project: its code, if the
-     * address has one. Gives { id, name, role } for the activity entry, or refuses with 401, 403 or 404.
+     * address has one. Gives { id, name, role } for the activity entry and { session }, or refuses with 401, 403 or 404.
      * Everything is read again with every request (RULE-ACC-10).
      */
     check(request, feature, project) {
       const user = sessions.userOf(request);
-      const { id, name } = user;
-      if (feature === SIGNED_IN) return { id, name, role: OWN_ACCOUNT };
+      const { id, name, session } = user;
+      if (feature === SIGNED_IN) return { id, name, role: OWN_ACCOUNT, session };
       if (!features.has(feature)) throw new Error(`No module declared the feature ${feature}`);
       const place = project === undefined ? undefined : findProject(project);
       if (place) checkPlace(place);
@@ -77,7 +84,7 @@ export function accessService({
       }
       const role = roles.find(({ allowed }) => allowed === 1);
       if (!role) throw notAllowed(rolesWith(database, feature), roles, project);
-      return { id, name, role: role.name };
+      return { id, name, role: role.name, session };
     },
   };
 }

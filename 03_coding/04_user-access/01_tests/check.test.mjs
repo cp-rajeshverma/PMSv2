@@ -259,7 +259,7 @@ test('a feature that no module declared is a mistake of the server, not a refusa
 test('the check gives what an activity entry needs', async (t) => {
   const { check, signIn } = await place(t);
   const person = check({ cookie: signIn(elena), unattended: false }, 'chunk.decide', 'SDC');
-  assert.deepEqual(person, { id: elena, name: 'Elena Rossi', role: 'Sponsor' });
+  assert.deepEqual(person, { id: elena, name: 'Elena Rossi', role: 'Sponsor', session: 1 });
 });
 
 test('S05-2, S05-3: the routes of the contract answer 401, 403 and 404, and let the right person in', async (t) => {

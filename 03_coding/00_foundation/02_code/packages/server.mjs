@@ -86,6 +86,8 @@ export function createServer({ log, health, address, check, database, now, apis 
   });
   server.addHook('onSend', async (_request, reply) => {
     if (server.stopping) reply.header('connection', 'close');
+    // Answers are about a person, so no browser and no server in between keeps them.
+    if (!reply.hasHeader('cache-control')) reply.header('cache-control', 'no-store');
   });
   guard(server, { address, check });
 
