@@ -17,14 +17,37 @@ export function checkPlace(place) {
 }
 
 /** In all of these a person, an organization and a project are their ids, if nothing else is said. */
-export function forProjects({ database, now, activity, accounts, features }) {
+export function forProjects({ database, now, activity, accounts, features, projectsOfCustomer }) {
+  const roleWith = (person, feature, project) => {
+    if (!features.has(feature)) throw new Error(`No module declared the feature ${feature}`);
+    if (project) checkPlace(project);
+    const user = store.findUser(database, person);
+    return user?.is_active === 1 ? accounts.roleWith(user, feature, project) : undefined;
+  };
+
   return {
-    /** For a button or a part of a page. project: { id, org_id }. Without it a role in any project counts. */
-    mayUse(person, feature, project) {
+    /**
+     * Inside a change: the name of the role that allows it now, for the entry (RULE-ACT-04), or undefined. The check
+     * was before the content arrived. project: { id, org_id }. Without it a role in any project counts.
+     */
+    roleWith,
+    /** The same for a button or a part of a page: yes or no. */
+    mayUse: (person, feature, project) => roleWith(person, feature, project) !== undefined,
+
+    /**
+     * For a list: 'all', or the ids of the projects in which the person has this feature. The same answer as the check
+     * gives for each of them. An id can be of a project that is lost, so the caller looks for the projects it has.
+     */
+    projectsOf(person, feature) {
       if (!features.has(feature)) throw new Error(`No module declared the feature ${feature}`);
-      if (project) checkPlace(project);
       const user = store.findUser(database, person);
-      return user?.is_active === 1 && accounts.mayUse(user, feature, project);
+      if (user?.is_active !== 1) return [];
+      const places = store.placesWith(database, { user: user.id, feature });
+      if (places.some(({ scope }) => scope === 'platform')) return 'all';
+      const ids = places.flatMap(({ scope, project_id }) =>
+        scope === 'organization' ? projectsOfCustomer(user.org_id) : [project_id],
+      );
+      return [...new Set(ids)];
     },
 
     /**

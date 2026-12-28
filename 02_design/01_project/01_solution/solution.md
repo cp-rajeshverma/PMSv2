@@ -50,6 +50,7 @@ flowchart LR
 | `onCustomerChange(fn)` | Calls `fn` inside the transaction that gives a project another customer | `02_run` and `03_activity-log`, to change `org_id` in their rows |
 | `findProject(code)` | Its id, and the id of the customer as `org_id` | `04_user-access`, handed over at start |
 | `projectWithId(id)` | Code and title | `04_user-access`, for the own account, handed over at start |
+| `projectsOfCustomer(organization)` | The ids of its projects | `04_user-access`, for the projects of an initiator, handed over at start |
 
 A module never calls one that is built later (S01-4). That is why the run module registers for archiving, and the project module does not know runs.
 
@@ -80,11 +81,11 @@ The lines show meaning. They are not foreign keys. `organization` belongs to `04
 - "Save" changes the current revision. When that revision is approved, and always with "Save as revision", SIA copies it to the next number and changes the copy. `2` in the table is `r0.2` for people. An approved revision is never changed.
 - **Archived is `is_active` = 0.** The status stays as it was, so restoring needs no second column. Pages and API still show the status "Archived".
 - **The customer is an organization,** not a text. The page sends a name. Access finds the organization, or creates it, in the same transaction. Capital letters and extra spaces make no difference. If the name is corrected later, every project shows the new one.
-- `org_id` of a project and of everything in it is the customer of the current revision, or the owner of the platform while there is none. One function changes it everywhere when the customer changes.
+- `org_id` of a project and of everything in it is the customer of the current revision, or the owner of the platform while there is none. One function changes it everywhere when the customer changes. In earlier revisions, ticks and approval steps only `org_id` changes. `changed_at`, `changed_by` and the customer of that time stay, because they say who entered what.
 - `version` of the project goes up with every change, also of its revision, and is what the browser sends back (AD-9).
 - The title of the current revision is also kept in lower case, with single spaces, in `title_key`, which has a unique index. It is made from capital letters first, so "GRÖSSE" and "Größe" are the same title.
 
-**Personal data (S04-9):** who changed, sent and approved a project (internal number of the person); the name of the compliance owner; folder paths, which may contain a name. The description could hold more, so its hint asks for what the application does, not for names.
+**Personal data (S04-9):** who changed, sent and approved a project (internal number of the person); the name of the compliance owner, also in the activity entries of saves, which stay; folder paths, which may contain a name. The description could hold more, so its hint asks for what the application does, not for names.
 
 ## How each rule is kept
 
@@ -105,7 +106,7 @@ All rules are in the service (ADR-010). The last column names the function that 
 | 11 Folders on the server | Every path goes through the folders module (AD-11) | Folders module |
 | 12 Folders of the server only | The page has no other way to choose a folder | Page |
 | 13 Output folder | Not the repository and not above it. Writing goes only through the folders module | `checkFolders`, folders module |
-| 14 Complete before sending | The service lists what is missing. The folder check runs again when sending | `sendProject` |
+| 14 Complete before sending | The service lists what is missing. The folder check runs again when sending. After the approval nobody checks again, so an approved project cannot lose what it needed: description and customer, and the other parts once they can be saved | `sendProject`, `saveProject` |
 | 15 Locked in review | No save while the status is in review, or while archived | `saveProject` |
 | 16 Own project | Allowed. The activity entry says "own project" | `approveProject` |
 | 17 Change after approval | An approved revision cannot change; the next save copies it | `saveProject` |
@@ -139,6 +140,18 @@ First letters of the words, then the next consonants of the last word, up to thr
 ### Sending back
 
 The comment needs more than spaces. `sendProjectBack` refuses it otherwise, with the message at the field.
+
+### Saving
+
+`saveProject` checks in this order: wrong fields (400), the role again (403), the version (409), in review or archived (422), then title, customer and what an approved project needs (422). Everything after the fields is in one transaction.
+
+- **Without a difference** "update" writes nothing: no version, no revision, no entry. "Save as revision" always starts the next revision, with an entry.
+- **A repeat** of the last save gets the saved project, not 409, because perhaps only the answer was lost (S03-4). It is a repeat when the version is one higher than the page saw, the same person made this save as the last change, and the content is the same. Times have whole seconds. So if one person starts a revision and changes it again within one second, a third request for another revision with the same text counts as a repeat too. No text is lost, but there is no further revision. This is accepted.
+- **The entry** names every changed value before and after, and the revision when a new one starts. Its role is the one that allows the save at that moment.
+
+### The list
+
+Projects are in the order in which they were created, archived ones last. Each row says whether this person may open the project. Projects without a role of this person are left out without a word. The number of waiting projects counts all in review, whatever the filter, and is 0 for those who may not approve.
 
 ### Two people save at once
 
@@ -224,6 +237,8 @@ Changed on 27 December 2026, as approved by Rajesh Verma with story 7 of the cod
 Changed on 28 December 2026, after decisions of Rajesh Verma on the database: tables without rules and with the common columns, the customer as an organization, archived as `is_active`, and features instead of roles.
 
 Changed on 28 December 2026 with story 15: when the library is needed and how it is handed over, `projectWithId`, new customers, and the order of steps 2 and 3. Agreed by Rajesh Verma before the story.
+
+Changed on 28 December 2026 with story 16, as agreed by Rajesh Verma: [saving](#saving), [the list](#the-list), what stays in earlier revisions when the customer changes, what an approved project keeps, and `projectsOfCustomer`.
 
 ## Approval
 

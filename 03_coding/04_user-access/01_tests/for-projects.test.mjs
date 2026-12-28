@@ -23,6 +23,53 @@ test('mayUse: the role counts in its project, and without a project one in any',
   assert.ok(!mayUse(99, 'user.invite'));
 });
 
+test('RULE-ACT-04: roleWith names the first role that allows it now', async (t) => {
+  const { newAccess, change, giveRole } = await peopleOf(t);
+  const { roleWith } = newAccess();
+  giveRole(meera, 'project_admin', SDC.id);
+  assert.equal(roleWith(meera, 'user.invite', SDC), 'Project admin');
+  assert.equal(roleWith(meera, 'user.invite', { id: 3, org_id: 3 }), 'Platform admin');
+  assert.equal(roleWith(tom, 'user.invite'), undefined);
+  change((transaction) => transaction.run('UPDATE user_role_map SET is_active = 0 WHERE project_id = 2'));
+  assert.equal(roleWith(meera, 'user.invite', SDC), 'Platform admin');
+  assert.throws(() => roleWith(meera, 'user.invite', { id: 2 }), /org_id/);
+});
+
+test('projectsOf: all, or the ids of the projects in which one of the roles has the feature', async (t) => {
+  const { newAccess, change, giveRole } = await peopleOf(t);
+  const { projectsOf, mayUse } = newAccess({
+    projectsOfCustomer: (organization) => (organization === 2 ? [2, 5] : []),
+  });
+  const ask = (person, feature) => {
+    const found = projectsOf(person, feature);
+    return found === 'all' ? found : found.toSorted();
+  };
+  assert.equal(ask(meera, 'user.invite'), 'all');
+  assert.deepEqual(ask(rajesh, 'user.invite'), [1, 2]);
+  assert.deepEqual(ask(tom, 'code.review'), [1]); // two roles have it, the project is there once
+  assert.deepEqual(ask(tom, 'user.invite'), []);
+  // An initiator has no role in a project, but in all of the own company (RULE-ACC-25).
+  assert.deepEqual(ask(lena, 'user.invite'), [2, 5]);
+  assert.deepEqual(ask(lena, 'chunk.save'), []);
+  giveRole(lena, 'project_admin', SDC.id);
+  assert.deepEqual(ask(lena, 'user.invite'), [2, 5]);
+  giveRole(tom, 'platform_admin', SDC.id); // counts only without a project
+  assert.deepEqual([ask(tom, 'user.deactivate'), mayUse(tom, 'user.deactivate', SDC)], [[], false]);
+  assert.throws(() => projectsOf(rajesh, 'user.invte'), /No module declared/);
+  assert.deepEqual(ask(omar, 'chunk.save'), []); // RULE-ACC-21
+  assert.deepEqual(ask(99, 'chunk.save'), []);
+  const switchOff = (table, where) =>
+    change((transaction) => transaction.run(`UPDATE ${table} SET is_active = 0 WHERE ${where}`));
+  switchOff('user_role_map', `user_id = ${rajesh} AND project_id = 1`);
+  assert.deepEqual(ask(rajesh, 'user.invite'), [2]);
+  switchOff('role_feature_map', "role_id = (SELECT id FROM role WHERE code = 'platform_admin')");
+  assert.deepEqual(ask(meera, 'user.invite'), []);
+  switchOff('role', "code = 'project_admin'");
+  assert.deepEqual(ask(rajesh, 'user.invite'), []);
+  switchOff('feature', "code = 'code.review'");
+  assert.deepEqual(ask(tom, 'code.review'), []);
+});
+
 test('RULE-ACC-04: a new project of a customer is only for that customer', async (t) => {
   const { mayHaveCustomer } = (await peopleOf(t)).newAccess();
   const ask = (person, organization) => mayHaveCustomer({ person, organization });

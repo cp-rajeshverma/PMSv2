@@ -6,7 +6,17 @@ import { projectService } from '../02_code/sia/server/service.mjs';
 import { siaOf } from './place.mjs';
 
 /** One for each action, as it is carried out once. A new action without one here fails the test. */
-const TRIES = { project_create: ({ create }) => create() };
+const TRIES = {
+  project_create: ({ create }) => create(),
+  project_save: ({ create, save }) => {
+    create();
+    save({ description: 'New' });
+  },
+  project_save_revision: ({ create, save }) => {
+    create();
+    save({}, { as: 'revision' });
+  },
+};
 
 test('BR-ACT-01: each declared action has a try, and gives one entry', async (t) => {
   const { access } = await siaOf(t);

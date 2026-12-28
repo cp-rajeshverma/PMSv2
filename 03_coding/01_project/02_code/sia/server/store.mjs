@@ -9,10 +9,37 @@ export const findById = (database, id) =>
     [id],
   );
 
-/** With its current revision. */
+export const idsOfCustomer = (database, org) =>
+  database.all('SELECT id FROM project WHERE org_id = ?', [org]).map(({ id }) => id);
+
+/**
+ * The first projects in the order in which they were created, archived ones last. ids: 'all', or only these.
+ * status: also "archived", or undefined for every one.
+ */
+export const listProjects = (database, { ids, status, limit }) =>
+  database.all(
+    `SELECT p.id, p.code, p.status, p.is_active, p.revision, r.title, r.customer_id, r.changed_at, r.changed_by
+     FROM project p JOIN project_revision r ON r.project_id = p.id AND r.number = p.revision
+     WHERE (:ids IS NULL OR p.id IN (SELECT value FROM json_each(:ids)))
+       AND (:status IS NULL OR CASE p.is_active WHEN 0 THEN 'archived' ELSE p.status END = :status)
+     ORDER BY p.is_active DESC, p.id LIMIT :limit`,
+    [{ ids: asList(ids), status: status ?? null, limit }],
+  );
+
+export const countInReview = (database, ids) =>
+  database.get(
+    `SELECT count(*) AS n FROM project WHERE is_active = 1 AND status = 'in_review'
+       AND (:ids IS NULL OR id IN (SELECT value FROM json_each(:ids)))`,
+    [{ ids: asList(ids) }],
+  ).n;
+
+const asList = (ids) => (ids === 'all' ? null : JSON.stringify(ids));
+
+/** With its current revision. changed_at and changed_by are of the revision. */
 export const findProject = (database, code) =>
   database.get(
-    `SELECT p.id, p.org_id, p.code, p.status, p.revision, p.version, r.title, r.description, r.customer_id,
+    `SELECT p.id, p.org_id, p.code, p.status, p.is_active, p.revision, p.version,
+       p.changed_at AS project_changed_at, p.changed_by AS project_changed_by, r.created_at, r.title, r.description, r.customer_id,
        r.primary_domain, r.other_domain, r.secondary_domain, r.other_sub_domains, r.compliance_owner,
        r.repository_folder, r.output_folder, r.folders_passed_at, r.approved_at, r.changed_at, r.changed_by
      FROM project p JOIN project_revision r ON r.project_id = p.id AND r.number = p.revision
@@ -20,8 +47,9 @@ export const findProject = (database, code) =>
     [code],
   );
 
-export const hasTitle = (database, key) =>
-  database.get('SELECT 1 FROM project WHERE title_key = ?', [key]) !== undefined;
+/** except: the id of a project that does not count, or null. */
+export const hasTitle = (database, key, except = null) =>
+  database.get('SELECT 1 FROM project WHERE title_key = ? AND id IS NOT ?', [key, except]) !== undefined;
 
 export const addProject = (transaction, { org, code, titleKey, at, by }) =>
   Number(
@@ -40,6 +68,50 @@ export const addRevision = (transaction, values) =>
      ) VALUES (:org, :project, :number, :title, :description, :customer, :owner, :at, :by, :at, :by)`,
     [values],
   );
+
+/** The next revision with every column of an earlier one, except that it is not approved. Ticks are rows of their own. */
+export const copyRevision = (transaction, { project, from, to, at, by }) =>
+  transaction.run(
+    `INSERT INTO project_revision (
+       org_id, project_id, number, title, description, customer_id, primary_domain, other_domain, secondary_domain,
+       other_sub_domains, compliance_owner, repository_folder, output_folder, folders_passed_at,
+       created_at, created_by, changed_at, changed_by
+     ) SELECT org_id, project_id, :to, title, description, customer_id, primary_domain, other_domain, secondary_domain,
+         other_sub_domains, compliance_owner, repository_folder, output_folder, folders_passed_at, :at, :by, :at, :by
+       FROM project_revision WHERE project_id = :project AND number = :from`,
+    [{ project, from, to, at, by }],
+  );
+
+export const updateRevision = (transaction, values) =>
+  transaction.run(
+    `UPDATE project_revision SET title = :title, description = :description, customer_id = :customer,
+       compliance_owner = :owner, changed_at = :at, changed_by = :by
+     WHERE project_id = :project AND number = :number`,
+    [values],
+  );
+
+export const updateProject = (transaction, { project, titleKey, number, at, by }) =>
+  transaction.run(
+    `UPDATE project SET title_key = :titleKey, revision = :number, version = version + 1, changed_at = :at, changed_by = :by
+     WHERE id = :project`,
+    [{ project, titleKey, number, at, by }],
+  );
+
+/**
+ * Gives a project, and everything in it, to another organization. Only org_id: the other columns say who entered what,
+ * and an approved revision keeps them, also the customer of that time (RULE-PRJ-17).
+ */
+export function changeOrganization(transaction, { project, org }) {
+  const values = [{ project, org }];
+  transaction.run('UPDATE project SET org_id = :org WHERE id = :project', values);
+  transaction.run('UPDATE project_revision SET org_id = :org WHERE project_id = :project', values);
+  transaction.run('UPDATE project_approval SET org_id = :org WHERE project_id = :project', values);
+  transaction.run(
+    `UPDATE project_choice SET org_id = :org
+     WHERE revision_id IN (SELECT id FROM project_revision WHERE project_id = :project)`,
+    values,
+  );
+}
 
 /** Every id in active rows that leads to another module: [{ table, column, id, rows }]. */
 export const idsOfOthers = (database) =>

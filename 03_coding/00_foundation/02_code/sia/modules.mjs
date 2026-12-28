@@ -10,12 +10,13 @@ export function modulesOf({ database, now, settings }) {
   const activity = activityService({ now });
   const { ADDRESS: address, OWN_COMPANY: organization } = settings;
   // User access asks for projects, and the project module asks who somebody is. Neither imports the other's code
-  // for it: both functions are called only after the start.
+  // for it: these functions are called only after the start.
   let projects;
   const access = accessService({
     ...{ app: 'sia', database, now, activity, address, organization },
     findProject: (code) => projects.findProject(code),
     projectWithId: (id) => projects.projectWithId(id),
+    projectsOfCustomer: (organization) => projects.projectsOfCustomer(organization),
   });
   projects = projectService({ database, now, activity, access });
   return { access, projects };

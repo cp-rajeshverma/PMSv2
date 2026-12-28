@@ -47,7 +47,7 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 | No. | Story | Needed for | State |
 |---|---|---|---|
 | 15 | Tables, what `01_project` needs from user access, `findProject` and `projectWithId`, create and read a project. Server | RULE-PRJ-01 to 04, RULE-ACC-04 | Done, `312f7a0` |
-| 16 | List and save, revisions, conflict. Server. With `projectsOf` | PRJ-08, PRJ-10, RULE-PRJ-17, 18, AD-9 | Planned |
+| 16 | List and save, revisions, conflict. Server. With `projectsOf` | PRJ-08, PRJ-10, RULE-PRJ-17, 18, AD-9 | Done, `2444983` |
 | 17 | Project list as first page of SIA | PRJ-10 | Planned |
 | 18 | Project page with the part "Your idea" and a suggested code, unsaved text, and another person in the same browser | PRJ-01, PRJ-02, PRJ-11, PRJ-13, AD-12 | Planned |
 | 19 | Folders: default, choose, check, create | PRJ-06, PRJ-07, PRJ-15, PRJ-16 | Planned |
@@ -124,6 +124,11 @@ On 28 December 2026, before story 15. What is not in a design yet gets there wit
 | 15, 21 | `01_project` cannot import `08_configuration`, which has a later build order (S01-4). The start of SIA hands the library over |
 | 15 | Creating a project writes two entries: one about the project, one about the new role of its creator |
 | 16 | `listProjects` gives 403 to a person without any role, as `common.yaml` allows for every route. The list has the order in which the projects were created, archived ones last. Each row says whether this person may open the project |
+| 16 | When the customer changes, only `org_id` changes in earlier revisions, ticks and approval steps |
+| 16 | A repeat of the last save gets the saved project, not 409. "Update" without a difference writes nothing |
+| 16, 19, 21 | An approved project cannot lose what it needed for the approval. Now description and customer. The stories that save folders, domains, regions and data types do the same for theirs |
+| 16, 02_run | `onCustomerChange` and `customerChanged` come with the first story that writes rows of runs, commits or publishes. Nothing writes them yet |
+| 21 | A new revision copies the columns of the earlier one. The story that saves ticks also decides about its ticks |
 | 17 | The first page is Project setup for admins. Without any role it says "You are not in a project yet. Ask a project admin or a platform admin." Team members and reviewers get "Your account" until Runs exists, and do not see Project setup in the menu |
 | 18 | The texts for wrong fields stand in the contract, next to the field: "Give your idea a title." and "Enter three to six letters." Others stay general |
 | 18 | Every request names the person to whom the page belongs. When somebody else is signed in, the server refuses, and the page covers its content and offers to load again. It also asks when the tab becomes visible |
@@ -139,6 +144,9 @@ On 28 December 2026, before story 15. What is not in a design yet gets there wit
 | In RAM an entry without a type is always about a person (RULE-ACT-22), and an action has no area. The entry about new features of roles does not fit, so the access service cannot start in RAM yet | `04_user-access`, step 6 |
 | A start changes the features of a role without raising its `version`. A page that is open during an update could then take away a new feature without a conflict | `saveRoleFeatures` |
 | A project gets another customer in SIA while people of the earlier one still have a role in RAM. RAM then refuses the import (RULE-ACC-04), each time again | `04_user-access`, step 6 |
+| A page that is open while the name of a customer is corrected sends the earlier name with its next save. SIA would then make a new customer with it | `updateOrganization` |
+| Somebody with `project.update` but without `project.read` gets the whole project as the answer to a save. Today both belong to the same roles | The page for the features of a role |
+| In the complete check a browser test sometimes fails, because a page has no title after 20 seconds. Seen in two of three runs with story 16, in another test and another browser each time. The browser tests alone passed six times out of six, three of them with the code before that story. Find out whether the page or the computer is too slow | Before story 17, which adds more pages |
 | Tests in Firefox (S11-8). It is not installed on the development computer, and the helper of the tests controls only Edge and Chrome. Decided by Rajesh Verma on 28 December 2026: later | Before go-live |
 | The dialog "Sign in again" says "Your session has ended. This page stays as it is." and shows the email. The mockup says "after a time without use", which is not always the reason. The mockup gets the new text | With the other texts of user access, before step 2 |
 | Signing out does not ask yet about unsaved text (AD-12), because no page has any. The dialog for it is there | Story 18 |
