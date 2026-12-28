@@ -2,7 +2,7 @@
 title: "Stories of the coding lane"
 status: final
 created: 2026-12-27
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 
 # Stories of the coding lane
@@ -23,13 +23,30 @@ No feature is visible after these stories. Every capability needs them.
 | 6 | Jobs, with the nightly backup kept for 30 days | Publishing, email, model calls (AD-10), recovery within 24 hours | Done, `ee10868` |
 | 7 | Folders module and exchange folder | Project folders, and publishing from SIA to RAM (AD-6, AD-11) | Done, `f9e1047` |
 
+## User access, basic part
+
+Step 1 of the [order of building](../02_design/04_user-access/01_solution/solution.md#order-of-building), for SIA.
+
+| No. | Story | Needed for | State |
+|---|---|---|---|
+| 8a | The new database rules in what is built already: new scripts for the tables of the activity log and the foundation, the checks of `npm run check`, and `x-feature` in the API frame | ADR-010, S04-1 to S04-4, S05-1 | In review |
+| 8b | Tables, roles and features, and `check` for every route, connected to the start of SIA | ACC-01, and every route that needs a person (AD-7) | The first version was not accepted on 28 December 2026. It is built again with the new design, approved on the same day. The start also compares the features in the contracts with the declared ones, so a typing mistake stops it |
+| 9 | Command for the first person, `OWN_COMPANY`, the first declared actions with their test (BR-ACT-01) | RULE-ACC-28 | |
+| 10 | Signing in and out: cookie and network address in the API frame, password hash, attempts and wait, limit, removal at night | RULE-ACC-18 to 20 | |
+| 11 | Using a link, common passwords, own account, new password, signing out elsewhere | RULE-ACC-13, 16, 17, 20 | |
+| 12 | Serving pages: page frame, theme, `keep`, minifying, content security policy | Every page (AD-3, AD-12, S05-7) | |
+| 13 | Sign-in pages: sign in, forgotten password, welcome, new password | ACC-05 | |
+| 14 | "Your account" and "Sign in again", and the key flow in a browser | ACC-05, S09-3 | |
+
+`01_project` can start its server part after story 11 and its pages after story 14.
+
 ## After the foundation
 
 The order inside a capability is in its design. The capabilities after these follow the build order in the [feature list](../docs/feature-list.md#capabilities).
 
 | Capability | Stories |
 |---|---|
-| `04_user-access`, basic part | [Order of building](../02_design/04_user-access/01_solution/solution.md#order-of-building), step 1 |
+| `04_user-access`, the rest | [Order of building](../02_design/04_user-access/01_solution/solution.md#order-of-building), steps 2 to 6 |
 | `01_project`, `02_run` | Written when the capability starts |
 | `03_activity-log`, the rest | [Order of building](../02_design/03_activity-log/01_solution/solution.md#order-of-building), steps 2 to 5 |
 
@@ -39,11 +56,11 @@ By Rajesh Verma, on 27 December 2026, with the plan of the foundation and before
 
 | Story | Agreed |
 |---|---|
-| 5 | Table `foundation_request`: request key, person, route, hash of the content, status, first answer, created at, saved in the same transaction as the change (S03-5) |
+| 5 | Table `request_key`: request key, person, route, hash of the content, status, first answer, created at, saved in the same transaction as the change (S03-5) |
 | 5 | The same key with other content is refused with 422. A refused or failed attempt stores nothing |
 | 5, 6 | Keys older than 24 hours are removed at each start and with each new key. Story 6 adds the nightly removal |
 | 5 | Until `04_user-access` exists, every route that needs a person answers 401. Tests use an invented person |
-| 6 | Table `foundation_job`: kind, input, status (waiting, running, done, failed), attempts, most attempts, repeatable or not, next attempt at, last error, created, started and ended at |
+| 6 | Table `job`: kind, input, status (waiting, running, done, failed), attempts, most attempts, repeatable or not, next attempt at, last error, created, started and ended at |
 | 6 | The nightly backup runs at 02:00 on the clock of the server. When it was missed, one runs after the start |
 | 6 | The 30-day rule removes only backups of the same application, known by their name, and only after a new one was made |
 | 6 | The state of a job, the backup and the removal of keys have no activity entry. A job that changes data writes its own entry, in the transaction that also ends the job |
@@ -56,15 +73,38 @@ By Rajesh Verma, on 27 December 2026, with the plan of the foundation and before
 | 7 | The schemas of exchanged files come into the build with the first capability that needs them. The caller gives them to `read` and `write` |
 | 7 | Reading commits with Git comes with step 4 of `03_activity-log`, in the folders module |
 
+On 28 December 2026, before story 8. What is not in a design yet gets there with its story. The names follow the new [design](../02_design/04_user-access/01_solution/solution.md).
+
+| Story | Agreed |
+|---|---|
+| 9 | The command works only while SIA is stopped. It takes email and name, and prints the link once in the console, never in the log |
+| 9 | The same email again gives a new link, and the earlier one ends. An active platform admin gets a link for a new password. Another email while there is a platform admin needs `--reason`. Inactive accounts and people of customers are refused |
+| 9 | `OWN_COMPANY` is needed by SIA. The command saves the name in the database. When the setting later names another company, SIA does not start. Renaming needs its own decision. On the development computer it is `SOFTSMITH` |
+| 9, 11 | Of the links, only the table, `checkToken`, `signUp` and `resetPassword` belong here. Only the command makes links |
+| 10 | Only operations that the contract marks get the cookie and the network address, and may set the cookie (`x-browser` in the contract) |
+| 10 | Optional setting `WEB_SERVER`: the IP address of the web server in front. Only a connection from there may name another address, in the last place of `X-Forwarded-For`, without its port. Too many requests get 429 |
+| 10 | Signing in and using a link have no request key, so nothing is stored for a repeat. A second sign-in ends the earlier session of that browser. A used link does not work any more |
+| 10 | The fifth wrong password starts the wait. The count is read again after the hash. At most 20 wait for a hash, others get 503 |
+| 10 | Ended sessions, and attempts older than a day, are removed at each start and every night. Used and ended links after 30 days |
+| 11 | A wrong current password is 422 with a message at the field. 401 always means that nobody is signed in |
+| 11 | Common passwords of 12 or more characters come from a public list, after its licence was checked |
+| 12 | `/` gives the sign-in pages without a session, and the application with one. Scripts of the application need a session. Links from emails open `/link`, for example `/link#/welcome/<secret>` |
+| 12 | esbuild 0.28.2 with a decision record, LowDB 7.0.1 for `keep`, which holds only settings for now. Styles inside HTML become classes |
+| 13 | Until email exists, "I forgot my password" says that SIA cannot send email yet and whom to ask |
+| 13, 14 | Browser tests control Edge and Chrome directly, without a package. Firefox (S11-8) is not installed on the development computer |
+| 10 | A test through the real start of SIA shows that `check` is connected. Until then no route needs it |
+| 14 | "Your account" is the first page until `01_project` exists. What has no page yet is not shown |
+
 ## Open points
 
 | Point | Decide with |
 |---|---|
+| A signed-in person without any role gets 403 from `listProjects`, which its contract does not name. Either the contract gets 403, or the list is empty | `01_project` |
+| A project gets another customer in SIA while people of the earlier one still have a role in RAM. RAM then refuses the import (RULE-ACC-04), each time again | `04_user-access`, step 6 |
 | After a restore, jobs that were open in the backup run again. An email could be sent twice. For publishing it is solved: the same file counts as written, and another one gets a new number | Email |
 | The exchange folder on a network share: hard links, and what happens when the share is gone for a while. Seen already: when it does not answer, SIA starts after 8 seconds, and its process ends about 10 seconds after "stopped". When four questions to dead computers are open, all work with files waits for some seconds, also local work. Try too: a mapped drive as workspace. On this computer it was tried only through its own share | Before go-live, if SIA and RAM get different computers |
-| The command for the first platform admin works only while SIA is stopped, because the server locks its database. Recommended: keep it so | `04_user-access` |
 | The texts for wrong fields are general, for example "Fill this in". The example in the contract of `01_project` says "Give your idea a title" | `01_project` |
-| A handler of the API frame cannot set or read a cookie and does not know the network address. Signing in and out and the limit of 60 attempts need this | `04_user-access` |
+| A handler of the API frame cannot set or read a cookie and does not know the network address. Agreed above | Story 10 |
 | The server does nothing else while it checks a finished backup: about half a second for 300 MB on a local disk. Measure it with the real folder on the other disk or computer | Before go-live |
 | How the server is stopped on Windows without cutting off work | Before go-live |
 

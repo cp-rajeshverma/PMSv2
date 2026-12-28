@@ -16,7 +16,7 @@ paths:
   /projects/{code}:
     get:
       operationId: getProject
-      x-roles: [team_member]
+      x-feature: project.read
       responses:
         '200': { $ref: '#/components/responses/Project' }
         '404': { description: none, content: { application/json: { schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Error' } } } }
@@ -47,8 +47,13 @@ const refused = [
   ['an example that belongs to nothing', { [`${EXAMPLES}/other.json`]: {} }, /other\.json/],
   ['a reference that leads nowhere', { [API]: good[API].replace('schemas/Code', 'schemas/Kode') }, /Kode/],
   [
-    'S05-1: an operation without roles',
-    { [API]: good[API].replace('      x-roles: [team_member]\n', '') },
+    'S05-1: an operation without a feature',
+    { [API]: good[API].replace('      x-feature: project.read\n', '') },
+    /S05-1.*getProject/,
+  ],
+  [
+    'S05-1: an operation that names a role instead of a feature',
+    { [API]: good[API].replace('x-feature: project.read', 'x-feature: project_admin') },
     /S05-1.*getProject/,
   ],
   ['a misspelled word in a schema', { [COMMON]: good[COMMON].replace('required:', 'requierd:') }, /requierd/],

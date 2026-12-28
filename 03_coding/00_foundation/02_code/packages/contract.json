@@ -4,9 +4,7 @@
     "getHealth": {
       "method": "GET",
       "address": "/health",
-      "roles": [
-        "everyone"
-      ],
+      "feature": "everyone",
       "status": 200,
       "path": {
         "type": "object",

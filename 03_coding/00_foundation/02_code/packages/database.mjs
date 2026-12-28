@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:
 import { basename, dirname, join } from 'node:path';
 import { backup, constants, Database } from 'node:sqlite';
 
-const SCRIPT_TABLE = `CREATE TABLE foundation_script (
+const SCRIPT_TABLE = `CREATE TABLE installed_script (
   id            INTEGER PRIMARY KEY,
   module        TEXT NOT NULL,
   number        INTEGER NOT NULL CHECK (number > 0),
@@ -12,6 +12,8 @@ const SCRIPT_TABLE = `CREATE TABLE foundation_script (
   installed_at  TEXT NOT NULL,
   UNIQUE (module, number)
 ) STRICT`;
+// Its name before 28 December 2026. The first update with this build changes it.
+const EARLIER_SCRIPT_TABLE = 'foundation_script';
 // Written into the file, so that SIA never opens the database of RAM because of a wrong setting. ASCII for SIA1 and RAM1.
 const OWNERS = { sia: 0x53494131, ram: 0x52414d31 };
 const IN_USE = 5;
@@ -27,9 +29,17 @@ const ENDS_OR_ESCAPES = [
   constants.SQLITE_DETACH,
 ];
 const onlyReading = (action) => (READING.includes(action) ? constants.SQLITE_OK : constants.SQLITE_DENY);
-// Tables and triggers change only with a script. Otherwise a change could remove what protects the activity log.
+// Tables change only with a script.
 const CHANGING_ROWS = [...READING, constants.SQLITE_INSERT, constants.SQLITE_UPDATE, constants.SQLITE_DELETE];
-const onlyRows = (action) => (CHANGING_ROWS.includes(action) ? constants.SQLITE_OK : constants.SQLITE_DENY);
+// Nobody changes or deletes an entry of the activity log (RULE-ACT-03). The database itself has no rule for it (ADR-010).
+const ONLY_ADDED = ['activity'];
+const onlyRows = (action, table) => {
+  const refused = ONLY_ADDED.includes(table) && [constants.SQLITE_UPDATE, constants.SQLITE_DELETE].includes(action);
+  return CHANGING_ROWS.includes(action) && !refused ? constants.SQLITE_OK : constants.SQLITE_DENY;
+};
+// REPLACE deletes the earlier row, and SQLite asks about its INSERT only. The function replace() changes no row.
+const replacesEntry = (sql) =>
+  /\breplace\b(?!\s*\()/i.test(sql) && ONLY_ADDED.some((table) => new RegExp(`\\b${table}\\b`, 'i').test(sql));
 // SQLite itself uses quick_check when a script adds a column. It only reads.
 const insideTransaction = (action, name) =>
   ENDS_OR_ESCAPES.includes(action) && name !== 'quick_check' ? constants.SQLITE_DENY : constants.SQLITE_OK;
@@ -110,7 +120,8 @@ function connect(app, file) {
     connection.exec('PRAGMA locking_mode = EXCLUSIVE;');
     const empty = connection.prepare('SELECT count(*) AS objects FROM sqlite_schema').get().objects === 0;
     if (!empty) checkOwner(connection, app); // before anything is written, because the path can be wrong
-    connection.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;');
+    // SQLite follows no references: rules are in the services (ADR-010). An earlier script can still hold one.
+    connection.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = OFF;');
     // Otherwise a deleted text stays in the file, and gets into every backup.
     connection.exec('PRAGMA secure_delete = ON;');
     connection.exec('BEGIN IMMEDIATE; COMMIT;');
@@ -131,8 +142,13 @@ function checkOwner(connection, app) {
   throw new Error(owner ? `it belongs to ${owner}, not to ${app}` : 'it was not made by sdlcpipe');
 }
 
-const installedScripts = (connection) =>
-  connection.prepare('SELECT module, number, checksum FROM foundation_script ORDER BY module, number').all();
+const hasEarlierName = (connection) =>
+  connection.prepare('SELECT 1 FROM sqlite_schema WHERE name = ?').get(EARLIER_SCRIPT_TABLE) !== undefined;
+
+const installedScripts = (connection) => {
+  const table = hasEarlierName(connection) ? EARLIER_SCRIPT_TABLE : 'installed_script';
+  return connection.prepare(`SELECT module, number, checksum FROM ${table} ORDER BY module, number`).all();
+};
 
 /** Compares what is installed with what this build brings, and gives what is new, in order (S04-6). Also used by the check command. */
 export function missingScripts(installed, scripts) {
@@ -202,39 +218,25 @@ export function runScript(connection, script) {
   }
 }
 
-/** After all scripts, because references are off while they run. Also used by the check command. */
-export function checkReferences(connection) {
-  const [broken] = connection.prepare('PRAGMA foreign_key_check').all();
-  if (broken) {
-    throw new Error(
-      `The update left ${broken.table} with a reference to a missing ${broken.parent}. It was taken back`,
-    );
-  }
-}
-
-/**
- * All new scripts are one transaction. References are checked at its end and not during it: a script that builds a
- * table again removes the earlier one, and with references on, SQLite would remove the rows that refer to it as well.
- */
+/** All new scripts are one transaction. */
 function install(connection, { app, empty, missing, now }) {
-  connection.exec('PRAGMA foreign_keys = OFF');
   connection.exec('BEGIN IMMEDIATE');
   try {
     if (empty) connection.exec(`PRAGMA application_id = ${OWNERS[app]}; ${SCRIPT_TABLE}`);
+    else if (hasEarlierName(connection)) {
+      connection.exec(`ALTER TABLE ${EARLIER_SCRIPT_TABLE} RENAME TO installed_script`);
+    }
     const note = connection.prepare(
-      'INSERT INTO foundation_script (module, number, checksum, installed_at) VALUES (?, ?, ?, ?)',
+      'INSERT INTO installed_script (module, number, checksum, installed_at) VALUES (?, ?, ?, ?)',
     );
     for (const script of missing) {
       runScript(connection, script);
       note.run(script.module, script.number, checksum(script), timeText(now()));
     }
-    checkReferences(connection);
     connection.exec('COMMIT');
   } catch (error) {
     if (connection.isTransaction) connection.exec('ROLLBACK');
     throw error;
-  } finally {
-    connection.exec('PRAGMA foreign_keys = ON');
   }
 }
 
@@ -253,10 +255,11 @@ function prepareOne(connection, sql) {
 
 /** What modules get. They read directly, and write only inside change or housekeeping. */
 function access(connection, backupNow) {
-  const prepared = (rule, message) => {
+  const prepared = (rule, message, refused = () => false) => {
     const statements = new Map();
     return (sql) => {
       if (!statements.has(sql)) {
+        if (refused(sql)) throw new Error(message);
         statements.set(
           sql,
           allowed(connection, rule, message, () => prepareOne(connection, sql)),
@@ -266,7 +269,7 @@ function access(connection, backupNow) {
     };
   };
   const reader = prepared(onlyReading, 'This statement does more than reading. That is possible only inside a change');
-  const writing = prepared(onlyRows, 'This statement is not allowed inside a change');
+  const writing = prepared(onlyRows, 'This statement is not allowed inside a change', replacesEntry);
   const reading = {
     get: (sql, values = []) => reader(sql).get(...values),
     all: (sql, values = []) => reader(sql).all(...values),
@@ -324,7 +327,7 @@ function access(connection, backupNow) {
     /** A copy in the folder for backups, made while the database is in use. Gives the name of the file. */
     backup: backupNow,
     /** Throws when the database cannot be used. */
-    check: () => connection.prepare('SELECT count(*) FROM foundation_script').get(),
+    check: () => connection.prepare('SELECT count(*) FROM installed_script').get(),
     close: () => {
       if (connection.isOpen) connection.close();
     },

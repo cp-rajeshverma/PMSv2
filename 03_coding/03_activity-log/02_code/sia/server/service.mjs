@@ -1,4 +1,13 @@
-import { actionList, commonColumns, refuseIncomplete, searchText } from '../../packages/writing.mjs';
+import {
+  actionList,
+  commonColumns,
+  isGiven,
+  refuseIncomplete,
+  refuseLong,
+  refuseNoNumber,
+  SENTENCE,
+  searchText,
+} from '../../packages/writing.mjs';
 import { addEntry } from './store.mjs';
 
 const STAGES = [
@@ -44,16 +53,22 @@ function areaOf({ action, area }, stage) {
  * An entry without a run goes to RAM with every publish, so a forgotten run would show what nobody published (RULE-ACT-18).
  */
 function checkConcerned({ action, area }, { project, run, about }) {
+  refuseNoNumber({ action }, 'run', run);
   if (area === 'people' && !about) throw new Error(`The action ${action} needs "about": whose access changed`);
   if (!NEVER_IN_RAM.includes(area) && !project) throw new Error(`The action ${action} needs a project`);
   if (['runs', STAGE].includes(area) && !run) throw new Error(`The action ${action} needs the number of its run`);
+  if (area === 'platform' && project) throw new Error(`The action ${action} is about the platform, not a project`);
+  if (area !== 'people' && about) throw new Error(`The action ${action} is not about a person, so it has no "about"`);
+  if (run && !project) throw new Error(`The action ${action} has a run without its project`);
 }
 
 function checkRamPart({ action, ramType }, entry) {
   const { ramText, ramItem } = entry;
   refuseIncomplete(entry, 'ramItem', ['kind', 'code']);
   if (ramType && !ramText) throw new Error(`The action ${action} needs a sentence for RAM`);
-  if (!ramType && (ramText || ramItem)) throw new Error(`The action ${action} was not declared for RAM`);
+  if (ramText) refuseLong(entry, 'ramText', SENTENCE);
+  if (!ramType && (isGiven(ramText) || isGiven(ramItem)))
+    throw new Error(`The action ${action} was not declared for RAM`);
 }
 
 const runCode = (number) => `RUN-${String(number).padStart(3, '0')}`;
@@ -89,7 +104,7 @@ export function activityService({ now }) {
         ram_item_kind: ramItem?.kind ?? null,
         ram_item_code: ramItem?.code ?? null,
         search: searchText([
-          common.person_name,
+          common.user_name,
           common.role,
           common.text,
           ramText,

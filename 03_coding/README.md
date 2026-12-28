@@ -81,7 +81,7 @@ Two installations, for example test and live, never share an exchange folder. On
 <capability>/02_code/packages/   in both: the build copies it into each application
 ```
 
-Database scripts are in a folder `database`: `001_tables.sql`, `002_...`. They run once at start, all in one transaction, after a backup. An installed script is never edited, a change is a new script. Tables and triggers change only there: inside `change` and `housekeeping` only rows can be read and written.
+Database scripts are in a folder `database`: `001_tables.sql`, `002_...`. They run once at start, all in one transaction, after a backup. An installed script is never edited, a change is a new script. To go back to an earlier build, use the backup that was made before the update: an earlier build does not open a changed database. Tables change only there: inside `change` and `housekeeping` only rows can be read and written, and rows of `activity` can only be added. The database holds no rules ([ADR-010](../02_design/00_foundation/04_adr/ADR-010-database-holds-entities-only.md)): no triggers, no foreign keys. The service of a module keeps them.
 
 A capability offers its service in `service.mjs`. Others import only that file.
 
@@ -131,13 +131,13 @@ database.change((transaction) => { ...; jobs.start(transaction, 'run_publish', {
 | Format and lint | S02-9 |
 | Module borders | S01-3, S01-4, S01-5, S02-1, S02-7, and that only delivered packages are used |
 | Access to files | S08-3, and AD-11 for who may use the file system or start a program. It knows the usual ways to import. A program that hides what it does is seen by the reviewer |
-| Tables and SQL | S04-1, S04-5, S04-8, AD-2 for the names of tables and for scripts that change a table of another module, ADR-001. It also lists every use of `housekeeping`. The search for SQL that is put together knows texts that begin with a word like `SELECT`, `WHERE` or `AND` in capital letters. Other forms, and rows that a script writes into a table of another module, are seen by the reviewer |
+| Tables and SQL | S04-1, S04-4, S04-5, S04-8, AD-2 for scripts that change a table of another module and for SQL that names one, RULE-ACT-03 for SQL, also in scripts, that changes, replaces or removes entries of the activity log, ADR-001. It also lists every use of `housekeeping`. The search for SQL that is put together knows texts that begin with a word like `SELECT`, `WHERE` or `AND` in capital letters. Other forms, and rows that a script writes into a table of another module, are seen by the reviewer |
 | Tests | S10-6 and AD-1 for the build, and every rule that has a test |
 | Contracts and examples | S03-10 for good answers and exchanged files, S05-1 in the contracts, and that every `contract.json` fits its contract |
 | Links and words in documents | S12-2, S12-7 (links) |
 | Search for keys | S05-8 |
 
-An edited script (S04-6) and a route without roles or schema (S05-1) stop the start of the server. Whether a table needs `version` and `created_at` (S04-4) is seen by the reviewer, because only the design says which tables people change.
+An edited script (S04-6) and a route without a feature or schema (S05-1) stop the start of the server. Whether a table needs `version` (S04-4) is seen by the reviewer, because only the design says which tables people change.
 
 Other rules marked "Auto" are added by the story that builds what they are about: S05-7 and S11 with the first page, S09-2 with the first complete capability, and the test that goes through all declared actions (BR-ACT-01) with the first module that declares some. Until then the reviewer checks them.
 

@@ -28,11 +28,12 @@ export function activityService({ now }) {
       const declared = actions.find(entry.action);
       const common = commonColumns(declared, entry, { parts: [], app: 'RAM', now });
       const { action, type } = declared;
-      if ((type === undefined) !== (common.about_person_id !== null)) {
+      if ((type === undefined) !== (common.about_user_id !== null)) {
         throw new Error(`RULE-ACT-22 ${action} has either a type or a person whose access changed`);
       }
-      const { person_name, role, text, reason, item_code } = common;
-      const search = searchText([person_name, role, text, reason, TYPES.get(type), item_code]);
+      if (type && !entry.project) throw new Error(`The action ${action} needs a project`);
+      const { user_name, role, text, reason, item_code } = common;
+      const search = searchText([user_name, role, text, reason, TYPES.get(type), item_code]);
       addEntry(transaction, { ...common, type: type ?? null, search });
       transaction.entryWritten();
     },

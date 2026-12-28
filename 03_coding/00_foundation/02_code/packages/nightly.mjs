@@ -11,7 +11,7 @@ export function nightlyBackup({ app, database, databaseFile, backupFolder, now, 
   const report = (level) =>
     log[level]('jobs', 'nightly_state', {
       last_backup: lastBackup({ folder: backupFolder, app, now }),
-      failed_jobs: database.get("SELECT count(*) AS failed FROM foundation_job WHERE status = 'failed'").failed,
+      failed_jobs: database.get("SELECT count(*) AS failed FROM job WHERE status = 'failed'").failed,
       free_mb_database: freeSpace(dirname(databaseFile)),
       free_mb_backup: freeSpace(backupFolder),
     });

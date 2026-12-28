@@ -3,14 +3,19 @@ import { Refusal } from './refusal.mjs';
 import { requestKeys } from './request-key.mjs';
 
 const READING = ['GET', 'HEAD'];
-// Two words that are allowed instead of roles.
+// Two words that are allowed instead of a feature: nobody has to be signed in, or every signed-in person may.
 const EVERYONE = 'everyone';
 const SIGNED_IN = 'signed_in';
+const FEATURE = /^[a-z_]+\.[a-z_]+$/;
+
+/** Also used by the check command. */
+export const isFeature = (name) =>
+  typeof name === 'string' && (name === EVERYONE || name === SIGNED_IN || FEATURE.test(name));
 
 /**
  * Prepares the server: closed routes only, and who may use them.
  * address: where people open this application, for example https://sia.example.com
- * check(request, roles, project): gives the person, { id, name, role }, or throws a Refusal with 401, 403 or 404.
+ * check(request, feature, project): gives the person, { id, name, role }, or throws a Refusal with 401, 403 or 404.
  */
 export function guard(server, { address, check = nobody }) {
   server.addHook('onRoute', refuseOpenRoute);
@@ -21,10 +26,10 @@ export function guard(server, { address, check = nobody }) {
     if (!READING.includes(request.method) && request.headers.origin !== address) {
       throw new Refusal(403, 'wrong_origin', 'This request did not come from a page of this application.');
     }
-    const { roles } = request.routeOptions.config;
-    if (roles.includes(EVERYONE)) return;
+    const { feature } = request.routeOptions.config;
+    if (feature === EVERYONE) return;
     const { cookie, unattended } = request.headers;
-    const person = await check({ cookie, unattended: unattended === '1' }, roles, projectOf(request));
+    const person = await check({ cookie, unattended: unattended === '1' }, feature, projectOf(request));
     if (!person?.id) throw new Error('The check gave no person');
     request.person = person;
   });
@@ -41,25 +46,24 @@ const projectOf = ({ params, routeOptions }) =>
 /** Stops the start (S05-1, ADR-005). Fastify calls it for every route, also for one that was added by hand. */
 function refuseOpenRoute({ method, url, config, schema }) {
   const route = `${method} ${url}`;
-  const roles = config?.roles;
-  if (!Array.isArray(roles) || roles.length === 0) throw new Error(`S05-1 the route ${route} names no roles`);
-  const word = roles.find((role) => role === EVERYONE || role === SIGNED_IN);
-  if (word && roles.length > 1) throw new Error(`S05-1 the route ${route} names "${word}", which stands alone`);
-  // Otherwise the role would be checked without the project, see projectOf.
+  const feature = config?.feature;
+  if (!isFeature(feature)) throw new Error(`S05-1 the route ${route} names no feature`);
+  // Otherwise the feature would be checked without the project, see projectOf.
   if (/^\/api\/v1\/projects\/:(?!code(\/|$))/.test(url)) {
     throw new Error(`AD-7 the route ${route} has to call its project ":code"`);
   }
   if (!schema?.params || !schema.querystring || (!READING.includes(method) && !schema.body)) {
     throw new Error(`ADR-005 the route ${route} has no schema for its input`);
   }
-  if (schema.headers && word === EVERYONE) throw new Error(`S03-5 the route ${route} has a request key, but no person`);
+  if (schema.headers && feature === EVERYONE)
+    throw new Error(`S03-5 the route ${route} has a request key, but no person`);
 }
 
 /** An operation of a contract.json as Fastify wants it, without the handler. */
-export const routeOf = ({ method, address, roles, path, query, body, requestKey }) => ({
+export const routeOf = ({ method, address, feature, path, query, body, requestKey }) => ({
   method,
   url: address,
-  config: { roles },
+  config: { feature },
   schema: {
     params: path,
     querystring: query,

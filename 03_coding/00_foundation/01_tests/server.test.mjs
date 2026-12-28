@@ -27,7 +27,7 @@ const nothing = () => {};
 /** A route for everyone. The rules for routes are in api.test.mjs. */
 const open = (server, url, handler) => {
   const schema = { params: { type: 'object', properties: {} }, querystring: { type: 'object', properties: {} } };
-  server.get(url, { config: { roles: ['everyone'] }, schema }, handler);
+  server.get(url, { config: { feature: 'everyone' }, schema }, handler);
 };
 
 test('S06-2: a log line is one line of JSON with time, level, module and event', () => {
@@ -201,7 +201,7 @@ async function talk(address, text, { leave = false } = {}) {
 test('S06-3: a browser that leaves while it sends is no mistake of the server', async (t) => {
   const { server, lines } = serverWith(t);
   const schema = { params: {}, querystring: {}, body: {} };
-  server.post('/form', { config: { roles: ['everyone'] }, schema }, async () => ({}));
+  server.post('/form', { config: { feature: 'everyone' }, schema }, async () => ({}));
   const address = await listen(server);
   const head = 'POST /form HTTP/1.1\r\nHost: x\r\nOrigin: https://sia.example.com\r\n';
   await talk(address, `${head}Content-Type: application/json\r\nContent-Length: 100\r\n\r\n{"a"`, { leave: true });
@@ -229,7 +229,7 @@ test('S06-6: a request that is no correct HTTP gets the one error format and a l
 test('S06-2: a request that is refused before its content has arrived has one line', async (t) => {
   const { server, lines } = serverWith(t);
   const schema = { params: {}, querystring: {}, body: {} };
-  server.post('/form', { config: { roles: ['everyone'] }, schema }, async () => ({}));
+  server.post('/form', { config: { feature: 'everyone' }, schema }, async () => ({}));
   const { port, hostname } = new URL(await listen(server));
   const socket = connect(Number(port), hostname);
   const answered = new Promise((done) => socket.once('data', done));

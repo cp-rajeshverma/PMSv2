@@ -9,12 +9,12 @@ import { fill, installation, quiet, until } from './installation.mjs';
 const addKey = (database, key, created) =>
   database.housekeeping((transaction) =>
     transaction.run(
-      `INSERT INTO foundation_request (person_id, request_key, route, content_hash, status, answer, created_at)
+      `INSERT INTO request_key (user_id, request_key, route, content_hash, status, answer, created_at)
        VALUES (1, ?, 'invite', ?, 201, '{"email":"asha@example.com"}', ?)`,
       [key, 'a'.repeat(64), created],
     ),
   );
-const keys = (database) => database.all('SELECT request_key FROM foundation_request').map((row) => row.request_key);
+const keys = (database) => database.all('SELECT request_key FROM request_key').map((row) => row.request_key);
 
 /** An installation with the nightly job. "night" runs it as at a start after a missed night. */
 async function place(t, changes = {}) {
@@ -41,7 +41,7 @@ test('Backup: every night a copy of the database, and it can be opened and has t
   assert.deepEqual(backups(), ['sia-20261227-100000-nightly.db']);
   const copy = await open({ file: join(backupFolder, backups()[0]) });
   assert.deepEqual(keys(copy), ['yesterday']);
-  assert.equal(copy.get('SELECT status FROM foundation_job').status, 'running');
+  assert.equal(copy.get('SELECT status FROM job').status, 'running');
 });
 
 test('Backup: what is saved while the copy is made does not stop it', async (t) => {
@@ -86,7 +86,7 @@ test('Backup: when it fails nothing is removed, the reason is known and the next
   mkdirSync(join(backupFolder, taken, 'x'), { recursive: true }); // a folder has the name, so the copy cannot get it
   await night();
   assert.deepEqual(backups().sort(), [old, taken]);
-  const job = database.get('SELECT * FROM foundation_job');
+  const job = database.get('SELECT * FROM job');
   assert.equal(job.status, 'waiting');
   assert.equal(job.most_attempts, 5);
   assert.equal(job.next_attempt_at, '2026-12-27T10:01:00Z');
@@ -106,7 +106,7 @@ test('jobs are removed 30 days after they ended. Open ones stay', async (t) => {
   const add = (kind, status, ended) =>
     database.housekeeping((transaction) =>
       transaction.run(
-        `INSERT INTO foundation_job (kind, status, attempts, most_attempts, repeatable, next_attempt_at, last_error, created_at, ended_at)
+        `INSERT INTO job (kind, status, attempts, most_attempts, repeatable, next_attempt_at, last_error, created_at, ended_at)
          VALUES (?, ?, 1, 3, 1, ?, 'x', '2026-10-01T10:00:00Z', ?)`,
         [kind, status, status === 'waiting' ? '2027-01-01T00:00:00Z' : null, ended],
       ),
@@ -116,7 +116,7 @@ test('jobs are removed 30 days after they ended. Open ones stay', async (t) => {
   add('foundation_backup', 'failed', '2026-11-27T10:00:00Z');
   add('foundation_backup', 'done', '2026-11-27T10:00:01Z');
   await night();
-  const ended = database.all('SELECT ended_at FROM foundation_job ORDER BY id').map((row) => row.ended_at);
+  const ended = database.all('SELECT ended_at FROM job ORDER BY id').map((row) => row.ended_at);
   assert.deepEqual(ended, ['2026-11-27T10:00:01Z', '2026-12-27T10:00:00Z']);
 });
 
@@ -146,7 +146,7 @@ test('S06-8: when the backup failed all night, one line says which one is the la
     t.mock.timers.tick(minutes * 60_000);
     await quiet();
   }
-  assert.equal(database.get('SELECT status FROM foundation_job').status, 'failed');
+  assert.equal(database.get('SELECT status FROM job').status, 'failed');
   assert.equal(events('nightly_state').length, 1);
   assert.equal(events('nightly_state')[0].level, 'warn');
   assert.equal(events('nightly_state')[0].last_backup, last);
@@ -185,7 +185,7 @@ test('Backup: one that takes too long is given up, so it does not hold up the ne
   const { jobs, database } = await place(t, { backup });
   jobs.open();
   await quiet();
-  const state = () => ({ ...database.get('SELECT status, last_error FROM foundation_job') });
+  const state = () => ({ ...database.get('SELECT status, last_error FROM job') });
   t.mock.timers.tick(29 * 60_000);
   await quiet();
   assert.equal(state().status, 'running');

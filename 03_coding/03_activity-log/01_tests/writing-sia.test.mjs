@@ -47,9 +47,9 @@ test('BR-ACT-03: an entry holds who, in which role, what, when, project, run and
   assert.deepEqual(entries(), [
     {
       id: 1,
-      at: '2026-12-27T10:30:15Z',
-      person_id: 2,
-      person_name: 'Ravi Menon',
+      created_at: '2026-12-27T10:30:15Z',
+      created_by: 2,
+      user_name: 'Ravi Menon',
       role: 'Product owner',
       action: 'review_validate',
       text: 'validated journey UJ-02',
@@ -60,7 +60,7 @@ test('BR-ACT-03: an entry holds who, in which role, what, when, project, run and
       run_number: 3,
       item_kind: 'document',
       item_code: 'SIARAM-UXJ-PROJECT',
-      about_person_id: null,
+      about_user_id: null,
       changed: '[["Status","In review","Validated"]]',
       ram_type: 'review',
       ram_text: 'Journey UJ-02 was validated',
@@ -76,7 +76,7 @@ test('BR-ACT-03: an entry without project, run and item has none', async (t) => 
   const { write, entries } = await sia(t);
   write({ action: 'template_save', person: RAJESH, text: 'changed the BRD template' });
   const [entry] = entries();
-  for (const column of ['project_id', 'project_code', 'run_number', 'item_kind', 'about_person_id', 'ram_type']) {
+  for (const column of ['project_id', 'project_code', 'run_number', 'item_kind', 'about_user_id', 'ram_type']) {
     assert.equal(entry[column], null, column);
   }
   assert.equal(entry.changed, '[]');
@@ -97,9 +97,9 @@ test('BR-ACT-02, RULE-ACT-02: a change and its entry are saved together', async 
 
 test('BR-ACT-02: when the entry cannot be written, the change is not made either', async (t) => {
   const { database, activity, addThing, things, entries } = await sia(t);
-  const tooLong = { ...SAVE, text: 'x'.repeat(301) }; // refused by the database
+  const noKind = { ...SAVE, item: { kind: 'x', code: 'x' } }; // refused by the database
   const unknown = { ...SAVE, action: 'project_unknown' }; // refused by the service
-  for (const wrong of [tooLong, unknown]) {
+  for (const wrong of [noKind, unknown]) {
     const change = (transaction) => {
       addThing(transaction, 'one');
       activity.write(transaction, wrong);
@@ -149,7 +149,7 @@ test('RULE-ACT-01, RULE-ACT-16: another run that is affected has its own entry. 
   };
   write(deactivate, publish);
   assert.deepEqual(
-    entries().map(({ id, at, run_number: run }) => [id, at, run]),
+    entries().map(({ id, created_at: at, run_number: run }) => [id, at, run]),
     [
       [1, '2026-12-27T10:30:15Z', 999],
       [2, '2026-12-27T10:30:15Z', 1000],
@@ -163,7 +163,7 @@ test('RULE-ACT-04, RULE-ACT-13: earlier entries keep the role and the name of th
   write(SAVE);
   write({ ...SAVE, person: { id: 1, name: 'Rajesh Verma', role: 'Platform admin' } });
   assert.deepEqual(
-    entries().map((entry) => [entry.person_id, entry.person_name, entry.role]),
+    entries().map((entry) => [entry.created_by, entry.user_name, entry.role]),
     [
       [1, 'Rajesh V', 'Project admin'],
       [1, 'Rajesh Verma', 'Platform admin'],
@@ -176,8 +176,8 @@ test('RULE-ACT-05: without a person the entry says SIA, and needs a reason', asy
   const wait = { action: 'access_wait', person: null, text: 'made Omar Haddad wait 15 minutes', about: 5 };
   write({ ...wait, reason: '5 wrong passwords' });
   const [entry] = entries();
-  assert.deepEqual([entry.person_id, entry.person_name, entry.role], [null, 'SIA', null]);
-  assert.equal(entry.about_person_id, 5);
+  assert.deepEqual([entry.created_by, entry.user_name, entry.role], [null, 'SIA', null]);
+  assert.equal(entry.about_user_id, 5);
   assert.throws(() => write(wait), /RULE-ACT-05.*access_wait/);
   assert.throws(() => write({ ...wait, reason: '  ' }), /RULE-ACT-05/);
 });
@@ -291,5 +291,56 @@ test('RULE-ACT-12, RULE-ACT-18: work in a run names the run, or RAM would take i
   const publish = { action: 'run_publish', person: RAJESH, text: 'published the run', project: SIARAM, ramText: 'x' };
   assert.throws(() => write(publish), /run_publish.*run/);
   assert.throws(() => write({ ...VALIDATE, run: undefined }), /review_validate.*run/);
+  assert.deepEqual(entries(), []);
+});
+
+test('BR-ACT-03: a sentence that is missing or too long is refused, and the message does not hold it', async (t) => {
+  const { write, entries } = await sia(t);
+  const long = 'x'.repeat(301);
+  for (const [change, expected] of [
+    [{ text: '' }, /project_save.*text/],
+    [{ text: ' ' }, /project_save.*text/],
+    [{ text: undefined }, /project_save.*text/],
+    [{ text: long }, /project_save.*text.*300/],
+    [{ reason: 'x'.repeat(1001) }, /project_save.*reason.*1000/],
+    [{ reason: 7 }, /project_save.*reason/],
+  ]) {
+    assert.throws(
+      () => write({ ...SAVE, ...change }),
+      (error) => expected.test(error.message) && !/xxx/.test(error.message),
+    );
+  }
+  assert.throws(() => write({ ...VALIDATE, ramText: long }), /review_validate.*ramText.*300/);
+  assert.deepEqual(entries(), []);
+  write({ ...SAVE, text: 'x'.repeat(300), reason: 'x'.repeat(1000) }, { ...VALIDATE, ramText: 'x'.repeat(300) });
+});
+
+test('BR-ACT-03: what does not belong together is refused', async (t) => {
+  const { write, entries } = await sia(t);
+  const template = { action: 'template_save', person: RAJESH, text: 'changed the BRD template' };
+  assert.throws(() => write({ ...template, project: SIARAM }), /template_save.*project/);
+  assert.throws(() => write({ ...SAVE, about: 5 }), /project_save.*about/);
+  const role = { action: 'access_change_role', person: RAJESH, text: 'changed roles', about: 5, run: 3 };
+  assert.throws(() => write(role), /access_change_role.*run/);
+  assert.deepEqual(entries(), []);
+});
+
+test('BR-ACT-03: a value that is there but means nothing is refused, not saved', async (t) => {
+  const { write, entries } = await sia(t);
+  const role = { action: 'access_change_role', person: RAJESH, text: 'changed roles', about: 5 };
+  for (const [entry, expected] of [
+    [{ ...role, run: 0 }, /access_change_role.*run/],
+    [{ ...role, about: 'Tom' }, /access_change_role.*about/],
+    [{ ...SAVE, about: 0 }, /project_save.*about/],
+    [{ ...SAVE, about: false }, /project_save.*about/],
+    [{ ...SAVE, ramText: '' }, /project_save.*RAM/],
+    [{ ...SAVE, item: '' }, /project_save.*item/],
+    [{ ...SAVE, changed: { map: () => 'x' } }, /project_save.*changed/],
+    [{ ...SAVE, project: { ...SIARAM, id: '7' } }, /project_save.*project/],
+    [{ ...SAVE, person: { ...RAJESH, id: 1.5 } }, /project_save.*person/],
+    [{ ...VALIDATE, run: -1 }, /review_validate.*run/],
+  ]) {
+    assert.throws(() => write(entry), expected, expected.source);
+  }
   assert.deepEqual(entries(), []);
 });

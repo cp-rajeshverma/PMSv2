@@ -7,15 +7,15 @@ const oldest = (now) => timeText(daysBefore(now, 1));
 
 /** At each start, with each new key and every night. */
 export const removeOldKeys = (transaction, now) =>
-  transaction.run('DELETE FROM foundation_request WHERE created_at <= ?', [oldest(now)]);
+  transaction.run('DELETE FROM request_key WHERE created_at <= ?', [oldest(now)]);
 
 export function requestKeys({ database, now }) {
   database.housekeeping((transaction) => removeOldKeys(transaction, now()));
 
   const find = (source, { person, key, route, hash }) => {
     const row = source.get(
-      `SELECT route, content_hash, status, answer FROM foundation_request
-       WHERE person_id = ? AND request_key = ? AND created_at > ?`,
+      `SELECT route, content_hash, status, answer FROM request_key
+       WHERE user_id = ? AND request_key = ? AND created_at > ?`,
       [person, key, oldest(now())],
     );
     if (!row) return undefined;
@@ -27,7 +27,7 @@ export function requestKeys({ database, now }) {
   };
   const save = (transaction, { person, key, route, hash }, { status, answer }) =>
     transaction.run(
-      `INSERT INTO foundation_request (person_id, request_key, route, content_hash, status, answer, created_at)
+      `INSERT INTO request_key (user_id, request_key, route, content_hash, status, answer, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [person, key, route, hash, status, JSON.stringify(answer), timeText(now())],
     );

@@ -19,14 +19,14 @@ paths:
       - { name: code, in: path, required: true, schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' } }
     get:
       operationId: listRuns
-      x-roles: [team_member]
+      x-feature: run.read
       parameters:
         - { name: limit, in: query, schema: { type: integer, default: 100 } }
       responses: { '200': { description: ok }, '404': { description: no } }
     post:
       operationId: startRun
       x-only: sia
-      x-roles: [project_admin]
+      x-feature: run.start
       parameters: [{ $ref: '#/components/parameters/Key' }]
       requestBody: { $ref: '#/components/requestBodies/Run' }
       responses: { '201': { description: ok } }
@@ -41,7 +41,7 @@ components:
 const convert = (t, app = 'sia', api = good[API]) =>
   serverContract(readContracts(folderWith(t, { ...good, [API]: api })), API, app);
 
-test('ADR-009: a contract becomes routes with roles, status and closed schemas without references', (t) => {
+test('ADR-009: a contract becomes routes with a feature, status and closed schemas without references', (t) => {
   const code = { type: 'string', pattern: '^[A-Z]{3,6}$' };
   const path = { type: 'object', additionalProperties: false, required: ['code'], properties: { code } };
   assert.deepEqual(convert(t), {
@@ -50,7 +50,7 @@ test('ADR-009: a contract becomes routes with roles, status and closed schemas w
       listRuns: {
         method: 'GET',
         address: '/api/v1/projects/:code/runs',
-        roles: ['team_member'],
+        feature: 'run.read',
         status: 200,
         path,
         query: {
@@ -63,7 +63,7 @@ test('ADR-009: a contract becomes routes with roles, status and closed schemas w
       startRun: {
         method: 'POST',
         address: '/api/v1/projects/:code/runs',
-        roles: ['project_admin'],
+        feature: 'run.start',
         status: 201,
         path,
         query: { type: 'object', additionalProperties: false, required: [], properties: {} },

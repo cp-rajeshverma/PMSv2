@@ -19,11 +19,11 @@ export function lastTime(hour, now) {
 
 /** For the nightly job. What is still open stays. */
 export const removeOldJobs = (transaction, now) =>
-  transaction.run('DELETE FROM foundation_job WHERE ended_at <= ?', [timeText(daysBefore(now, DAYS_KEPT))]);
+  transaction.run('DELETE FROM job WHERE ended_at <= ?', [timeText(daysBefore(now, DAYS_KEPT))]);
 
 const setJob = (transaction, job, status, { attempts = job.attempts, next, error, started, ended }) =>
   transaction.run(
-    `UPDATE foundation_job SET status = ?, attempts = ?, next_attempt_at = ?, last_error = coalesce(?, last_error),
+    `UPDATE job SET status = ?, attempts = ?, next_attempt_at = ?, last_error = coalesce(?, last_error),
        started_at = coalesce(?, started_at), ended_at = ? WHERE id = ?`,
     [status, attempts, next ?? null, error ?? null, started ?? null, ended ?? null, job.id],
   );
@@ -66,7 +66,7 @@ export function createJobs({ database, now, log }) {
 
   /** Jobs that are running in the database, but not here. After a restart they continue at once. */
   const continueInterrupted = (atStart) => {
-    const rows = database.all("SELECT * FROM foundation_job WHERE status = 'running' ORDER BY id");
+    const rows = database.all("SELECT * FROM job WHERE status = 'running' ORDER BY id");
     for (const job of rows.filter(({ id }) => !running.has(id))) {
       if (!job.repeatable || job.attempts >= job.most_attempts) {
         fail(job, NEVER_ENDED);
@@ -84,7 +84,7 @@ export function createJobs({ database, now, log }) {
       if (hour === undefined) continue;
       const span = [timeText(lastTime(hour, now())), text()];
       const known = database.get(
-        `SELECT id FROM foundation_job WHERE kind = ? AND (status IN ('waiting', 'running')
+        `SELECT id FROM job WHERE kind = ? AND (status IN ('waiting', 'running')
            OR (status = 'done' AND ended_at BETWEEN ? AND ?) OR (? = 0 AND created_at BETWEEN ? AND ?)) LIMIT 1`,
         [kind, ...span, atStart ? 1 : 0, ...span],
       );
@@ -93,7 +93,7 @@ export function createJobs({ database, now, log }) {
   };
 
   const startDue = () => {
-    const waiting = database.all("SELECT * FROM foundation_job WHERE status = 'waiting' ORDER BY next_attempt_at, id");
+    const waiting = database.all("SELECT * FROM job WHERE status = 'waiting' ORDER BY next_attempt_at, id");
     for (const job of waiting.filter(isDue)) {
       if (!kinds.has(job.kind)) fail(job, `This build has no job "${job.kind}"`);
       else if (![...running.values()].some(({ kind }) => kind === job.kind)) begin(job);
@@ -182,7 +182,7 @@ export function createJobs({ database, now, log }) {
     const declared = kinds.get(kind);
     if (!declared) throw new Error(`The job "${kind}" is not declared`);
     const { lastInsertRowid } = transaction.run(
-      `INSERT INTO foundation_job (kind, input, most_attempts, repeatable, next_attempt_at, created_at)
+      `INSERT INTO job (kind, input, most_attempts, repeatable, next_attempt_at, created_at)
        VALUES (?, ?, ?, ?, ?, ?)`,
       [kind, JSON.stringify(input), declared.waits.length + 1, declared.repeatable ? 1 : 0, text(), text()],
     );
@@ -214,6 +214,7 @@ export function createJobs({ database, now, log }) {
      * repeatable: false when it costs something to do it twice. hour: starts it every day at this hour of the server.
      */
     declare({ kind, run, waits = WAITS, repeatable = true, hour }) {
+      if (!kind) throw new Error('A declared job has no name in "kind"');
       if (kinds.has(kind)) throw new Error(`The job "${kind}" is declared twice`);
       if (waits.some((minutes, index) => !(minutes > (waits[index - 1] ?? 0)))) {
         throw new Error(`S08-2 the job "${kind}" has to wait longer each time`);

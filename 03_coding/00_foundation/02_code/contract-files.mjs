@@ -42,7 +42,7 @@ export function serverContract(documents, source, app) {
           {
             method: method.toUpperCase(),
             address: `${document.servers?.[0].url ?? ''}${path.replace(/\{(\w+)\}/g, ':$1')}`,
-            roles: operation['x-roles'],
+            feature: operation['x-feature'],
             status: goodStatus(operation),
             ...inputOf(path, parameters),
             ...(method === 'get' ? {} : { body: bodyOf(whole(operation.requestBody)) }),
