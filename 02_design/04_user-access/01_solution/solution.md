@@ -66,6 +66,8 @@ flowchart LR
 
 Access must know the title and the customer of a project, but it keeps no copy. At start it receives three functions: two find a project, by its code and by its id, and one gives the ids of the projects of a customer. An initiator has no role in a project, so `projectsOf` needs the last one. In SIA the project module offers it, in RAM the import. So neither module depends on the other in a circle.
 
+A fourth function says whether Project setup is for a person. It is `can.setup` in the own account, from which SIA makes the menu and chooses the first page. In RAM it is always no.
+
 ## Data
 
 ```mermaid
@@ -376,6 +378,7 @@ On 28 December 2026:
 | An entry about the own account names "Own account" as role | [Checking a request](#checking-a-request) |
 | A platform admin may change what a role may do, except locked features. Rule and page come after step 2 | [Roles and features](#roles-and-features) |
 | `projectsOf` and `roleWith`, and the third function that access receives at start. With story 16 of `01_project` | [What other modules may call](#what-other-modules-may-call) |
+| `can.setup` in the own account, for the menu and the first page. With story 17 of `01_project` | [What other modules may call](#what-other-modules-may-call) |
 | Pages, API and tables say "Inactive", "Activate" and "Deactivate" | [Data](#data) |
 | A platform admin may correct the name of a user, and the email until the person has signed up | [Correcting name and email](#correcting-name-and-email) |
 

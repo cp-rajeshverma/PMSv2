@@ -35,6 +35,10 @@
     "session_ends_at": "2026-12-26T13:00:00Z"
   },
   "can": {
+    "setup": {
+      "ok": false,
+      "why": "Ask a project admin to make a change, or to give you access."
+    },
     "users": {
       "ok": false,
       "why": "Ask a project admin to invite someone or to change a role."

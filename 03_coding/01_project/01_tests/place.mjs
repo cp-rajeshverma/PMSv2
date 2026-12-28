@@ -53,11 +53,12 @@ ajv.addSchema({ $id: 'https://x/project', ...JSON.parse(asText('02_design/01_pro
 export const fits = ajv.compile({ $ref: 'https://x/project#/components/schemas/ProjectAnswer' });
 export const fitsList = ajv.compile({ $ref: 'https://x/project#/components/schemas/ProjectListAnswer' });
 
-export async function siaOf(t) {
+/** address and pages: for a test in a browser. */
+export async function siaOf(t, { address = ADDRESS, pages } = {}) {
   const place = await emptyOf(t);
   const { database, change, now } = place;
   place.addOwner();
-  const modules = modulesOf({ database, now, settings: { ADDRESS, OWN_COMPANY: 'SOFTSMITH' } });
+  const modules = modulesOf({ database, now, settings: { ADDRESS: address, OWN_COMPANY: 'SOFTSMITH' } });
   const { access, projects } = modules;
   const features = access.saveFeatures();
   const add = (table, row) => change((transaction) => insert(transaction, table, { ...TIMES, ...row }));
@@ -112,7 +113,8 @@ export async function siaOf(t) {
   const server = createServer({
     log: createLog({ write: (line) => lines.push(line), now }),
     health: {},
-    address: ADDRESS,
+    address,
+    pages,
     check: access.check,
     features,
     database,
@@ -131,13 +133,13 @@ export async function siaOf(t) {
     const answer = await server.inject({
       method,
       url: `/api/v1${url}`,
-      headers: { origin: ADDRESS, ...(cookie ? { cookie } : {}), ...(key ? { 'request-key': key } : {}) },
+      headers: { origin: address, ...(cookie ? { cookie } : {}), ...(key ? { 'request-key': key } : {}) },
       ...(body ? { payload: body } : {}),
     });
     return { status: answer.statusCode, body: answer.json() };
   };
   const tools = { add, giveRole, person, create, save, setProject, approve, all, entries, projectId, signIn, send };
-  return { ...place, ...tools, access, projects, lines };
+  return { ...place, ...tools, access, projects, server, lines };
 }
 
 /** What a refused action says: [status, code, the wrong fields]. */

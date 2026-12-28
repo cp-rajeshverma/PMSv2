@@ -79,6 +79,7 @@ test('the answer to signing in says who it is and what they may do, as in the co
       session_ends_at: '2026-12-27T18:00:00Z',
     },
     can: {
+      setup: { ok: false, why: 'Ask a project admin to make a change, or to give you access.' }, // as in RAM
       users: { ok: true },
       platform: { ok: false, why: 'Only a platform admin changes platform settings.' },
       invite: { ok: true },

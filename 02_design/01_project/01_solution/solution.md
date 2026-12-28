@@ -51,6 +51,7 @@ flowchart LR
 | `findProject(code)` | Its id, and the id of the customer as `org_id` | `04_user-access`, handed over at start |
 | `projectWithId(id)` | Code and title | `04_user-access`, for the own account, handed over at start |
 | `projectsOfCustomer(organization)` | The ids of its projects | `04_user-access`, for the projects of an initiator, handed over at start |
+| `mayOpenSetup(person)` | Whether Project setup is for this person | `04_user-access`, for the menu, handed over at start |
 
 A module never calls one that is built later (S01-4). That is why the run module registers for archiving, and the project module does not know runs.
 
@@ -153,6 +154,10 @@ The comment needs more than spaces. `sendProjectBack` refuses it otherwise, with
 
 Projects are in the order in which they were created, archived ones last. Each row says whether this person may open the project. Projects without a role of this person are left out without a word. The number of waiting projects counts all in review, whatever the filter, and is 0 for those who may not approve.
 
+Every role in a project gets the list, because pages for the whole team will need it. Project setup is only for those who may open or create a project. Its page asks with `for_setup`, and then the server refuses everybody else with 403. The menu gets the same decision with the own account, as `can.setup`. So the menu hides nothing that the server would give.
+
+The page asks for 500 projects, the most at once. The answer took between 13 and 32 ms on the development computer.
+
 ### Two people save at once
 
 Two projects can get the same title, code or folder at nearly the same moment. Saves run one after the other, so the second one sees the first and gets the message at the field. The unique indexes stay as identity of a project. The service never relies on their error.
@@ -239,6 +244,8 @@ Changed on 28 December 2026, after decisions of Rajesh Verma on the database: ta
 Changed on 28 December 2026 with story 15: when the library is needed and how it is handed over, `projectWithId`, new customers, and the order of steps 2 and 3. Agreed by Rajesh Verma before the story.
 
 Changed on 28 December 2026 with story 16, as agreed by Rajesh Verma: [saving](#saving), [the list](#the-list), what stays in earlier revisions when the customer changes, what an approved project keeps, and `projectsOfCustomer`.
+
+Changed on 28 December 2026 with story 17: `for_setup`, `can.setup` and `mayOpenSetup`, see [the list](#the-list).
 
 ## Approval
 

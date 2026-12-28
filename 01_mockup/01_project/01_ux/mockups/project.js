@@ -119,17 +119,35 @@
     const seen = st => (noProject(st) ? list.filter(p => p.status !== 'Approved') : [...list]).sort((a, b) => (a.status === 'Archived') - (b.status === 'Archived'));
 
     /* ---- List ---- */
-    function listPage({ state: st }) {
-      const page = { crumbs: ['Configuration', 'Project setup'], title: 'Project setup', intro: 'One project is one application. It appears in the project list once a platform admin approves it.', after: retry };
+    function listPage({ params: [wanted], state: st }) {
+      const page = { crumbs: ['Configuration', 'Project setup'], title: 'Project setup', intro: 'One project is one application. Work in it can start once a platform admin approves it.', after: retry };
       page.html = common(st, 'Projects');
       if (page.html) return page;
       const add = '<a class="btn primary" href="#/setup/new">New project</a>';
       if (st === 'Empty') { page.html = state({ title: 'No projects yet', text: 'Start with the title of your idea. Everything else can be filled in later.', action: add }); return page; }
       page.actions = add;
       const rows = seen(st), n = waiting();
+      /* The filter is in the address, so a filtered list can be linked. A status that does not exist is ignored */
+      const STATUS = { draft: 'Draft', in_review: 'In review', approved: 'Approved', archived: 'Archived' };
+      const chosen = STATUS[wanted] ? wanted : '';
       page.html = `${asAdmin(st) && n ? `<div class="note info"><div><b>${n} project${n > 1 ? 's are' : ' is'} waiting for your approval.</b></div></div>` : ''}
-        <div class="card"><div class="scroll"><table><thead><tr><th>Project</th><th>Code</th><th>Customer</th><th>Domain</th><th>Status</th><th>Revision</th><th>Last saved</th></tr></thead>
-        <tbody>${rows.map(p => `<tr><td><a href="#/setup/${p.code}"><b>${esc(p.name)}</b></a></td><td><span class="mono">${p.code}</span></td><td>${esc(p.customer) || '<span class="muted">Not entered yet</span>'}</td><td>${p.primary ? esc(DOMAINS[p.primary][0]) : '<span class="muted">Not chosen yet</span>'}</td><td>${badge(p.status)}</td><td>${p.rev}</td><td>${esc(p.saved)}</td></tr>`).join('')}</tbody></table></div></div>`;
+        <div class="card filters" role="search" aria-label="Filter the projects"><div class="field"><label for="status">Status</label><select id="status"><option value="">All</option>${Object.entries(STATUS).map(([id, name]) => `<option value="${id}" ${id === chosen ? 'selected' : ''}>${name}</option>`).join('')}</select></div></div>
+        <p id="count" role="status" style="margin-bottom:12px"></p><div id="rows"></div>`;
+      const table = list => `<div class="card"><div class="scroll" tabindex="0" role="region" aria-label="Projects"><table><thead><tr><th>Project</th><th>Code</th><th>Customer</th><th>Domain</th><th>Status</th><th>Revision</th><th>Last saved</th></tr></thead>
+        <tbody>${list.map(p => `<tr><td><a href="#/setup/${p.code}"><b>${esc(p.name)}</b></a></td><td><span class="mono">${p.code}</span></td><td>${esc(p.customer) || '<span class="muted">Not entered yet</span>'}</td><td>${p.primary ? esc(DOMAINS[p.primary][0]) : '<span class="muted">Not chosen yet</span>'}</td><td>${badge(p.status)}</td><td>${p.rev}</td><td>${esc(p.saved)}</td></tr>`).join('')}</tbody></table></div></div>`;
+      page.after = v => {
+        retry(v);
+        const select = v.querySelector('#status');
+        const fill = () => {
+          const found = rows.filter(p => !select.value || p.status === STATUS[select.value]);
+          v.querySelector('#count').textContent = found.length === 1 ? '1 project' : `${found.length} projects`;
+          v.querySelector('#rows').innerHTML = found.length ? table(found) : state({ title: `No project has the status "${STATUS[select.value]}"`, text: 'The other projects are hidden by the filter.', action: '<button data-all>Show all projects</button>' });
+          const all = v.querySelector('[data-all]');
+          if (all) all.onclick = () => { select.value = ''; select.focus(); select.onchange(); };
+        };
+        select.onchange = () => { history.replaceState(null, '', select.value ? `#/setup/status=${select.value}` : '#/setup'); fill(); };
+        fill();
+      };
       return page;
     }
     const waiting = () => list.filter(p => p.status === 'In review').length;
@@ -335,6 +353,6 @@
         } }));
     }
 
-    return { list, waiting, routes: [[/^\/setup$/, listPage], [/^\/setup\/([A-Z]{3,6}|new)$/, projectPage]] };
+    return { list, waiting, routes: [[/^\/setup(?:\/status=(\w*))?$/, listPage], [/^\/setup\/([A-Z]{3,6}|new)$/, projectPage]] };
   };
 })();

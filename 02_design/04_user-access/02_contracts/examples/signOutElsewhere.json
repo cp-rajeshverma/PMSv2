@@ -45,6 +45,9 @@
     "session_ends_at": "2026-12-26T11:42:00Z"
   },
   "can": {
+    "setup": {
+      "ok": true
+    },
     "users": {
       "ok": true
     },

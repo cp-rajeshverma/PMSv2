@@ -137,6 +137,47 @@ test('the list needs a role in a project, and shows only projects with one', asy
   assert.equal((await send('GET', '/projects', { cookie })).status, 403);
 });
 
+test('S11-4, S05-3: Project setup is for who may open or create a project, in the menu and on the server', async (t) => {
+  const { send, signIn, create, giveRole, projectId, change } = await siaOf(t);
+  create({ customer: 'AISMITH' });
+  create({ code: 'OTHER', title: 'Other', customer: 'RV Tech' });
+  giveRole(rajesh, 'project_admin', projectId('SDC'));
+  giveRole(rajesh, 'team_member', projectId('OTHER'));
+  giveRole(elena, 'team_member', projectId('SDC'));
+  giveRole(tom, 'architect', projectId('SDC'));
+  giveRole(paul, 'initiator');
+  const why = 'Ask a project admin to make a change, or to give you access.';
+  const see = async (cookie) => {
+    const { can } = (await send('GET', '/account', { cookie })).body;
+    const { status, body } = await send('GET', '/projects?for_setup=true', { cookie });
+    assert.equal(can.setup.ok, status === 200); // the menu hides nothing that the server gives
+    return [status, can.setup.why, body.code ?? body.data.map(({ code }) => code)];
+  };
+  assert.deepEqual(await see(signIn(meera)), [200, undefined, ['SDC', 'OTHER']]);
+  const rajeshIn = signIn(rajesh);
+  assert.deepEqual(await see(rajeshIn), [200, undefined, ['SDC', 'OTHER']]);
+  for (const id of [elena, tom, paul]) assert.deepEqual(await see(signIn(id)), [403, why, 'not_allowed']);
+  const team = { cookie: `__Host-sia_session=${String(elena).repeat(43)}` };
+  assert.equal((await send('GET', '/projects?for_setup=true', team)).body.message, why);
+  // Other pages will need the list without setup.
+  for (const query of ['', '?for_setup=false'])
+    assert.equal((await send('GET', `/projects${query}`, team)).status, 200);
+  assert.equal((await send('GET', '/projects?for_setup=1', team)).status, 400);
+  // A role that was taken away counts at once.
+  change((transaction) =>
+    transaction.run('UPDATE user_role_map SET is_active = 0 WHERE user_id = ? AND project_id = 1', [rajesh]),
+  );
+  assert.deepEqual(await see(rajeshIn), [403, why, 'not_allowed']);
+  // Whoever may only create a project needs the page too. What a role may do is data.
+  change((transaction) =>
+    transaction.run(
+      `INSERT INTO role_feature_map (org_id, role_id, feature_id, created_at, changed_at)
+       SELECT 1, r.id, f.id, 'x', 'x' FROM role r, feature f WHERE r.code = 'architect' AND f.code = 'project.create'`,
+    ),
+  );
+  assert.deepEqual(await see(`__Host-sia_session=${String(tom).repeat(43)}`), [200, undefined, ['SDC']]);
+});
+
 test('S03-7: the list has 100 rows if nothing else is asked, and refuses more than 500', async (t) => {
   const { send, signIn, change } = await siaOf(t);
   change((transaction) => {

@@ -130,6 +130,10 @@ On 28 December 2026, before story 15. What is not in a design yet gets there wit
 | 16, 02_run | `onCustomerChange` and `customerChanged` come with the first story that writes rows of runs, commits or publishes. Nothing writes them yet |
 | 21 | A new revision copies the columns of the earlier one. The story that saves ticks also decides about its ticks |
 | 17 | The first page is Project setup for admins. Without any role it says "You are not in a project yet. Ask a project admin or a platform admin." Team members and reviewers get "Your account" until Runs exists, and do not see Project setup in the menu |
+| 17 | The filter by status is also in the address, as in the activity log: `#/setup/status=draft`. The page asks for 500 projects, the most at once |
+| 17 | "Project setup" is for who may open or create a project. The page asks with `for_setup`, and the server refuses the others. Without it every role in a project still gets the list |
+| 17, 18 | The empty list has no button yet. Story 18 adds "New project" there and above the list, and makes the title of a project a link when `can.open` allows it |
+| 22 | The number of waiting projects in the navigation. Before that story no project can wait |
 | 18 | The texts for wrong fields stand in the contract, next to the field: "Give your idea a title." and "Enter three to six letters." Others stay general |
 | 18 | Every request names the person to whom the page belongs. When somebody else is signed in, the server refuses, and the page covers its content and offers to load again. It also asks when the tab becomes visible |
 | 18 | Unsaved text comes back after a reload or a closed tab, with a notice and "Discard". Leaving the page asks, and "Leave" deletes it. Signing out names what is unsaved, and deletes it |
@@ -146,7 +150,8 @@ On 28 December 2026, before story 15. What is not in a design yet gets there wit
 | A project gets another customer in SIA while people of the earlier one still have a role in RAM. RAM then refuses the import (RULE-ACC-04), each time again | `04_user-access`, step 6 |
 | A page that is open while the name of a customer is corrected sends the earlier name with its next save. SIA would then make a new customer with it | `updateOrganization` |
 | Somebody with `project.update` but without `project.read` gets the whole project as the answer to a save. Today both belong to the same roles | The page for the features of a role |
-| In the complete check a browser test sometimes fails, because a page has no title after 20 seconds. Seen in two of three runs with story 16, in another test and another browser each time. The browser tests alone passed six times out of six, three of them with the code before that story. Find out whether the page or the computer is too slow | Before story 17, which adds more pages |
+| The menu and the first page are chosen when SIA is opened. When somebody gets or loses a role meanwhile, the server counts it at once, but the menu shows it only after a reload | The first page on which roles are changed |
+| On the development computer the start of any program is slow: 0.2 seconds for the smallest one, more than a second while browsers run, and up to 48 seconds for a page of a browser. Two security programs are installed, and they are the likely reason, which was not proven. An exception for the folder of the project would make `npm run check` faster | Whoever manages the computer |
 | Tests in Firefox (S11-8). It is not installed on the development computer, and the helper of the tests controls only Edge and Chrome. Decided by Rajesh Verma on 28 December 2026: later | Before go-live |
 | The dialog "Sign in again" says "Your session has ended. This page stays as it is." and shows the email. The mockup says "after a time without use", which is not always the reason. The mockup gets the new text | With the other texts of user access, before step 2 |
 | Signing out does not ask yet about unsaved text (AD-12), because no page has any. The dialog for it is there | Story 18 |

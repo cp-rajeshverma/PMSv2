@@ -21,7 +21,7 @@ const ROLES_IN_PROJECT = ROLES.filter(({ scope }) => scope === 'project').map(({
  * organization: name of the own one (OWN_COMPANY). address: where people open this application, for links.
  * findProject(code): { id, org_id: the customer }, and projectWithId(id): { code, title }. Both give undefined for one
  * that does not exist. projectsOfCustomer(organization): the ids of its projects. The module that owns the projects
- * gives all three.
+ * gives all three, and mayOpenSetup(person): whether Project setup is for this person. RAM has no such page.
  */
 export function accessService({
   app,
@@ -33,6 +33,7 @@ export function accessService({
   findProject = () => undefined,
   projectWithId = () => undefined,
   projectsOfCustomer = () => [],
+  mayOpenSetup = () => false,
 }) {
   activity.declare([...ACTIONS, ...WAIT_ACTIONS, ...OWN_ACTIONS, ...PROJECT_ACTIONS]);
   const features = featureList({ database, now, activity });
@@ -40,7 +41,7 @@ export function accessService({
   const own = {
     ...{ database, now, activity, sessions },
     passwords: passwordHashes(),
-    accounts: accountsOf({ database, sessions, projectWithId }),
+    accounts: accountsOf({ database, sessions, projectWithId, mayOpenSetup }),
     refuseTooMany: networkLimit(now),
     attempts: wrongAttempts({ database, now, activity }),
   };

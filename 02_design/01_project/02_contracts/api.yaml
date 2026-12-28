@@ -15,14 +15,16 @@ paths:
     get:
       operationId: listProjects
       summary: The projects this person may see
-      description: 'In the order in which they were created, archived ones last. Without a role in any project the answer is 403.'
+      description: 'In the order in which they were created, archived ones last. Without a role in any project the answer is 403. With for_setup it is also 403 for a person who may neither open nor create a project.'
       x-feature: project.list
       parameters:
         - { name: status, in: query, schema: { $ref: '#/components/schemas/Status' } }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
+        - { name: for_setup, in: query, description: 'For the page Project setup, which is for admins', schema: { type: boolean, default: false } }
       responses:
         '200': { description: The projects, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectListAnswer' } } } }
         '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
     post:
       operationId: createProject
       summary: Save a new project as a draft in r0.1

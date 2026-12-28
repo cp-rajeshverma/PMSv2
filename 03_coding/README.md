@@ -124,12 +124,16 @@ Browser code is in a folder `browser` of each part. `pages.mjs` makes the pages 
 | Before sign-in | Only code of the foundation, and of a capability only from its folder `browser/sign-in`. Otherwise the build stops (AD-3) |
 | Stored in the browser | Only through `keep.mjs` (AD-12) |
 | Forms | With `form.mjs`: labels, errors at their field, sending only once. `dialog.mjs` shows one on top of the page |
+| First page and menu | `application.mjs` chooses them by `can` of the own account. An entry of the menu is hidden only when the server also refuses what its page asks for |
+| Status | With `badge` of `status.mjs`: colour, symbol and word |
 | Answers of the server | With `ask` of `api.mjs`. When the session ended, it lets the person sign in again and repeats the request. `loadPage` shows grey bars until the answer is there |
 | Messages | `say` of `message.mjs`, only for something that went well |
 | A page of a capability | In its `browser/pages.mjs`, the only file that others import there |
 | Addresses | Nothing from another address (S11-9) |
 
 `npm run check` looks for all of this. Tests in Edge and Chrome use `01_tests/browser.mjs`. A browser that is not installed is left out.
+
+**How long a browser test waits:** a page has 20 seconds. The time between the answer of the server and the moment the browser shows the page does not count. The browser starts a program for the page then, and on a computer that checks every program this took up to 48 seconds. That time has its own limit of 100 seconds and its own message. Each address that a test opens can start a program, so a test opens few.
 
 ## Routes
 
