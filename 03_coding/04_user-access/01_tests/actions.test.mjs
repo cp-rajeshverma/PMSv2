@@ -23,6 +23,15 @@ const TRIES = {
     const place = await peopleOf(t);
     return { place, act: () => place.newAccess().firstPerson({ email: 'meera-shah@softsmith.example' }) };
   },
+  user_wait: async (t) => {
+    const place = await peopleOf(t);
+    const known = { email: 'nina-park@softsmith.example', password: 'x' }; // without a password, so all are wrong
+    const access = place.newAccess();
+    return {
+      place,
+      act: () => Promise.allSettled(Array.from({ length: 5 }, () => access.signIn(known, { network: '192.0.2.7' }))),
+    };
+  },
 };
 
 test('BR-ACT-01: each declared action has a try here', async (t) => {
@@ -36,7 +45,7 @@ for (const [action, prepare] of Object.entries(TRIES)) {
   test(`BR-ACT-01: ${action} gives one entry`, async (t) => {
     const { place, act } = await prepare(t);
     const before = place.entries().length;
-    act();
+    await act();
     assert.deepEqual(
       place
         .entries()

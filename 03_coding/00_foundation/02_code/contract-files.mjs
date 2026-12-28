@@ -50,6 +50,7 @@ export function serverContract(documents, source, app) {
             feature: operation['x-feature'],
             status: goodStatus(operation),
             ...inputOf(path, parameters),
+            ...browserOf(operation, parameters),
             ...(method === 'get' ? {} : { body: bodyOf(whole(operation.requestBody)) }),
           },
         ];
@@ -95,6 +96,15 @@ function inputOf(path, parameters) {
     query: closed(inside('query')),
     ...(requestKey ? { requestKey: requestKey.schema } : {}),
   };
+}
+
+/** Marks what gets the cookie and may set one. A repeat with a request key would get its answer without the cookie. */
+function browserOf({ 'x-browser': browser }, parameters) {
+  if (browser === undefined) return {};
+  if (browser !== true) throw new Error('"x-browser" can only be true');
+  if (parameters.some((one) => one.name === 'Request-Key'))
+    throw new Error('"x-browser" is not possible with a request key');
+  return { browser };
 }
 
 const closed = (parameters) => ({

@@ -595,3 +595,60 @@ test('AD-7: a route of a project needs a feature, because signed_in and everyone
     assert.throws(() => start({ apis: [{ contract: wrong, handlers }] }), /AD-7.*users/, feature);
   }
 });
+
+test('only a route that its contract marks gets the cookie and the network address, and can set a cookie', async (t) => {
+  const seen = {};
+  const handlers = {
+    signIn: ({ browser }) => {
+      seen.signIn = { cookie: browser.cookie, network: browser.network };
+      browser.setCookie('a=1; Path=/');
+      return { data: {} };
+    },
+    getAccount: (input) => {
+      seen.getAccount = Object.keys(input).sort();
+      return { data: {} };
+    },
+  };
+  const { server } = await place(t, handlers, { webServer: '10.0.0.5' });
+  const headers = { origin: ADDRESS, cookie: 'a=0', 'x-forwarded-for': '198.51.100.1, 203.0.113.9:4711' };
+  const payload = { email: 'ana@example.com', password: 'x' };
+  const ask = (method, url, remoteAddress, body) =>
+    server.inject({ method, url: `/api/v1${url}`, headers, remoteAddress, ...(body ? { payload: body } : {}) });
+  const answer = await ask('POST', '/session', '10.0.0.5', payload);
+  assert.deepEqual([answer.statusCode, answer.headers['set-cookie']], [200, 'a=1; Path=/']);
+  assert.deepEqual(seen.signIn, { cookie: 'a=0', network: '203.0.113.9' });
+  await ask('POST', '/session', '192.0.2.7', payload);
+  assert.equal(seen.signIn.network, '192.0.2.7');
+  assert.equal((await ask('GET', '/account', '10.0.0.5')).headers['set-cookie'], undefined);
+  assert.deepEqual(seen.getAccount, ['body', 'path', 'person', 'query']);
+});
+
+test('too many requests can be refused with 429', async (t) => {
+  const refuse = () => {
+    throw new Refusal(429, 'too_many_requests', 'Try again in a minute.');
+  };
+  const { send } = await place(t, { getAccount: refuse });
+  assertError(await send('GET', '/account'), 429, 'too_many_requests');
+});
+
+test('a web server in front that is not in the settings is named once in the log, without an address', async (t) => {
+  const handlers = { signIn: () => ({ data: {} }) };
+  const payload = { email: 'ana@example.com', password: 'x' };
+  const warnings = async (webServer, headers) => {
+    const { server, lines } = await place(t, handlers, { webServer });
+    for (let i = 0; i < 2; i++) {
+      await server.inject({
+        method: 'POST',
+        url: '/api/v1/session',
+        headers: { origin: ADDRESS, ...headers },
+        payload,
+      });
+    }
+    assert.ok(!JSON.stringify(lines).includes('203.0.113.9'));
+    return lines.filter(({ event }) => event === 'web_server_not_set').length;
+  };
+  const forwarded = { 'x-forwarded-for': '203.0.113.9' };
+  assert.equal(await warnings(undefined, forwarded), 1);
+  assert.equal(await warnings(undefined, {}), 0);
+  assert.equal(await warnings('127.0.0.1', forwarded), 0);
+});

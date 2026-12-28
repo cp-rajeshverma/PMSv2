@@ -16,6 +16,7 @@ const SETTINGS = {
   // Only this computer by default: a web server in front handles the secure connection.
   HOST: { read: ipAddress, default: '127.0.0.1' },
   ADDRESS: { read: webAddress },
+  WEB_SERVER: { read: ipAddress, default: null },
   DATABASE_FILE: { read: absolutePath },
   BACKUP_DIR: { read: absolutePath },
   EXCHANGE_DIR: { read: absolutePath },
@@ -30,7 +31,8 @@ const CODE = resolve(import.meta.dirname, '../../..');
 
 /**
  * Runs SIA or RAM until the process is asked to stop. The server log goes to the standard output.
- * connect({ database, now, settings }): makes the modules of this application, and gives { check, features, apis } for the server.
+ * connect({ database, now, settings }): makes the modules of this application, and gives { check, features, apis } for the
+ * server, and { removeOld, lostRows } for the start and the nightly job, see nightlyBackup.
  */
 export async function runApplication(app, connect = () => ({})) {
   const now = () => new Date();
@@ -51,15 +53,19 @@ export async function runApplication(app, connect = () => ({})) {
     if (!existsSync(settings.BACKUP_DIR)) log.warn('server', 'folder_missing', { setting: 'BACKUP_DIR' });
     const parts = await openFolders(app, settings, log);
     const { DATABASE_FILE: databaseFile, BACKUP_DIR: backupFolder } = settings;
+    const { removeOld = () => {}, lostRows, ...routes } = connect({ database, now, settings });
+    const ofModules = { removeOld, lostRows };
+    database.housekeeping(ofModules.removeOld);
     jobs = createJobs({ database, now, log });
-    jobs.declare(nightlyBackup({ app, database, databaseFile, backupFolder, now, log }));
+    jobs.declare(nightlyBackup({ app, database, databaseFile, backupFolder, now, log, ...ofModules }));
     server = createServer({
       log,
       health: { database: database.check, ...parts },
       address: settings.ADDRESS,
       database,
       now,
-      ...connect({ database, now, settings }),
+      webServer: settings.WEB_SERVER ?? undefined,
+      ...routes,
     });
     const address = await server.listen({ port: settings.PORT, host: settings.HOST });
     log.info('server', 'started', { app, build, address });
@@ -88,12 +94,20 @@ export async function runCommand(app, work) {
   // A person reads this, so it is text and no JSON.
   const say = (_module, event, { problems, error }) =>
     process.stderr.write(`${(problems ?? [error ?? event]).join('\n')}\n`);
-  const log = { info() {}, warn: say, error: say };
+  // The server log does not have these, because only the command ran.
+  const tell = (_module, event, details) => {
+    if (event === 'backup_made') process.stderr.write(`The database was updated. Backup before it: ${details.file}\n`);
+  };
+  const log = { info: tell, warn: say, error: say };
   const settings = await settingsOrNothing(app, log);
   if (!settings) return;
   let database;
+  const { DATABASE_FILE: file } = settings;
+  // A wrong path makes a new database, and the server would not use it.
+  const isNew = !existsSync(file);
   try {
     database = await openDatabaseOf(app, settings, { now, log });
+    if (isNew) process.stderr.write('There was no database yet, so a new one was made.\n');
     process.stdout.write(`${work({ database, now, settings })}\n`);
   } catch ({ message }) {
     const hint = /in use by another program/.test(message) ? `. Stop ${app.toUpperCase()} and try again` : '';

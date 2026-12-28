@@ -1,15 +1,15 @@
 // Who is asking, and what this person may do. Other modules use only this file.
-import { timeText } from '../../../../00_foundation/02_code/packages/database.mjs';
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
+import { accounts } from './account.mjs';
 import { featureList } from './features.mjs';
 import { ACTIONS, firstPerson, ownOrganization } from './first-person.mjs';
-import { hashOf } from './links.mjs';
+import { removeOldLinks } from './links.mjs';
+import { passwordHashes } from './passwords.mjs';
 import { ROLES } from './roles.mjs';
-import { findSession, noteUse, rolesThatCount, rolesWith } from './store.mjs';
+import { sessionsOf } from './sessions.mjs';
+import { removeOldAttempts, signingIn, WAIT_ACTIONS } from './sign-in.mjs';
+import { lostProjects, lostRows, rolesThatCount, rolesWith } from './store.mjs';
 
-const MINUTE = 60_000;
-const MINUTES_WITHOUT_USE = 60; // RULE-ACC-20
-const SECRET = /^[A-Za-z0-9_-]{43}$/;
 const SIGNED_IN = 'signed_in';
 // The name that an entry gets for it. Nobody needs a role for their own account.
 const OWN_ACCOUNT = 'Own account';
@@ -18,42 +18,42 @@ const ROLES_IN_PROJECT = ROLES.filter(({ scope }) => scope === 'project').length
 /**
  * Access of one application. The start makes one. app: sia or ram, because each has its own cookie (RULE-ACC-01).
  * organization: name of the own one (OWN_COMPANY). address: where people open this application, for links.
- * findProject(code): { id, org_id: the customer }, or undefined. The module that owns the projects gives it.
+ * findProject(code): { id, org_id: the customer }, and projectWithId(id): { code, title }. Both give undefined for one
+ * that does not exist. The module that owns the projects gives them.
  */
-export function accessService({ app, database, now, activity, organization, address, findProject = () => undefined }) {
-  activity.declare(ACTIONS);
+export function accessService({
+  app,
+  database,
+  now,
+  activity,
+  organization,
+  address,
+  findProject = () => undefined,
+  projectWithId = () => undefined,
+}) {
+  activity.declare([...ACTIONS, ...WAIT_ACTIONS]);
   const features = featureList({ database, now, activity });
-  // With this beginning browsers refuse a cookie that another host name, for example the one of RAM, sets for this one.
-  const cookieName = `__Host-${app}_session`;
-
-  /** The user who is signed in. unattended: a page that asks by itself does not keep the session alive. */
-  function userOf({ cookie, unattended }) {
-    const secret = secretIn(cookie, cookieName);
-    const time = now();
-    const before = (minutes) => timeText(new Date(time.getTime() - minutes * MINUTE));
-    const found =
-      secret &&
-      findSession(database, {
-        hash: hashOf(secret),
-        endsAfter: timeText(time),
-        usedAfter: before(MINUTES_WITHOUT_USE),
-      });
-    if (!found) throw new Refusal(401, 'not_signed_in', 'Sign in to continue.');
-    // At most once a minute, because each time is a change of the database.
-    if (!unattended && found.last_used_at <= before(1)) {
-      const use = { session: found.session, at: timeText(time), by: found.id };
-      database.housekeeping((transaction) => noteUse(transaction, use));
-    }
-    return found;
-  }
+  const sessions = sessionsOf({ app, database, now });
+  const accountOf = accounts({ database, sessions, projectWithId });
 
   return {
+    /** { signIn, signOut } */
+    ...signingIn({ database, now, activity, sessions, passwords: passwordHashes(), accountOf }),
+    /** At each start and every night. What has ended is of no use any more, and a part of it is about people (S04-9). */
+    removeOld(transaction) {
+      sessions.removeEnded(transaction);
+      removeOldAttempts(transaction, now());
+      removeOldLinks(transaction, now());
+    },
+    /** Every night: rows in use that point to nothing (S04-2). Gives [{ table, column, rows }]. */
+    lostRows: () => [...lostRows(database), ...lostProjects(database, (id) => projectWithId(id) !== undefined)],
     /** Makes the features of a module known: [{ code, name, module, roles: those that have it at first, locked }]. */
     declareFeatures: features.declare,
     /** Called by the start, after every module has declared its features. Gives the names of all of them. */
     saveFeatures: () => features.save(ownOrganization(database, organization)),
     /**
-     * For the command on the server: makes a platform admin, and gives a link that works once (RULE-ACC-28).
+     * For the command on the server: makes a platform admin, and a link that works once (RULE-ACC-28).
+     * Gives { link, name, email, organization, did }.
      * given: { email, name, reason }. All modules have declared their features before.
      */
     firstPerson: (given) =>
@@ -64,7 +64,7 @@ export function accessService({ app, database, now, activity, organization, addr
      * Everything is read again with every request (RULE-ACC-10).
      */
     check(request, feature, project) {
-      const user = userOf(request);
+      const user = sessions.userOf(request);
       const { id, name } = user;
       if (feature === SIGNED_IN) return { id, name, role: OWN_ACCOUNT };
       if (!features.has(feature)) throw new Error(`No module declared the feature ${feature}`);
@@ -80,18 +80,6 @@ export function accessService({ app, database, now, activity, organization, addr
       return { id, name, role: role.name };
     },
   };
-}
-
-/**
- * The secret in the cookie of this name. Only space and tab stand around a name: trim() would also remove characters
- * with which another host name could hide the beginning __Host- from the browser, and so give a person its own session.
- */
-function secretIn(cookie = '', name) {
-  const parts = cookie.split(';').map((part) => part.replace(/^[ \t]+|[ \t]+$/g, ''));
-  const found = parts.filter((part) => part.startsWith(`${name}=`));
-  if (found.length !== 1) return undefined; // a browser never sends a cookie of this kind twice
-  const secret = found[0].slice(name.length + 1);
-  return SECRET.test(secret) ? secret : undefined;
 }
 
 /** Without its ids the roles of all projects, or of another customer, could count. */
@@ -121,3 +109,5 @@ function notAllowed(needed, held, project) {
   const isAdmin = held.some(({ code }) => code === 'project_admin' || code === 'platform_admin');
   return refuse(`This needs ${role}. ${isAdmin ? 'Another admin can give it to you.' : 'Ask a project admin.'}`);
 }
+
+export { readPerson } from './first-person.mjs';

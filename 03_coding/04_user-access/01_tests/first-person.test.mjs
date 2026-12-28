@@ -27,7 +27,7 @@ const setUser = (place, id, part) =>
 
 test('RULE-ACC-28: on an empty installation it makes the organization, the platform admin and one link', async (t) => {
   const place = await emptyOf(t);
-  const link = place.newAccess().firstPerson(ANA);
+  const link = place.newAccess().firstPerson(ANA).link;
   assert.match(link, /^https:\/\/sia\.example\.com\/link#\/welcome\/[\w-]{43}$/);
   const { database } = place;
   const [organization, ...others] = plain(database.all('SELECT * FROM organization'));
@@ -56,7 +56,7 @@ test('RULE-ACC-28: on an empty installation it makes the organization, the platf
 
 test('RULE-ACT-05: SIA itself did it, with a reason, and the entry holds neither email nor link', async (t) => {
   const place = await emptyOf(t);
-  const link = place.newAccess().firstPerson(ANA);
+  const link = place.newAccess().firstPerson(ANA).link;
   const entry = place.entries().find(({ action }) => action === 'user_invite');
   assert.deepEqual([entry.user_name, entry.created_by, entry.area, entry.about_user_id], ['SIA', null, 'people', 1]);
   assert.match(entry.text, /Ana Ruiz/);
@@ -70,15 +70,22 @@ test('the start after it changes nothing, and the platform admin may do what the
   place.newAccess().firstPerson(ANA);
   const before = allOf(place);
   place.later(5);
-  place.start();
+  const { check } = place.start();
   assert.deepEqual(allOf(place), before);
+  // Who has not signed up cannot be signed in, so the test gives Ana a password and a session.
+  setUser(place, 1, "password_hash = 'x'");
+  const times = { last_used_at: AT, expires_at: '2026-12-27T18:00:00Z', created_at: AT, changed_at: AT };
+  const session = { org_id: 1, user_id: 1, token_hash: hashOf('a'.repeat(43)), ...times };
+  place.change((transaction) => insert(transaction, 'user_session', session));
+  const cookie = `__Host-sia_session=${'a'.repeat(43)}`;
+  assert.equal(check({ cookie }, 'role.change_features').role, 'Platform admin');
 });
 
 test('RULE-ACC-13: the same email again gives a new link, and the earlier one ends', async (t) => {
   const place = await emptyOf(t);
-  const first = place.newAccess().firstPerson(ANA);
+  const first = place.newAccess().firstPerson(ANA).link;
   place.later(60);
-  const second = place.newAccess().firstPerson({ email: 'ana.ruiz@softsmith.example' });
+  const second = place.newAccess().firstPerson({ email: 'ana.ruiz@softsmith.example' }).link;
   assert.notEqual(second, first);
   const [old, now, ...more] = tokensOf(place);
   assert.deepEqual(more, []);
@@ -93,7 +100,7 @@ test('a platform admin who has signed up gets a link for a new password, and the
   const token = { org_id: 1, user_id: PEOPLE.nina, purpose: 'sign_up', token_hash: 'x', delivery: 'sent' };
   const times = { expires_at: AT, created_at: AT, changed_at: AT };
   place.change((transaction) => insert(transaction, 'user_token', { ...token, ...times }));
-  const link = place.newAccess().firstPerson({ email: 'meera-shah@softsmith.example' });
+  const link = place.newAccess().firstPerson({ email: 'meera-shah@softsmith.example' }).link;
   assert.match(link, /\/link#\/reset\/[\w-]{43}$/);
   const [ninas, meeras] = tokensOf(place);
   assert.equal(ninas.is_active, 1);
@@ -129,7 +136,7 @@ test('RULE-ACC-02: a user who is there already becomes platform admin, and keeps
   const rolesOf = () =>
     plain(place.database.all(`SELECT * FROM user_role_map WHERE user_id = ${PEOPLE.tom} ORDER BY id`));
   const [users, roles] = [place.database.get('SELECT count(*) AS n FROM user').n, rolesOf()];
-  const link = place.newAccess().firstPerson({ email: 'TOM-BERG@softsmith.example', name: 'Other', reason: 'x' });
+  const link = place.newAccess().firstPerson({ email: 'TOM-BERG@softsmith.example', name: 'Other', reason: 'x' }).link;
   assert.match(link, /#\/reset\//);
   assert.equal(place.database.get('SELECT count(*) AS n FROM user').n, users);
   const { name, version } = place.database.get(`SELECT name, version FROM user WHERE id = ${PEOPLE.tom}`);
@@ -171,6 +178,21 @@ test('an email or a name that is missing or wrong is refused, and nothing is sav
     [{ name: 'x'.repeat(81) }, /name/],
     [{ name: 'Ana\nRuiz' }, /name/],
     [{ reason: 'x'.repeat(1001) }, /reason/],
+    [{ reason: 'One.\nTwo.' }, /reason/],
+    [{ reason: '\u200b' }, /reason/],
+    [{ reason: '...' }, /reason/],
+    [{ name: '\u3164' }, /name/],
+    [{ name: 'Ana \u202eRuiz' }, /name/],
+    [{ name: '---' }, /name/],
+    ...[
+      'mailto:a@x.example',
+      'a@x.example.',
+      'a@x..',
+      '"a"@x.example',
+      'a@x',
+      'a\u200b@x.example',
+      'jos\u00e9@x.example',
+    ].map((email) => [{ email }, /email/]),
   ]) {
     assert.throws(() => place.newAccess().firstPerson({ ...ANA, ...change }), expected, JSON.stringify(change));
   }
@@ -197,4 +219,80 @@ test('another name in OWN_COMPANY than in the database stops the start and the c
   assert.throws(() => place.newAccess({ organization: 'AISMITH' }).firstPerson(ANA), /OWN_COMPANY/);
   assert.deepEqual(allOf(place), before);
   place.newAccess({ organization: ' softsmith ' }).saveFeatures(); // capital letters and spaces make no difference
+});
+
+test('it says what it did and for whom, so that a typing mistake is seen at once', async (t) => {
+  const place = await emptyOf(t);
+  const use = (given) => {
+    const { link, ...rest } = place.newAccess().firstPerson(given);
+    assert.match(link, /^https:/);
+    return rest;
+  };
+  const ana = { name: 'Ana Ruiz', email: 'ana.ruiz@softsmith.example', organization: 'SOFTSMITH' };
+  assert.deepEqual(use(ANA), { ...ana, did: 'New account, as platform admin' });
+  assert.deepEqual(use({ ...ANA, name: 'Another' }), {
+    ...ana,
+    did: 'New link only. This person was platform admin already',
+  });
+  assert.throws(() => place.newAccess({ organization: 'AISMITH' }).firstPerson(ANA), /has "SOFTSMITH"/);
+});
+
+test('the entries say whose access changed, what changed and why', async (t) => {
+  const place = await emptyOf(t);
+  place.newAccess().firstPerson(ANA);
+  place.newAccess().firstPerson({ email: 'tom@x.example', name: 'Tom Berg', reason: 'Ana is ill.' });
+  place.newAccess().firstPerson({ email: 'tom@x.example' });
+  const role = '[["Roles","","Platform admin"]]';
+  assert.deepEqual(
+    place
+      .entries()
+      .map(({ action, about_user_id, reason, changed }) => [
+        action,
+        about_user_id,
+        reason,
+        action === 'feature_update' || changed,
+      ]),
+    [
+      ['feature_update', null, 'The roles and features of a new installation.', true],
+      ['user_invite', 1, 'The first person of this installation.', role],
+      ['user_invite', 2, 'Ana is ill.', role],
+      ['user_send_link', 2, 'A new link was needed.', '[]'],
+    ],
+  );
+});
+
+test('a role for one project never counts as platform admin', async (t) => {
+  const place = await peopleOf(t);
+  place.change((transaction) =>
+    transaction.run(`UPDATE user_role_map SET project_id = 1 WHERE user_id = ${PEOPLE.meera}`),
+  );
+  const { did } = place.newAccess().firstPerson({ ...ANA }); // no reason needed: nobody is platform admin
+  assert.equal(did, 'New account, as platform admin');
+});
+
+test('AD-4: a failure in the middle takes everything back', async (t) => {
+  const place = await emptyOf(t);
+  const before = allOf(place);
+  const activity = {
+    declare() {},
+    write() {
+      throw new Error('The disk is full');
+    },
+  };
+  assert.throws(() => place.newAccess({ activity }).firstPerson(ANA), /disk is full/);
+  assert.deepEqual(allOf(place), before);
+});
+
+test('an own organization that was switched off by hand is still the only one', async (t) => {
+  const place = await emptyOf(t);
+  place.newAccess().firstPerson(ANA);
+  place.change((transaction) => transaction.run('UPDATE organization SET is_active = 0'));
+  assert.throws(() => place.newAccess({ organization: 'AISMITH' }).firstPerson(ANA), /OWN_COMPANY/);
+  assert.equal(place.database.get('SELECT count(*) AS n FROM organization').n, 1);
+});
+
+test('the same name in another form of its letters is the same organization', async (t) => {
+  const place = await emptyOf(t);
+  place.newAccess({ organization: 'M\u00fcller' }).firstPerson(ANA);
+  place.newAccess({ organization: 'Mu\u0308ller' }).saveFeatures();
 });

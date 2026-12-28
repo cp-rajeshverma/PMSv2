@@ -4,5 +4,6 @@ import { modulesOf } from './modules.mjs';
 
 await runApplication('sia', (parts) => {
   const { access } = modulesOf(parts);
-  return { check: access.check, features: access.saveFeatures(), apis: [accessApi] };
+  const { check, removeOld, lostRows } = access;
+  return { check, features: access.saveFeatures(), apis: [accessApi(access)], removeOld, lostRows };
 });

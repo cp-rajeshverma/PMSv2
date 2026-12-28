@@ -1,9 +1,11 @@
 // Starts SIA and RAM as they are started on a server: as a process of their own.
 import assert from 'node:assert/strict';
 import { fork } from 'node:child_process';
+import { createHash, scryptSync } from 'node:crypto';
 import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
+import { Database } from 'node:sqlite';
 import { test } from 'node:test';
 import { folderWith } from './folder.mjs';
 
@@ -205,4 +207,100 @@ test('S08-4, S08-5: the database is closed at the end. A second server on it doe
   await third.line('started');
   third.child.send('stop');
   assert.equal(await third.ended, 0);
+});
+
+/** Runs the command for the first person, and gives this person a password, as the link will do. */
+async function withAna(env, password) {
+  const args = ['--email', 'ana@softsmith.example', '--name', 'Ana Ruiz'];
+  const child = fork(`${code}/sia/first-person.mjs`, args, {
+    env: { SystemRoot: process.env.SystemRoot, ...env },
+    silent: true,
+  });
+  assert.equal(await new Promise((done) => child.on('close', done)), 0);
+  const hash = scryptSync(password, 'salt', 32, { N: 1024, r: 8, p: 1 }).toString('base64url');
+  const database = new Database(env.DATABASE_FILE);
+  database
+    .prepare('UPDATE user SET password_hash = ?')
+    .run(`scrypt$1024$8$1$${btoa('salt').replaceAll('=', '')}$${hash}`);
+  const at = '2026-01-01T00:00:00Z';
+  database
+    .prepare(`INSERT INTO user_session (org_id, user_id, token_hash, last_used_at, expires_at, created_at, changed_at)
+      VALUES (1, 1, 'of last year', ?1, ?1, ?1, ?1), (1, 99, 'of nobody', ?2, '2099', ?1, ?1)`)
+    .run(at, new Date().toISOString());
+  database.close();
+}
+
+test('RULE-ACC-18, RULE-ACC-20: the started SIA signs in and out, removes ended sessions and counts by network', async (t) => {
+  const password = 'correct horse battery';
+  const env = settings(t, 'sia', { WEB_SERVER: '127.0.0.1' });
+  await withAna(env, password);
+  const sia = start('sia', env);
+  const { address } = await sia.line('started');
+  const send = (method, { body, cookie, network = '203.0.113.9' } = {}) =>
+    fetch(`${address}/api/v1/session`, {
+      method,
+      headers: {
+        origin: env.ADDRESS,
+        'x-forwarded-for': network,
+        ...(body ? { 'content-type': 'application/json' } : {}),
+        ...(cookie ? { cookie } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+  const answer = await send('POST', { body: { email: 'Ana@Softsmith.example', password } });
+  assert.equal(answer.status, 200);
+  assert.equal((await answer.json()).data.name, 'Ana Ruiz');
+  const cookie = answer.headers.get('set-cookie').split(';')[0];
+  assert.equal((await send('DELETE', { cookie })).status, 200);
+
+  // Two networks behind the same web server are counted apart.
+  const body = { email: 'nobody@x.example', password: 'x' };
+  const many = await Promise.all(Array.from({ length: 12 }, () => send('POST', { body })));
+  assert.ok(many.some(({ status }) => status === 429));
+  const other = await send('POST', { body: { email: 'ana@softsmith.example', password }, network: '203.0.113.10' });
+  assert.notEqual(other.status, 429);
+
+  // S04-2: the nightly job, which runs after this start, names the session of nobody.
+  assert.equal((await sia.line('rows_point_to_nothing')).table, 'user_session');
+  await sia.line('job_done');
+  sia.child.send('stop');
+  assert.equal(await sia.ended, 0);
+  const database = new Database(env.DATABASE_FILE, { readOnly: true });
+  t.after(() => database.isOpen && database.close());
+  const hashes = database
+    .prepare('SELECT token_hash FROM user_session')
+    .all()
+    .map((row) => row.token_hash);
+  database.close();
+  assert.ok(!hashes.includes('of last year'));
+  const secret = cookie.split('=')[1];
+  assert.ok(hashes.includes('of nobody') && !hashes.includes(secret));
+  assert.ok(hashes.includes(createHash('sha256').update(secret).digest('hex')));
+  for (const text of [secret, password, 'ana@', '203.0.113'])
+    assert.ok(!JSON.stringify(sia.lines).includes(text), text);
+});
+
+test('S04-9: ended sessions are removed at each start, also when the nightly job has already run', async (t) => {
+  const env = settings(t, 'sia');
+  await withAna(env, 'correct horse battery');
+  const database = new Database(env.DATABASE_FILE);
+  const now = new Date().toISOString();
+  database
+    .prepare(`INSERT INTO job (kind, input, status, most_attempts, repeatable, created_at, ended_at)
+      VALUES ('foundation_backup', '{}', 'done', 1, 1, ?1, ?1)`)
+    .run(`${now.slice(0, 19)}Z`);
+  database.close();
+  const sia = start('sia', env);
+  await sia.line('started');
+  sia.child.send('stop');
+  assert.equal(await sia.ended, 0);
+  assert.ok(!sia.lines.some(({ event }) => event === 'job_started'));
+  const after = new Database(env.DATABASE_FILE, { readOnly: true });
+  t.after(() => after.isOpen && after.close());
+  const hashes = after
+    .prepare('SELECT token_hash FROM user_session')
+    .all()
+    .map((row) => row.token_hash);
+  after.close();
+  assert.deepEqual(hashes, ['of nobody']);
 });

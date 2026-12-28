@@ -66,6 +66,8 @@ test('AD-7: the address is compared with what a browser sends, and is secure exc
 
 test('the name of an organization is one line with at most 80 characters', () => {
   const only = { OWN_COMPANY: { read: shortName } };
-  for (const OWN_COMPANY of ['x'.repeat(81), 'A\nB']) assert.throws(() => readSettings({ OWN_COMPANY }, only), /./);
+  for (const OWN_COMPANY of ['x'.repeat(81), 'A\nB', 'A\u200bB'])
+    assert.throws(() => readSettings({ OWN_COMPANY }, only), /./);
   assert.equal(readSettings({ OWN_COMPANY: '  SOFT  SMITH ' }, only).OWN_COMPANY, 'SOFT SMITH');
+  assert.equal(readSettings({ OWN_COMPANY: 'Mu\u0308ller' }, only).OWN_COMPANY, 'M\u00fcller');
 });

@@ -32,7 +32,7 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 | 8a | The new database rules in what is built already: new scripts for the tables of the activity log and the foundation, the checks of `npm run check`, and `x-feature` in the API frame | ADR-010, S04-1 to S04-4, S05-1 | Done, `518a40a` |
 | 8b | Tables, roles and features, and `check` for every route, connected to the start of SIA | ACC-01, and every route that needs a person (AD-7) | Done, `f4f2814` |
 | 9 | Command for the first person, `OWN_COMPANY`, the first declared actions with their test (BR-ACT-01) | RULE-ACC-28 | Done, `dda7c67` |
-| 10 | Signing in and out: cookie and network address in the API frame, password hash, attempts and wait, limit, removal at night, and the nightly look for rows that point to nothing (S04-2) | RULE-ACC-18 to 20 | |
+| 10 | Signing in and out: cookie and network address in the API frame, password hash, attempts and wait, limit, removal at night, and the nightly look for rows that point to nothing (S04-2) | RULE-ACC-18 to 20 | Built, waits for review |
 | 11 | Using a link, common passwords, own account, new password, signing out elsewhere | RULE-ACC-13, 16, 17, 20 | |
 | 12 | Serving pages: page frame, theme, `keep`, minifying, content security policy | Every page (AD-3, AD-12, S05-7) | |
 | 13 | Sign-in pages: sign in, forgotten password, welcome, new password | ACC-05 | |
@@ -87,14 +87,14 @@ On 28 December 2026, before story 8. What is not in a design yet gets there with
 | 10 | Optional setting `WEB_SERVER`: the IP address of the web server in front. Only a connection from there may name another address, in the last place of `X-Forwarded-For`, without its port. Too many requests get 429 |
 | 10 | Signing in and using a link have no request key, so nothing is stored for a repeat. A second sign-in ends the earlier session of that browser. A used link does not work any more |
 | 10 | The fifth wrong password starts the wait. The count is read again after the hash. At most 20 wait for a hash, others get 503 |
-| 10 | Ended sessions, and attempts older than a day, are removed at each start and every night. Used and ended links after 30 days |
+| 10 | Wrong attempts count for one hour. Ended sessions, and attempts older than that, are removed at each start and every night. Used and ended links after 30 days |
 | 11 | A wrong current password is 422 with a message at the field. 401 always means that nobody is signed in |
 | 11 | Common passwords of 12 or more characters come from a public list, after its licence was checked |
 | 12 | `/` gives the sign-in pages without a session, and the application with one. Scripts of the application need a session. Links from emails open `/link`, for example `/link#/welcome/<secret>` |
 | 12 | esbuild 0.28.2 with a decision record, LowDB 7.0.1 for `keep`, which holds only settings for now. Styles inside HTML become classes |
 | 13 | Until email exists, "I forgot my password" says that SIA cannot send email yet and whom to ask |
 | 13, 14 | Browser tests control Edge and Chrome directly, without a package. Firefox (S11-8) is not installed on the development computer |
-| 10 | A test through the real start of SIA shows that `check` is connected. Until then no route needs it |
+| 11 | A test through the real start of SIA shows that `check` is connected. Planned for story 10, but the first route that needs a person is the own account |
 | 14 | "Your account" is the first page until `01_project` exists. What has no page yet is not shown |
 
 ## Open points
@@ -108,8 +108,8 @@ On 28 December 2026, before story 8. What is not in a design yet gets there with
 | A project gets another customer in SIA while people of the earlier one still have a role in RAM. RAM then refuses the import (RULE-ACC-04), each time again | `04_user-access`, step 6 |
 | After a restore, jobs that were open in the backup run again. An email could be sent twice. For publishing it is solved: the same file counts as written, and another one gets a new number | Email |
 | The exchange folder on a network share: hard links, and what happens when the share is gone for a while. Seen already: when it does not answer, SIA starts after 8 seconds, and its process ends about 10 seconds after "stopped". When four questions to dead computers are open, all work with files waits for some seconds, also local work. Try too: a mapped drive as workspace. On this computer it was tried only through its own share | Before go-live, if SIA and RAM get different computers |
+| `projectWithId(id)` gives user access the code and title of a project, for the own account. `01_project` has to offer it next to `findProject` | `01_project` |
 | The texts for wrong fields are general, for example "Fill this in". The example in the contract of `01_project` says "Give your idea a title" | `01_project` |
-| A handler of the API frame cannot set or read a cookie and does not know the network address. Agreed above | Story 10 |
 | The server does nothing else while it checks a finished backup: about half a second for 300 MB on a local disk. Measure it with the real folder on the other disk or computer | Before go-live |
 | How the server is stopped on Windows without cutting off work | Before go-live |
 

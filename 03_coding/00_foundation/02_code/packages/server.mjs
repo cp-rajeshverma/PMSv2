@@ -11,9 +11,9 @@ const newNumber = () => randomBytes(6).toString('hex');
  * The server with /health, the routes of the capabilities and a log line for each request.
  * health: one function for each part. It throws with the reason when the part cannot be used.
  * A missing folder is a warning, because everything else works (S08-5).
- * address and check: who may use a route, see guard. apis and features: the routes and what they do, see addApis.
+ * address and check: who may use a route, see guard. apis, features and webServer: the routes and what they do, see addApis.
  */
-export function createServer({ log, health, address, check, database, now, apis = [], features = [] }) {
+export function createServer({ log, health, address, check, database, now, apis = [], features = [], webServer }) {
   const answerError = (error, request, reply) => {
     const { status, code, message, more } = refusalFor(error, request, log);
     return reply.code(status).send({ code, message, ...more, request: request.id });
@@ -96,7 +96,7 @@ export function createServer({ log, health, address, check, database, now, apis 
     return reply.code(ok ? 200 : 503).send({ data: { ok, parts: { ...parts } } });
   };
   server.route({ ...routeOf(contract.operations.getHealth), handler: answerHealth });
-  addApis(server, { apis, features, database, now });
+  addApis(server, { apis, features, database, now, webServer, log });
   return server;
 }
 

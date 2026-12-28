@@ -39,6 +39,7 @@ export function featureList({ database, now, activity }) {
   };
   /** The same inside a change. */
   const saveIn = (transaction, owner) => {
+    isSaved = true;
     const steps = stepsNow();
     if (steps.length > 0) carryOut(transaction, steps, { owner, now, activity });
   };
@@ -115,13 +116,16 @@ function featureSteps(database, declared) {
 
 function carryOut(transaction, steps, { owner, now, activity }) {
   const stamp = { org: owner.id, at: timeText(now()), by: null };
+  const isFirst = store.allRoles(transaction).length === 0;
   for (const { run } of steps) run(transaction, stamp);
   const codes = Map.groupBy(steps, ({ field }) => field);
   activity.write(transaction, {
     action: ACTION,
     person: null,
     text: 'updated the list of what roles can do',
-    reason: 'This version has other roles or features than the one before.',
+    reason: isFirst
+      ? 'The roles and features of a new installation.'
+      : 'This version has other roles or features than the one before.',
     changed: [...codes].map(([field, list]) => ({ field, before: '', after: list.map(({ code }) => code).join(', ') })),
   });
 }

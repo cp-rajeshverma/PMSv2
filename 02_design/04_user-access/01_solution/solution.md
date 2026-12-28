@@ -106,7 +106,7 @@ The lines show meaning. They are not foreign keys. `project` belongs to `01_proj
 
 **The initiator is a role like the others,** a row in `user_role_map`, and not also a column of `organization`. A fact kept twice can disagree.
 
-**Personal data (S04-9):** name, email, organization, last sign-in, who invited whom. Wrong attempts are kept under a hash of the email for one day. Network addresses are not stored. The first answer to an invitation, with name and email, is kept with its request key for 24 hours (S03-5), and so also in backups of that time.
+**Personal data (S04-9):** name, email, organization, last sign-in, who invited whom. Wrong attempts are kept under a hash of the email, count for one hour, and are removed in the next night. Network addresses are not stored. The first answer to an invitation, with name and email, is kept with its request key for 24 hours (S03-5), and so also in backups of that time.
 
 ### What the database still checks
 
@@ -118,7 +118,7 @@ Only what describes a single value or makes a row findable: the type, not empty,
 - **Read, decide and write are one transaction.** One process writes, and changes run one after the other. So what the service read, for example "there is a second project admin", is still true when it saves.
 - **The service checks every id** before it saves it.
 - **Nothing is deleted** except ended sessions, old attempts and used links. So no row can lose what it points to.
-- **A check every night** looks for rows that point to nothing, and writes what it finds to the server log. It repairs nothing by itself.
+- **A check every night** looks for active rows that point to nothing, and writes table, column and number of rows to the server log. It repairs nothing by itself.
 - **Every rule has a test** that sends the forbidden request to the API, and looks into the database afterwards.
 
 What this costs: somebody who changes the database file by hand is stopped by nothing. The same is true for the activity log: only the service protects its entries. Access to the server is therefore limited to those who run it.
@@ -130,7 +130,7 @@ All rules are in the service. The last column names the function that decides.
 | Rule | How | Where |
 |---|---|---|
 | 01 Two applications | Two databases; the cookies have different names | Installation |
-| 02 One account for each email | Compared and stored in lower case. Also a unique index | `inviteUser`, `updateUser` |
+| 02 One account for each email | Compared and stored in lower case. Only plain Latin letters, because others can look the same. Also a unique index | `inviteUser`, `updateUser` |
 | 03 One organization | No request changes it | Contract |
 | 04 Projects of a customer | Organization of the user and customer of the project are compared, also when the customer changes | `saveUserRoles`, `inviteUser`, `mayHaveCustomer` |
 | 05 Roles for each project | Exactly one of team member and project admin, and any number of reviewer roles | `saveUserRoles`, `inviteUser` |
@@ -208,9 +208,15 @@ The features of this capability, as they are after installation. Other modules a
 ### Signing in
 
 - Passwords are hashed with `scrypt`, N = 65,536, r = 8, p = 2. One hash took 0.3 seconds and 64 MB on the development computer. At most two run at a time and 20 wait; others get 503.
+- The count and the account are read again after the hash. So many attempts at the same time get no more than 5 tries, and a password that was changed meanwhile does not count any more. During the wait the right password is refused too.
+- At most 60 sign-ins a minute come from one network. The addresses are kept only in memory. For IPv6 only the beginning of the address counts (48 bits), because one computer has countless addresses.
+- One network has at most 8 hashes running or waiting, more get 429. The next hash goes to the network with the fewest running. So one that tries many passwords cannot keep the others outside.
+- Behind a web server the setting `WEB_SERVER` is needed, see the [README of the code](../../../03_coding/README.md#settings).
+- Before the first person there is no organization to which the count could belong, so wrong attempts are not counted.
 - For an unknown email SIA calculates a hash as well, so the time of the answer tells nothing.
 - **Unknown emails also have to wait after 5 attempts.** Otherwise the wait itself would show who has an account. Only the wait of a real account has an activity entry.
 - That an account is inactive is said only after the right password.
+- A wrong attempt counts for one hour. With a longer time somebody could enter a few wrong passwords, and see later whether the person has signed in between.
 - A successful sign-in, or a new password chosen with a link, sets the count to zero. The current password on "Your account" counts as an attempt too.
 - "I forgot my password" answers before it looks for the account. At most 3 links in an hour go to one email. The entry says "SIA, by itself", because nobody is signed in.
 
@@ -222,6 +228,8 @@ The features of this capability, as they are after installation. Other modules a
 - A session ends 1 hour after its last use and 8 hours after its start. The service compares both times with every request.
 - The time of last use is written at most once a minute.
 - A page that asks again by itself says so with the header `Unattended: 1`. Such a request does not keep the session alive.
+- A sign-in always makes a new session, and ends the one that this browser had. It changes nothing in other browsers.
+- Ended sessions and attempts older than an hour are removed at each start and every night, links 30 days after they were used or have ended.
 - After 401 the page shows "Sign in again" on top. The email is known to the page and only the password is asked, so typed text stays with the person it belongs to (AD-12).
 - Before sign-in the server sends only the small script of the sign-in pages (AD-3).
 - **SIA and RAM on one computer need two host names**, for example `sia.` and `ram.`. Browsers do not separate cookies by port, so with one name each server would receive the cookie of the other.
@@ -291,6 +299,7 @@ A second command removes the email address of an inactive account, when a person
 | Misuse | Prevented by |
 |---|---|
 | Trying passwords | 5 attempts for each email, a slow hash, and at most 60 sign-in requests in a minute from one network address |
+| Keeping others from signing in with many attempts | One network gets only a part of the places for hashes. Many networks together can still fill them. Whoever is signed in works on. Accepted |
 | Locking someone out on purpose with wrong passwords | Possible for 15 minutes. A link for a new password ends it. Sessions that are open go on. Accepted |
 | Finding out who has an account | Same text, same time, same wait. An admin who invites can learn that an email belongs to another customer: the refusal says only "cannot get a role in this project". Accepted |
 | Taking over an account by copying a link or changing the email | [Who may copy](#links), and [no change of email after signing up](#correcting-name-and-email). Every link has an entry |

@@ -30,12 +30,13 @@ Environment variables. The server does not start when a needed one is missing or
 |---|---|---|
 | `PORT` | Yes | Port of the server. `0` takes any free one |
 | `HOST` | No, `127.0.0.1` | IP address it listens on, not a name. The default is only reachable from the same computer |
+| `WEB_SERVER` | No | IP address of the web server in front, from which its connections come, for example `127.0.0.1`. SIA then takes the address of the browser from the last place of `X-Forwarded-For`, so the web server has to write it there. Without this setting all people behind the web server share one limit of 60 sign-ins a minute and 8 at the same time, and the log says `web_server_not_set` |
 | `ADDRESS` | Yes | Address of the application in the browser, for example `https://sia.example.com`, or `http://localhost:3001` on a development computer. A change that comes from another address is refused (AD-7) |
 | `DATABASE_FILE` | Yes | Complete path of the database, for example `...\database\sia\sia.db`. The folder must exist, the file is made at the first start |
 | `BACKUP_DIR` | Yes | Complete path of the folder for backups, on another disk or computer. When it is missing, the server starts with a warning, but an update that changes the structure of the database does not start |
 | `EXCHANGE_DIR` | Yes | Complete path of the folder in which SIA and RAM exchange files, the same for both. Each makes its own half in it, `from-sia` or `from-ram`. When it is missing, the server starts with a warning, and only publishing waits |
 | `WORKSPACE_DIR` | SIA | Complete path of the folder with all project folders. When it is missing, SIA starts with a warning, and only what needs project folders is off. It must be apart from the code, the database, the backups and the exchange folder: not the same, not inside and not above. Otherwise SIA does not start |
-| `OWN_COMPANY` | SIA | Name of the organization that runs the platform. The command for the first person saves it. If the setting later names another one, SIA does not start. Capital letters and spaces make no difference |
+| `OWN_COMPANY` | SIA | Name of the organization that runs the platform. The command for the first person saves it. If the setting later names another one, SIA does not start. Capital letters and the number of spaces make no difference |
 
 The server log goes to the standard output, one line of JSON for each event. Whoever installs the server directs it into the `logs` folder and keeps it for 30 days (S06-7). `GET /health` says whether each part can be used.
 
@@ -51,9 +52,14 @@ npm run first-person -- --email ana@example.com --name "Ana Ruiz"      in a buil
 | Situation | What the command does |
 |---|---|
 | The link was lost or is too old | The same email gives a new link. The earlier one ends. Who has signed up already gets one for a new password |
-| Nobody can sign in as platform admin any more | Makes another person platform admin. While an active account has this role, `--reason "..."` is needed |
+| Nobody can sign in as platform admin any more | Makes another person platform admin. While an account that is not inactive has this role, `--reason "..."` is needed. Who was invited and has not signed up yet counts too |
 | The person has an account | It stays as it is, with its name and roles |
 | The account is inactive, or of a customer | Refuses |
+| The database is of an earlier version | Updates it first, as a start of the server does, and names the backup |
+
+The two dashes ` -- ` before the first value are needed, and double quotation marks around a value with spaces. npm writes the values into its own log, but never the link.
+
+**After a typing mistake:** the command shows name, email, organization and database, so compare them at once. The command cannot take back a wrong account. While nobody has used the new installation, stop SIA, move the database file away together with the files of the same name that end with `-wal` and `-shm`, and run the command again.
 
 The link is shown only in the console, and not stored. Each use is in the activity log, with its reason. Whoever may use this command can become platform admin, so only those who run the server have access to it.
 

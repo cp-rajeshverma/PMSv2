@@ -1,4 +1,5 @@
 // The API frame: every route comes from a contract, and nobody gets in unless the route says so (AD-7).
+import { networkOf } from './network.mjs';
 import { Refusal } from './refusal.mjs';
 import { requestKeys } from './request-key.mjs';
 
@@ -88,12 +89,20 @@ function refuseUnknownFeature({ source, operations }, features) {
 
 /**
  * Adds the routes of the capabilities. apis: [{ contract, handlers: { operationId: handler } }]
- * features: the names of all that the modules declared.
+ * features: the names of all that the modules declared. webServer: the setting WEB_SERVER, see networkOf.
  * A handler gets { person, path, query, body } as plain values and gives the answer. In a route with a request key it
  * also gets "change", in which it makes its change and gives the answer. An operation without a handler is not built yet.
+ * Only an operation that its contract marks gets "browser": { cookie, network, setCookie }.
  */
-export function addApis(server, { apis, features, database, now }) {
+export function addApis(server, { apis, features, database, now, webServer, log }) {
   const once = database && requestKeys({ database, now });
+  let isWarned = false;
+  const warnOnce = ({ 'x-forwarded-for': forwarded }) => {
+    if (webServer || !forwarded || isWarned) return;
+    isWarned = true;
+    // All people behind a web server would count as one network. Without the address, because it is about a person.
+    log.warn('server', 'web_server_not_set', { setting: 'WEB_SERVER' });
+  };
   for (const { contract, handlers } of apis) {
     refuseUnknownFeature(contract, features);
     for (const [name, handler] of Object.entries(handlers)) {
@@ -101,8 +110,12 @@ export function addApis(server, { apis, features, database, now }) {
       if (!operation) throw new Error(`ADR-005 "${name}" is not in ${contract.source}`);
       server.route({
         ...routeOf(operation),
-        handler: async ({ person, params, query, body, headers }, reply) => {
+        handler: async ({ person, params, query, body, headers, raw }, reply) => {
           const input = { person, path: params, query, body };
+          if (operation.browser) {
+            warnOnce(headers);
+            input.browser = browserOf({ headers, raw, reply, webServer });
+          }
           if (operation.requestKey) {
             const content = [params, query, body];
             const request = { person: person.id, key: headers['request-key'], route: name, content };
@@ -117,3 +130,10 @@ export function addApis(server, { apis, features, database, now }) {
     }
   }
 }
+
+/** The cookie is as good as a password, so only a few routes see it. */
+const browserOf = ({ headers, raw, reply, webServer }) => ({
+  cookie: headers.cookie,
+  network: networkOf({ remote: raw.socket.remoteAddress, forwarded: headers['x-forwarded-for'], webServer }),
+  setCookie: (cookie) => reply.header('set-cookie', cookie),
+});

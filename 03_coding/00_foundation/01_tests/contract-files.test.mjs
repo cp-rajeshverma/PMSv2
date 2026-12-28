@@ -89,11 +89,28 @@ test('AD-1: an application gets only its own operations', (t) => {
   assert.throws(() => convert(t, 'ram', siaOnly), /only for sia/);
 });
 
+test('only an operation that says so gets the cookie', (t) => {
+  const api = good[API].replace('x-feature: run.read', 'x-feature: run.read\n      x-browser: true');
+  const { listRuns, startRun } = convert(t, 'sia', api).operations;
+  assert.equal(listRuns.browser, true);
+  assert.ok(!('browser' in startRun));
+});
+
 const refused = [
   ['a part of the address without a schema', ['name: code, in: path', 'name: other, in: path'], /code/],
   ['an unknown header', ['name: Request-Key', 'name: Other'], /Other/],
   ['a cookie as input', ['in: query', 'in: cookie'], /cookie/],
   ['two good answers', ["'404'", "'202'"], /200.*202/],
+  [
+    'the cookie together with a request key',
+    ['x-feature: run.start', 'x-feature: run.start\n      x-browser: true'],
+    /request key/,
+  ],
+  [
+    'a mark for the cookie that is no yes',
+    ['x-feature: run.read', "x-feature: run.read\n      x-browser: 'false'"],
+    /x-browser/,
+  ],
   ['a reference with changes to it', ['description: which', 'maxLength: 3'], /maxLength/],
 ];
 for (const [name, [from, to], expected] of refused) {

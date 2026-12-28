@@ -1,11 +1,11 @@
-/** The session of an active user who has signed up. Both times are the latest at which it would have ended. */
-export const findSession = (database, { hash, endsAfter, usedAfter }) =>
+/** The session of an active user who has signed up. */
+export const findSession = (database, { hash, endsAfter, usedAfter, usedBefore }) =>
   database.get(
     `SELECT s.id AS session, s.last_used_at, u.id, u.name, u.org_id
      FROM user_session s JOIN user u ON u.id = s.user_id
-     WHERE s.token_hash = ? AND s.is_active = 1 AND s.expires_at > ? AND s.last_used_at > ?
+     WHERE s.token_hash = ? AND s.is_active = 1 AND s.expires_at > ? AND s.last_used_at > ? AND s.last_used_at <= ?
        AND u.is_active = 1 AND u.password_hash IS NOT NULL`,
-    [hash, endsAfter, usedAfter],
+    [hash, endsAfter, usedAfter, usedBefore],
   );
 
 export const noteUse = (transaction, { session, at, by }) =>
@@ -52,6 +52,125 @@ export const rolesWith = (database, feature) =>
     [feature],
   );
 
+export const addSession = (transaction, { org, user, hash, expires, at }) =>
+  Number(
+    transaction.run(
+      `INSERT INTO user_session (
+         org_id, user_id, token_hash, last_used_at, expires_at, created_at, created_by, changed_at, changed_by
+       ) VALUES (:org, :user, :hash, :at, :expires, :at, :user, :at, :user)`,
+      [{ org, user, hash, expires, at }],
+    ).lastInsertRowid,
+  );
+
+export const endSession = (transaction, { hash, at }) =>
+  transaction.run(
+    `UPDATE user_session SET is_active = 0, changed_at = :at, changed_by = user_id
+     WHERE token_hash = :hash AND is_active = 1`,
+    [{ hash, at }],
+  );
+
+export const openSessions = (database, { user, endsAfter, usedAfter, usedBefore }) =>
+  database.all(
+    `SELECT id, created_at, expires_at FROM user_session
+     WHERE user_id = ? AND is_active = 1 AND expires_at > ? AND last_used_at > ? AND last_used_at <= ?
+     ORDER BY created_at DESC, id DESC`,
+    [user, endsAfter, usedAfter, usedBefore],
+  );
+
+export const removeSessions = (transaction, { endsAfter, usedAfter }) =>
+  transaction.run('DELETE FROM user_session WHERE is_active = 0 OR expires_at <= ? OR last_used_at <= ?', [
+    endsAfter,
+    usedAfter,
+  ]);
+
+/** after: older ones do not count any more. */
+export const findAttempts = (database, { hash, after }) =>
+  database.get('SELECT failed_count, locked_until FROM sign_in_attempt WHERE email_hash = ? AND changed_at > ?', [
+    hash,
+    after,
+  ]);
+
+export const saveAttempts = (transaction, { org, hash, count, until, at }) =>
+  transaction.run(
+    `INSERT INTO sign_in_attempt (org_id, email_hash, failed_count, locked_until, created_at, changed_at)
+     VALUES (:org, :hash, :count, :until, :at, :at)
+     ON CONFLICT (email_hash) DO UPDATE SET failed_count = :count, locked_until = :until, changed_at = :at, changed_by = NULL`,
+    [{ org, hash, count, until, at }],
+  );
+
+export const forgetAttempts = (transaction, { hash, at, by }) =>
+  transaction.run(
+    `UPDATE sign_in_attempt SET failed_count = 0, locked_until = NULL, changed_at = :at, changed_by = :by
+     WHERE email_hash = :hash`,
+    [{ hash, at, by }],
+  );
+
+export const removeAttempts = (transaction, until) =>
+  transaction.run('DELETE FROM sign_in_attempt WHERE changed_at <= ?', [until]);
+
+/** Without a new version: a page that shows this user is not out of date. */
+export const noteSignIn = (transaction, { user, at }) =>
+  transaction.run('UPDATE user SET last_sign_in_at = :at, changed_at = :at, changed_by = :user WHERE id = :user', [
+    { user, at },
+  ]);
+
+export const findAccount = (database, id) =>
+  database.get(
+    `SELECT u.id, u.org_id, u.code, u.name, u.email, o.code AS org_code, o.name AS org_name, o.is_platform_owner
+     FROM user u JOIN organization o ON o.id = u.org_id WHERE u.id = ?`,
+    [id],
+  );
+
+export const rolesOfUser = (database, user) =>
+  database.all(
+    `SELECT m.project_id, r.code, r.name, r.scope FROM user_role_map m JOIN role r ON r.id = m.role_id
+     WHERE m.user_id = ? AND m.is_active = 1 AND r.is_active = 1 ORDER BY r.sort_order`,
+    [user],
+  );
+
+/** Active rows whose id of another table exists nowhere (S04-2). */
+export const lostRows = (database) =>
+  database.all(
+    `WITH used AS (
+       SELECT 'organization' AS name, org_id, created_by, changed_by FROM organization WHERE is_active = 1
+       UNION ALL SELECT 'user', org_id, created_by, changed_by FROM user WHERE is_active = 1
+       UNION ALL SELECT 'role', org_id, created_by, changed_by FROM role WHERE is_active = 1
+       UNION ALL SELECT 'feature', org_id, created_by, changed_by FROM feature WHERE is_active = 1
+       UNION ALL SELECT 'role_feature_map', org_id, created_by, changed_by FROM role_feature_map WHERE is_active = 1
+       UNION ALL SELECT 'user_role_map', org_id, created_by, changed_by FROM user_role_map WHERE is_active = 1
+       UNION ALL SELECT 'user_session', org_id, created_by, changed_by FROM user_session WHERE is_active = 1
+       UNION ALL SELECT 'user_token', org_id, created_by, changed_by FROM user_token WHERE is_active = 1
+       UNION ALL SELECT 'sign_in_attempt', org_id, created_by, changed_by FROM sign_in_attempt WHERE is_active = 1
+     ), lost AS (
+       SELECT name, 'org_id' AS part FROM used WHERE org_id NOT IN (SELECT id FROM organization)
+       UNION ALL SELECT name, 'created_by' FROM used WHERE created_by NOT IN (SELECT id FROM user)
+       UNION ALL SELECT name, 'changed_by' FROM used WHERE changed_by NOT IN (SELECT id FROM user)
+       UNION ALL SELECT 'user_role_map', 'user_id' FROM user_role_map
+         WHERE is_active = 1 AND user_id NOT IN (SELECT id FROM user)
+       UNION ALL SELECT 'user_role_map', 'role_id' FROM user_role_map
+         WHERE is_active = 1 AND role_id NOT IN (SELECT id FROM role)
+       UNION ALL SELECT 'role_feature_map', 'role_id' FROM role_feature_map
+         WHERE is_active = 1 AND role_id NOT IN (SELECT id FROM role)
+       UNION ALL SELECT 'role_feature_map', 'feature_id' FROM role_feature_map
+         WHERE is_active = 1 AND feature_id NOT IN (SELECT id FROM feature)
+       UNION ALL SELECT 'user_session', 'user_id' FROM user_session
+         WHERE is_active = 1 AND user_id NOT IN (SELECT id FROM user)
+       UNION ALL SELECT 'user_token', 'user_id' FROM user_token
+         WHERE is_active = 1 AND user_id NOT IN (SELECT id FROM user)
+     )
+     SELECT name AS "table", part AS "column", count(*) AS rows FROM lost GROUP BY name, part ORDER BY name, part`,
+  );
+
+/** The same for projects, which another module has. exists(id): whether it has this one. */
+export const lostProjects = (database, exists) => {
+  const used = database.all(
+    `SELECT project_id, count(*) AS rows FROM user_role_map
+     WHERE is_active = 1 AND project_id IS NOT NULL GROUP BY project_id`,
+  );
+  const rows = used.filter(({ project_id }) => !exists(project_id)).reduce((sum, one) => sum + one.rows, 0);
+  return rows === 0 ? [] : [{ table: 'user_role_map', column: 'project_id', rows }];
+};
+
 /** The roles that a feature has in the map, also while the feature or a role is switched off. */
 export const rolesInMap = (database, feature) =>
   database
@@ -62,8 +181,7 @@ export const rolesInMap = (database, feature) =>
     )
     .map(({ code }) => code);
 
-export const findOwner = (database) =>
-  database.get('SELECT id, name FROM organization WHERE is_platform_owner = 1 AND is_active = 1');
+export const findOwner = (database) => database.get('SELECT id, name FROM organization WHERE is_platform_owner = 1');
 
 export const allRoles = (database) => database.all('SELECT code, name, scope, is_reviewer, sort_order FROM role');
 
@@ -186,3 +304,9 @@ export const addToken = (transaction, { org, user, purpose, hash, expires, at, b
      ) VALUES (:org, :user, :purpose, :hash, 'copied', :expires, :at, :by, :at, :by)`,
     [{ org, user, purpose, hash, expires, at, by }],
   );
+
+/** Links that were used, or have ended, before this time. */
+export const removeTokens = (transaction, until) =>
+  transaction.run('DELETE FROM user_token WHERE (is_active = 0 AND changed_at <= :until) OR expires_at <= :until', [
+    { until },
+  ]);

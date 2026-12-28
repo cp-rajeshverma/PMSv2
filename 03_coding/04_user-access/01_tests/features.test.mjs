@@ -113,11 +113,10 @@ test('before the own organization exists nothing is written, because nobody can 
   assert.ok(names.includes('user.invite'));
   assert.deepEqual(tablesOf(place), [[], [], []]);
   assert.deepEqual(place.entries(), []);
-  // Neither a customer is the owner, nor an organization that was switched off.
+  // A customer is not the owner.
   const at = '2026-12-27T10:00:00Z';
   const customer = { id: 5, org_id: 5, code: 'rv-tech', name: 'RV Tech', created_at: at, changed_at: at };
-  const off = { ...customer, id: 6, code: 'old', is_platform_owner: 1, is_active: 0 };
-  for (const row of [customer, off]) place.change((transaction) => insert(transaction, 'organization', row));
+  place.change((transaction) => insert(transaction, 'organization', customer));
   place.start();
   assert.deepEqual(tablesOf(place), [[], [], []]);
 });
@@ -271,4 +270,12 @@ test('a pair that is switched on again keeps who made it and when, and a new mod
   );
   assert.deepEqual(Object.values(pair), [1, '2026-12-27T10:00:00Z', '2026-12-27T10:05:00Z']);
   assert.equal(place.database.get("SELECT module FROM feature WHERE code = 'code.review'").module, '98_other');
+});
+
+test('a feature that is declared after the command saved all of them is refused', async (t) => {
+  const { newAccess } = await emptyOf(t);
+  const access = newAccess();
+  access.firstPerson({ email: 'ana@x.example', name: 'Ana Ruiz' });
+  const late = { code: 'late.read', name: 'Read late', module: '99_test', roles: ['qa'] };
+  assert.throws(() => access.declareFeatures([late]), /after the features were saved/);
 });

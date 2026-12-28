@@ -394,7 +394,7 @@ components:
     Handle: { type: string, pattern: '^[a-z0-9-]{1,90}$', description: 'Name of a user or an organization in an address: nina-park' }
     RoleCode: { type: string, pattern: '^[a-z_]{2,40}$', description: 'project_admin. The roles are data, so the contract has no list of them' }
     FeatureCode: { type: string, pattern: '^[a-z_]{2,30}\.[a-z_]{2,40}$', description: user.invite }
-    Email: { type: string, maxLength: 120, pattern: '^\S+@\S+\.\S+$' }
+    Email: { type: string, maxLength: 120, pattern: '^[A-Za-z0-9.!#$%&''*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$', description: 'Plain Latin letters only: with others two addresses can look the same and belong to two accounts (RULE-ACC-02)' }
     Name: { type: string, minLength: 1, maxLength: 80 }
     Secret: { type: string, pattern: '^[A-Za-z0-9_-]{43}$', description: 32 random bytes }
     NewPassword: { type: string, minLength: 12, maxLength: 200 }

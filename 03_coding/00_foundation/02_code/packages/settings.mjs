@@ -2,6 +2,7 @@
 import { isIP } from 'node:net';
 import { normalize } from 'node:path';
 import { isComplete } from './paths.mjs';
+import { hasHidden } from './text.mjs';
 
 /**
  * Reads the wanted settings, for example { PORT: { read: port }, HOST: { read: ipAddress, default: '127.0.0.1' } }.
@@ -52,9 +53,8 @@ export function webAddress(value) {
 
 /** A name that people see, for example of an organization. */
 export function shortName(value) {
-  const name = value.trim().replace(/ +/g, ' ');
-  if (name.length > 80 || /\p{Cc}/u.test(name))
-    throw new Error('must be a name in one line, with at most 80 characters');
+  const name = value.trim().replace(/ +/g, ' ').normalize('NFC');
+  if (name.length > 80 || hasHidden(name)) throw new Error('must be a name in one line, with at most 80 characters');
   return name;
 }
 

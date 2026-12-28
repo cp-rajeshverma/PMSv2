@@ -17,14 +17,22 @@ const addKey = (database, key, created) =>
 const keys = (database) => database.all('SELECT request_key FROM request_key').map((row) => row.request_key);
 
 /** An installation with the nightly job. "night" runs it as at a start after a missed night. */
-async function place(t, changes = {}) {
+async function place(t, changes = {}, modules = {}) {
   const at = installation(t);
   const database = await at.open();
   const jobs = createJobs({ database, now: at.now, log: at.log });
   const { backupFolder, now, log } = at;
   const databaseFile = join(at.root, 'sia.db');
   jobs.declare(
-    nightlyBackup({ app: 'sia', database: { ...database, ...changes }, databaseFile, backupFolder, now, log }),
+    nightlyBackup({
+      app: 'sia',
+      database: { ...database, ...changes },
+      databaseFile,
+      backupFolder,
+      now,
+      log,
+      ...modules,
+    }),
   );
   const night = async () => {
     jobs.open();
@@ -212,4 +220,31 @@ test('S08-4: a backup that is stopped leaves no file that looks complete', async
   await assert.rejects(database.backup('nightly', { signal: stop.signal }), /stopped/);
   await quiet();
   assert.deepEqual(backups(), []);
+});
+
+test('S04-2, S04-9: every night modules remove what is old before the backup, and name rows that point to nothing', async (t) => {
+  const removeOld = (transaction) => transaction.run("DELETE FROM request_key WHERE request_key = 'of a module'");
+  const lost = { table: 'user_role_map', column: 'role_id', rows: 2 };
+  const modules = { removeOld, lostRows: () => [{ ...lost, name: 'Ana' }] };
+  const { database, night, open, backups, backupFolder, events } = await place(t, {}, modules);
+  addKey(database, 'of a module', '2026-12-27T09:00:00Z');
+  await night();
+  assert.deepEqual(keys(database), []);
+  assert.deepEqual(keys(await open({ file: join(backupFolder, backups()[0]) })), []);
+  assert.deepEqual(events('rows_point_to_nothing'), [{ level: 'warn', event: 'rows_point_to_nothing', ...lost }]);
+});
+
+test('Backup: a mistake in a module is in the log, and the backup is made all the same', async (t) => {
+  const fail = (text) => () => {
+    throw new Error(text);
+  };
+  const { night, backups, events } = await place(t, {}, { removeOld: fail('one'), lostRows: fail('two') });
+  await night();
+  assert.equal(backups().length, 1);
+  assert.deepEqual(
+    events('module_failed').map(({ error }) => error),
+    ['one', 'two'],
+  );
+  assert.equal(events('nightly_state').length, 1);
+  assert.equal(events('job_done').length, 1);
 });
