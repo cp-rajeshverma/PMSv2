@@ -360,7 +360,7 @@ Done with the approval of this design:
 | BRD of `03_activity-log`, list of actions | "Load the library" by SIA itself, and "Import a new version", in the area Templates, packs and models |
 | Feature list, "Library content at the start" | A line for domains, regions, data types and notices |
 
-With story 20: README of the code (commands, `library-file`), `npm run check` compares `library.json` with the files, the build gets the script `library`, and the start hands its log to the modules. With story 21: [what `01_project` changes](#what-stories-21-and-22-need).
+With story 20: README of the code (commands, `library-file`), `npm run check` compares `library.json` with the files, the build gets the script `library`, and the start hands its log to the modules. Done with story 21: [what `01_project` changes](#what-stories-21-and-22-need).
 
 ## Order of building
 
@@ -372,6 +372,8 @@ Story 20, server only:
 4. `current()`, with the lines in the log about another version. The start hands it over in story 21, when `01_project` uses it.
 
 **Built on 29 December 2026** with story 20. What the build made clearer is in the text above: the comparison with `main`, names of files and folders, `library_wrong`, the preview, and what it means to take an import back. "Not in the future" counts from the place on earth where the day begins first.
+
+**Used by `01_project`** since 29 December 2026, with story 21. Differs from the text above in one point: a pack that is no longer offered can still be saved as a removed one, also by a project that never had it.
 
 ## Open questions
 

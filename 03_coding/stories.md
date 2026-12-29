@@ -157,6 +157,16 @@ On 29 December 2026, with the design of `08_configuration`, loading part.
 |---|---|
 | 21 | The gaps in `01_project` that the design names under [what stories 21 and 22 need](../02_design/08_configuration/01_solution/solution.md#what-stories-21-and-22-need): `offered`, the list of packs, "Starter" and "No longer offered". Mockup and UX get the two words first |
 
+Decided while story 21 was built, on 29 December 2026, and reported to Rajesh Verma with it. Details are in the [design](../02_design/01_project/01_solution/solution.md#saving-choices).
+
+| Story | Decided |
+|---|---|
+| 21 | A new revision gets rows of its own for the ticks that count. Those of the earlier revision never change |
+| 21 | The server remembers every removed pack, also when a request forgets it. Only choosing it again takes that back |
+| 21 | A pack that only SIA ticked is no unsaved text. Until the next save it says "not saved yet" |
+| 21 | "Other" needs its description before sending, also as secondary domain |
+| 21 | "Configuration in force" shows profile, packs with their revision, and compliance owner. Models follow with their capability |
+
 ## Open points
 
 | Point | Decide with |
@@ -171,7 +181,7 @@ On 29 December 2026, with the design of `08_configuration`, loading part.
 | Tests in Firefox (S11-8). It is not installed on the development computer, and the helper of the tests controls only Edge and Chrome. Decided by Rajesh Verma on 28 December 2026: later | Before go-live |
 | The dialog "Sign in again" says "Your session has ended. This page stays as it is." and shows the email. The mockup says "after a time without use", which is not always the reason. The mockup gets the new text | With the other texts of user access, before step 2 |
 | Who confirms the starter packs, and how a project learns that a new pack may concern it | Before the first project with sensitive data of a real customer; the page for packs (CFG-03) |
-| The page of a project lists everything that is missing for the approval, also what has no field yet: domain, region and data types | Story 21 |
+| Somebody who may open a project but not prepare one (`project.read` without `project.prepare`) cannot open its page, because the lists need the second feature. Today both belong to the same roles | The page for the features of a role |
 | Two windows next to each other: when somebody else signs in in one, the other stays visible until its next request | Accepted, look at it again before go-live |
 | "What each role may do" has no page yet, so "Your account" has no link to it | Step 2 of user access |
 | The key flow of user access in the UX (a project admin brings a designer into the project) needs inviting. Until then the whole path of a person is tested: link, account, new password, out and in | Step 2 of user access |

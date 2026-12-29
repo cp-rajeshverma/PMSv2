@@ -54,6 +54,8 @@ h3:not(:first-child) {
 
 /* Long names and emails are broken, so that a narrow screen does not become wider. */
 .kv dd,
+.pick > span,
+.ticks span,
 .above {
   min-width: 0;
   overflow-wrap: anywhere;

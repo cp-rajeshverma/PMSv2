@@ -7,29 +7,64 @@
         "sub_domains": [
           {
             "id": "software-development",
-            "name": "Software development"
+            "name": "Software development",
+            "offered": true
           },
           {
             "id": "platforms-and-tools",
-            "name": "Platforms and tools"
+            "name": "Platforms and tools",
+            "offered": true
           }
-        ]
+        ],
+        "offered": true
       }
     ],
     "regions": [
       {
         "id": "in",
-        "name": "India"
+        "name": "India",
+        "offered": true
       }
     ],
     "data_types": [
       {
         "id": "personal",
-        "name": "Personal data of people"
+        "name": "Personal data of people",
+        "offered": true
       },
       {
         "id": "none",
-        "name": "None of these"
+        "name": "None of these",
+        "offered": true
+      }
+    ],
+    "packs": [
+      {
+        "id": "dpdp",
+        "short_name": "DPDP",
+        "name": "DPDP Act (India)",
+        "revision": "r0.2",
+        "confirmed": {
+          "by": "Data protection officer",
+          "on": "2026-12-01"
+        },
+        "offered": true
+      },
+      {
+        "id": "iso-27001",
+        "short_name": "ISO 27001",
+        "name": "ISO/IEC 27001 (information security)",
+        "revision": "r0.1",
+        "confirmed": null,
+        "offered": true
+      },
+      {
+        "id": "safe",
+        "short_name": "SAFe",
+        "name": "SAFe (agile delivery)",
+        "revision": "r0.1",
+        "confirmed": null,
+        "offered": false
       }
     ],
     "workspace": "D:\\sdlcpipe\\workspace"

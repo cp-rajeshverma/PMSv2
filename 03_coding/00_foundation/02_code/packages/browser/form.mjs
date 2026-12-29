@@ -21,6 +21,38 @@ export function field({ name, label, type = 'text', autocomplete, hint, value, l
     <span class="hint" id="${name}-hint">${hint}</span></div>`;
 }
 
+/**
+ * One of a list. options: [{ id, name }]. value: the id, or nothing. none: the words for nothing. isFixed: only to read,
+ * as a field with the name, because the keyboard would not reach a list that is switched off.
+ */
+export function choice({ name, label, options, value, none, hint, isFixed }) {
+  if (isFixed) {
+    const shown = options.find(({ id }) => id === value)?.name ?? none;
+    return field({ ...{ name, label, hint, isFixed, value: shown, autocomplete: 'off' } });
+  }
+  return html`<div class="field"><label for="${name}">${label}</label>
+    <select id="${name}" name="${name}" aria-describedby="${name}-hint"><option value="">${none}</option>${options.map(
+      ({ id, name: text }) => html`<option value="${id}"${id === value && html` selected`}>${text}</option>`,
+    )}</select><span class="hint" id="${name}-hint">${hint}</span></div>`;
+}
+
+/** Any number of a list. options: [{ id, name, tag }]. chosen: ids. Needs a hintPlace with the same name in the form. */
+export const ticks = ({
+  name,
+  legend,
+  options,
+  chosen,
+  isFixed,
+}) => html`<fieldset class="plain" aria-describedby="${name}-hint">
+  <legend>${legend}</legend><div class="ticks">${options.map(
+    ({ id, name: text, tag }) =>
+      html`<label><input type="checkbox" id="${name}-${id}" name="${name}" value="${id}"${
+        chosen.includes(id) && html` checked`
+      }${isFixed && html` disabled`}><span>${text}${tag && html` <span class="tag">${tag}</span>`}</span></label>`,
+  )}</div></fieldset>`;
+/** What is wrong with ticks of this name is said here. */
+export const hintPlace = (name) => html`<div class="field"><span class="hint" id="${name}-hint"></span></div>`;
+
 /** Shows what was typed in every password field of the form. */
 export const showPassword = html`<label class="pick"><input type="checkbox" data-show><span>Show password</span></label>`;
 
@@ -49,22 +81,31 @@ export function startForm(view, { check = () => ({}), send, failed = () => {} })
   const hints = new Map([...element.querySelectorAll('.hint')].map((hint) => [hint.id, hint.textContent]));
   let isBusy = false;
 
-  const mark = (input, text) => {
-    const hint = element.querySelector(`#${input.id}-hint`);
-    if (text) input.setAttribute('aria-invalid', 'true');
-    else input.removeAttribute('aria-invalid');
+  const hintOf = (name) => element.querySelector(`#${name}-hint`);
+  /** Ticks of one question have the same name, and one hint. */
+  const mark = (name, text) => {
+    for (const input of [...element.elements].filter((one) => one.name === name)) {
+      if (text) input.setAttribute('aria-invalid', 'true');
+      else input.removeAttribute('aria-invalid');
+    }
+    const hint = hintOf(name);
     hint.className = text ? 'fail' : 'hint';
     hint.textContent = text ?? hints.get(hint.id);
   };
   /** Gives false when none of them is a field of this form. */
   const markAll = (wrong) => {
     const found = [...element.elements].filter(({ name }) => name && Object.hasOwn(wrong, name));
-    for (const input of found) mark(input, wrong[input.name]);
+    for (const name of new Set(found.map((input) => input.name))) mark(name, wrong[name]);
     found[0]?.focus();
     return found.length > 0;
   };
 
-  element.addEventListener('input', ({ target }) => target.getAttribute('aria-invalid') && mark(target));
+  element.addEventListener('input', ({ target: { name } }) => {
+    if (name && hintOf(name)?.className === 'fail') mark(name);
+  });
+  element.addEventListener('click', (event) => {
+    if (isBusy && event.target.type === 'checkbox') event.preventDefault(); // it knows no "only to read"
+  });
   const isShown = element.querySelector('[data-show]');
   const passwords = [...element.querySelectorAll('[type=password]')];
   isShown?.addEventListener('change', () => {
@@ -72,12 +113,13 @@ export function startForm(view, { check = () => ({}), send, failed = () => {} })
   });
   const setTyping = (isOn) => {
     for (const input of element.querySelectorAll('input:not(.fixed), textarea:not(.fixed)')) input.readOnly = !isOn;
+    for (const list of element.querySelectorAll('select')) list.disabled = !isOn;
   };
   element.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (isBusy) return;
     show(notice, html``);
-    for (const input of element.querySelectorAll('[aria-invalid]')) mark(input);
+    for (const hint of element.querySelectorAll('.fail')) mark(hint.id.replace(/-hint$/, ''));
     const values = Object.fromEntries(new FormData(element));
     if (markAll(check(values))) return;
     isBusy = true;

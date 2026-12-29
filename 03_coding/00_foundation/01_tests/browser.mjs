@@ -24,20 +24,29 @@ const soon = () => new Promise((done) => setTimeout(done, 25));
 /**
  * How long a page had. Before a browser shows a new page it starts a program for it. When the computer checks every
  * program that starts, this can take 48 seconds although the server has answered: measured on 28 December 2026, while
- * the page itself needed 0.2 seconds. So this time has a limit of its own. now: gives milliseconds.
+ * the page itself needed 0.2 seconds. So this time has a limit of its own. Meanwhile the other pages of the browser wait
+ * too: on 29 December 2026 a save needed up to 8 seconds beside such a start, and 0.5 otherwise. So it counts for none
+ * of them. now: gives milliseconds.
  */
 export function pageTime(now) {
-  let startedAt; // while the browser has not shown the new page yet
+  const pages = new Set(); // that the browser has not shown yet
+  let startedAt; // of the first one of them
   let before = 0;
   const starting = () => before + (startedAt === undefined ? 0 : now() - startedAt);
+  const closed = (page) => {
+    if (!pages.delete(page) || pages.size > 0) return;
+    before = starting();
+    startedAt = undefined;
+  };
   return {
-    /** An event of the browser. The wait for the server counts for the page, so this begins with its answer. */
-    on(method, { type } = {}) {
-      if (method === 'Network.responseReceived' && type === 'Document') startedAt ??= now();
-      if (method === 'Page.frameNavigated' || method === 'Page.frameStoppedLoading') {
-        before = starting();
-        startedAt = undefined;
+    closed,
+    /** An event of a page. The wait for the server counts for the page, so this begins with its answer. */
+    on(method, { type } = {}, page = undefined) {
+      if (method === 'Network.responseReceived' && type === 'Document') {
+        pages.add(page);
+        startedAt ??= now();
       }
+      if (method === 'Page.frameNavigated' || method === 'Page.frameStoppedLoading') closed(page);
     },
     /** A new wait. problem(): why it has been too long, or undefined. */
     start() {
@@ -82,6 +91,7 @@ async function startBrowser(file) {
     socket.onerror = failed;
   });
 
+  const time = pageTime(Date.now); // one for all pages
   const waiting = new Map();
   const listeners = new Map(); // of each page
   let number = 0;
@@ -105,8 +115,12 @@ async function startBrowser(file) {
     /** A page that shares nothing with the other ones, neither cookies nor what is stored. */
     async newPage(t) {
       const { browserContextId } = await call('Target.createBrowserContext');
-      t.after(() => call('Target.disposeBrowserContext', { browserContextId }));
-      const openTab = () => newTab(browserContextId);
+      const tabs = [];
+      t.after(() => {
+        for (const tab of tabs) time.closed(tab);
+        return call('Target.disposeBrowserContext', { browserContextId });
+      });
+      const openTab = () => newTab(browserContextId, tabs);
       return { ...(await openTab()), openTab }; // openTab: another tab, with the same cookies and the same store
     },
     async close() {
@@ -122,15 +136,15 @@ async function startBrowser(file) {
     },
   };
 
-  async function newTab(browserContextId) {
+  async function newTab(browserContextId, tabs) {
     const { targetId } = await call('Target.createTarget', { url: 'about:blank', browserContextId });
     const { sessionId } = await call('Target.attachToTarget', { targetId, flatten: true });
     const send = (method, params) => call(method, params, sessionId);
     const problems = []; // what the browser refused or could not do
-    const time = pageTime(Date.now);
+    tabs.push(sessionId);
     let shown = 0; // how many pages the browser has shown
     listeners.set(sessionId, (method, params) => {
-      time.on(method, params);
+      time.on(method, params, sessionId);
       if (method === 'Page.frameNavigated') shown += 1;
       if (method === 'Runtime.exceptionThrown')
         problems.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text);
@@ -196,7 +210,7 @@ function pageOf(send, problems, { time, shown }) {
     },
     /** One key, as a person presses it. */
     async press(key) {
-      const codes = { Tab: 9, Enter: 13, Escape: 27, ArrowUp: 38 };
+      const codes = { Tab: 9, Enter: 13, Escape: 27, ArrowUp: 38, ArrowDown: 40, ' ': 32 };
       const event = { key, code: key, windowsVirtualKeyCode: codes[key], ...(key === 'Enter' ? { text: '\r' } : {}) };
       await send('Input.dispatchKeyEvent', { type: 'keyDown', ...event });
       await send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
@@ -206,7 +220,10 @@ function pageOf(send, problems, { time, shown }) {
       await read(`(() => { const one = document.querySelector('[name="${name}"]'); one.focus(); one.select(); })()`);
       await send('Input.insertText', { text });
     },
-    /** Without a connection, or with one again. */
+    /**
+     * Without a connection, or with one again. The browser says that it is done a little too early: 6 of 1000 times the
+     * next request still went the other way. So this asks until it is true, and not with fetch, which a test can replace.
+     */
     offline: async (offline) => {
       await send('Network.emulateNetworkConditions', {
         offline,
@@ -214,6 +231,9 @@ function pageOf(send, problems, { time, shown }) {
         downloadThroughput: -1,
         uploadThroughput: -1,
       });
+      const isReached =
+        "new Promise((done) => { const one = new XMLHttpRequest(); one.onload = () => done(true); one.onerror = () => done(false); one.open('HEAD', '/'); one.send(); })";
+      await until(`${isReached}.then((isReached) => isReached !== ${offline})`);
     },
     /** Waits until the page has been drawn with it, because only then its scripts know. */
     async size(width, height = 800) {

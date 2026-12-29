@@ -697,7 +697,7 @@ export const projectPageTests = (siteOf) => {
         assert.equal(await typedIn('title'), 'Changed');
         await offline(false);
         await read(
-          '{ const real = window.fetch; window.fetch = async (...given) => { const answer = await real(...given); await new Promise((done) => { window.late = done; }); return answer; }; }',
+          "{ const real = window.fetch; window.fetch = async (url, more) => { const answer = await real(url, more); if (more?.method === 'PUT') await new Promise((done) => { window.late = done; }); return answer; }; }",
         );
         await click('[data-save=update]');
         await until('window.late !== undefined');
@@ -981,7 +981,7 @@ export const projectPageTests = (siteOf) => {
           }
           assert.equal(await read(FITS), true, what);
           const nameless =
-            "[...document.querySelectorAll('input, textarea')].filter((one) => !one.labels.length).length";
+            "[...document.querySelectorAll('input, select, textarea')].filter((one) => !one.labels.length).length";
           assert.equal(await read(nameless), 0, what);
         };
         await size(1280);
@@ -1023,7 +1023,7 @@ export const projectPageTests = (siteOf) => {
         await size(1280);
         await read("document.querySelector('h1').focus()");
         const order = [];
-        for (let i = 0; i < 12; i += 1) {
+        for (let i = 0; i < 31; i += 1) {
           await press('Tab');
           order.push(
             await read(
@@ -1033,7 +1033,13 @@ export const projectPageTests = (siteOf) => {
           assert.notEqual(await read('getComputedStyle(document.activeElement).outlineStyle'), 'none');
         }
         assert.deepEqual(order, [
-          ...['title', 'description', 'customer', 'code', 'compliance_owner'],
+          ...['title', 'description', 'customer', 'code', 'primary_domain', 'secondary_domain', 'other_sub_domains'],
+          ...[
+            ...Array(7).fill('regions'),
+            ...Array(6).fill('data_types'),
+            ...Array(3).fill('packs'),
+            'compliance_owner',
+          ],
           ...['repository_folder', 'choose', 'output_folder', 'choose', 'check', 'update', 'revision'],
         ]);
         // A long text can be read with the keyboard also when nobody may change it.

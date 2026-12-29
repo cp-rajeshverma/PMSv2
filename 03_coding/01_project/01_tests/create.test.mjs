@@ -123,28 +123,6 @@ test('RULE-PRJ-04: characters that nobody can see are taken out of the descripti
   assert.equal(save({ description: '\u200b\u2060' }).data.profile.description, '');
 });
 
-test('what has no check yet is refused, so nothing unchecked is saved', async (t) => {
-  const { create, all } = await siaOf(t);
-  const before = all();
-  const later = {
-    primary_domain: 'it',
-    other_domain: 'x',
-    secondary_domain: 'it',
-    sub_domains: ['a'],
-    other_sub_domains: 'x',
-    regions: ['in'],
-    data_types: ['none'],
-    packs: ['dpdp'],
-    packs_removed: ['dpdp'],
-  };
-  for (const [name, value] of Object.entries(later))
-    assert.deepEqual(
-      refusal(() => create({ [name]: value })),
-      [422, 'not_built', { [name]: 'This cannot be saved yet.' }],
-    );
-  assert.deepEqual(all(), before);
-});
-
 test('a new customer becomes an organization, and the same name in another form does not', async (t) => {
   const { create, database } = await siaOf(t);
   create({ customer: 'Münch & Söhne' });

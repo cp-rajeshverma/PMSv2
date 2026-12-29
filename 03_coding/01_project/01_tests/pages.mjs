@@ -1,8 +1,9 @@
-// Project setup in a real browser, with the real modules of SIA. One file for each browser uses it.
+// Project setup in a real browser, with the real modules of SIA. Two files for each browser use it.
 import assert from 'node:assert/strict';
 import { browserTests, CONTRAST, FITS } from '../../00_foundation/01_tests/browser.mjs';
 import { freePort } from '../../04_user-access/01_tests/pages.mjs';
 import { cheapHash, PASSWORD } from '../../04_user-access/01_tests/site.mjs';
+import { choicePageTests } from './choice-pages.mjs';
 import { folderPageTests } from './folder-pages.mjs';
 import { PEOPLE, siaOf } from './place.mjs';
 import { projectPageTests } from './project-pages.mjs';
@@ -428,8 +429,13 @@ const tests = [
   ],
 ];
 
-/** name: Edge or Chrome. */
-export const projectTests = (name) =>
-  browserTests(name, [...tests, ...projectPageTests(siteOf), ...folderPageTests(siteOf)], (parts) => {
+const run = (name, some) =>
+  browserTests(name, some, (parts) => {
     ({ browser, pages } = parts);
   });
+/**
+ * name: Edge or Chrome. In two files for each browser, because all of them together take longer than one file may.
+ * Each test starts programs for its pages, and Windows can take seconds to check each of them.
+ */
+export const projectTests = (name) => run(name, [...tests, ...projectPageTests(siteOf)]);
+export const projectPartTests = (name) => run(name, [...folderPageTests(siteOf), ...choicePageTests(siteOf)]);

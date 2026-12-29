@@ -21,7 +21,7 @@ export function modulesOf({ database, now, settings, folders, log }) {
     projectsOfCustomer: (organization) => projects.projectsOfCustomer(organization),
     mayOpenSetup: (person) => projects.mayOpenSetup(person),
   });
-  projects = projectService({ database, now, activity, access, folders });
   const library = libraryService({ database, now, activity, access, log });
+  projects = projectService({ database, now, activity, access, folders, library: library.current });
   return { access, projects, library };
 }

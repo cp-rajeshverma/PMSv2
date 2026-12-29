@@ -159,7 +159,7 @@ export const signInTests = [
   [
     'an incomplete link, no connection and a forgotten password have pages that say what to do',
     async (t) => {
-      const { open, titled, address, link, offline, read, text, goTo } = await pagesOf(t);
+      const { open, titled, address, link, offline, read, text, goTo, until } = await pagesOf(t);
       for (const part of ['', '#/welcome', '#/welcome/abc', '#/other/x']) {
         await goTo(`${address}/link${part}`);
         await titled('This link is not complete');
@@ -175,6 +175,7 @@ export const signInTests = [
       await offline(true);
       await read(`location.hash = '${new URL(invitation).hash}'`);
       await titled('Your link');
+      await until("document.querySelector('[data-again]') !== null"); // the title is there while it still loads
       await offline(false);
       await read("document.querySelector('[data-again]').click()");
       await titled('Welcome to SIA');

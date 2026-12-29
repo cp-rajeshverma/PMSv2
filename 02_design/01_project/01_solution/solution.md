@@ -57,7 +57,7 @@ A module never calls one that is built later (S01-4). That is why the run module
 
 ### What it needs from the foundation
 
-Access, activity, folders, jobs and exchange exist. The library is built before domains, regions, data types and packs can be chosen. Until then the service refuses these fields.
+All of these exist.
 
 | Part | Needed here | Its own design |
 |---|---|---|
@@ -79,6 +79,7 @@ erDiagram
 The lines show meaning. They are not foreign keys. `organization` belongs to `04_user-access`.
 
 - `project` holds identity and status. `project_revision` holds what was entered. `project_approval` holds every step of the approval and is only added to.
+- **Ticks** are rows of their own for each revision. A tick that is taken away stays as a row that does not count. A new revision gets new rows for the ticks that count, and those of the earlier one stay as they are.
 - "Save" changes the current revision. When that revision is approved, and always with "Save as revision", SIA copies it to the next number and changes the copy. `2` in the table is `r0.2` for people. An approved revision is never changed.
 - **Archived is `is_active` = 0.** The status stays as it was, so restoring needs no second column. Pages and API still show the status "Archived".
 - **The customer is an organization,** not a text. The page sends a name. Access finds the organization, or creates it, in the same transaction. Capital letters and extra spaces make no difference. If the name is corrected later, every project shows the new one.
@@ -100,14 +101,14 @@ All rules are in the service (ADR-010). The last column names the function that 
 | 04 Description | Length in the contract | Contract |
 | 05 A person decides | Suggestions are a separate request that saves nothing | `suggest` |
 | 06 When a pack is suggested | [Suggesting packs](#suggesting-domains-and-packs) | `suggest` |
-| 07 A decision is kept | Removed packs are stored as `pack_removed` and sent with each suggestion request | `suggest` |
+| 07 A decision is kept | Removed packs are stored as `pack_removed` and sent with each suggestion request. A saved pack that a save leaves out becomes a removed one, and only choosing it again takes that back, also when a request forgets it | `suggest`, `saveProject` |
 | 08 Packs are checklists | `not_covered` in the answer; fixed text on the page | `suggest` |
 | 09 Default folder | [Default folders](#default-folders) | `suggest` |
 | 10 One repository each | Real paths of all projects are compared: same, inside or above. Both folders of every project count, also archived ones, and after the first approval also those of earlier revisions: SIA may have written there. The folder of the platform is that of the running code, the database, the backups and the exchange, not a clone of its repository in the workspace | `saveProject`, `checkFolders` |
 | 11 Folders on the server | Every path goes through the folders module (AD-11) | Folders module |
 | 12 Folders of the server only | The page has no other way to choose a folder | Page |
 | 13 Output folder | Not the repository and not above it. Writing goes only through the folders module | `saveProject`, `checkFolders`, folders module |
-| 14 Complete before sending | The service lists what is missing. The folder check runs again when sending. After the approval nobody checks again, so an approved project cannot lose what it needed: description, customer and folders, and the other parts once they can be saved. Other folders are created and pass the check before they are saved | `sendProject`, `saveProject` |
+| 14 Complete before sending | The service lists what is missing. The folder check runs again when sending. After the approval nobody checks again, so an approved project cannot lose what it needed: description, customer, domain, regions, data types and folders. Other folders are created and pass the check before they are saved | `sendProject`, `saveProject` |
 | 15 Locked in review | No save while the status is in review, or while archived | `saveProject` |
 | 16 Own project | Allowed. The activity entry says "own project" | `approveProject` |
 | 17 Change after approval | An approved revision cannot change; the next save copies it | `saveProject` |
@@ -115,6 +116,7 @@ All rules are in the service (ADR-010). The last column names the function that 
 | 19 Who archives | Feature of the route; not while in review | `check`, `archiveProject` |
 | 20 What archiving does | `is_active` = 0, the status stays; `onArchive`; there is no request to delete a project | `archiveProject`, `restoreProject` |
 | 21 Compliance owner | Optional text | Contract |
+| CFG-16 No longer offered | An id has to be offered, unless the current revision has it already | `saveProject`, `createProject` |
 | 22 Standard folders | [Creating folders](#creating-folders) | Folders module |
 
 ## Details worth fixing now
@@ -127,15 +129,37 @@ First letters of the words, then the next consonants of the last word, up to thr
 - Accents are removed, and only the letters A to Z count. "Children's" is one word, "E-commerce" are two.
 - The page asks 300 ms after the last key in the title, and only while the code is empty or suggested. A code that the person typed stays.
 - A suggestion can be taken by somebody else before the save. Then the save is refused at the field.
-- Until the story about the library, the same answer gives no domains and no packs.
 
 ### Suggesting domains and packs
 
 - The second domain differs from the first. `saveProject` refuses the same one twice, with the message at the field.
 - **Domain:** whole words of title and description are compared with the words of each domain, also with an added "s". The two domains with the most words are suggested. If equal, the order of the library decides.
 - **Pack:** a domain or a data type matches, and the region matches when the pack names regions. Without a region the pack is suggested with "check the region".
-- **Tick:** a suggested pack is ticked unless its id is in `packs_removed`. A saved pack that no longer matches stays ticked in the group "chosen earlier".
+- **Words** are returned as they are in the text: "patients". A letter with an apostrophe is a word of its own, so "bank's" has the word "bank".
+- **Tick:** a suggested pack is ticked unless its id is in `packs_removed`. A saved pack that no longer matches stays ticked in the group "chosen earlier". Which packs are saved is read by the server, and only for somebody who may open the project. A pack that SIA ticked and nobody saved disappears when it no longer matches.
+- **No longer offered:** such domains and notices are left out. Such a pack is there only for a project that has it, always under "chosen earlier".
+- **A pack in both lists,** chosen and removed, counts as chosen.
 - The page asks 300 ms after the last key. A late answer to an older request is ignored.
+
+### Saving choices
+
+- Each id has to exist. A sub-domain belongs to one of the two domains. "None of these" stands alone. Each mistake is said at its question.
+- A project that keeps a domain that is no longer offered can still choose its sub-domains, as long as they are offered.
+- A pack that is no longer offered can still be named as removed, because that is a decision against it. So a page from before an import can always be saved.
+- "Other" needs a description, as primary and as secondary domain, before the project can be sent. Without "Other" its description is not kept, because nobody sees the field then.
+- The entry of a save has the names of the choices before and after, a sub-domain with its domain.
+- Every night the service looks for ids of the library that exist nowhere, in domains and in ticks that count.
+
+### Choices on the page
+
+- The page gets the lists with the project (`getProjectOptions`) and asks for suggestions when it opens and 300 ms after each change that matters. A project that has folders sends its repository along, so no disk is asked.
+- A pack that only SIA ticked is no text of the person, like a default folder. It is saved with the next save, and until then the page says "not saved yet". So nothing is lost when somebody saves before the suggestion came.
+- After a form was sent without an answer, SIA changes no tick and no folder, until the person changes something. This also holds after a reload. So a repeat is the same request.
+- Without suggestions the page shows the chosen packs with their names, and those that the person has just changed. When earlier suggestions are there, they stay. Below them is the message with "Try again".
+- The page keeps which packs the person decided about with the text that is not saved yet. A decision that was taken back is no unsaved text.
+- The primary domain is switched off in the list for the secondary one. While the page is open, it remembers ticked sub-domains and a secondary domain that had to go, because the arrow keys pass over other domains.
+- "Keep my text" after a conflict takes a sub-domain of the person together with their domains.
+- When the form can only be read, the ticks are the saved ones. The suggestions still give the reasons and what is not covered.
 
 ### Default folders
 
@@ -293,6 +317,8 @@ Changed on 28 December 2026 with story 17: `for_setup`, `can.setup` and `mayOpen
 Changed on 28 December 2026 with story 18: details of [suggesting a code](#suggesting-a-code), characters that nobody can see, [text that is not saved yet](#text-that-is-not-saved-yet), and the texts for a missing title and a wrong code, which are in the contract (`x-text`).
 
 Changed on 29 December 2026 with story 19: [default folders](#default-folders), [saving](#saving), [creating folders](#creating-folders), [the check](#checking-the-output-folder) and [the list](#the-list-of-folders), folders of earlier revisions (rule 10), and two columns for what is wrong. In the contract: `chosen_code` and `repository_folder` for a suggestion, and `folders_problem` in its answer.
+
+Changed on 29 December 2026 with story 21: [suggesting domains and packs](#suggesting-domains-and-packs), [saving choices](#saving-choices), [choices on the page](#choices-on-the-page), ticks of a new revision, and rules 07, 14 and CFG-16. In the contract: `offered`, `confirmed`, the list `packs`, and an empty `workspace` while SIA cannot reach it, as approved by Rajesh Verma with the design of `08_configuration`.
 
 ## Approval
 

@@ -90,7 +90,7 @@ A platform admin decides, and the reason should say who it was. It is in the act
 | `library_older` | An earlier build runs |
 | `library_wrong` | The library of the build has mistakes, all named. When nothing is loaded yet, SIA does not start |
 
-In all of them SIA goes on with what is loaded. Other modules get the lists with `current()` of the library service.
+In all of them SIA goes on with what is loaded. Other modules get the lists with `current()` of the library service. `modules.mjs` hands it to the project service. A test of projects has the real library, see `siaOf` in `01_project/01_tests/place.mjs`. What an import means for projects is tested in `08_configuration/01_tests/projects.test.mjs`.
 
 ## Backup
 
@@ -155,7 +155,7 @@ Browser code is in a folder `browser` of each part. `pages.mjs` makes the pages 
 | Stored in the browser | Only through `keep.mjs` (AD-12) |
 | Text that is not saved | A page with a form takes `textOf('project/SDC')` of `unsaved.mjs`: `open` once it is shown, `keep` with every change, `drop` after saving. Leaving, closing and signing out then ask by themselves |
 | History of the browser | The frame keeps the place of each page in `history.state`. Whoever calls `replaceState` hands on `history.state` |
-| Forms | With `form.mjs`: labels, a button beside a field, errors at their field, sending only once, no typing while it is sent. `dialog.mjs` shows one on top of the page, and `start` makes its own content work |
+| Forms | With `form.mjs`: labels, lists (`choice`), ticks (`ticks` with a `hintPlace`), a button beside a field, errors at their field, sending only once, no typing while it is sent. `dialog.mjs` shows one on top of the page, and `start` makes its own content work |
 | First page and menu | `application.mjs` chooses them by `can` of the own account. An entry of the menu is hidden only when the server also refuses what its page asks for |
 | Status | With `badge` of `status.mjs`: colour, symbol and word |
 | Answers of the server | With `ask` of `api.mjs`. It names the person of the page in each request. When the session ended, it lets the person sign in again and repeats the request. When somebody else is signed in, the page is covered. `loadPage` shows grey bars until the answer is there |
@@ -165,7 +165,7 @@ Browser code is in a folder `browser` of each part. `pages.mjs` makes the pages 
 
 `npm run check` looks for all of this. Tests in Edge and Chrome use `01_tests/browser.mjs`. A browser that is not installed is left out.
 
-**How long a browser test waits:** a page has 20 seconds. The time between the answer of the server and the moment the browser shows the page does not count. The browser starts a program for the page then, and on a computer that checks every program this took up to 48 seconds. That time has its own limit of 100 seconds and its own message. Each address that a test opens can start a program, so a test opens few.
+**How long a browser test waits:** a page has 20 seconds. The time between the answer of the server and the moment the browser shows the page does not count. This holds for all pages of the same browser, because the others wait too. The browser starts a program for the page then, and on a computer that checks every program this took up to 48 seconds. That time has its own limit of 100 seconds and its own message. Each address that a test opens can start a program, so a test opens few.
 
 ## Routes
 

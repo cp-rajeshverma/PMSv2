@@ -17,7 +17,9 @@
         "group": "suggested",
         "reason": "Personal data of people in India",
         "check_region": false,
-        "chosen": true
+        "chosen": true,
+        "confirmed": null,
+        "offered": true
       },
       {
         "id": "iso-27001",
@@ -25,7 +27,19 @@
         "group": "any_project",
         "reason": "Not tied to a domain or a region.",
         "check_region": false,
-        "chosen": false
+        "chosen": false,
+        "confirmed": null,
+        "offered": true
+      },
+      {
+        "id": "safe",
+        "name": "SAFe (agile delivery)",
+        "group": "chosen_earlier",
+        "reason": "It still counts for this project. Once you remove the tick and save, it cannot be chosen again.",
+        "check_region": false,
+        "chosen": true,
+        "confirmed": null,
+        "offered": false
       }
     ],
     "not_covered": [
