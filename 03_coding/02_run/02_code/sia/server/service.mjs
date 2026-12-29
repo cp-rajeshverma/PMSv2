@@ -3,6 +3,7 @@ import contract from './contract.json' with { type: 'json' };
 import { documentFiles } from './document-files.mjs';
 import { featuresOf } from './features.mjs';
 import { reading as readingOf } from './read.mjs';
+import { documentReading } from './read-document.mjs';
 import { SAVE_ACTIONS, saving } from './save.mjs';
 import { START_ACTIONS, starting } from './start.mjs';
 import * as store from './store.mjs';
@@ -24,6 +25,7 @@ export function runService({ database, now, activity, access, projects, folders,
   const files = documentFiles({ database, now, projects, folders, jobs });
   return {
     ...reading, // listRuns, getRun
+    ...documentReading({ database, projects }), // readDocument
     ...starting({ now, activity, access, projects, switching, reading }), // startRun
     activateRun: switching.activateRun,
     deactivateRun: switching.deactivateRun,
@@ -56,6 +58,7 @@ export const runApi = (runs) => ({
     listRuns: ({ person, path, query }) => runs.listRuns(person, path.code, query),
     startRun: ({ person, path, body, change }) => runs.startRun(person, path.code, body, change),
     getRun: ({ person, path }) => runs.getRun(person, path.code, path.run),
+    readDocument: ({ path }) => runs.readDocument(path.code, path.run, path.document),
     activateRun: ({ person, path, body }) => runs.activateRun(person, path.code, path.run, body),
     deactivateRun: ({ person, path, body }) => runs.deactivateRun(person, path.code, path.run, body),
   },

@@ -248,7 +248,9 @@ test('BR-RUN-14, AD-8: when an entry cannot be written, no run is switched', asy
 test('BR-RUN-07, RULE-RUN-11: a saved change of the configuration is a notice on every run that started before', async (t) => {
   const { get, save, later, started } = await switchesOf(t);
   const noticesOf = async (run) => (await get(`/${run}`, { by: tom })).body.data.notices;
-  assert.deepEqual([await noticesOf('RUN-001'), await noticesOf('RUN-002')], [[], []]);
+  // An inactive run has another notice before it.
+  const inactive = await noticesOf('RUN-001');
+  assert.deepEqual([inactive.length, await noticesOf('RUN-002')], [1, []]);
   later(1);
   save({ customer: 'AISMITH', description: 'Teams order.' }); // a plain save, without a new revision
   const text =
@@ -262,7 +264,7 @@ test('BR-RUN-07, RULE-RUN-11: a saved change of the configuration is a notice on
       ['packs', false],
     ],
   );
-  assert.deepEqual(await noticesOf('RUN-001'), [{ kind: 'warn', text }]);
+  assert.deepEqual(await noticesOf('RUN-001'), [...inactive, { kind: 'warn', text }]);
   assert.deepEqual((await started('Attempt 3', 'RUN-002')).data.notices, []);
 });
 

@@ -24,6 +24,10 @@ export const listChunks = (database, run) =>
     [run],
   );
 
+/** One document of a run: { id, code, title, revision }, or undefined. */
+export const findDocument = (database, run, code) =>
+  database.get('SELECT id, code, title, revision FROM document WHERE run_id = ? AND code = ?', [run, code]);
+
 export const hasDocument = (database, run, code) =>
   database.get('SELECT 1 AS found FROM document WHERE run_id = ? AND code = ?', [run, code]) !== undefined;
 

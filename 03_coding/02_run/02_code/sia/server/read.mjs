@@ -15,6 +15,7 @@ const LATEST = 8; // entries of the activity log, as in the contract
 const ARCHIVED = 'This project is archived. Its runs can be read, and nothing about them changes.';
 const NOT_APPROVED = 'This project is not approved yet. Its first run can start after a platform admin approved it.';
 const NONE_ACTIVE = 'No run is active. Documents can be read, but drafts can only be saved into an active run.';
+const NOT_ACTIVE = 'This run is not active. Its documents can be read, not changed.';
 const PUBLISHED = { in_ram: false, shown: null, changes_since: null, state: 'idle' };
 
 const statusOf = (row) => (row.is_active === 1 ? 'active' : 'inactive');
@@ -42,12 +43,24 @@ export function reading({ database, activity, access, projects }) {
   const whyNot = (person, project, code, feature, ask) =>
     closed(code)?.message ?? (access.mayUse(person.id, feature, project) ? undefined : ask);
 
+  /** While nobody can work in the project, only this counts: { kind, text }, or undefined. */
+  const noticeOfProject = (code) => {
+    const { code: reason } = closed(code) ?? {};
+    if (!reason) return undefined;
+    return { kind: 'info', text: reason === 'RULE-PRJ-20' ? ARCHIVED : NOT_APPROVED };
+  };
   /** What everybody has to know who sees the runs of this project. */
   const noticesOfList = (code, { hasRuns, active }) => {
-    const { code: reason } = closed(code) ?? {};
-    if (reason === 'RULE-PRJ-20') return [{ kind: 'info', text: ARCHIVED }];
-    if (reason) return [{ kind: 'info', text: NOT_APPROVED }];
+    const ofProject = noticeOfProject(code);
+    if (ofProject) return [ofProject];
     return hasRuns && active === null ? [{ kind: 'warn', text: NONE_ACTIVE }] : [];
+  };
+  /** Why nothing can be saved into this run (RULE-RUN-07). active: the code of the active run, or null. */
+  const noticesOfRun = (code, run, active) => {
+    const ofProject = noticeOfProject(code);
+    if (ofProject) return [ofProject];
+    if (active === null) return [{ kind: 'warn', text: NONE_ACTIVE }];
+    return active === run ? [] : [{ kind: 'info', text: NOT_ACTIVE }];
   };
 
   /** What this person can do with the runs of a project: a function that gives "can" for the row of one of them. */
@@ -90,6 +103,7 @@ export function reading({ database, activity, access, projects }) {
     getRun(person, code, run) {
       const project = projects.findProject(code);
       const row = runOf(database, project, run);
+      const active = activeOf(project);
       const documents = documentsOf(database, row.id, projects.outputFolder(code));
       const configuration = comparedParts(store.configurationOf(database, row.id), partsOf(projects.snapshot(code)));
       return {
@@ -103,12 +117,12 @@ export function reading({ database, activity, access, projects }) {
           started_by: access.nameOfUser(row.created_by),
           progress: progressOf(database, [row]).get(row.id),
           not_validated: notValidated(documents),
-          active: activeOf(project),
+          active,
           documents,
           configuration,
           published: PUBLISHED,
           facts: [],
-          notices: noticesOf(configuration),
+          notices: [...noticesOfRun(code, run, active), ...noticesOf(configuration)],
           activity: activity.ofRun(project.id, row.number, LATEST),
         },
         can: canIn(person, project, code)(row),

@@ -22,6 +22,8 @@ const schemaOf = (name) => ajv.compile({ $ref: `https://x/run#/components/schema
 const [fitsRun, fitsList] = ['RunAnswer', 'RunListAnswer'].map(schemaOf);
 const fitsError = ajv.compile({ $ref: 'https://x/common#/components/schemas/Error' });
 
+const fitsDocument = schemaOf('DocumentAnswer');
+
 /** Every table of this capability. */
 export const TABLES = [
   ...['run', 'run_configuration', 'document', 'document_chunk', 'chunk_text', 'document_file', 'run_publish'],
@@ -65,6 +67,13 @@ export async function runsOf(t) {
     assert.ok(fits(answer.body), JSON.stringify(fits.errors));
     return answer;
   };
+  /** The page that reads a document. */
+  const read = async (run, document, { by = rajesh, code = 'SDC' } = {}) => {
+    const answer = await send('GET', `/projects/${code}/runs/${run}/documents/${document}`, { cookie: cookies[by] });
+    const fits = answer.status === 200 ? fitsDocument : fitsError;
+    assert.ok(fits(answer.body), JSON.stringify(fits.errors));
+    return answer;
+  };
   const rows = (table) => {
     assert.ok(TABLES.includes(table));
     return database.all(`SELECT * FROM ${table} ORDER BY id`).map((row) => ({ ...row }));
@@ -83,5 +92,5 @@ export async function runsOf(t) {
     rows('run')
       .filter((row) => row.project_id === projectId(code) && row.is_active === 1)
       .map(({ number }) => number);
-  return { ...sia, cookies, start, started, get, rows, everything, refused, activeRuns };
+  return { ...sia, cookies, start, started, get, readDocument: read, rows, everything, refused, activeRuns };
 }

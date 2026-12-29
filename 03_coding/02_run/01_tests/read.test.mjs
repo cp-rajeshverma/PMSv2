@@ -71,8 +71,8 @@ test('one run can be read, also an inactive one, and it names the active one', a
   );
   // What later stories bring is empty, and not invented.
   assert.deepEqual(
-    [data.documents, data.not_validated, data.facts, data.notices, data.published],
-    [[], 0, [], [], { in_ram: false, shown: null, changes_since: null, state: 'idle' }],
+    [data.documents, data.not_validated, data.facts, data.published],
+    [[], 0, [], { in_ram: false, shown: null, changes_since: null, state: 'idle' }],
   );
 });
 
@@ -143,4 +143,31 @@ test('RULE-RUN-01, RULE-RUN-10: the list says when no run is active, and when no
   create({ code: 'OTHER', title: 'Other' }, person(meera, 'Platform admin'));
   const notYet = [[['info', 'This project is not approved yet']], 'The project is not approved yet.', undefined];
   assert.deepEqual(await noticesFor(meera, 'OTHER'), notYet);
+});
+
+test('RULE-RUN-07, RULE-RUN-10: a run says why nothing can be saved into it, and first what concerns the whole project', async (t) => {
+  const { started, get, setProject, save, later, runs, person } = await runsOf(t);
+  /** The first sentence of each notice, the same for everybody. */
+  const noticesOf = async (run) => {
+    const seen = [];
+    for (const by of [rajesh, tom])
+      seen.push((await get(`/${run}`, { by })).body.data.notices.map(({ kind, text }) => [kind, text.split('. ')[0]]));
+    assert.deepEqual(seen[0], seen[1]);
+    return seen[0];
+  };
+  await started('One');
+  await started('Two', 'RUN-001');
+  const NOT_ACTIVE = ['info', 'This run is not active'];
+  assert.deepEqual([await noticesOf('RUN-001'), await noticesOf('RUN-002')], [[NOT_ACTIVE], []]);
+  later(1);
+  save({ customer: 'AISMITH', description: 'Teams order.' });
+  const CHANGED = ['warn', 'The configuration changed after this run started'];
+  assert.deepEqual([await noticesOf('RUN-001'), await noticesOf('RUN-002')], [[NOT_ACTIVE, CHANGED], [CHANGED]]);
+  runs.deactivateRun(person(rajesh), 'SDC', 'RUN-002', { version: 1 });
+  const none = [['warn', 'No run is active'], CHANGED];
+  assert.deepEqual([await noticesOf('RUN-001'), await noticesOf('RUN-002')], [none, none]);
+  setProject('is_active = 0');
+  assert.deepEqual(await noticesOf('RUN-002'), [['info', 'This project is archived'], CHANGED]);
+  setProject("is_active = 1, status = 'draft'");
+  assert.deepEqual(await noticesOf('RUN-002'), [['info', 'This project is not approved yet'], CHANGED]);
 });

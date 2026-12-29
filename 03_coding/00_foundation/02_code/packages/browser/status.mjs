@@ -10,6 +10,11 @@ const STATUS = {
   // Of a run
   active: ['Active', '●', 'ok'],
   inactive: ['Inactive', '○', ''],
+  // Of a chunk
+  not_started: ['Not started', '○', ''],
+  validated: ['Validated', '✓', 'ok'],
+  rework: ['Rework', '↺', 'bad'],
+  needs_regeneration: ['Needs regeneration', '⟳', 'bad'],
   // Of a check
   passed: ['Passed', '✓', 'ok'],
   blocking: ['Blocking', '✕', 'bad'],
