@@ -7,19 +7,9 @@ import { about, forRam, OFF, switchesOf } from './switching.mjs';
 const { meera, rajesh, tom } = PEOPLE;
 const ARCHIVED = 'The project is archived. Restore it first.';
 
-/** The place with a function that archives or restores the project as its page does. */
-async function placeOf(t, count) {
-  const place = await switchesOf(t, count);
-  const { send, cookies, database } = place;
-  const step = (name, { by = rajesh, ...body } = {}) => {
-    const { version } = database.get("SELECT version FROM project WHERE code = 'SDC'");
-    return send('POST', `/projects/SDC/${name}`, { cookie: cookies[by], body: { version, ...body } });
-  };
-  return { ...place, step };
-}
-
 test('RULE-RUN-10, BR-RUN-05, BR-RUN-14: archiving deactivates the active run with the reason, and restoring does not activate it', async (t) => {
-  const { step, rows, added, activeRuns, get, activate, switched, create, approve, person, started } = await placeOf(t);
+  const { step, rows, added, activeRuns, get, activate, switched, create, approve, person, started } =
+    await switchesOf(t);
   create({ code: 'OTHER', title: 'Other' }, person(meera, 'Platform admin'));
   approve('OTHER');
   await started('There', null, { by: meera, code: 'OTHER' });
@@ -51,7 +41,7 @@ test('RULE-RUN-10, BR-RUN-05, BR-RUN-14: archiving deactivates the active run wi
 });
 
 test('RULE-RUN-10: a project without an active run is archived without an entry about a run', async (t) => {
-  const { step, deactivate, switched, added, rows } = await placeOf(t);
+  const { step, deactivate, switched, added, rows } = await switchesOf(t);
   await switched(deactivate, 'RUN-002');
   const before = rows('run');
   const entries = await added(async () => assert.equal((await step('archive')).status, 200));
@@ -63,7 +53,7 @@ test('RULE-RUN-10: a project without an active run is archived without an entry 
 });
 
 test('RULE-RUN-10: in an archived project no run is activated, deactivated or started, and all can be read', async (t) => {
-  const { step, activate, deactivate, start, refused, get } = await placeOf(t);
+  const { step, activate, deactivate, start, refused, get } = await switchesOf(t);
   await step('archive');
   for (const by of [rajesh, meera])
     for (const work of [
@@ -85,7 +75,7 @@ test('RULE-RUN-10: in an archived project no run is activated, deactivated or st
 });
 
 test('RULE-RUN-09, RULE-RUN-10: whoever had the page open while the project was archived is told', async (t) => {
-  const { step, deactivate, refused, everything } = await placeOf(t);
+  const { step, deactivate, refused, everything } = await switchesOf(t);
   await step('archive', { by: meera });
   const [status, , message] = await refused(() => deactivate('RUN-002', { version: 1 }));
   const text = 'Meera Shah deactivated RUN-002 in the meantime, so nothing was done.';
@@ -97,7 +87,7 @@ test('RULE-RUN-09, RULE-RUN-10: whoever had the page open while the project was 
 });
 
 test('RULE-RUN-10, AD-8: when the project cannot be archived, its run stays active', async (t) => {
-  const { step, projects, refused, activeRuns } = await placeOf(t);
+  const { step, projects, refused, activeRuns } = await switchesOf(t);
   assert.equal((await refused(() => step('archive', { version: 99 })))[0], 409);
   projects.onArchive(() => {
     throw new Error('disk full');

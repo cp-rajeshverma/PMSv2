@@ -163,16 +163,29 @@ test('GEN-06: a validated text is locked and never changes, so the next save sta
   assert.deepEqual(save('A', 'Two'), { revision: 'r0.2', version: 4, status: 'draft', reason: '', text: 'Two' });
   assert.deepEqual(rows('chunk_text')[0], locked);
   assert.equal(save('A', 'Three').revision, 'r0.2');
-  // Locked in r0.2, while the document is in r0.3 already.
+  // Locked in r0.2, and since then the text of A in r0.3 too, which is the same one.
   set('A', 'validated');
   save('B', 'Best goals', { as: 'revision' });
-  assert.equal(save('A', 'Four').revision, 'r0.3');
+  assert.equal(save('A', 'Four').revision, 'r0.4');
   assert.deepEqual(textsOf(), [
     [1, 1, 'One', 1],
     [2, 1, 'More goals', 0],
     [1, 2, 'Three', 1],
     [2, 3, 'Best goals', 0],
-    [1, 3, 'Four', 0],
+    [1, 4, 'Four', 0],
+  ]);
+});
+
+test('GEN-06: a text of an earlier revision that was validated in this one is locked in it too', async (t) => {
+  const { save, set, textsOf } = await withStage(t);
+  save('A', 'One');
+  save('B', 'Goals', { as: 'revision' });
+  assert.equal(set('A', 'validated').revision, 'r0.2');
+  assert.equal(save('A', 'Two').revision, 'r0.3');
+  assert.deepEqual(textsOf(), [
+    [1, 1, 'One', 1],
+    [2, 2, 'Goals', 0],
+    [1, 3, 'Two', 0],
   ]);
 });
 
@@ -321,28 +334,70 @@ test('S03-4: a repeat of a status by the same person gets the saved state, and w
   assert.equal((await said(() => setIn(review, 'rework', { reason: 'Too long.' })))[0], 409);
 });
 
-test('AD-9: in a change with several chunks, what looks like a repeat never takes back another chunk in silence', async (t) => {
-  const { save, open, saveIn, setIn, said, runs, person } = await withStage(t);
+test('a stage that saves two chunks in one change is told, and nothing is saved', async (t) => {
+  const { save, open, runs, person, everything } = await withStage(t);
   save('A', 'One');
   save('B', 'Goals');
-  const pages = [open('A'), open('B')];
-  /** Saves A, and does something else in the same change. */
-  const afterA = (work) =>
+  const inOneChange = (...works) =>
     runs.change((transaction) => {
-      const { code, ...page } = pages[0];
-      runs.saveChunk(transaction, person(rajesh), code, { ...page, text: 'Two', as: 'update' });
-      return work(transaction, person(rajesh), code);
+      for (const work of works) work(transaction, person(rajesh), 'SDC');
     });
-  const { code: _code, ...pageB } = pages[1];
-  saveIn(pages[1], 'Better goals'); // in another window
-  const saveB = (...given) => runs.saveChunk(...given, { ...pageB, text: 'Better goals', as: 'update' });
-  const mine = [409, 'changed', changedMessage('You')];
-  assert.deepEqual(await said(() => afterA(saveB)), mine);
-  const seen = open('B');
-  setIn(seen, 'in_review');
-  const { run, document, chunk } = pageB;
-  const given = { run, document, chunk, status: 'in_review', version: seen.seen.version };
-  assert.deepEqual(await said(() => afterA((...first) => runs.setStatus(...first, given))), mine);
+  const saving = (chunk) => {
+    const { code: _code, ...page } = open(chunk);
+    return (...given) => runs.saveChunk(...given, { ...page, text: 'Typed', as: 'update' });
+  };
+  const sending = (chunk) => {
+    const { run, document, seen } = open(chunk);
+    const given = { run, document, chunk, status: 'in_review', version: seen.version };
+    return (...first) => runs.setStatus(...first, given);
+  };
+  const before = everything();
+  // A repeat of the first would otherwise end the change, and the second text would be lost in silence.
+  for (const works of [
+    [saving('A'), saving('B')],
+    [saving('A'), sending('B')],
+    [sending('A'), saving('B')],
+  ])
+    assert.throws(() => inOneChange(...works), /one chunk in each change/);
+  assert.deepEqual(everything(), before);
+});
+
+test('RULE-ACT-01: SIA marks other chunks in the change in which a person saves one, and a repeat does nothing twice', async (t) => {
+  const { save, open, runs, person, rows, everything } = await withStage(t);
+  for (const chunk of ['A', 'B', 'C']) save(chunk, 'One');
+  const { code, ...page } = open('A');
+  const saveAndMark = () =>
+    runs.change((transaction) => {
+      const saved = runs.saveChunk(transaction, person(rajesh), code, { ...page, text: 'Two', as: 'update' });
+      for (const chunk of ['B', 'C']) {
+        const given = { run: HERE, document: DOCUMENT, chunk, status: 'needs_regeneration', reason: 'A changed.' };
+        runs.setStatus(transaction, null, code, {
+          ...given,
+          version: runs.readChunk(code, HERE, DOCUMENT, chunk).version,
+        });
+      }
+      return saved;
+    });
+  const saved = saveAndMark();
+  assert.deepEqual(
+    rows('document_chunk').map(({ status }) => status),
+    ['draft', 'needs_regeneration', 'needs_regeneration'],
+  );
+  const before = everything();
+  assert.deepEqual(saveAndMark(), saved);
+  assert.deepEqual(everything(), before);
+});
+
+test('BR-RUN-01: a stage that forgets to name the run of its page is told, and no other run gets the text', async (t) => {
+  const { save, open, saveIn, setIn, started, everything } = await withStage(t);
+  save('A', 'One');
+  const page = { ...open('A'), run: undefined };
+  await started('Two', HERE);
+  save('A', 'Other', { run: 'RUN-002' });
+  const before = everything();
+  assert.throws(() => saveIn(page, 'Typed for RUN-001'), /names the run/);
+  assert.throws(() => setIn(page, 'validated'), /names the run/);
+  assert.deepEqual(everything(), before);
 });
 
 test('a status that makes no sense is refused', async (t) => {
@@ -539,7 +594,7 @@ test('a text is kept as it was written, without what nobody can see', async (t) 
     assert.deepEqual(await said(() => save('A', text)), [400, 'wrong_input', 'There is no text to save.']);
 });
 
-test('S03-8: a chunk, document, run or project that is not there answers 404', async (t) => {
+test('S03-8: a chunk, document or run that is not there answers 404', async (t) => {
   const { save, saveIn, setIn, open, said, runs, create, approve, person, started } = await withStage(t);
   // In a new document too, which is then not made.
   assert.deepEqual((await said(() => save('Z', 'Text'))).slice(0, 2), [404, 'not_found']);
@@ -632,7 +687,7 @@ test('AD-8: when the stage fails after a save or a status, nothing of it is left
   assert.deepEqual(everything(), before);
 });
 
-test('S04-2, BR-PRJ-04: the rows of a saved document point to what is there, and follow another customer', async (t) => {
+test('S04-2: the rows of a saved document point to what is there, and belong to the customer of the project', async (t) => {
   const { save: saveText, runs, database } = await withStage(t);
   saveText('A', 'One');
   assert.deepEqual(runs.lostRows(), []);

@@ -122,8 +122,8 @@ const stateOf = (row) => ({
   ...{ reason: row.status_reason, text: row.text },
 });
 const nameOfChunk = (row) => `${row.document_title} chunk ${row.code}`;
-/** Validated, in the revision that the document has now. */
-const isLocked = (row) => row.text_revision === row.revision && row.is_locked === 1;
+/** Validated. A text also belongs to every later revision until another one takes its place, so it is locked there too. */
+const isLocked = (row) => row.is_locked === 1;
 
 /**
  * Whether this person made this save before, as the last change of the chunk, and only the answer was lost (S03-4).
@@ -154,8 +154,8 @@ function writeText(transaction, row, { text, builtWith, startsNext }, stamp) {
 const notThere = () => new Refusal(404, 'not_found', 'This chunk does not exist, or you cannot open it.');
 
 export function saving({ database, now, activity, access, projects }) {
-  /** The changes in which a chunk was written already. */
-  const written = new WeakSet();
+  /** The changes in which a person has saved a chunk or set a status. */
+  const used = new WeakSet();
 
   /** AD-9: who was faster, and when. seen: what the page saw, or null when it saw no document. */
   const conflict = (row, seen, person) => {
@@ -171,9 +171,15 @@ export function saving({ database, now, activity, access, projects }) {
     });
   };
 
-  /** Not after another chunk was written in the same change: that one would be lost, and the page would not know. */
-  const endRepeat = (transaction, row, seen, person) => {
-    throw written.has(transaction) ? conflict(row, seen, person) : new SavedAlready(stateOf(row));
+  /**
+   * Mistakes in the code of a stage. A repeat takes back the whole change, so a second chunk in it would be lost, and the
+   * page would not know. What SIA sets by itself was done together with the first save, so it does not count.
+   */
+  const checkStage = (transaction, person, shown) => {
+    if (shown === undefined) throw new Error('A stage names the run that its page shows');
+    if (person === null) return;
+    if (used.has(transaction)) throw new Error('A person saves only one chunk in each change');
+    used.add(transaction);
   };
 
   /**
@@ -219,7 +225,6 @@ export function saving({ database, now, activity, access, projects }) {
   const finish = (transaction, { run, row, person, status, reason, stamp, entry, changed = [] }) => {
     documentStore.setChunk(transaction, { ...stamp, id: row.id, status, reason });
     documentStore.countChange(transaction, run.id);
-    written.add(transaction);
     const isOther = status !== row.status;
     activity.write(transaction, {
       ...{ person, reason, stage: row.stage, run: run.number },
@@ -239,8 +244,8 @@ export function saving({ database, now, activity, access, projects }) {
     /**
      * The change of a stage in which it saves chunks or sets a status, together with something of its own. Gives what the
      * work gives. When saveChunk or setStatus finds that this person did the same before and only the answer was lost,
-     * nothing of the work is written, and the result is the saved state. So the work gives that state too, and what a stage
-     * saves of its own belongs to the first chunk that it saves.
+     * nothing of the work is written, and the result is the saved state. So the work gives that state too. A person saves
+     * only one chunk in each change. SIA can mark others in it with needs_regeneration.
      */
     change(work) {
       try {
@@ -250,6 +255,8 @@ export function saving({ database, now, activity, access, projects }) {
         throw error;
       }
     },
+
+    // The next two only read. The check of the route has found the project, and whether this person may read it.
 
     /** RULE-RUN-12: what a stage keeps with a prompt that it makes now, and hands back with the text: { profile, packs }. */
     configurationMarks: (code) =>
@@ -283,6 +290,7 @@ export function saving({ database, now, activity, access, projects }) {
     ) {
       if (!Object.hasOwn(SAVES, as)) throw new Error(`A chunk cannot be saved as "${as}"`);
       if (seen === undefined) throw new Error('A save says what the page saw, or null when there was no document');
+      checkStage(transaction, person, shown);
       const run = requireActive(code, shown);
       const text = readText(given);
       const builtWith = readMarks(code, built_with);
@@ -293,7 +301,7 @@ export function saving({ database, now, activity, access, projects }) {
       const row = documentStore.findChunk(transaction, place);
       if (!row) throw notThere();
 
-      if (isLastSave(row, { text, as, seen, builtWith }, person)) endRepeat(transaction, row, seen, person);
+      if (isLastSave(row, { text, as, seen, builtWith }, person)) throw new SavedAlready(stateOf(row));
       const from = seen ?? NEW;
       if ((seen === null && !isNew) || row.version !== from.version || revisionText(row.revision) !== from.revision)
         throw conflict(row, seen, person);
@@ -322,6 +330,7 @@ export function saving({ database, now, activity, access, projects }) {
       if (!kind) throw new Error(`The status "${status}" cannot be set`);
       const { isSetBySia = false, needsReason = false } = kind;
       if ((person === null) !== isSetBySia) throw new Error(`The status "${status}" is set by the wrong side`);
+      checkStage(transaction, person, shown);
       const run = requireActive(code, shown);
       const reason = readReason(given, needsReason);
       const place = { run: run.id, document, chunk };
@@ -329,8 +338,7 @@ export function saving({ database, now, activity, access, projects }) {
       if (!row) throw notThere();
 
       const isLastChange = row.version === version + 1 && person !== null && row.changed_by === person.id;
-      if (isLastChange && row.status === status && row.status_reason === reason)
-        endRepeat(transaction, row, { version }, person);
+      if (isLastChange && row.status === status && row.status_reason === reason) throw new SavedAlready(stateOf(row));
       if (row.version !== version) throw conflict(row, { version }, person);
       if (row.status === 'not_started') throw new Refusal(422, 'wrong_status', 'This chunk has no text yet.');
       if (!kind.from.includes(row.status)) {

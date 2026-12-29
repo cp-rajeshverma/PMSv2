@@ -31,6 +31,11 @@ export async function switchesOf(t, count = 2) {
       cookie: cookies[by],
       body: { version: versionOf(run, code), ...body },
     });
+  /** Archives or restores the project as its page does. */
+  const step = (name, { by = rajesh, ...body } = {}) => {
+    const { version } = database.get("SELECT version FROM project WHERE code = 'SDC'");
+    return send('POST', `/projects/SDC/${name}`, { cookie: cookies[by], body: { version, ...body } });
+  };
   /** The answer has to be the run as reading gives it, which fits the contract. */
   const switched = async (action, run, given = {}) => {
     const { status, body } = await action(run, given);
@@ -44,7 +49,7 @@ export async function switchesOf(t, count = 2) {
     await work();
     return entries().slice(before);
   };
-  return { ...place, versionOf, activate, deactivate, switched, added };
+  return { ...place, versionOf, activate, deactivate, step, switched, added };
 }
 
 /** What an entry about the status of a run says. */
