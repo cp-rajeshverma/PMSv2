@@ -52,13 +52,20 @@ h3:not(:first-child) {
   background: var(--slate);
 }
 
-/* Long names and emails are broken, so that a narrow screen does not become wider. */
+/* Long names, titles, ids and emails are broken, so that a narrow screen does not become wider. */
+.head p,
+.card h2,
+.chunk,
+[data-activity] li,
 .kv dd,
 .pick > span,
 .ticks span,
 .above {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.card h2 .tag {
+  white-space: normal;
 }
 .who b {
   max-width: 30vw;
@@ -85,6 +92,13 @@ form[aria-busy="true"] .primary {
   padding: 0;
   font-weight: 400;
   text-decoration: underline;
+}
+
+/* A document as it was saved: its spaces and line breaks have a meaning */
+[data-text] {
+  margin: var(--s2) 0 var(--s5);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* The two texts of a conflict: a difference in line breaks is one too */

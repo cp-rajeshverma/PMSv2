@@ -174,12 +174,14 @@ test('BR-RUN-13: a team member and everybody without a role in the project are r
 test('BR-RUN-13: the buttons say what is possible with each run, in the list and on its page', async (t) => {
   const { get } = await switchesOf(t);
   const later = { ok: false, why: 'SIA cannot do this yet.' };
-  const on = { activate: { ok: false, why: 'The run is already active.' }, deactivate: { ok: true } };
-  const off = { activate: { ok: true }, deactivate: { ok: false, why: 'The run is not active.' } };
+  const empty = { ok: false, why: 'There is nothing to publish before the first document is saved.' };
+  const closed = { ok: false, why: 'Only the active run can be published.' };
+  const on = { activate: { ok: false, why: 'The run is already active.' }, deactivate: { ok: true }, publish: empty };
+  const off = { activate: { ok: true }, deactivate: { ok: false, why: 'The run is not active.' }, publish: closed };
   for (const by of [rajesh, meera]) {
     const { data } = (await get('', { by })).body;
     for (const [index, wanted] of [on, off].entries()) {
-      const can = { ...wanted, publish: later, delete: later };
+      const can = { ...wanted, delete: later };
       assert.deepEqual(data[index].can, can);
       assert.deepEqual((await get(`/${data[index].run}`, { by })).body.can, can);
     }
@@ -248,7 +250,9 @@ test('BR-RUN-14, AD-8: when an entry cannot be written, no run is switched', asy
 test('BR-RUN-07, RULE-RUN-11: a saved change of the configuration is a notice on every run that started before', async (t) => {
   const { get, save, later, started } = await switchesOf(t);
   const noticesOf = async (run) => (await get(`/${run}`, { by: tom })).body.data.notices;
-  assert.deepEqual([await noticesOf('RUN-001'), await noticesOf('RUN-002')], [[], []]);
+  // An inactive run has another notice before it.
+  const inactive = await noticesOf('RUN-001');
+  assert.deepEqual([inactive.length, await noticesOf('RUN-002')], [1, []]);
   later(1);
   save({ customer: 'AISMITH', description: 'Teams order.' }); // a plain save, without a new revision
   const text =
@@ -262,7 +266,7 @@ test('BR-RUN-07, RULE-RUN-11: a saved change of the configuration is a notice on
       ['packs', false],
     ],
   );
-  assert.deepEqual(await noticesOf('RUN-001'), [{ kind: 'warn', text }]);
+  assert.deepEqual(await noticesOf('RUN-001'), [...inactive, { kind: 'warn', text }]);
   assert.deepEqual((await started('Attempt 3', 'RUN-002')).data.notices, []);
 });
 

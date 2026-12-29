@@ -1,4 +1,5 @@
-// The project selector and the page Runs in a real browser, with the real modules of SIA. One file for each browser uses it.
+// The pages of runs and the project selector in a real browser, with the real modules of SIA. One file for each browser uses
+// it. The page of one run and reading a document are in run-pages.mjs.
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { browserTests, CONTRAST, FITS } from '../../00_foundation/01_tests/browser.mjs';
@@ -7,6 +8,7 @@ import { toolsOf } from '../../01_project/01_tests/project-pages.mjs';
 import { freePort } from '../../04_user-access/01_tests/pages.mjs';
 import { cheapHash, PASSWORD } from '../../04_user-access/01_tests/site.mjs';
 import { treeOf } from './filing.mjs';
+import { runPageTests } from './run-pages.mjs';
 import { stageOf } from './stage.mjs';
 
 const { meera, rajesh, elena, tom } = PEOPLE;
@@ -141,7 +143,8 @@ const tests = [
       const [started, documents, validated] = (await texts('tbody tr:first-child td')).slice(3);
       assert.match(started, /^(today|yesterday), \d\d:\d\d$/);
       assert.deepEqual([documents, validated], ['0', 'None yet']);
-      assert.equal(await read("document.querySelectorAll('tbody a').length"), 0); // no page of a run yet
+      const links = "[...document.querySelectorAll('tbody a')].map((one) => one.getAttribute('href'))";
+      assert.deepEqual(await read(links), [`${RUNS}/RUN-002`, `${RUNS}/RUN-001`]);
       assert.deepEqual(await texts('#view button'), ['New run', 'Deactivate RUN-002', 'Activate RUN-001']);
       assert.equal(await text('[data-notices], [data-why]'), undefined);
 
@@ -886,6 +889,6 @@ const tests = [
 
 /** name: Edge or Chrome. */
 export const runTests = (name) =>
-  browserTests(name, tests, (parts) => {
+  browserTests(name, [...tests, ...runPageTests({ siteOf, people: { meera, rajesh, tom } })], (parts) => {
     ({ browser, pages } = parts);
   });

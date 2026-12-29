@@ -119,12 +119,14 @@ The folders module is the only way to these files (AD-11). Modules import `folde
 
 | Of `exchange` | Does |
 |---|---|
-| `highest(kind, project)`, `write(content, schemas)` | In the own half. A used number with other content is refused, the same content counts as done. The last 20 stay |
+| `highest(kind, project)`, `highestOfEach(kind)`, `write(content, schemas)` | In the own half. `highestOfEach` gives a Map with the highest number of every project. A used number with other content is refused, the same content counts as done. The last 20 stay |
 | `newest(kind)`, `read(file, schemas)` | From the other half. A reader compares `mark` with the one it copied last, and copies when it differs. A wrong file is in the log once |
 
 `schemas` holds one schema for each format number, for example `{ 1: schema }`. `project` is `null` for a file about all projects. `npm run contracts` copies the schema next to the code, see `contract-files.mjs`.
 
 SIA writes the list of approved and archived projects, `project-list-<number>.json`, after each change of it and every night at 03:00 ([design](../02_design/01_project/01_solution/solution.md#project-list-for-ram)). While the folder is missing the log says `job_repeats` or `job_failed` with the kind `project_list_publish`. Nobody has to do anything after the folder is back: the next night, or the next start of SIA, brings the list.
+
+SIA writes a published run to `run-<project>-<number>.json` with the job `run_publish`. The job `run_publish_check` runs at each start and every night at 05:00: it marks a publish that nobody writes any more as failed, and looks for a later file than SIA knows ([design](../02_design/02_run/01_solution/solution.md#publishing)). After three attempts the log says `publish_failed`, and the page of the run says so too. A person then publishes again, SIA does not do it by itself.
 
 Folders are compared by their real paths. The same folder under a network name, for example `\\localhost\C$\...`, looks like another one. So write all settings of folders in the same way.
 
@@ -164,6 +166,7 @@ Browser code is in a folder `browser` of each part. `pages.mjs` makes the pages 
 | Approved projects | `approvedProjects` of `01_project`. A page that changes one calls `askApproved` afterwards |
 | Number in the menu | `countInNavigation` of `frame.mjs`, with the address of the entry. A module asks for its own number, as `waiting.mjs` of `01_project` does |
 | Status | With `badge` of `status.mjs`: colour, symbol and word |
+| Text of a document | In an element with `data-text`, which keeps spaces and line breaks |
 | Answers of the server | With `ask` of `api.mjs`. It names the person of the page in each request. When the session ended, it lets the person sign in again and repeats the request. When somebody else is signed in, the page is covered. `loadPage` shows grey bars until the answer is there |
 | Messages | `say` of `message.mjs`, only for something that went well |
 | A page of a capability | In its `browser/pages.mjs`, the only file that others import there |
@@ -212,7 +215,8 @@ database.change((transaction) => { ...; jobs.start(transaction, 'run_publish', {
 | Activity log | What a person starts is recorded in the change that starts the job. The state of a job is only in the server log |
 | Order | Jobs of one kind run one after the other, different kinds side by side |
 | Stopping | The server waits 10 seconds. Then `signal` is aborted, and the job runs again after the next start. With `repeatable: false` it is failed |
-| `hour: 2` | Starts the job every day at this hour of the server, or after the start when it was missed or the newest one had failed |
+| `hour: 2` | Starts the job every day at this hour of the server, or after the start when it was missed or the newest one had failed. With `eachStart: true` also at every start |
+| `isOpen(from, kind, id)` | Whether a job still waits or runs. Also inside a change |
 
 ## What `npm run check` proves today
 

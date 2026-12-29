@@ -10,7 +10,14 @@ import {
   revisionsPage,
   whenApprovedChange,
 } from '../../../../01_project/02_code/sia/browser/pages.mjs';
-import { projectSelector, runsHome, runsPage, startSelector } from '../../../../02_run/02_code/sia/browser/pages.mjs';
+import {
+  documentPage,
+  projectSelector,
+  runPage,
+  runsHome,
+  runsPage,
+  startSelector,
+} from '../../../../02_run/02_code/sia/browser/pages.mjs';
 import { accountPage, signInAgain, signOut } from '../../../../04_user-access/02_code/packages/browser/pages.mjs';
 import { ask, askOnce, belongsTo, whenSessionEnds } from '../../packages/browser/api.mjs';
 import { coverPage, goHome, isPageCovered, openFrame, refreshNavigation } from '../../packages/browser/frame.mjs';
@@ -98,6 +105,8 @@ try {
     ...{ home, leaving },
     routes: [
       [/^\/projects\/([A-Z]{3,6})\/runs$/, runsPage],
+      [/^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})$/, runPage],
+      [/^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/read\/([A-Z]{3,6}(?:-[A-Z0-9]+)+)$/, documentPage],
       [/^\/setup(?:\/status=(\w*))?$/, projectListPage],
       [/^\/setup\/new$/, newProjectPage],
       [/^\/setup\/([A-Z]{3,6})$/, projectPage],

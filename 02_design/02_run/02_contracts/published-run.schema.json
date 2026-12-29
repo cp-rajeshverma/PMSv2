@@ -56,8 +56,8 @@
                 "title": { "type": "string" },
                 "status": { "enum": ["not_started", "draft", "in_review", "validated", "rework", "needs_regeneration"] },
                 "reason": { "type": "string" },
-                "revision": { "anyOf": [{ "$ref": "#/$defs/revision" }, { "type": "null" }] },
-                "saved_at": { "anyOf": [{ "$ref": "#/$defs/time" }, { "type": "null" }] },
+                "revision": { "anyOf": [{ "$ref": "#/$defs/revision" }, { "type": "null" }], "description": "The revision in which this text was saved last. Null when nothing was saved yet" },
+                "saved_at": { "anyOf": [{ "$ref": "#/$defs/time" }, { "type": "null" }], "description": "When this text was saved, not when its status changed" },
                 "text": { "type": ["string", "null"], "description": "Null when nothing was saved yet" }
               }
             }

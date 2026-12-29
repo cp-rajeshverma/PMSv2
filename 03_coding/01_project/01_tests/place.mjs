@@ -78,10 +78,11 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {} } = {}) {
   const lines = [];
   const log = createLog({ write: (line) => lines.push(line), now });
   const jobs = createJobs({ database, now, log });
+  t.after(() => jobs.close({ seconds: 0 })); // also after a failed test: otherwise its process would never end
   const exchangeOf = (app) => createExchange({ folder: outside('exchange'), app, log });
   const exchange = exchangeOf('sia');
   const settings = { ADDRESS: address, OWN_COMPANY: 'SOFTSMITH' };
-  const modules = modulesOf({ folders, database, now, jobs, exchange, settings });
+  const modules = modulesOf({ folders, database, now, jobs, exchange, settings, log });
   const { access, projects, library, runs } = modules;
   const features = access.saveFeatures();
   library.loadFirst(); // the real one, as a start does it
@@ -193,7 +194,7 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {} } = {}) {
     });
     return { status: answer.statusCode, body: answer.json(), set: answer.headers['set-cookie'] };
   };
-  const disk = { folders, inside, outside, exchange, exchangeOf, runJobs };
+  const disk = { folders, inside, outside, exchange, exchangeOf, jobs, runJobs };
   const tools = {
     ...disk,
     add,

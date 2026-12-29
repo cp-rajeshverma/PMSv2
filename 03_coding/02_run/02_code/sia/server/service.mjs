@@ -2,7 +2,11 @@
 import contract from './contract.json' with { type: 'json' };
 import { documentFiles } from './document-files.mjs';
 import { featuresOf } from './features.mjs';
+import { PUBLISH_ACTIONS, publishing as publishingOf } from './publish.mjs';
+import { publishParts } from './publish-parts.mjs';
+import { publishedRuns } from './published.mjs';
 import { reading as readingOf } from './read.mjs';
+import { documentReading } from './read-document.mjs';
 import { SAVE_ACTIONS, saving } from './save.mjs';
 import { START_ACTIONS, starting } from './start.mjs';
 import * as store from './store.mjs';
@@ -10,23 +14,34 @@ import { SWITCH_ACTIONS, switching as switchingOf } from './switch.mjs';
 
 /**
  * Each kind of action has a file of its own, and gets the parts that it needs. projects: the service of 01_project.
- * access: the one of 04_user-access. folders: the project folders. jobs. A command has neither of these two.
+ * access: the one of 04_user-access. folders: the project folders. exchange: the folder shared with RAM. jobs. log: the
+ * server log. A command has none of these four.
  */
-export function runService({ database, now, activity, access, projects, folders, jobs }) {
-  activity.declare([...START_ACTIONS, ...SWITCH_ACTIONS, ...SAVE_ACTIONS]);
+export function runService({ database, now, activity, access, projects, folders, exchange, jobs, log }) {
+  activity.declare([...START_ACTIONS, ...SWITCH_ACTIONS, ...SAVE_ACTIONS, ...PUBLISH_ACTIONS]);
   access.declareFeatures(featuresOf(access.rolesInProject));
   projects.onCustomerChange((transaction, { project }) => {
     store.changeOrganization(transaction, { project: project.id, org: project.org_id });
   });
-  const reading = readingOf({ database, activity, access, projects });
+  const parts = publishParts({ log });
+  const published = publishedRuns({ database, access, exchange, parts });
+  const reading = readingOf({ database, activity, access, projects, published });
   const switching = switchingOf({ database, now, activity, access, projects, reading });
   projects.onArchive(switching.archive);
   const files = documentFiles({ database, now, projects, folders, jobs });
+  const publishing = publishingOf({
+    ...{ database, now, activity, access, projects, exchange, jobs, log },
+    ...{ parts, published, switching, reading },
+  });
   return {
     ...reading, // listRuns, getRun
+    ...documentReading({ database, projects }), // readDocument
     ...starting({ now, activity, access, projects, switching, reading }), // startRun
     activateRun: switching.activateRun,
     deactivateRun: switching.deactivateRun,
+    publishRun: publishing.publishRun,
+    register: parts.register, // for modules that are built later
+    whyNoDeletion: published.whyNoDeletion, // for deleting a run
     // For the stages: requireActive, change, configurationMarks, readChunk, saveChunk, setStatus
     ...saving({ database, now, activity, access, projects, files }),
 
@@ -56,7 +71,9 @@ export const runApi = (runs) => ({
     listRuns: ({ person, path, query }) => runs.listRuns(person, path.code, query),
     startRun: ({ person, path, body, change }) => runs.startRun(person, path.code, body, change),
     getRun: ({ person, path }) => runs.getRun(person, path.code, path.run),
+    readDocument: ({ path }) => runs.readDocument(path.code, path.run, path.document),
     activateRun: ({ person, path, body }) => runs.activateRun(person, path.code, path.run, body),
     deactivateRun: ({ person, path, body }) => runs.deactivateRun(person, path.code, path.run, body),
+    publishRun: ({ person, path, body }) => runs.publishRun(person, path.code, path.run, body),
   },
 });

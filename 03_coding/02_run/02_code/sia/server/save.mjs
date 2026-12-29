@@ -350,7 +350,7 @@ export function saving({ database, now, activity, access, projects, files }) {
 
       const stamp = { at: timeText(now()), by: person?.id ?? null };
       // What was validated is exactly this text. The next save starts another revision (GEN-06).
-      if (status === 'validated') documentStore.lockText(transaction, { ...stamp, id: row.text_id });
+      if (status === 'validated') documentStore.lockText(transaction, row.text_id);
       const name = nameOfChunk(row);
       finish(transaction, {
         ...{ run, row, person, status, reason, stamp },

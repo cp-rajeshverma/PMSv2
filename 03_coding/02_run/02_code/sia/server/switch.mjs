@@ -111,7 +111,7 @@ export function switching({ database, now, activity, access, projects, reading }
   };
 
   return {
-    ...{ runToReplace, deactivate },
+    ...{ changed, runToReplace, deactivate },
 
     /** Activates a run, which takes the place of the active one. given: { version, replaces: as in startRun }. */
     activateRun: (person, code, run, { version, replaces }) =>

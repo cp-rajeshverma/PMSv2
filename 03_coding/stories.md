@@ -2,7 +2,7 @@
 title: "Stories of the coding lane"
 status: final
 created: 2026-12-27
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # Stories of the coding lane
@@ -68,8 +68,8 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 | 27 | Project selector and the page Runs, with "New run", "Activate" and "Deactivate". Runs as first page, addresses with the project, link from an archived project | RUN-01 to 03, 08, 09, BR-PRJ-11, RULE-RUN-01, 02, 06, 09 | Done, `91e92af` |
 | 28 | Save chunks, status, revisions and locks, with the test stage. Server | BR-RUN-01, 04 to 06, RULE-RUN-07, 08, 12 | Done, `571512a` |
 | 29 | Files of documents, only in the output folder, also after the project got another one. With `outputFolder`. Server | BR-PRJ-10, RULE-PRJ-13, AD-5 | Done, `e48cb1d` |
-| 30 | Run page, and reading a document | RUN-04, 05, BR-RUN-06, 07, RULE-RUN-07, 11 | Open |
-| 31 | Publish: freeze, write the file, failure, after a restore. Server | BR-RUN-09, 11, RULE-RUN-13 to 17 | Open |
+| 30 | Run page, and reading a document | RUN-04, 05, BR-RUN-06, 07, RULE-RUN-07, 11 | Done, `5ab670e` |
+| 31 | Publish: freeze, write the file, failure, after a restore. Server | BR-RUN-09, 11, RULE-RUN-13 to 17 | Done, `2b4bad8` |
 | 32 | Publish on the run page | RUN-06, 11, BR-RUN-10, RULE-RUN-13 to 15 | Open |
 | 33 | Delete a run, also from the output folder and the exchange folder. Server and page | RUN-10, BR-RUN-12, RULE-RUN-03, 18, 19 | Open |
 | 34 | Compare two runs. Server and page | RUN-07, BR-RUN-08, RULE-RUN-20, 21 | Open |
@@ -277,6 +277,27 @@ Decided while stories 27 and 29 were built, on 29 December 2026, and reported to
 | 29 | "Failed" comes after the third attempt. "Changed by hand" ends when the file is put back or removed |
 | 29 | After a restore a newer file counts as changed by hand and is left alone |
 | 30 | `getRun` has no notice about an archived project yet. The run page needs it |
+
+Decided while stories 30 and 31 were built, on 29 and 30 December 2026, and reported to Rajesh Verma with them. Details are in the [design](../02_design/02_run/01_solution/solution.md#publishing).
+
+| Story | Decided |
+|---|---|
+| 30 | One notice says why nothing can be saved: archived or not approved project, no active run, or this run is not active. Then publishing, then the configuration |
+| 30 | A written file has no words on its card. The others say what happened and what SIA or the person does next |
+| 30 | "Same" with two revisions, and "Changed" with the same date twice, each get a line that explains it |
+| 30 | The reason of "Rework" and "Needs regeneration" waits for the page of the chunk |
+| 30 | The page does not ask again by itself while a file is waiting |
+| 31 | After a restore the same run can be published again although nothing changed (exception from RULE-RUN-15). Otherwise nobody could do what the notice asks |
+| 31 | A taken number, or content that does not fit, fails at once. Everything else gets three attempts |
+| 31 | The look into the exchange folder takes 3 seconds at most. Without an answer the number of the database counts |
+| 31 | "Waiting" holds for all runs of the project, because only one publish is on its way. The notice about a failure stands only on the active run |
+| 31 | The new column `parts_missing` keeps which second step failed. So a repeat writes the same content, and the notice stays after the content was removed |
+| 31 | Validating a text does not change when it was saved, because RAM shows that time |
+| 31 | A stop of the server never counts as a failed publish |
+| 31 | "Publish again" is not shown while the project is archived, because nobody can publish there. It comes back with the restore |
+| 32 | The notice about a failure comes from the server. The page adds "Try again" when `published.state` is "failed", and takes the words for "Publish" from `can.publish.why` |
+| 32 | The page also says it when the newest publish failed and its run is not active any more, for example in an archived project. Today only the latest activity shows that |
+| 33 | `whyNoDeletion` of the run service looks into the folder and says why nothing can be deleted. Inside the change `whyNoDeletionNow` says it again |
 
 ## Open points
 

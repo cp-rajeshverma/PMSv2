@@ -24,6 +24,10 @@ export const listChunks = (database, run) =>
     [run],
   );
 
+/** One document of a run: { id, code, title, revision }, or undefined. */
+export const findDocument = (database, run, code) =>
+  database.get('SELECT id, code, title, revision FROM document WHERE run_id = ? AND code = ?', [run, code]);
+
 export const hasDocument = (database, run, code) =>
   database.get('SELECT 1 AS found FROM document WHERE run_id = ? AND code = ?', [run, code]) !== undefined;
 
@@ -81,11 +85,9 @@ export const updateText = (transaction, { id, text, sameMark, builtWith, at, by 
     [{ id, text, sameMark, builtWith, at, by }],
   );
 
-export const lockText = (transaction, { id, at, by }) =>
-  transaction.run(
-    'UPDATE chunk_text SET is_locked = 1, version = version + 1, changed_at = :at, changed_by = :by WHERE id = :id',
-    [{ id, at, by }],
-  );
+/** changed_at stays the time at which the text was saved, because RAM shows it. Who validated it is in the chunk. */
+export const lockText = (transaction, id) =>
+  transaction.run('UPDATE chunk_text SET is_locked = 1, version = version + 1 WHERE id = ?', [id]);
 
 export const setChunk = (transaction, { id, status, reason, at, by }) =>
   transaction.run(

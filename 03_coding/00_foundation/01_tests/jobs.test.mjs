@@ -403,6 +403,49 @@ test('a daily job starts at its hour, once, and at the start when one was missed
   assert.equal(rows().length, 3);
 });
 
+test('a job with "eachStart" runs at every start and at its hour, but never twice at the same time', async (t) => {
+  const { jobsWith, wait, rows, states, add } = await place(t, new Date(2026, 11, 27, 10).toISOString());
+  const look = { kind: 'look', waits: [], hour: 5, eachStart: true, run: () => {} };
+  const jobs = jobsWith(look);
+  jobs.open();
+  await quiet();
+  await wait(60);
+  assert.equal(rows().length, 1); // only the start counts, not each look at the jobs
+  await jobs.close({ seconds: 1 });
+  const second = jobsWith(look);
+  second.open();
+  await quiet();
+  assert.equal(rows().length, 2);
+  await wait(18 * 60 + 1); // 05:01
+  assert.deepEqual(states(), ['done', 'done', 'done']);
+  await second.close({ seconds: 1 });
+  const third = jobsWith(look);
+  add(third, 'look');
+  third.open();
+  await quiet();
+  assert.equal(rows().length, 4);
+  assert.throws(() => jobsWith({ kind: 'x', eachStart: true, run: () => {} }), /needs an hour/);
+});
+
+test('a job is open while it waits or runs, and not without its row', async (t) => {
+  const { jobsWith, add, rows, database } = await place(t);
+  let end;
+  const run = () =>
+    new Promise((done) => {
+      end = done;
+    });
+  const jobs = jobsWith({ kind: 'mail', run }, { kind: 'other', run: () => {} });
+  const id = add(jobs, 'mail');
+  const isOpen = (kind = 'mail', number = id) => jobs.isOpen(database, kind, number);
+  assert.deepEqual([isOpen(), isOpen('other'), isOpen('mail', 99), isOpen('mail', null)], [true, false, false, false]);
+  jobs.open();
+  await until(() => end);
+  assert.deepEqual([rows()[0].status, isOpen()], ['running', true]);
+  end();
+  await until(() => rows()[0].status === 'done');
+  assert.equal(isOpen(), false);
+});
+
 test('a daily job that failed is tried again at the next start or the next night', async (t) => {
   const { jobsWith, wait, states, rows } = await place(t, new Date(2026, 11, 27, 10).toISOString());
   const failing = { kind: 'daily', waits: [], hour: 2, run: () => Promise.reject(new Error('no')) };

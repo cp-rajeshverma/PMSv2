@@ -2,27 +2,26 @@
 // what, and gives the reasons (AD-3).
 import { ask } from '../../../../00_foundation/02_code/packages/browser/api.mjs';
 import { openDialog } from '../../../../00_foundation/02_code/packages/browser/dialog.mjs';
-import { field, noticeOf } from '../../../../00_foundation/02_code/packages/browser/form.mjs';
+import { field } from '../../../../00_foundation/02_code/packages/browser/form.mjs';
 import { html, show } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
 import { loadPage } from '../../../../00_foundation/02_code/packages/browser/load.mjs';
 import { say } from '../../../../00_foundation/02_code/packages/browser/message.mjs';
 import { badge } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
-import { approvedProjects, askApproved } from '../../../../01_project/02_code/sia/browser/pages.mjs';
+import { askApproved } from '../../../../01_project/02_code/sia/browser/pages.mjs';
+import { crumbsOf, noticesAbove, progressText, runAddress, RUNS as TITLE } from './places.mjs';
+import { isUnclear, replacing, startSwitches, switchButton, textOf, whyNoButton } from './switch.mjs';
 
-const TITLE = 'Runs';
 const MOST = 500; // rows of a list, the most that the server gives at once
 const LONGEST_PURPOSE = 200; // as in the contract
 
 const listOf = (code) => ask(`/projects/${code}/runs?limit=${MOST}`);
-/** An archived project is not in the list of approved ones, so it has only its code here. */
-const crumbsOf = (code) => ['Work', approvedProjects().find((one) => one.code === code)?.title ?? code, TITLE];
 
 /** problem: what the server said to an action. The page shows it above the runs as they are now. */
 export const runsPage = (code, problem) =>
   loadPage({
     title: TITLE,
-    crumbs: crumbsOf(code),
+    crumbs: crumbsOf(code, TITLE),
     load() {
       askApproved(); // somebody else can have archived the project
       return listOf(code);
@@ -41,19 +40,19 @@ const NOT_FOUND = {
 
 const listPage = (code, answer, problem) => ({
   title: TITLE,
-  crumbs: crumbsOf(code),
+  crumbs: crumbsOf(code, TITLE),
   intro: 'A run is one attempt at turning the idea into documents. A project has one active run at a time.',
   actions: answer.data.length > 0 && newRun(answer), // the empty page has it in the middle
-  content: html`${problem && html`<div role="alert" data-problem>${noticeOf(problem)}</div>`}${answer.notices.map(
-    ({ kind, text }) => html`<div data-notices>${noticeOf(text, kind)}</div>`,
-  )}${answer.data.length === 0 ? noRuns(answer) : tableOf(answer)}`,
+  content: html`${noticesAbove(problem, answer.notices)}${
+    answer.data.length === 0 ? noRuns(answer) : tableOf(code, answer)
+  }`,
   after(view, showPage) {
     const reload = (refused) => showPage(runsPage(code, refused));
     const actions = { code, answer, reload, update: (now) => showPage(listPage(code, now)) };
     const start = view.querySelector('[data-new]');
     if (start) start.onclick = () => startRun(actions);
-    for (const button of view.querySelectorAll('[data-switch]'))
-      button.onclick = () => switchRun(button.dataset.switch, button.dataset.run, actions);
+    const runOf = (run) => answer.data.find((one) => one.run === run);
+    startSwitches(view, { code, active: answer.active, runOf, reload });
   },
 });
 
@@ -65,10 +64,8 @@ const noRuns = (answer) =>
       : answer.can.start.why
   }</p>${newRun(answer)}</div>`;
 
-const canSwitch = ({ can }) => can.activate.ok || can.deactivate.ok;
-function tableOf(answer) {
-  const { data, more, can } = answer;
-  const hasActions = data.some(canSwitch);
+function tableOf(code, { data, more, can }) {
+  const hasActions = data.some((run) => whyNoButton(run.can).length === 0);
   const names = ['Run', 'Purpose', 'Status', 'Started', 'Documents', 'Chunks validated'];
   return html`${
     more &&
@@ -76,77 +73,23 @@ function tableOf(answer) {
   }<div class="card"><div class="scroll" tabindex="0" role="region" aria-label="Runs"><table>
     <thead><tr>${names.map((name) => html`<th scope="col">${name}</th>`)}${
       hasActions && html`<th scope="col"><span class="sr">Actions</span></th>`
-    }</tr></thead><tbody>${data.map((run) => rowOf(run, hasActions))}</tbody></table></div></div>${whyNot(can, data, hasActions)}`;
+    }</tr></thead><tbody>${data.map((run) => rowOf(code, run, hasActions))}</tbody></table></div></div>${whyNot(can, data, hasActions)}`;
 }
 
 /** What nobody can press is not shown. This says who can, or what has to happen first. */
 function whyNot({ start }, [{ can }], hasActions) {
-  const reasons = [...(start.ok ? [] : [start.why]), ...(hasActions ? [] : [can.activate.why, can.deactivate.why])];
+  const reasons = [...(start.ok ? [] : [start.why]), ...(hasActions ? [] : whyNoButton(can))];
   return reasons.length > 0 && html`<p class="small muted" data-why>${[...new Set(reasons)].join(' ')}</p>`;
 }
 
-/** The run is no link before it has a page. */
-const rowOf = ({ run, purpose, status, in_ram, started_at, progress, can }, hasActions) => html`<tr>
-  <td><b>${run}</b></td><td>${purpose}</td><td>${badge(status)}${in_ram && html` <span class="tag">In RAM</span>`}</td>
-  <td>${timeOf(started_at)}</td><td class="num">${progress.documents}</td>
-  <td class="num">${progress.chunks > 0 ? `${progress.validated} of ${progress.chunks}` : 'None yet'}</td>${
-    hasActions &&
-    html`<td class="act">${can.deactivate.ok && switchButton('deactivate', run)}${can.activate.ok && switchButton('activate', run)}</td>`
+const QUIET = { activate: 'quiet', deactivate: 'quiet' };
+const rowOf = (code, run, hasActions) => html`<tr>
+  <td><a href="${runAddress(code, run.run)}"><b>${run.run}</b></a></td><td>${run.purpose}</td>
+  <td>${badge(run.status)}${run.in_ram && html` <span class="tag">In RAM</span>`}</td>
+  <td>${timeOf(run.started_at)}</td><td class="num">${run.progress.documents}</td>
+  <td class="num">${progressText(run.progress)}</td>${
+    hasActions && html`<td class="act">${switchButton(run, QUIET)}</td>`
   }</tr>`;
-const switchButton = (name, run) =>
-  html`<button class="quiet" data-switch="${name}" data-run="${run}">${SWITCHES[name].confirm}<span class="sr"> ${run}</span></button>`;
-
-/** AD-9: the server says who was faster. When is added here, in the time zone of the browser. */
-const textOf = ({ message, changed }) => (changed ? `${message} That was ${timeOf(changed.at)}.` : message);
-/** Nobody knows whether it was taken. Sending the same again is safe. */
-const isUnclear = ({ status }) => status === 0 || status >= 500;
-
-const replacing = (active) => (active ? `${active} is active and will be deactivated. Nothing in it is lost.` : '');
-
-/* ---- Activate and deactivate ---- */
-const SWITCHES = {
-  activate: {
-    confirm: 'Activate',
-    text: (run, active) => `${replacing(active)} The team then saves into ${run}.`.trim(),
-    said: (run) => `${run} activated.`,
-  },
-  deactivate: {
-    confirm: 'Deactivate',
-    text: () =>
-      'The project then has no active run. Documents can be read, but nothing can be saved until a run is active again.',
-    said: (run) => `${run} deactivated.`,
-  },
-};
-
-/** RULE-RUN-09: what was refused closes the question, because the page shows something else than the server has. */
-async function switchRun(name, run, { code, answer: { data, active }, reload }) {
-  const { confirm, text, said } = SWITCHES[name];
-  const { version } = data.find((one) => one.run === run);
-  const refused = new AbortController();
-  let problem;
-  let isOld = false;
-  const isDone = await openDialog({
-    ...{ title: `${confirm} ${run}?`, confirm, content: html`<p>${text(run, active)}</p>`, signal: refused.signal },
-    async send() {
-      try {
-        await ask(`/projects/${code}/runs/${run}/${name}`, {
-          version,
-          ...(name === 'activate' ? { replaces: active } : {}),
-        });
-      } catch (error) {
-        if (error.status === 401) throw error; // the person did not sign in again, so nothing was done
-        isOld = true;
-        if (!isUnclear(error)) {
-          problem = textOf(error);
-          refused.abort();
-        }
-        throw error;
-      }
-    },
-  });
-  if (isDone) say(said(run));
-  if (isDone || isOld) reload(problem);
-}
 
 /* ---- New run ---- */
 const purposes = new Map(); // by the code of the project: what was typed and not sent, until SIA is loaded again
