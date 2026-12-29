@@ -78,14 +78,19 @@ export function createJobs({ database, now, log }) {
     }
   };
 
-  /** A time in the future does not count: then the clock was wrong, and has been set back. */
+  /**
+   * A time in the future does not count: then the clock was wrong, and has been set back. One that was done does not count
+   * when a later one failed: a kind can also be started by a change, and its last result is what matters.
+   */
   const startDaily = (atStart) => {
     for (const { kind, hour } of kinds.values()) {
       if (hour === undefined) continue;
       const span = [timeText(lastTime(hour, now())), text()];
       const known = database.get(
         `SELECT id FROM job WHERE kind = ? AND (status IN ('waiting', 'running')
-           OR (status = 'done' AND ended_at BETWEEN ? AND ?) OR (? = 0 AND created_at BETWEEN ? AND ?)) LIMIT 1`,
+           OR (status = 'done' AND ended_at BETWEEN ? AND ? AND NOT EXISTS (
+             SELECT 1 FROM job later WHERE later.kind = job.kind AND later.id > job.id AND later.status = 'failed'))
+           OR (? = 0 AND created_at BETWEEN ? AND ?)) LIMIT 1`,
         [kind, ...span, atStart ? 1 : 0, ...span],
       );
       if (!known) database.housekeeping((transaction) => start(transaction, kind));

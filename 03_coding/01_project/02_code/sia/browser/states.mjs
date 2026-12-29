@@ -3,6 +3,7 @@ import { html } from '../../../../00_foundation/02_code/packages/browser/html.mj
 
 export const ADDRESS = '#/setup';
 export const PAGE = { title: 'Project setup', crumbs: ['Configuration', 'Project setup'] };
+export const MOST = 500; // rows of a list, the most that the server gives at once
 
 export const notAllowed = (message) => ({
   ...PAGE,

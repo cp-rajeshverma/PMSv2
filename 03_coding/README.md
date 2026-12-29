@@ -17,7 +17,7 @@ Node.js 26.15.1 is needed (`.nvmrc`). Run the commands in this folder.
 | `npm run sia`, `npm run ram` | Makes the pages of SIA and starts the application from the source, with the settings in `.env.sia` or `.env.ram` in this folder. Git ignores these files. Ctrl+C stops it |
 | `npm run sia:first-person -- --email ... --name "..."` | Makes the first platform admin and shows a link once, see [below](#first-person) |
 | `npm run sia:library` | Shows what the library of this build would change, and imports it, see [below](#library) |
-| `npm run contracts` | Writes `contract.json` next to the code, from the approved contracts. Run it after a contract changed |
+| `npm run contracts` | Writes `contract.json` next to the code, from the approved contracts, and copies the schemas of exchanged files. Run it after a contract changed |
 | `npm run library-file` | Checks the files in `library/` and writes them into `library.json` next to the code, with their schema. Run it after a file there changed |
 | `npm run theme` | Copies the theme from the mockup, without the parts that only the mockup needs. Run it after the theme changed |
 | `npm run format` | Corrects the format |
@@ -122,7 +122,9 @@ The folders module is the only way to these files (AD-11). Modules import `folde
 | `highest(kind, project)`, `write(content, schemas)` | In the own half. A used number with other content is refused, the same content counts as done. The last 20 stay |
 | `newest(kind)`, `read(file, schemas)` | From the other half. A reader compares `mark` with the one it copied last, and copies when it differs. A wrong file is in the log once |
 
-`schemas` holds one schema for each format number, for example `{ 1: schema }`. `project` is `null` for a file about all projects.
+`schemas` holds one schema for each format number, for example `{ 1: schema }`. `project` is `null` for a file about all projects. `npm run contracts` copies the schema next to the code, see `contract-files.mjs`.
+
+SIA writes the list of approved and archived projects, `project-list-<number>.json`, after each change of it and every night at 03:00 ([design](../02_design/01_project/01_solution/solution.md#project-list-for-ram)). While the folder is missing the log says `job_repeats` or `job_failed` with the kind `project_list_publish`. Nobody has to do anything after the folder is back: the next night, or the next start of SIA, brings the list.
 
 Folders are compared by their real paths. The same folder under a network name, for example `\\localhost\C$\...`, looks like another one. So write all settings of folders in the same way.
 
@@ -186,7 +188,7 @@ createServer({ ..., check, features, apis: [{ contract, handlers: { createProjec
 | Not built yet | An operation without a handler answers 404. A handler without an operation stops the start |
 | Who is asking | `check` of `04_user-access`. SIA has it, RAM gets it with step 6 of that design. A project that a person may not open answers 404, like one that does not exist. Without it every route that needs a person answers 401. `person` in the input is `{ id, name, role }`, as an activity entry needs it. Without a project in the address the role can come from any project, so a change in a project finds it again for that project, with `roleWith`. The check runs before the content arrives, so every change asks again inside its transaction (RULE-ACC-10). A list takes its projects from `projectsOf` |
 | Features | A module declares its features with `declareFeatures`, each with the roles that have it at first. `saveFeatures` writes them once every module has declared its own. A contract that names a feature nobody declared stops the start |
-| Connecting | `sia/start.mjs` and `ram/start.mjs` make the modules of their application, in the function that they give to `runApplication`. The foundation itself knows no module. When two modules need each other, one gets functions of the other there, as `modules.mjs` does for user access and projects |
+| Connecting | `sia/start.mjs` and `ram/start.mjs` make the modules of their application, in the function that they give to `runApplication`. It gets the database, the settings, the folders, the exchange folder and the jobs. A command has none of the last three. The foundation itself knows no module. When two modules need each other, one gets functions of the other there, as `modules.mjs` does for user access and projects |
 
 ## Jobs
 
@@ -207,7 +209,7 @@ database.change((transaction) => { ...; jobs.start(transaction, 'run_publish', {
 | Activity log | What a person starts is recorded in the change that starts the job. The state of a job is only in the server log |
 | Order | Jobs of one kind run one after the other, different kinds side by side |
 | Stopping | The server waits 10 seconds. Then `signal` is aborted, and the job runs again after the next start. With `repeatable: false` it is failed |
-| `hour: 2` | Starts the job every day at this hour of the server, or after the start when it was missed |
+| `hour: 2` | Starts the job every day at this hour of the server, or after the start when it was missed or the newest one had failed |
 
 ## What `npm run check` proves today
 

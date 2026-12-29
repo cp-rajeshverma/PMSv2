@@ -54,7 +54,7 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 | 20 | Library, loading part, of `08_configuration`. Its [design](../02_design/08_configuration/01_solution/solution.md) is approved. Server only | AD-14, stories 21 and 22 | Done, `9e459b8` |
 | 21 | Domains, regions, data types, packs and their suggestions | PRJ-03 to PRJ-05, PRJ-17 | Done, `aa7754c` |
 | 22 | Send, withdraw, send back, approve, read earlier revisions | PRJ-12 | Done, `f9cf04e` |
-| 23 | Archive, restore, and the project list for RAM | PRJ-14 | Planned |
+| 23 | Archive, restore, and the project list for RAM | PRJ-14 | Done, `869f30a` |
 | 24 | Key flow in Edge and Chrome, and every rule with its test | S09-2, S09-3 | Planned |
 
 ## After the foundation
@@ -177,6 +177,16 @@ Decided while story 22 was built, on 29 December 2026, and reported to Rajesh Ve
 | 22 | "Withdraw" asks nothing first. A platform admin may withdraw too |
 | 22 | Earlier revisions have a list and a page of their own, without suggestions |
 | 22 | A platform admin sees the number of waiting projects after opening SIA, coming back to the tab, and each step. Nothing asks in between |
+
+Decided while story 23 was built, on 29 December 2026, and reported to Rajesh Verma with it. Details are in the [design](../02_design/01_project/01_solution/solution.md#archive-and-restore).
+
+| Story | Decided |
+|---|---|
+| 23 | Typed text that is not saved stays when a project is archived. The mockup said that it is lost, and was changed |
+| 23 | "Restore project" asks nothing first, because archiving again takes it back |
+| 23 | A project that was never approved starts no list for RAM, because it is not in it |
+| 23 | The list for RAM is also written every night at 03:00. So nobody has to repair it after the exchange folder was away. SIA never writes an empty one |
+| 23 | The page shows the newest 500 revisions. An older one opens with its address |
 
 ## Open points
 

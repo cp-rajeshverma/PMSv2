@@ -46,7 +46,7 @@ flowchart LR
 | `requireApproved(code)` | The project, or an error | `02_run` |
 | `snapshot(code)` | Revision, its version, when it was saved, packs with their revisions | `02_run`, to record the configuration of a run |
 | `outputFolder(code)` | The checked path | Every stage that writes documents |
-| `onArchive(fn)` | Calls `fn` inside the archiving transaction | `02_run`, to deactivate the active run |
+| `onArchive(fn)` | Calls `fn(transaction, { project: { id, org_id, code }, person })` inside the archiving transaction, for each archiving once. If it throws, nothing is archived. It cannot wait for anything, because a change cannot | `02_run`, to deactivate the active run |
 | `onCustomerChange(fn)` | Calls `fn` inside the transaction that gives a project another customer | `02_run` and `03_activity-log`, to change `org_id` in their rows |
 | `findProject(code)` | Its id, and the id of the customer as `org_id` | `04_user-access`, handed over at start |
 | `projectWithId(id)` | Code and title | `04_user-access`, for the own account, handed over at start |
@@ -114,7 +114,7 @@ All rules are in the service (ADR-010). The last column names the function that 
 | 17 Change after approval | An approved revision cannot change; the next save copies it | `saveProject` |
 | 18 Two ways to save | `save: update` or `revision` | `saveProject` |
 | 19 Who archives | Feature of the route; not while in review | `check`, `archiveProject` |
-| 20 What archiving does | `is_active` = 0, the status stays; `onArchive`; there is no request to delete a project | `archiveProject`, `restoreProject` |
+| 20 What archiving does | [Archive and restore](#archive-and-restore): `is_active` = 0, the status stays; `onArchive`; there is no request to delete a project | `archiveProject`, `restoreProject` |
 | 21 Compliance owner | Optional text | Contract |
 | CFG-16 No longer offered | An id has to be offered, unless the current revision has it already | `saveProject`, `createProject` |
 | 22 Standard folders | [Creating folders](#creating-folders) | Folders module |
@@ -183,11 +183,22 @@ Send, withdraw, send back and approve go the same way, in one transaction: the r
 - **The entry of an own project** ends with "an own project". Own is a project that this person created.
 - The page offers "Send for approval" only while it shows exactly what is saved. The server cannot know that. So this is help for the person, and no rule.
 
+### Archive and restore
+
+They go the same way as the [steps of the approval](#steps-of-the-approval), with the same answers. Only `is_active`, `version`, `changed_at` and `changed_by` of the project change. There is no row in `project_approval`: the entry in the activity log says who did it, and "archived on, by" on the page is the last change of the project, because nothing else changes an archived one.
+
+- **A repeat of archiving** is one when the project is archived, the version is one higher than the page saw, and the same person made the last change.
+- **A repeat of restoring** is one when the last change was neither a save nor a step of the approval. These have the same time as the project. So a restoring in the same second as the last save would not be recognized. The answer is 409 then, and nothing is lost.
+- **Slow work with folders** that began before the archiving changes nothing in the project. After a save its folders say "Not checked yet" once it is restored, and the next save checks them. A folder that was being created can still appear.
+- **Typed text** that is not saved belongs to the person and stays in the browser. The page shows it next to the saved text while the project is archived, and in the form after restoring. When somebody else has saved over the same project before, the page asks after restoring, as after any conflict.
+- **While a step runs,** the buttons of that comparison do nothing. Otherwise its answer would have no place.
+
 ### Earlier revisions
 
 - `getRevision` gives the profile, the folder check and the last step of that revision. Status, version and "archived" are those of the project now. Everything in `can` is refused.
 - Names of domains, regions and packs are those of today. The page shows no suggestions, because those would be about today.
 - The current revision gets the same answer as `getProject`.
+- The list has a limit, 100 if nothing else is asked, and says if there are more (S03-7). The page asks for 500. An older revision opens with its address.
 
 ### The number in the navigation
 
@@ -265,6 +276,12 @@ Two projects can get the same title, code or folder at nearly the same moment. S
 
 Approving, archiving, restoring, and a new title or customer of an approved project start a job that writes the complete list. RAM uses it to take archived projects out of its selector. A project appears in RAM when its first run is published. The number of the list is the highest one in the exchange folder plus 1. These jobs run one after the other, so no number is used twice.
 
+- **When a job starts:** the service compares what the list says about the project before and after the change. So a project that was never approved starts none, and neither does a change of the description.
+- **What it writes** is what is true when it runs, not when it was started. So a job that waited, or runs a second time, never says something old. A repeat after a crash writes the same list with the next number.
+- **When the exchange folder cannot be reached,** the change of the project is saved and only the list waits. The job tries again after 1, 5, 25 and 125 minutes.
+- **Every night at 03:00** SIA writes the list too, and at a start when that was missed or the last attempt had failed. So RAM gets it when all attempts failed, and after the exchange folder or the database was replaced.
+- **While no project was ever approved,** SIA writes nothing. An empty list could only come from a wrong database, and RAM would hide every project.
+
 ### Checking the output folder
 
 Only a real attempt shows whether SIA can write in a folder. If the output folder exists, the check writes an empty file and removes it at once. If not, the line says that SIA will create the folder.
@@ -337,6 +354,8 @@ Changed on 28 December 2026 with story 18: details of [suggesting a code](#sugge
 Changed on 29 December 2026 with story 19: [default folders](#default-folders), [saving](#saving), [creating folders](#creating-folders), [the check](#checking-the-output-folder) and [the list](#the-list-of-folders), folders of earlier revisions (rule 10), and two columns for what is wrong. In the contract: `chosen_code` and `repository_folder` for a suggestion, and `folders_problem` in its answer.
 
 Changed on 29 December 2026 with story 22: [steps of the approval](#steps-of-the-approval), [earlier revisions](#earlier-revisions) and [the number in the navigation](#the-number-in-the-navigation). In the contract: descriptions, and the text for a missing comment.
+
+Changed on 29 December 2026 with story 23: [archive and restore](#archive-and-restore), [the project list for RAM](#project-list-for-ram) when something goes wrong, and the limit of the list of [revisions](#earlier-revisions). In the contract: `limit` and `more` for the revisions, and 400 and 403 for archiving and restoring.
 
 Changed on 29 December 2026 with story 21: [suggesting domains and packs](#suggesting-domains-and-packs), [saving choices](#saving-choices), [choices on the page](#choices-on-the-page), ticks of a new revision, and rules 07, 14 and CFG-16. In the contract: `offered`, `confirmed`, the list `packs`, and an empty `workspace` while SIA cannot reach it, as approved by Rajesh Verma with the design of `08_configuration`.
 

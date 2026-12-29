@@ -19,6 +19,8 @@
 - [ ] **When a browser test times out, measure how long programs take to start before changing code:** usually 0.25 seconds on this computer, at times 17 to 19, and the whole browser waits meanwhile.
 - [ ] **Slow work looks at the current state again before it writes its result:** a folder check, for example, can end after somebody has sent or approved the project. Its late result must not change that.
 - [ ] **Prove the tests of a rule by breaking the code on purpose:** in a copy, never in the repository. A break that no test notices needs a test.
+- [ ] **A test that loses an answer names the request whose answer is lost:** the page also sends requests by itself, for example for suggestions. On a slow moment one of them takes the lost answer, and the test fails without an error in the code.
+- [ ] **Run both browser files of a capability before `npm run check`:** in Edge and in Chrome. They show a wrong test in a few minutes, and the full check is not started for nothing.
 - [ ] **Verify coding CLI hooks & versions:**
   - [ ] Confirm `antigravity` (`agy >= 1.1.3`), `claude` (`>= 2.1.78` if used, for `StopFailure` hook support), and/or `gemini` (`>= 0.46`) are installed on `PATH`.
   - [ ] Complete one-time interactive trust/authentication per CLI (`agy`, `claude`, `gemini`) so headless/spawned sessions do not hang on first-run dialogs.

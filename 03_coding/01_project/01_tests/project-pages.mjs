@@ -26,10 +26,13 @@ export const toolsOf = (place) => {
   const formThere = () => until("document.querySelector('#title') !== null");
   const address = () => read('location.hash');
   const stored = async () => JSON.parse((await read("localStorage.getItem('texts')")) ?? '[]');
-  /** The next answer that fits gets lost: the server has done it, and the page does not know. */
+  /**
+   * The next answer that fits gets lost: the server has done it, and the page does not know. Not one with suggestions: the
+   * page asks for them by itself, a moment after typing.
+   */
   const loseAnswer = (method) =>
     read(
-      `{ const real = window.fetch; window.fetch = async (url, more) => { const answer = await real(url, more); if (more?.method !== '${method}') return answer; window.fetch = real; throw new TypeError('lost'); }; }`,
+      `{ const real = window.fetch; window.fetch = async (url, more) => { const answer = await real(url, more); if (more?.method !== '${method}' || String(url).includes('project-suggestions')) return answer; window.fetch = real; throw new TypeError('lost'); }; }`,
     );
   /** Somebody signs in in another tab of the same browser. */
   const signInElsewhere = async (email) => {
@@ -846,7 +849,7 @@ export const projectPageTests = (siteOf) => {
         assert.ok(await read("document.querySelector('#title').readOnly"));
         await goTo('#/setup/OLD');
         await titled('An archived project');
-        assert.match(await text('.note.info'), /^Archived .*, by .*\. The project is archived\. /);
+        assert.match(await text('.note.info'), /^Archived .*, by .*\. Its records and files are kept\. /);
         assert.equal(await has('.save'), false);
 
         await goTo('#/setup/OWN');
@@ -1049,7 +1052,7 @@ export const projectPageTests = (siteOf) => {
         await size(1280);
         await read("document.querySelector('h1').focus()");
         const order = [];
-        for (let i = 0; i < 31; i += 1) {
+        for (let i = 0; i < 32; i += 1) {
           await press('Tab');
           order.push(
             await read(
@@ -1059,6 +1062,7 @@ export const projectPageTests = (siteOf) => {
           assert.notEqual(await read('getComputedStyle(document.activeElement).outlineStyle'), 'none');
         }
         assert.deepEqual(order, [
+          'step', // "Archive project", next to the title
           ...['title', 'description', 'customer', 'code', 'primary_domain', 'secondary_domain', 'other_sub_domains'],
           ...[
             ...Array(7).fill('regions'),

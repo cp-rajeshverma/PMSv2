@@ -6,6 +6,8 @@ export const revisionText = (number) => `r0.${number}`;
 export const revisionNumber = (text) => Number(text.slice('r0.'.length));
 const allowed = (ok, why) => (ok ? { ok } : { ok, why });
 
+/** Whether a save was the last change of the project: it changes project and revision with one stamp. */
+export const wasSaved = (row) => row.changed_at === row.project_changed_at && row.changed_by === row.project_changed_by;
 const statusOf = (row) => (row.is_active === 0 ? 'archived' : row.status);
 export const customerName = (row, access) =>
   row.customer_id === null ? '' : access.nameOfOrganization(row.customer_id);
@@ -19,13 +21,21 @@ export function lockOf(row) {
   return undefined;
 }
 
-/** Why nobody can take this step of the approval now: [rule, text], or undefined. */
+/** Why nobody can take this step now: [rule, text], or undefined. */
 export function whyNoStep(row, step) {
+  if (step === 'restored') return row.is_active === 0 ? undefined : ['not_archived', 'The project is not archived.'];
+  if (step === 'archived') return whyNotArchived(row);
   if (row.is_active === 0) return ['RULE-PRJ-20', 'The project is archived. Restore it first.'];
   if (step !== 'sent') return row.status === 'in_review' ? undefined : ['not_in_review', NOT_IN_REVIEW];
   if (row.status === 'in_review') return ['RULE-PRJ-15', 'The project is in review already.'];
   if (row.status === 'approved') return ['RULE-PRJ-17', 'The project is already approved.'];
   return missingIn(row).length > 0 ? ['RULE-PRJ-14', MISSING] : undefined;
+}
+
+function whyNotArchived(row) {
+  if (row.is_active === 0) return ['RULE-PRJ-20', 'The project is archived.'];
+  if (row.status !== 'in_review') return undefined;
+  return ['RULE-PRJ-19', 'The project is in review. Withdraw it, or wait for the decision, to archive it.'];
 }
 
 /** rows: of listProjects in the store. domains: of the library. mayOpen(id): whether this person may open the project. */
@@ -65,9 +75,8 @@ function canOf(row, person, access) {
     withdraw: step('withdrawn', 'project.send', NOT_YOUR_ROLE),
     approve: step('approved', 'project.approve', 'Only a platform admin can approve.'),
     send_back: step('sent_back', 'project.approve', 'Only a platform admin can send it back.'),
-    // The story that archives adds the other cases.
-    archive: allowed(false, 'This is not possible yet.'),
-    restore: allowed(false, 'The project is not archived.'),
+    archive: step('archived', 'project.archive', NOT_YOUR_ROLE),
+    restore: step('restored', 'project.archive', NOT_YOUR_ROLE),
   };
 }
 const NOTHING = Object.fromEntries(

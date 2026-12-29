@@ -17,7 +17,8 @@ const askedFor = (times) =>
   `performance.getEntriesByType('resource').filter(({ name }) => name.includes('limit=1')).length >= ${times}`;
 const REFUSE = "Storage.prototype.setItem = () => { throw new Error('full'); }";
 
-export const approvalPageTests = (siteOf) => {
+/** Gives onShop: somebody on the page of a complete project. The tests of archiving use it too. */
+export const shopOf = (siteOf) => {
   /** SHO, complete and with its folders, made by Rajesh. before: more, before somebody signs in and opens it. */
   const onShop = async (t, { id = rajesh, before = () => {}, title = SHOP, path = '', given = {} } = {}) => {
     const site = await siteOf(t, { isEmpty: true });
@@ -42,7 +43,11 @@ export const approvalPageTests = (siteOf) => {
     const confirm = () => tools.click('dialog .primary, dialog form .row button:not([data-cancel])');
     return { ...all, button, ready, confirm };
   };
+  return onShop;
+};
 
+export const approvalPageTests = (siteOf) => {
+  const onShop = shopOf(siteOf);
   return [
     [
       'BR-PRJ-11, PRJ-12: the project is sent, waits with a number in the navigation, and is approved',
@@ -87,7 +92,7 @@ export const approvalPageTests = (siteOf) => {
         await until(`document.querySelector('${COUNT}') === null`);
         assert.match(await text('.head p'), /^✓Approved\s*SHO r0\.1 · approved in r0\.1 · saved today/);
         assert.equal(await text('#why'), 'r0.1 is locked because it was approved. Saving starts r0.2.');
-        assert.equal(await has('[data-step]'), false);
+        assert.deepEqual(await site.texts('[data-step]'), ['Archive project']);
         await goTo('#/setup');
         await titled('Project setup');
         assert.deepEqual(site.problems, []);

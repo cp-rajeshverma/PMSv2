@@ -1,11 +1,15 @@
-// Writes what a server needs from an approved contract into a contract.json next to its code (ADR-009).
+// Writes what a server needs from an approved contract into a contract.json next to its code, and copies the schemas of
+// exchanged files (ADR-009).
 // Usage: npm run contracts
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parse } from 'yaml';
 import { follow, operationsOf } from './check/contracts.mjs';
 
-/** One line for each contract and application that has code. Without app the same file is used in both. */
+/**
+ * One line for each contract and application that has code. Without app the same file is used in both.
+ * A schema of an exchanged file is copied as it is.
+ */
 const CONTRACTS = [
   {
     source: '02_design/00_foundation/05_contracts/health.yaml',
@@ -15,6 +19,10 @@ const CONTRACTS = [
     source: '02_design/01_project/02_contracts/api.yaml',
     app: 'sia',
     target: '01_project/02_code/sia/server/contract.json',
+  },
+  {
+    source: '02_design/01_project/02_contracts/project-list.schema.json',
+    target: '01_project/02_code/sia/server/project-list.schema.json',
   },
   {
     source: '02_design/04_user-access/02_contracts/api.yaml',
@@ -124,11 +132,15 @@ const bodyOf = (requestBody) => requestBody?.content['application/json'].schema 
 
 function wantedFiles(root, list) {
   const documents = readContracts(root);
+  const contentOf = (source, app) =>
+    source.endsWith('.schema.json')
+      ? JSON.parse(readFileSync(join(root, source), 'utf8'))
+      : serverContract(documents, source, app);
   return list.map(({ source, app, target }) => ({
     file: join(root, '03_coding', target),
     name: `03_coding/${target}`,
     source,
-    text: `${JSON.stringify(serverContract(documents, source, app), null, 2)}\n`,
+    text: `${JSON.stringify(contentOf(source, app), null, 2)}\n`,
   }));
 }
 

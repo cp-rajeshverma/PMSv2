@@ -419,6 +419,32 @@ test('a daily job that failed is tried again at the next start or the next night
   assert.equal(rows().length, 3);
 });
 
+test('a daily job whose newest attempt failed is tried again at the next start, also after one that was done today', async (t) => {
+  const { jobsWith, add, states, wait } = await place(t);
+  let isAway = false;
+  const run = () => {
+    if (isAway) throw new Error('away');
+  };
+  const list = { kind: 'list', waits: [], hour: 3, run };
+  const jobs = jobsWith(list);
+  jobs.open();
+  await until(() => states()[0] === 'done');
+  isAway = true;
+  add(jobs, 'list'); // somebody changed something
+  await until(() => states()[1] === 'failed');
+  await wait(60);
+  assert.deepEqual(states(), ['done', 'failed']); // not again and again
+  await jobs.close({ seconds: 1 });
+  isAway = false;
+  const next = jobsWith(list);
+  next.open();
+  await until(() => states()[2] === 'done');
+  await next.close({ seconds: 1 });
+  jobsWith(list).open();
+  await quiet();
+  assert.deepEqual(states(), ['done', 'failed', 'done']);
+});
+
 test('a daily job is not forgotten when the clock was wrong and is set back', async (t) => {
   const { jobsWith, wait, rows, at } = await place(t, new Date(2027, 5, 1, 10).toISOString());
   const jobs = jobsWith({ kind: 'daily', waits: [], hour: 2, run: () => {} });

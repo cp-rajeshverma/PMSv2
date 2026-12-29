@@ -4,9 +4,12 @@ import { realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import Ajv from 'ajv/dist/2020.js';
 import { folderWith } from '../../00_foundation/01_tests/folder.mjs';
+import { until } from '../../00_foundation/01_tests/installation.mjs';
 import { readContracts } from '../../00_foundation/02_code/contract-files.mjs';
 import { timeText } from '../../00_foundation/02_code/packages/database.mjs';
+import { createExchange } from '../../00_foundation/02_code/packages/exchange.mjs';
 import { createFolders } from '../../00_foundation/02_code/packages/folders.mjs';
+import { createJobs } from '../../00_foundation/02_code/packages/jobs.mjs';
 import { createLog } from '../../00_foundation/02_code/packages/log.mjs';
 import { createServer } from '../../00_foundation/02_code/packages/server.mjs';
 import { modulesOf } from '../../00_foundation/02_code/sia/modules.mjs';
@@ -64,13 +67,20 @@ export const fitsList = ajv.compile({ $ref: 'https://x/project#/components/schem
 /** address and pages: for a test in a browser. files: in the folder that also has the workspace, for example 'workspace/a/b.md'. */
 export async function siaOf(t, { address = ADDRESS, pages, files = {} } = {}) {
   const place = await emptyOf(t);
-  const root = realpathSync.native(folderWith(t, { 'workspace/.keep': '', 'platform/sia.db': 'data', ...files }));
+  const ofPlatform = { 'platform/sia.db': 'data', 'exchange/.keep': '' };
+  const root = realpathSync.native(folderWith(t, { 'workspace/.keep': '', ...ofPlatform, ...files }));
   const outside = (...names) => join(root, ...names);
   const inside = (...names) => join(root, 'workspace', ...names);
   const folders = createFolders({ workspace: inside(), platform: [outside('platform')] });
   const { database, change, now } = place;
   place.addOwner();
-  const modules = modulesOf({ folders, database, now, settings: { ADDRESS: address, OWN_COMPANY: 'SOFTSMITH' } });
+  const lines = [];
+  const log = createLog({ write: (line) => lines.push(line), now });
+  const jobs = createJobs({ database, now, log });
+  const exchangeOf = (app) => createExchange({ folder: outside('exchange'), app, log });
+  const exchange = exchangeOf('sia');
+  const settings = { ADDRESS: address, OWN_COMPANY: 'SOFTSMITH' };
+  const modules = modulesOf({ folders, database, now, jobs, exchange, settings });
   const { access, projects, library } = modules;
   const features = access.saveFeatures();
   library.loadFirst(); // the real one, as a start does it
@@ -132,13 +142,21 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {} } = {}) {
       'user_role_map',
       'activity',
       'request_key',
+      'job',
     ].map((table) => database.all(`SELECT * FROM ${table} ORDER BY id`).map((row) => ({ ...row })));
   const entries = () => place.entries().filter(({ action }) => !['feature_update', 'library_load'].includes(action));
   const projectId = (code) => database.get('SELECT id FROM project WHERE code = ?', [code]).id;
 
-  const lines = [];
+  /** Runs the jobs that are due now, as a server does it after its start. */
+  const runJobs = async () => {
+    jobs.open();
+    const isOpen = ({ status, next_attempt_at: next }) =>
+      status === 'running' || (status === 'waiting' && next <= timeText(now()));
+    await until(() => !database.all('SELECT * FROM job').some(isOpen));
+    await jobs.close({ seconds: 5 });
+  };
   const server = createServer({
-    log: createLog({ write: (line) => lines.push(line), now }),
+    log,
     health: {},
     address,
     pages,
@@ -174,7 +192,7 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {} } = {}) {
     });
     return { status: answer.statusCode, body: answer.json(), set: answer.headers['set-cookie'] };
   };
-  const disk = { folders, inside, outside };
+  const disk = { folders, inside, outside, exchange, exchangeOf, runJobs };
   const tools = {
     ...disk,
     add,

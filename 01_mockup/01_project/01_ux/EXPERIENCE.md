@@ -156,12 +156,16 @@ Changing a path clears the result.
 - An earlier revision shows the whole form, only to read, with the packs that were chosen. SIA suggests nothing there.
 - Names of domains, regions and packs are those of today. Who approved the revision and when stands under the title.
 - The address of the current revision leads to the page of the project.
+- The list shows the newest 500 revisions. When there are more, a notice says so, and that an older one can be opened by its address.
 
 ## Archive
 
-- "Archive project" is on the page of a draft or approved project. It asks first and says what happens: the project leaves the selector, and its active run is deactivated.
-- An archived project is last in the project list. Its page can be read, not changed, and offers "Restore project".
-- Restoring returns the earlier status. The run stays inactive.
+- "Archive project" is next to the title of a draft or approved project, for those who may archive. It asks first and says what happens: nobody can select or change the project any more, and its active run is deactivated.
+- While a project is in review there is no such button. It is withdrawn or decided first.
+- An archived project is last in the project list. Its page can be read, not changed. A notice above the form says when and by whom it was archived, and offers "Restore project".
+- "Restore project" does not ask first, because archiving again takes it back. It returns the earlier status. The run stays inactive.
+- Typed text that is not saved yet stays when a project is archived. The question says so, the page shows it next to the saved text, and after restoring it is in the form again.
+- When somebody else was faster, or the server did not answer, the same happens as with a step of the [approval](#approval).
 - A project is never deleted.
 
 ## States
@@ -228,6 +232,8 @@ Changed on 29 December 2026 with story 19 of the coding lane: when defaults foll
 Changed on 29 December 2026 with story 21 of the coding lane: "Starter" and "No longer offered", as approved by Rajesh Verma with the design of `08_configuration`. With them: "not saved yet", sub-domains under the name of their domain, because two domains can have one with the same name, the description of "Other", and the path of the workspace. See [suggestions](#suggestions).
 
 Changed on 29 December 2026 with story 22 of the coding lane: [earlier revisions](#earlier-revisions), and when sending is possible, what asks first, and the number of waiting projects, see [approval](#approval).
+
+Changed on 29 December 2026 with story 23 of the coding lane: [archive](#archive), where typed text now stays instead of being lost, and the limit of the list of [revisions](#earlier-revisions).
 
 ## Open questions
 

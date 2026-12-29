@@ -7,7 +7,7 @@
       "!package-lock.json",
       "!**/contract.json",
       "!**/server/library.json",
-      "!**/server/library.schema.json",
+      "!**/server/*.schema.json",
       "!**/*.md",
       "!**/02_code/*/pages",
       "!**/browser/tokens.css",

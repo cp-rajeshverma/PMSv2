@@ -3,7 +3,7 @@ import { timeText } from '../../../../00_foundation/02_code/packages/database.mj
 import { isSame, pathKey } from '../../../../00_foundation/02_code/packages/folders.mjs';
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
 import { keyOf } from '../../../../00_foundation/02_code/packages/text.mjs';
-import { customerName, lockOf, projectAnswer, projectRows, revisionNumber, revisionText } from './answer.mjs';
+import { customerName, lockOf, projectAnswer, projectRows, revisionNumber, revisionText, wasSaved } from './answer.mjs';
 import { approvalSteps, STEP_ACTIONS } from './approval.mjs';
 import {
   areSameChoices,
@@ -20,6 +20,7 @@ import { featuresOf } from './features.mjs';
 import { FOLDERS, KINDS, problemText, ruleOf, savedLines } from './folder-texts.mjs';
 import { readProfile } from './profile.mjs';
 import { isUsed, projectFolders } from './project-folders.mjs';
+import { projectList } from './project-list.mjs';
 import * as store from './store.mjs';
 import { notCovered, suggestCode, suggestDomains, suggestPacks } from './suggest.mjs';
 
@@ -56,14 +57,24 @@ const ONLY_TRIED = new Error('Nothing was saved, because this was only a try');
 
 /**
  * access: the service of 04_user-access. The start makes both, and hands functions of this one to access.
- * folders: the folders module. A command has none.
+ * folders, exchange, jobs: the folders module, the folder shared with RAM, and the jobs. A command has none of them.
  * library(): what every project can choose from, as current() of 08_configuration gives it. The start hands it over.
  */
-export function projectService({ database, now, activity, access, folders, library }) {
+export function projectService({ database, now, activity, access, folders, exchange, jobs, library }) {
   activity.declare(ACTIONS);
   access.declareFeatures(featuresOf(access.rolesInProject));
   const ofProjects = projectFolders(folders);
-  const steps = approvalSteps({ database, now, activity, access });
+  const list = projectList({ database, now, access, exchange, jobs });
+  const whenArchived = [];
+  const onArchived = (...given) => {
+    for (const act of whenArchived) {
+      const result = act(...given);
+      if (typeof result?.then !== 'function') continue;
+      result.then(undefined, () => {}); // its own error would stop the server
+      throw new Error('What is done with onArchive cannot be waited for, so it has to be part of the change');
+    }
+  };
+  const steps = approvalSteps({ database, now, activity, access, list, onArchived });
   /** The project for this person, in its current revision or in another one. row: of findProject. from: where to read. */
   const answerOf = (row, person, from = database) => {
     const revision = row.number === row.revision ? undefined : row.revision_id;
@@ -233,6 +244,13 @@ export function projectService({ database, now, activity, access, folders, libra
   const service = {
     /** For 04_user-access: whether the menu of this person has Project setup. */
     mayOpenSetup,
+    /**
+     * For modules that are built on this one, at their start: act(transaction, { project: { id, org_id, code }, person:
+     * { id, name, role } }) runs inside the change that archives a project. When it throws, nothing is archived.
+     */
+    onArchive(act) {
+      whenArchived.push(act);
+    },
     /** For 04_user-access: { id, org_id: the customer }, or undefined. */
     findProject: (code) => store.findByCode(database, code),
     /** For 04_user-access: { code, title }, or undefined. */
@@ -373,6 +391,7 @@ export function projectService({ database, now, activity, access, folders, libra
             throw new Error('The folders of an approved project were not prepared before the save');
           const number = writeSave(transaction, project, form, { at: timeText(now()), by: person.id });
           const after = store.findProject(transaction, code);
+          list.startIfOther(transaction, project, after);
           activity.write(transaction, {
             action: save === 'revision' ? SAVE_REVISION : SAVE,
             person: { id: person.id, name: person.name, role },
@@ -411,6 +430,8 @@ export function projectService({ database, now, activity, access, folders, libra
       if (project.status === 'approved' && isOther) {
         service.saveProject(person, code, given, { found, isTry: true });
         const problems = await ofProjects.prepare({ repository: found.repository.path, output: found.output.path });
+        // The disk can be slow. When the project has changed meanwhile, that is the answer, and not the folders.
+        if (KINDS.some((kind) => problems[kind])) service.saveProject(person, code, given, { found, isTry: true });
         refuse(
           Object.fromEntries(
             KINDS.filter((kind) => problems[kind]).map((kind) => [
@@ -475,15 +496,19 @@ export function projectService({ database, now, activity, access, folders, libra
       return answerOf(row, person);
     },
 
-    /** All revisions, newest first (BR-PRJ-13). */
-    listRevisions: (code) => ({
-      data: store.listRevisions(database, code).map(({ number, changed_at, changed_by, approved_at }) => ({
-        revision: revisionText(number),
-        saved_at: changed_at,
-        saved_by: access.nameOfUser(changed_by),
-        approved_at,
-      })),
-    }),
+    /** The newest revisions first (BR-PRJ-13). */
+    listRevisions(code, { limit }) {
+      const rows = store.listRevisions(database, code, limit + 1);
+      return {
+        data: rows.slice(0, limit).map(({ number, changed_at, changed_by, approved_at }) => ({
+          revision: revisionText(number),
+          saved_at: changed_at,
+          saved_by: access.nameOfUser(changed_by),
+          approved_at,
+        })),
+        more: rows.length > limit,
+      };
+    },
 
     /**
      * Sends a complete draft for approval. Its folders are made and checked again first, because nobody checks them
@@ -519,6 +544,15 @@ export function projectService({ database, now, activity, access, folders, libra
     /** given: { version, comment }. */
     sendProjectBack(person, code, given) {
       steps.sendBack(person, code, given);
+      return service.getProject(person, code);
+    },
+    /** RULE-PRJ-20. Nothing is deleted: there is no way to do that. given: { version }, as for the other steps. */
+    archiveProject(person, code, given) {
+      steps.take(person, code, 'archived', given);
+      return service.getProject(person, code);
+    },
+    restoreProject(person, code, given) {
+      steps.take(person, code, 'restored', given);
       return service.getProject(person, code);
     },
 
@@ -572,13 +606,11 @@ const peopleStay = (people) =>
  * for another revision with that same text counts as a repeat. Its text is saved then, only not in a further revision.
  */
 function isRepeat(project, { version, save }, person) {
-  const wasSave =
-    project.changed_at === project.project_changed_at && project.changed_by === project.project_changed_by;
   const startedNext = project.revision > FIRST_REVISION && project.created_at === project.changed_at;
   return (
     project.version === version + 1 &&
     project.project_changed_by === person.id &&
-    wasSave &&
+    wasSaved(project) &&
     (save === 'update' || startedNext)
   );
 }
@@ -627,11 +659,13 @@ export const projectApi = (projects) => ({
     saveProject: ({ person, path, body }) => projects.saveWithFolders(person, path.code, body),
     getProject: ({ person, path }) => projects.getProject(person, path.code),
     getRevision: ({ person, path }) => projects.getRevision(person, path.code, path.revision),
-    listRevisions: ({ path }) => projects.listRevisions(path.code),
+    listRevisions: ({ path, query }) => projects.listRevisions(path.code, query),
     sendProject: ({ person, path, body }) => projects.sendProject(person, path.code, body),
     withdrawProject: ({ person, path, body }) => projects.withdrawProject(person, path.code, body),
     approveProject: ({ person, path, body }) => projects.approveProject(person, path.code, body),
     sendProjectBack: ({ person, path, body }) => projects.sendProjectBack(person, path.code, body),
+    archiveProject: ({ person, path, body }) => projects.archiveProject(person, path.code, body),
+    restoreProject: ({ person, path, body }) => projects.restoreProject(person, path.code, body),
     getProjectOptions: () => projects.getProjectOptions(),
     suggest: ({ person, body }) => projects.suggest(person, body),
     listFolders: ({ person, query }) => projects.listFolders(person, query.near),

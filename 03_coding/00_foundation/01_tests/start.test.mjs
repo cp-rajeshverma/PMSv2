@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { fork } from 'node:child_process';
 import { createHash, scryptSync } from 'node:crypto';
-import { mkdirSync, readdirSync, realpathSync, rmSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 import { Database } from 'node:sqlite';
@@ -33,7 +33,7 @@ test('S10-6: SIA and RAM run side by side, and one stops without the other', asy
 test('Backup: after the start each application makes the backup it has missed, in the same folder', async (t) => {
   const env = settings(t, 'sia');
   const apps = [start('sia', env), start('ram', { ...settings(t, 'ram'), BACKUP_DIR: env.BACKUP_DIR })];
-  for (const app of apps) assert.equal((await app.line('job_done')).kind, 'foundation_backup');
+  for (const app of apps) await app.line('job_done', { kind: 'foundation_backup' });
   const names = readdirSync(env.BACKUP_DIR).filter((name) => name !== '.keep');
   assert.deepEqual(names.map((name) => name.replace(/\d+-\d+/, 'time')).sort(), [
     'ram-time-nightly.db',
@@ -207,7 +207,7 @@ test('RULE-ACC-18, RULE-ACC-20: the started SIA signs in and out, removes ended 
 
   // S04-2: the nightly job, which runs after this start, names the session of nobody.
   assert.equal((await sia.line('rows_point_to_nothing')).table, 'user_session');
-  await sia.line('job_done');
+  await sia.line('job_done', { kind: 'foundation_backup' });
   sia.child.send('stop');
   assert.equal(await sia.ended, 0);
   const database = new Database(env.DATABASE_FILE, { readOnly: true });
@@ -225,7 +225,7 @@ test('RULE-ACC-18, RULE-ACC-20: the started SIA signs in and out, removes ended 
     assert.ok(!JSON.stringify(sia.lines).includes(text), text);
 });
 
-test('BR-PRJ-02, BR-PRJ-09, BR-PRJ-11: in the started SIA a new project is approved and there after a restart, and its creator has the role', async (t) => {
+test('BR-PRJ-02, BR-PRJ-09, BR-PRJ-11, BR-PRJ-14: in the started SIA a new project is approved, archived and restored, RAM gets each list, and its creator has the role', async (t) => {
   const password = 'correct horse battery';
   const env = settings(t, 'sia');
   await withAna(env, password);
@@ -266,12 +266,30 @@ test('BR-PRJ-02, BR-PRJ-09, BR-PRJ-11: in the started SIA a new project is appro
   const step = async (name, version) =>
     (await (await post(`/projects/SHO/${name}`, { version }, { cookie })).json()).data.status;
   assert.deepEqual([await step('send', 1), await step('approve', 2)], ['in_review', 'approved']);
+  // The start hands over the jobs and the exchange folder.
+  const listed = async (sia, number) => {
+    const file = `project-list-0000000${number}.json`;
+    await sia.line('exchange_written', { file });
+    return JSON.parse(readFileSync(join(env.EXCHANGE_DIR, 'from-sia', file), 'utf8')).projects;
+  };
+  const line = { code: 'SHO', title: 'Shop Orders', customer: 'AISMITH' };
+  assert.deepEqual(await listed(first, 1), [{ ...line, status: 'approved' }]);
+  assert.equal(await step('archive', 3), 'archived');
+  assert.deepEqual(await listed(first, 2), [{ ...line, status: 'archived' }]);
   first.child.send('stop');
   assert.equal(await first.ended, 0);
 
   const second = start('sia', env);
   const again = (await second.line('started')).address;
   const read = async (path) => (await (await fetch(`${again}/api/v1${path}`, { headers: { cookie } })).json()).data;
+  assert.equal((await read('/projects/SHO')).status, 'archived');
+  const restored = await fetch(`${again}/api/v1/projects/SHO/restore`, {
+    method: 'POST',
+    headers: { origin: env.ADDRESS, 'content-type': 'application/json', cookie },
+    body: JSON.stringify({ version: 4 }),
+  });
+  assert.equal(restored.status, 200);
+  assert.deepEqual(await listed(second, 3), [{ ...line, status: 'approved' }]);
   const saved = await read('/projects/SHO');
   assert.deepEqual([saved.profile, saved.folders.map(({ result }) => result)], [profile, ['passed', 'passed']]);
   assert.deepEqual([saved.status, saved.last_step.step, saved.last_step.by], ['approved', 'approved', 'Ana Ruiz']);
@@ -296,7 +314,7 @@ test('S04-9: ended sessions are removed at each start, also when the nightly job
   await sia.line('started');
   sia.child.send('stop');
   assert.equal(await sia.ended, 0);
-  assert.ok(!sia.lines.some(({ event }) => event === 'job_started'));
+  assert.ok(!sia.lines.some(({ event, kind }) => event === 'job_started' && kind === 'foundation_backup'));
   const after = new Database(env.DATABASE_FILE, { readOnly: true });
   t.after(() => after.isOpen && after.close());
   const hashes = after

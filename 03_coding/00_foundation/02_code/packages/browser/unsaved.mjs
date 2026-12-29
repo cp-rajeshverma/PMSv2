@@ -28,6 +28,7 @@ export function startUnsaved(code, { signedOut }) {
 /**
  * The text of one page. item: what it belongs to, for example project/SDC.
  * Gives { earlier: { at, value } from before, or undefined, open, keep, drop }.
+ * mayWait: set after "open" when nobody can save the text now. Then leaving asks only while the storage does not have it.
  */
 export function textOf(item) {
   let stored = keptText(person, item);
@@ -36,9 +37,10 @@ export function textOf(item) {
     earlier: stored,
     name: stored?.name ?? '',
     isUnsaved: false,
+    mayWait: false,
     /** Once its page is shown. isUnsaved: leaving the page asks first. */
     open({ isUnsaved }) {
-      text.isUnsaved = isUnsaved;
+      Object.assign(text, { isUnsaved, mayWait: false });
       open = text;
     },
     /** With every change. name: how a person knows it. */
@@ -63,7 +65,7 @@ export function textOf(item) {
 
 /** For the frame: another page was chosen. */
 export const leaving = {
-  isAsked: () => open?.isUnsaved === true,
+  isAsked: () => open?.isUnsaved === true && !(open.mayWait && open.isStored()),
   /** Gives true when the person wants to leave. The text is deleted then. Also when it was saved meanwhile. */
   async ask() {
     const text = open;

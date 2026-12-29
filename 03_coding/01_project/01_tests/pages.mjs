@@ -4,6 +4,7 @@ import { browserTests, CONTRAST, FITS } from '../../00_foundation/01_tests/brows
 import { freePort } from '../../04_user-access/01_tests/pages.mjs';
 import { cheapHash, PASSWORD } from '../../04_user-access/01_tests/site.mjs';
 import { approvalPageTests } from './approval-pages.mjs';
+import { archivePageTests } from './archive-pages.mjs';
 import { choicePageTests } from './choice-pages.mjs';
 import { folderPageTests } from './folder-pages.mjs';
 import { PEOPLE, siaOf } from './place.mjs';
@@ -440,4 +441,9 @@ const run = (name, some) =>
  */
 export const projectTests = (name) => run(name, [...tests, ...projectPageTests(siteOf)]);
 export const projectPartTests = (name) =>
-  run(name, [...folderPageTests(siteOf), ...choicePageTests(siteOf), ...approvalPageTests(siteOf)]);
+  run(name, [
+    ...folderPageTests(siteOf),
+    ...choicePageTests(siteOf),
+    ...approvalPageTests(siteOf),
+    ...archivePageTests(siteOf),
+  ]);
