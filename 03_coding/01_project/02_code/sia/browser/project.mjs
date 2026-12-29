@@ -7,7 +7,15 @@ import { say } from '../../../../00_foundation/02_code/packages/browser/message.
 import { badge } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
 import { textOf } from '../../../../00_foundation/02_code/packages/browser/unsaved.mjs';
-import { approvalNotice, sendCard, startSending, startSteps } from './approval.mjs';
+import {
+  approvalNotice,
+  archiveButton,
+  archivedNotice,
+  isStepRunning,
+  sendCard,
+  startSending,
+  startSteps,
+} from './approval.mjs';
 import {
   CHOICE_LABELS,
   complianceCard,
@@ -276,8 +284,19 @@ export const notFound = {
 };
 
 /**
+ * Which fields of a typed text say something else than the project. typed: as openedPage takes it. profile: what is saved.
+ * What the person did not touch follows the project. Otherwise it would take back what somebody else saved (AD-9).
+ * A field that was sent without an answer is touched, also when it has its first text again. A folder that SIA filled in is
+ * no text of the person.
+ */
+function differentIn({ values, base, sent = [], own }, profile) {
+  const isTouched = (name) => sent.includes(name) || (!areSame(values[name], base[name]) && own[name] !== false);
+  return NAMES.filter((name) => isTouched(name) && lookOf(name, values[name]) !== lookOf(name, profile[name]));
+}
+
+/**
  * The project with the text that this person typed before, if there is any.
- * typed: after a conflict or a step of the approval, { text: of this page, values, base: what was saved when the person began, version, message,
+ * typed: after a conflict or a step, { text: of this page, values, base: what was saved when the person began, version, message,
  * sent: the names of changed fields in a save without an answer, isSent: whether nothing changed since then,
  * own: what the person chose where SIA suggests, see ownOf }.
  */
@@ -291,13 +310,12 @@ export function openedPage(answer, options, typed) {
   const { version } = given;
   const own = ownOf(given.own);
   const sent = Array.isArray(given.sent) ? given.sent : [];
-  // What the person did not touch follows the project. Otherwise it would take back what somebody else saved (AD-9).
-  // A field that was sent without an answer is touched, also when it has its first text again.
-  // A folder that SIA filled in is no text of the person.
-  const isTouched = (name) => sent.includes(name) || (!areSame(values[name], base[name]) && own[name] !== false);
-  const isDifferent = (name) => isTouched(name) && lookOf(name, values[name]) !== lookOf(name, data.profile[name]);
-  const kept = Object.fromEntries(NAMES.map((name) => [name, isDifferent(name) ? values[name] : data.profile[name]]));
-  const mine = isDifferent('sub_domains') ? withDomains(kept, values, options) : kept;
+  const typedNow = { values, base, sent, own };
+  const changed = differentIn(typedNow, data.profile);
+  const kept = Object.fromEntries(
+    NAMES.map((name) => [name, changed.includes(name) ? values[name] : data.profile[name]]),
+  );
+  const mine = changed.includes('sub_domains') ? withDomains(kept, values, options) : kept;
   const different = NAMES.filter((name) => !areSame(mine[name], data.profile[name]));
   if (different.length === 0) {
     text.drop();
@@ -306,10 +324,21 @@ export function openedPage(answer, options, typed) {
   }
   if (can.save.ok && version === data.version)
     return formPage({ answer, options, text, mine, own, sent, isSent: given.isSent === true, notice: backNotice(at) });
-  const message =
-    typed?.message ??
-    `${data.saved_by} saved this project ${timeOf(data.saved_at)}. Your text from before is not saved.`;
-  return conflictPage({ answer, options, text, mine, own, different, message });
+  // While nobody can save, the text stays what it was. So a later page still knows what somebody else saved over.
+  const waiting = can.save.ok
+    ? { values: mine, base: only(NAMES, data.profile), version: data.version, own }
+    : { ...typedNow, version, isSent: given.isSent === true };
+  const message = typed?.message ?? whyNotSaved(answer, base);
+  return conflictPage({ answer, options, text, mine, own, different, message, waiting });
+}
+
+/** base: what was saved when the person began to type. */
+function whyNotSaved({ data, can }, base) {
+  if (!NAMES.every((name) => areSame(base[name], data.profile[name])))
+    return `${data.saved_by} saved this project ${timeOf(data.saved_at)}. Your text from before is not saved.`;
+  if (can.save.ok) return 'This project was changed in the meantime. Your text from before is not saved.';
+  const isClosed = data.archived !== null || data.status === 'in_review'; // otherwise only this person may not save
+  return `Your text is not saved.${isClosed ? ' You can save it once the project can be changed again.' : ''}`;
 }
 
 /** notice: above the form. mine: what the person typed, if it is not saved. own, sent, isSent: see openedPage. isClosed: only to read for now, and waiting is then what the person typed. */
@@ -332,11 +361,14 @@ function formPage({
   const values = mine ?? data.profile;
   const isSame = FOLDER_NAMES.every((name) => values[name] === data.profile[name]);
   const code = fixedCode(data);
+  const actions = [
+    data.revision !== FIRST_REVISION && html`<a class="btn" href="${ADDRESS}/${data.code}/revisions">Revisions</a>`,
+    archiveButton(answer),
+  ].filter(Boolean);
   return {
     title,
     crumbs: crumbsOf(title),
-    actions:
-      data.revision !== FIRST_REVISION && html`<a class="btn" href="${ADDRESS}/${data.code}/revisions">Revisions</a>`,
+    actions: actions.length > 0 && html`${actions}`,
     intro: html`<span class="row">${badge(data.status)}<span><span class="mono">${data.code}</span> ${data.revision}${approvedIn(data)} · saved ${timeOf(data.saved_at)}, ${data.saved_by}</span></span>`,
     content: html`${approvalNotice(answer)}${!can.save.ok && data.status !== 'in_review' && closedNotice(answer)}${notice}<form novalidate>
       <fieldset class="plain"><legend class="sr">Project details</legend>${partsOf(values, code, { options, saved: data.profile, lines: isSame ? data.folders : [], isFixed })}</fieldset>
@@ -346,18 +378,36 @@ function formPage({
     after(view, showPage) {
       text.open({ isUnsaved: can.save.ok && mine !== undefined });
       after(view, showPage);
+      let unsaved = () => waiting; // what the person typed and did not save, as openedPage takes it
+      const different = () => {
+        const typed = unsaved();
+        return typed && differentIn(typed, data.profile).length > 0 ? typed : undefined;
+      };
       startSteps(view, answer, {
         done(next) {
-          // A step changes nothing in the form, so the text belongs to the new version too.
-          const typed = waiting && { ...waiting, version: next.data.version };
+          const mine = different();
+          // A step changes nothing in the form, so the text belongs to the new version too. Not when somebody else has saved
+          // over it: then the person still has to choose.
+          const isSame = mine && NAMES.every((name) => areSame(mine.base[name], next.data.profile[name]));
+          const typed = mine && { ...mine, version: isSame ? next.data.version : mine.version };
           if (typed) text.keep(nameOf(data), typed);
+          else text.drop();
           showPage(openedPage(next, options, typed && { text, ...typed }));
         },
-        reload: () => showPage(projectPage(data.code, waiting && { text, ...waiting })),
+        reload() {
+          const typed = unsaved();
+          showPage(projectPage(data.code, typed && { text, ...typed }));
+        },
+        unsaved() {
+          const typed = different();
+          if (!typed) return undefined;
+          text.keep(nameOf(data), typed); // another tab can have stored its own text
+          return text.isStored() ? 'stored' : 'page';
+        },
       });
       if (isFixed) return startReading(view, { data, options });
       startDiscard(view, text, () => showPage(formPage({ answer, options, text })));
-      startSave(view, showPage, { answer, options, text, values, sent, isSent, own: ownOf(own) });
+      unsaved = startSave(view, showPage, { answer, options, text, values, sent, isSent, own: ownOf(own) });
     },
   };
 }
@@ -367,7 +417,8 @@ const fixedCode = ({ code }) =>
     ...{ name: 'code', label: 'Project code', isCode: true, value: code, isFixed: true },
     hint: 'Every document id starts with it. It cannot be changed.',
   });
-const approvedIn = ({ status, last_step: last }) => status === 'approved' && last && ` · approved in ${last.revision}`;
+/** Also while it is archived. After the approval no other step follows. */
+const approvedIn = ({ last_step: last }) => last?.step === 'approved' && ` · approved in ${last.revision}`;
 /** The whole form of one revision, only to read. data: of the answer. */
 export const readOnlyForm = (data, options) =>
   html`<form novalidate><fieldset class="plain"><legend class="sr">Project details</legend>${partsOf(
@@ -393,6 +444,7 @@ function startReading(view, { data, options }) {
   suggest(0);
 }
 
+/** Gives a function: what is typed and not saved, as openedPage takes it, or undefined. */
 function startSave(view, showPage, { answer: before, options, text, values: first, own, ...earlier }) {
   const element = view.querySelector('form');
   const { data } = before;
@@ -408,12 +460,17 @@ function startSave(view, showPage, { answer: before, options, text, values: firs
   const isAsSaved = (values) => NAMES.every((name) => areSame(values[name], base[name]));
   let isAsking = false; // for suggestions, which can tick a pack
   const tell = (values = valuesOf(element, choices)) => tellSending({ isAsSaved: isAsSaved(values), isAsking });
-  const keep = () => {
+  const unsaved = () => {
     const values = valuesOf(element, choices);
-    tell(values);
     const isUnchanged = (name) => areSame(values[name], base[name]) || own[name] === false;
-    if (sent.length === 0 && NAMES.every(isUnchanged)) text.drop();
-    else text.keep(nameOf(data), { values, base, version, sent, isSent, own });
+    if (sent.length === 0 && NAMES.every(isUnchanged)) return undefined;
+    return { values, base, version, sent, isSent, own };
+  };
+  const keep = () => {
+    tell();
+    const typed = unsaved();
+    if (typed) text.keep(nameOf(data), typed);
+    else text.drop();
   };
   let isSending = false;
   const folders = startFolders(element, { code: data.code, own, isFollowing });
@@ -483,12 +540,13 @@ function startSave(view, showPage, { answer: before, options, text, values: firs
       }
     },
   });
+  return unsaved;
 }
 
 const nameOf = ({ code, profile }) => `${code}, ${profile.title}`;
 
 /** AD-9: nothing is overwritten without a word. The person sees both texts, and chooses. */
-function conflictPage({ answer, options, text, mine, own, different, message }) {
+function conflictPage({ answer, options, text, mine, own, different, message, waiting }) {
   const { data, can } = answer;
   const [first, ...others] = message.split(/(?<=\.) /);
   const shown = (name, value) => nameOfChoice(name, value, options) || html`<span class="muted">Empty</span>`;
@@ -503,20 +561,21 @@ function conflictPage({ answer, options, text, mine, own, different, message }) 
       )}</tbody></table></div>
     <div class="row under"><button type="button" data-use-saved>Use the saved version</button>
       ${can.save.ok && html`<button type="button" class="primary" data-keep-mine>Keep my text</button>`}</div></section>`;
-  const waiting = { values: mine, base: only(NAMES, data.profile), version: data.version, own };
   return formPage({
     ...{ answer, options, text, notice, isClosed: true, waiting },
     after(view, showPage) {
       text.name = nameOf(data);
       // While nobody can save, the text stays stored and leaving asks nothing.
-      text.isUnsaved = can.save.ok || !text.isStored();
+      Object.assign(text, { isUnsaved: true, mayWait: !can.save.ok });
       view.querySelector('[data-use-saved]').onclick = () => {
+        if (isStepRunning(view)) return;
         text.drop();
         showPage(formPage({ answer, options, text }));
       };
       const keepMine = view.querySelector('[data-keep-mine]');
       if (!keepMine) return;
       keepMine.onclick = () => {
+        if (isStepRunning(view)) return;
         text.keep(nameOf(data), waiting);
         showPage(formPage({ answer, options, text, mine, own }));
       };
@@ -587,10 +646,10 @@ const savePair = ({ revision, next_revision, locked }) => html`<div class="save"
   <button class="primary" data-save="update" aria-describedby="why">Save</button>
   <button data-save="revision" aria-describedby="why">Save as revision</button></div>`;
 
-const closedNotice = ({ data: { archived }, can }) =>
-  html`<div class="note info"><div><b>${
-    archived ? `Archived ${timeOf(archived.at)}, by ${archived.by}.` : 'This page can only be read.'
-  }</b> ${can.save.why}</div></div>`;
+const closedNotice = (answer) =>
+  answer.data.archived
+    ? archivedNotice(answer)
+    : html`<div class="note info"><div><b>This page can only be read.</b> ${answer.can.save.why}</div></div>`;
 
 const backNotice = (
   at,

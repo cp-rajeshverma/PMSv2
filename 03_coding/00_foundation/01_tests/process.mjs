@@ -31,7 +31,7 @@ export function settings(t, app, changes = {}) {
   };
 }
 
-/** Starts one application, or another program with this environment. line(event): waits for a line in its log. */
+/** Starts one application, or another program with this environment. line(event, about): waits for a line in its log, with these details. */
 export function start(app, env, execArgv = [], file = `${code}/${app}/start.mjs`) {
   const child = fork(file, {
     env: { SystemRoot: process.env.SystemRoot, ...env },
@@ -40,13 +40,15 @@ export function start(app, env, execArgv = [], file = `${code}/${app}/start.mjs`
   });
   const lines = [];
   const waiting = [];
+  const find = (event, about) =>
+    lines.find((one) => one.event === event && Object.entries(about).every(([name, value]) => one[name] === value));
   let rest = '';
   child.stdout.on('data', (data) => {
     const parts = (rest + data).split('\n');
     rest = parts.pop();
     lines.push(...parts.map((line) => JSON.parse(line)));
-    for (const { event, found } of waiting) {
-      const line = lines.find((one) => one.event === event);
+    for (const { event, about, found } of waiting) {
+      const line = find(event, about);
       if (line) found(line);
     }
   });
@@ -54,12 +56,12 @@ export function start(app, env, execArgv = [], file = `${code}/${app}/start.mjs`
   const started = { child, ended };
   running.add(started);
   ended.then(() => running.delete(started));
-  const line = (event) =>
+  const line = (event, about = {}) =>
     Promise.race([
       new Promise((found) => {
-        const known = lines.find((one) => one.event === event);
+        const known = find(event, about);
         if (known) found(known);
-        waiting.push({ event, found });
+        waiting.push({ event, about, found });
       }),
       ended.then(() => assert.fail(`${app} ended without "${event}": ${JSON.stringify(lines)}`)),
     ]);

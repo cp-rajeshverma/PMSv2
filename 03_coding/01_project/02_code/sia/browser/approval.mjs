@@ -1,4 +1,5 @@
-// The approval on the page of a project: send, withdraw, approve, send back. The server decides who may do what (AD-3).
+// The steps on the page of a project: send, withdraw, approve, send back, archive, restore. The server decides who may do
+// what (AD-3).
 import { ask } from '../../../../00_foundation/02_code/packages/browser/api.mjs';
 import { openDialog } from '../../../../00_foundation/02_code/packages/browser/dialog.mjs';
 import { field, noticeOf } from '../../../../00_foundation/02_code/packages/browser/form.mjs';
@@ -27,6 +28,16 @@ export function approvalNotice({ data: { status, last_step: last }, can }) {
   return html`<div class="note bad" data-approval><div><b>Sent back by ${last.by}, ${timeOf(last.at)}.</b> ${lines}</div></div>`;
 }
 
+/** Next to the title. Not while in review, and only for those who may (RULE-PRJ-19). */
+export const archiveButton = ({ can }) =>
+  can.archive.ok && html`<button type="button" data-step="archive">Archive project</button>`;
+/** Above the form of an archived project. */
+export const archivedNotice = ({ data: { archived }, can }) =>
+  html`<div class="note info"><div><b>Archived ${timeOf(archived.at)}, by ${archived.by}.</b>
+    Its records and files are kept. Nobody can select or change it until it is restored.</div>${
+      can.restore.ok && html`<button type="button" data-step="restore">Restore project</button>`
+    }</div><div role="alert" data-step-problem></div>`;
+
 /** For a draft: what is still missing, and the button. startSending keeps both right. */
 export const sendCard = ({ missing }) => html`<section class="card"><h2>Send for approval</h2>
   ${missing.length > 0 && html`<p>Still needed:</p><ul class="list">${missing.map((text) => html`<li>${text[0].toUpperCase()}${text.slice(1)}</li>`)}</ul>`}
@@ -53,13 +64,21 @@ export function startSending(view, { data: { missing }, can }) {
   };
 }
 
+const UNSAVED = {
+  stored:
+    'What you typed and did not save stays in this browser for 7 days. It is in the form again after you restore the project.',
+  page: 'What you typed and did not save stays only while this page is open. Your browser could not store it.',
+};
 const comments = new Map(); // by the code of the project: what was typed and not sent, until SIA is loaded again
 const commentField = (code) =>
   field({
     ...{ name: 'comment', label: 'What has to change?', type: 'lines', longest: 1000, autocomplete: 'off' },
     ...{ value: comments.get(code) ?? '', hint: 'The project admin sees this on the project page.' },
   });
-/** By the last word of the address. Without a title the step does not ask first. */
+/**
+ * By the last word of the address. Without a title the step does not ask first. unsaved: whether there is typed text that is
+ * not saved, and where it is: "stored" or "page".
+ */
 const STEPS = {
   send: {
     title: (name) => `Send ${name} for approval?`,
@@ -82,13 +101,29 @@ const STEPS = {
     content: ({ code }) => commentField(code),
     said: (name) => `${name} sent back.`,
   },
+  archive: {
+    title: (name) => `Archive ${name}?`,
+    confirm: 'Archive project',
+    content: (_data, unsaved) =>
+      html`<p>Nobody can select or change it any more, in SIA and RAM, and its active run is deactivated. All records and files are kept, and you can restore it later.</p>${
+        unsaved && html`<p>${UNSAVED[unsaved]}</p>`
+      }`,
+    said: (name) => `${name} archived.`,
+  },
+  restore: {
+    said: (name, { data: { status } }) =>
+      status === 'approved' ? `${name} restored. It can be selected again.` : `${name} restored as a draft.`,
+  },
 };
+
+/** For buttons that would replace the form: the answer of the step would have no place then. */
+export const isStepRunning = (view) => view.querySelector('form').hasAttribute('aria-busy');
 
 /**
  * Makes the buttons work. done(answer): shows the project after a step. reload(): shows it as it is now, when a step went
- * wrong: something has changed, or nobody knows whether it was taken.
+ * wrong: something has changed, or nobody knows whether it was taken. unsaved(): see STEPS.
  */
-export function startSteps(view, { data }, { done, reload }) {
+export function startSteps(view, { data }, { done, reload, unsaved }) {
   const { code, version, profile } = data;
   const form = view.querySelector('form');
   const problem = view.querySelector('[data-step-problem]');
@@ -99,16 +134,19 @@ export function startSteps(view, { data }, { done, reload }) {
     let answer;
     let isOld = false;
     const send = async (values = {}) => {
+      form.setAttribute('aria-busy', 'true'); // nothing else on the page may replace it now, see isStepRunning
       try {
         answer = await ask(`/projects/${code}/${name}`, { version, ...values });
       } catch (error) {
         isOld ||= !error.fields;
         throw error;
+      } finally {
+        form.removeAttribute('aria-busy');
       }
     };
     if (title) {
       const isDone = await openDialog({
-        ...{ title: title(profile.title), confirm, content: content(data) },
+        ...{ title: title(profile.title), confirm, content: content(data, unsaved()) },
         send,
         start: (dialog) =>
           dialog.addEventListener('input', ({ target }) => {
@@ -130,7 +168,7 @@ export function startSteps(view, { data }, { done, reload }) {
       }
     }
     if (name === 'send-back') comments.delete(code);
-    say(said(profile.title));
+    say(said(profile.title, answer));
     askWaiting();
     if (form.isConnected) done(answer); // otherwise the person is on another page already
   };

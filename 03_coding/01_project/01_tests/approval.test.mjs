@@ -2,61 +2,18 @@
 import assert from 'node:assert/strict';
 import { existsSync, rmSync, writeFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { fits, fitsRevisions, form, PEOPLE, siaOf } from './place.mjs';
+import { breakFolder, CHOICES, canOf, holdNext, completeOf as place } from './complete.mjs';
+import { fits, fitsRevisions, form, PEOPLE } from './place.mjs';
 
 const { meera, rajesh, elena, paul, tom } = PEOPLE;
-const CHOICES = { primary_domain: 'retail', regions: ['in'], data_types: ['personal'], packs: ['dpdp'] };
 const STEPS = ['send', 'withdraw', 'approve', 'send-back'];
-
-/** SDC, complete and with its folders, created by Rajesh, who is its project admin. Everybody is signed in. */
-async function place(t, given = {}) {
-  const sia = await siaOf(t);
-  const { send, signIn, inside, database, create, giveRole, projectId, projects, person, later } = sia;
-  create({ code: 'OWN', title: 'Own' });
-  giveRole(rajesh, 'project_admin', projectId('OWN'));
-  const cookies = Object.fromEntries(Object.values(PEOPLE).map((id) => [id, signIn(id)]));
-  const FULL = {
-    ...{ description: 'Teams order.', customer: 'AISMITH', ...CHOICES },
-    ...{ repository_folder: inside('sdc'), output_folder: inside('sdc', 'sia'), ...given },
-  };
-  await projects.createWithFolders(person(rajesh), form(FULL), database.change);
-  const versionOf = (code) => database.get('SELECT version FROM project WHERE code = ?', [code]).version;
-  /** One step, a minute after the one before. */
-  const step = (name, { by = meera, code = 'SDC', version = versionOf(code), ...more } = {}) => {
-    later(1);
-    return send('POST', `/projects/${code}/${name}`, { cookie: cookies[by], body: { version, ...more } });
-  };
-  const get = async (path = '', by = meera) =>
-    (await send('GET', `/projects/SDC${path}`, { cookie: cookies[by] })).body;
-  const put = (profile, { by = rajesh, as = 'update' } = {}) => {
-    const body = { version: versionOf('SDC'), save: as, profile: form({ ...FULL, ...profile }).profile };
-    return send('PUT', '/projects/SDC', { cookie: cookies[by], body });
-  };
-  const steps = () =>
-    database.all('SELECT * FROM project_approval ORDER BY id').map(({ step: name, comment, created_by, org_id }) => ({
-      ...{ name, comment, created_by, org_id },
-    }));
-  const entry = () => sia.entries().at(-1);
-  /** A refused step changes nothing. */
-  const refused = async (work) => {
-    const before = sia.all();
-    const { status, body } = await work();
-    assert.deepEqual(sia.all(), before);
-    return [status, body.code, body.message, body.fields];
-  };
-  return { ...sia, cookies, FULL, versionOf, step, get, put, steps, entry, refused };
-}
-const canOf = ({ can }) =>
-  Object.entries(can)
-    .filter(([, { ok }]) => ok)
-    .map(([name]) => name);
 
 test('BR-PRJ-11, BR-PRJ-15: a project is sent and approved, and each step has its row and its entry', async (t) => {
   const { step, get, steps, entry, database, waitingFor } = await place(t).then((site) => ({
     ...site,
     waitingFor: (id) => site.projects.listProjects(site.person(id), { limit: 5 }).waiting,
   }));
-  assert.deepEqual(canOf(await get('', rajesh)), ['save', 'send']);
+  assert.deepEqual(canOf(await get('', rajesh)), ['save', 'send', 'archive']);
   const { data: before } = await get();
   const sent = await step('send', { by: rajesh });
   assert.equal(sent.status, 200, JSON.stringify(sent.body));
@@ -82,7 +39,7 @@ test('BR-PRJ-11, BR-PRJ-15: a project is sent and approved, and each step has it
     [approved.body.data.status, approved.body.data.locked, approved.body.data.version],
     ['approved', true, 3],
   );
-  assert.deepEqual(canOf(approved.body), ['save']);
+  assert.deepEqual(canOf(approved.body), ['save', 'archive']);
   assert.equal(waitingFor(meera), 0);
   const second = entry();
   assert.deepEqual(
@@ -364,24 +321,6 @@ test('RULE-CFG-16: a project with something that is no longer offered can be sen
   assert.equal((await step('approve')).status, 200);
 });
 
-/** The next request that looks at the folders waits before the disk, until go() is called. */
-function holdNext(folders) {
-  const real = folders.create;
-  const { promise: gate, resolve: go } = Promise.withResolvers();
-  const { promise: isWaiting, resolve: arrived } = Promise.withResolvers();
-  folders.create = async (...given) => {
-    folders.create = real;
-    arrived();
-    await gate;
-    return real(...given);
-  };
-  return { isWaiting, go };
-}
-const breakFolder = (path) => {
-  rmSync(path, { recursive: true, force: true });
-  writeFileSync(path, 'a file');
-};
-
 for (const status of ['in_review', 'approved']) {
   test(`RULE-PRJ-14, RULE-PRJ-17: a folder check that ends late changes nothing once the project is ${status}`, async (t) => {
     const { step, put, inside, folders, all, get, change } = await place(t);
@@ -499,4 +438,31 @@ test('RULE-ACT-04: the entry of a check that failed at sending names the role th
   });
   const { action, role } = entry();
   assert.deepEqual([action, role], ['project_prepare_folders', 'Project admin']);
+});
+
+test('S03-7: the list of revisions has 100 if nothing else is asked, refuses more than 500, and says if there are more', async (t) => {
+  const { send, cookies, change } = await place(t);
+  change((transaction) => {
+    transaction.run(
+      `INSERT INTO project_revision (org_id, project_id, number, title, created_at, changed_at, changed_by)
+       WITH RECURSIVE n (i) AS (SELECT 2 UNION ALL SELECT i + 1 FROM n WHERE i < 101)
+       SELECT 2, 2, i, 'x', 'x', '2026-12-27T10:00:00Z', 1 FROM n`,
+    );
+    transaction.run("UPDATE project SET revision = 101 WHERE code = 'SDC'");
+  });
+  const list = (query) => send('GET', `/projects/SDC/revisions${query}`, { cookie: cookies[meera] });
+  const { body } = await list('');
+  assert.ok(fitsRevisions(body), JSON.stringify(fitsRevisions.errors));
+  assert.deepEqual([body.data.length, body.more, body.data[0].revision], [100, true, 'r0.101']);
+  for (const [limit, length, more] of [
+    [100, 100, true],
+    [101, 101, false],
+    [500, 101, false],
+    [1, 1, true],
+  ]) {
+    const { data, more: isMore } = (await list(`?limit=${limit}`)).body;
+    assert.deepEqual([data.length, isMore], [length, more], String(limit));
+  }
+  for (const query of ['?limit=501', '?limit=0', '?limit=x', '?page=2'])
+    assert.equal((await list(query)).status, 400, query);
 });

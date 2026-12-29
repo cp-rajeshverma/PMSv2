@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { outdatedContracts, readContracts, serverContract, writeContracts } from '../02_code/contract-files.mjs';
 import { folderWith } from './folder.mjs';
@@ -128,6 +129,18 @@ test('every approved contract can be used by a server', () => {
     const { operations } = serverContract(documents, file, document['x-only'] ?? 'sia');
     assert.ok(Object.keys(operations).length > 0, file);
   }
+});
+
+test('ADR-009: the schema of an exchanged file is copied as it is, and reported when it differs', (t) => {
+  const source = '02_design/01_project/02_contracts/project-list.schema.json';
+  const target = '01_project/02_code/sia/server/project-list.schema.json';
+  const schema = { $id: 'list/1', type: 'object', properties: { format: { const: 1 } } };
+  const root = folderWith(t, { ...good, [source]: schema, [`03_coding/${target}`]: '{}' });
+  const list = [{ source, target }];
+  assert.match(outdatedContracts(root, list).join(), /project-list\.schema\.json.*npm run contracts/);
+  writeContracts(root, list);
+  assert.deepEqual(outdatedContracts(root, list), []);
+  assert.deepEqual(JSON.parse(readFileSync(join(root, '03_coding', target), 'utf8')), schema);
 });
 
 test('ADR-009: a file that differs from its contract, or is missing, is reported until it is written again', (t) => {

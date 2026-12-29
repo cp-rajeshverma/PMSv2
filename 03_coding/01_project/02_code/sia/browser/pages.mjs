@@ -5,7 +5,7 @@ import { html, show } from '../../../../00_foundation/02_code/packages/browser/h
 import { loadPage } from '../../../../00_foundation/02_code/packages/browser/load.mjs';
 import { badge, statusName } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
-import { ADDRESS, noPermission, PAGE } from './states.mjs';
+import { ADDRESS, MOST, noPermission, PAGE } from './states.mjs';
 import { showWaiting } from './waiting.mjs';
 
 export { newProjectPage, projectPage } from './project.mjs';
@@ -13,7 +13,6 @@ export { revisionPage, revisionsPage } from './revisions.mjs';
 export { askWaiting } from './waiting.mjs';
 
 const STATUSES = ['draft', 'in_review', 'approved', 'archived'];
-const MOST = 500; // the most that the server gives at once
 
 /** wanted: a status from the address, so that a filtered list can be linked: #/setup/status=draft */
 export const projectListPage = (wanted) => {

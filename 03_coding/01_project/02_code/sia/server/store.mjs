@@ -72,12 +72,12 @@ export function findProject(database, code, number = null) {
   return { ...row, ...Object.fromEntries(lists) };
 }
 
-/** Newest first: [{ number, changed_at, changed_by, approved_at }]. */
-export const listRevisions = (database, code) =>
+/** The newest ones first: [{ number, changed_at, changed_by, approved_at }]. */
+export const listRevisions = (database, code, limit) =>
   database.all(
     `SELECT r.number, r.changed_at, r.changed_by, r.approved_at
-     FROM project_revision r JOIN project p ON p.id = r.project_id WHERE p.code = ? ORDER BY r.number DESC`,
-    [code],
+     FROM project_revision r JOIN project p ON p.id = r.project_id WHERE p.code = ? ORDER BY r.number DESC LIMIT ?`,
+    [code, limit],
   );
 
 /** The newest step of the approval, of the whole project or of one revision, or undefined. */
@@ -94,6 +94,22 @@ export const setStatus = (transaction, { project, status, at, by }) =>
   transaction.run(
     'UPDATE project SET status = :status, version = version + 1, changed_at = :at, changed_by = :by WHERE id = :project',
     [{ project, status, at, by }],
+  );
+
+/** isActive: 0 archives, 1 restores. The status stays, so nothing else has to be kept (RULE-PRJ-20). */
+export const setActive = (transaction, { project, isActive, at, by }) =>
+  transaction.run(
+    `UPDATE project SET is_active = :isActive, version = version + 1, changed_at = :at, changed_by = :by
+     WHERE id = :project`,
+    [{ project, isActive, at, by }],
+  );
+
+/** Every project that was approved once, also archived ones. A project keeps this status for good. */
+export const approvedProjects = (database) =>
+  database.all(
+    `SELECT p.code, p.status, p.is_active, r.title, r.customer_id
+     FROM project p JOIN project_revision r ON r.project_id = p.id AND r.number = p.revision
+     WHERE p.status = 'approved' ORDER BY p.id`,
   );
 
 /** Nobody entered anything, so changed_at and changed_by stay. Who approved it is in the step. */

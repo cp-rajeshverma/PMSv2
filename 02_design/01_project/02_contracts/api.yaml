@@ -66,10 +66,13 @@ paths:
       - { $ref: '#/components/parameters/Code' }
     get:
       operationId: listRevisions
-      summary: All revisions, newest first
+      summary: The revisions, newest first
       x-feature: project.read
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
       responses:
         '200': { description: The revisions, content: { application/json: { schema: { $ref: '#/components/schemas/RevisionListAnswer' } } } }
+        '400': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
   /projects/{code}/revisions/{revision}:
     parameters:
@@ -97,10 +100,10 @@ paths:
     post: { operationId: sendProjectBack, summary: Send back with a comment, x-feature: project.approve, requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SendBack' } } } }, responses: { '200': { $ref: '#/components/responses/Project' }, '400': { $ref: '#/components/responses/Error' }, '403': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '422': { $ref: '#/components/responses/Error' } } }
   /projects/{code}/archive:
     parameters: [{ $ref: '#/components/parameters/Code' }]
-    post: { operationId: archiveProject, summary: Archive and deactivate its run, x-feature: project.archive, requestBody: { $ref: '#/components/requestBodies/Step' }, responses: { '200': { $ref: '#/components/responses/Project' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '422': { $ref: '#/components/responses/Error' } } }
+    post: { operationId: archiveProject, summary: Archive and deactivate its run, description: 'Not while the project is in review. A repeat of the last archiving by the same person gets the project, not 409.', x-feature: project.archive, requestBody: { $ref: '#/components/requestBodies/Step' }, responses: { '200': { $ref: '#/components/responses/Project' }, '400': { $ref: '#/components/responses/Error' }, '403': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '422': { $ref: '#/components/responses/Error' } } }
   /projects/{code}/restore:
     parameters: [{ $ref: '#/components/parameters/Code' }]
-    post: { operationId: restoreProject, summary: Return to the status before archiving, x-feature: project.archive, requestBody: { $ref: '#/components/requestBodies/Step' }, responses: { '200': { $ref: '#/components/responses/Project' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '422': { $ref: '#/components/responses/Error' } } }
+    post: { operationId: restoreProject, summary: Return to the status before archiving, description: 'A repeat gets the project, as with archiving. The run stays inactive.', x-feature: project.archive, requestBody: { $ref: '#/components/requestBodies/Step' }, responses: { '200': { $ref: '#/components/responses/Project' }, '400': { $ref: '#/components/responses/Error' }, '403': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '422': { $ref: '#/components/responses/Error' } } }
   /project-options:
     get:
       operationId: getProjectOptions
@@ -277,8 +280,9 @@ components:
     RevisionListAnswer:
       type: object
       additionalProperties: false
-      required: [data]
+      required: [data, more]
       properties:
+        more: { type: boolean, description: There are older ones }
         data:
           type: array
           items:

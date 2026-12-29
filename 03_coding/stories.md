@@ -178,6 +178,16 @@ Decided while story 22 was built, on 29 December 2026, and reported to Rajesh Ve
 | 22 | Earlier revisions have a list and a page of their own, without suggestions |
 | 22 | A platform admin sees the number of waiting projects after opening SIA, coming back to the tab, and each step. Nothing asks in between |
 
+Decided while story 23 was built, on 29 December 2026, and reported to Rajesh Verma with it. Details are in the [design](../02_design/01_project/01_solution/solution.md#archive-and-restore).
+
+| Story | Decided |
+|---|---|
+| 23 | Typed text that is not saved stays when a project is archived. The mockup said that it is lost, and was changed |
+| 23 | "Restore project" asks nothing first, because archiving again takes it back |
+| 23 | A project that was never approved starts no list for RAM, because it is not in it |
+| 23 | The list for RAM is also written every night at 03:00. So nobody has to repair it after the exchange folder was away. SIA never writes an empty one |
+| 23 | The page shows the newest 500 revisions. An older one opens with its address |
+
 ## Open points
 
 | Point | Decide with |

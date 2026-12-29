@@ -25,6 +25,15 @@ const TRIES = {
   project_send_back: async (place) =>
     place.projects.sendProjectBack(await sent(place), 'SDC', { version: 2, comment: 'Name the owner.' }),
   project_approve: async (place) => place.projects.approveProject(await sent(place), 'SDC', { version: 2 }),
+  project_archive: ({ create, projects, person }) => {
+    create();
+    projects.archiveProject(person(PEOPLE.meera), 'SDC', { version: 1 });
+  },
+  project_restore: ({ create, projects, person }) => {
+    create();
+    projects.archiveProject(person(PEOPLE.meera), 'SDC', { version: 1 });
+    projects.restoreProject(person(PEOPLE.meera), 'SDC', { version: 2 });
+  },
 };
 /** A complete project in review. Gives who sent it. */
 async function sent({ projects, person, database, inside }) {

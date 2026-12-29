@@ -4,7 +4,7 @@ import { html } from '../../../../00_foundation/02_code/packages/browser/html.mj
 import { loadPage } from '../../../../00_foundation/02_code/packages/browser/load.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
 import { notFound, openedPage, optionsNow, readOnlyForm } from './project.mjs';
-import { ADDRESS, noPermission, PAGE } from './states.mjs';
+import { ADDRESS, MOST, noPermission, PAGE } from './states.mjs';
 
 const crumbsOf = (code, title, ...more) => [
   ...['Configuration', { href: ADDRESS, label: PAGE.title }, { href: `${ADDRESS}/${code}`, label: title }],
@@ -16,16 +16,16 @@ export const revisionsPage = (code) =>
   loadPage({
     title: 'Revisions',
     crumbs: crumbsOf(code, code, 'Revisions'),
-    load: () => Promise.all([ask(`/projects/${code}/revisions`), ask(`/projects/${code}`)]),
-    page: ([{ data }, project]) => listPage(data, project.data),
+    load: () => Promise.all([ask(`/projects/${code}/revisions?limit=${MOST}`), ask(`/projects/${code}`)]),
+    page: ([answer, project]) => listPage(answer, project.data),
     failed,
   });
 
-const listPage = (rows, { code, revision: current, profile: { title } }) => ({
+const listPage = ({ data: rows, more }, { code, revision: current, profile: { title } }) => ({
   title: `Revisions of ${title}`,
   crumbs: crumbsOf(code, title, 'Revisions'),
   intro: 'Newest first. An approved revision never changes.',
-  content: html`<div class="card"><div class="scroll" tabindex="0" role="region" aria-label="Revisions"><table>
+  content: html`${more && olderOnes(code, rows.length)}<div class="card"><div class="scroll" tabindex="0" role="region" aria-label="Revisions"><table>
     <thead><tr><th scope="col">Revision</th><th scope="col">Last saved</th><th scope="col">Approved</th></tr></thead>
     <tbody>${rows.map(
       ({ revision, saved_at, saved_by, approved_at }) => html`<tr>
@@ -35,6 +35,9 @@ const listPage = (rows, { code, revision: current, profile: { title } }) => ({
         <td>${approved_at ? timeOf(approved_at) : html`<span class="muted">Not approved</span>`}</td></tr>`,
     )}</tbody></table></div></div>`,
 });
+
+const olderOnes = (code, count) => html`<div class="note"><div><b>There are more revisions than this page can show.</b>
+  The newest ${count} are here. An older one opens with its address, for example <a href="${ADDRESS}/${code}/r0.1">r0.1</a>.</div></div>`;
 
 export const revisionPage = (code, revision) =>
   loadPage({
