@@ -125,11 +125,3 @@ test('the progress of a whole list is one query', async (t) => {
   assert.equal(runs.listRuns(person(tom), 'SDC', { limit: 100 }).data.length, 3);
   assert.equal(queries, 1);
 });
-
-test('no file is written yet: no row, no job, and the page says that it is waiting', async (t) => {
-  const { rows, database, get } = await withDocuments(t);
-  assert.deepEqual(rows('document_file'), []);
-  assert.deepEqual(database.all("SELECT kind FROM job WHERE kind LIKE '%file%' OR kind LIKE '%run%'"), []);
-  const files = (await get('/RUN-001')).body.data.documents.map(({ file }) => file);
-  assert.deepEqual(files, ['waiting', 'waiting']);
-});

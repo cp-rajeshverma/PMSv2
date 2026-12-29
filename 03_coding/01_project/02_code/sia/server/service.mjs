@@ -270,6 +270,11 @@ export function projectService({ database, now, activity, access, folders, excha
      * have whole seconds, so a save that is taken back within the same second gives the first mark again.
      */
     snapshot: (code) => snapshotOf(store.findProject(database, code), library().packs),
+    /**
+     * For modules that write documents: the real path of the output folder of now, also of an archived project, or null when
+     * it has none. It is the only folder in which SIA writes (RULE-PRJ-13).
+     */
+    outputFolder: (code) => store.findProject(database, code)?.output_folder || null,
     /** For 04_user-access: { id, org_id: the customer }, or undefined. */
     findProject: (code) => store.findByCode(database, code),
     /** For 04_user-access: { code, title }, or undefined. */

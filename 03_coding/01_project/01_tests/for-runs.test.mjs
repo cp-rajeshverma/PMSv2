@@ -23,6 +23,22 @@ test('BR-PRJ-11, RULE-PRJ-20: only an approved project that is not archived is g
   );
 });
 
+test('RULE-PRJ-13: the output folder is the one of now, also of an archived project, and null without one', async (t) => {
+  const { create, projects, setProject, inside, person, database } = await siaOf(t);
+  create(FULL);
+  assert.deepEqual([projects.outputFolder('SDC'), projects.outputFolder('NOPE')], [null, null]);
+  const { profile } = projects.getProject(person(meera), 'SDC').data;
+  for (const name of ['sia', 'other']) {
+    const { version } = database.get("SELECT version FROM project WHERE code = 'SDC'");
+    const folders = { repository_folder: inside('sdc'), output_folder: inside('sdc', name) };
+    const given = { version, save: 'revision', profile: { ...profile, ...folders } };
+    await projects.saveWithFolders(person(meera), 'SDC', given);
+    assert.equal(projects.outputFolder('SDC'), inside('sdc', name));
+  }
+  setProject('is_active = 0');
+  assert.equal(projects.outputFolder('SDC'), inside('sdc', 'other'));
+});
+
 test('BR-PRJ-13: a snapshot names the revision, when it was saved, and the packs with their revision', async (t) => {
   const { create, projects } = await siaOf(t);
   create({ ...FULL, packs: ['iso-27001', 'dpdp'] });

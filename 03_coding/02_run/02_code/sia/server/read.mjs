@@ -90,7 +90,7 @@ export function reading({ database, activity, access, projects }) {
     getRun(person, code, run) {
       const project = projects.findProject(code);
       const row = runOf(database, project, run);
-      const documents = documentsOf(database, row.id);
+      const documents = documentsOf(database, row.id, projects.outputFolder(code));
       const configuration = comparedParts(store.configurationOf(database, row.id), partsOf(projects.snapshot(code)));
       return {
         data: {
