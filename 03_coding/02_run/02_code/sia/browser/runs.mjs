@@ -156,6 +156,7 @@ async function startRun({ code, answer, reload, update }) {
   let { active } = answer; // the one that the question names, and that is sent (RULE-RUN-06)
   let key = crypto.randomUUID(); // one for this form: when only the answer was lost, the run is not started twice (S03-5)
   let isOld = false;
+  let isShown = false; // the runs of now, behind the question
   let started;
   let place;
   const about = () => html`The run starts empty, with the configuration of now. ${replacing(active)}`;
@@ -191,6 +192,8 @@ async function startRun({ code, answer, reload, update }) {
           active = now.active;
           show(place, about());
           update(now);
+          isOld = false;
+          isShown = true;
         }
         throw error;
       }
@@ -201,4 +204,5 @@ async function startRun({ code, answer, reload, update }) {
     say(`${started} started.`);
   }
   if (isDone || isOld) reload();
+  else if (isShown) document.querySelector('#view h1').focus(); // the button that had the focus was replaced
 }

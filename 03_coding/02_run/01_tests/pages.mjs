@@ -400,6 +400,7 @@ const tests = [
     async (t) => {
       const site = await siteOf(t);
       const { signedIn, listed, inDialog, type, confirm, loseAnswer, said, click, pressSwitch, activeOf } = site;
+      const { read, until } = site;
       await signedIn(rajesh);
       await click('[data-new]');
       await type('purpose', 'Once');
@@ -422,7 +423,13 @@ const tests = [
       await confirm();
       await inDialog('This run was started already, before you changed its purpose.');
       await inDialog('RUN-004 is active and will be deactivated.');
+      // The runs of now are behind the question already, so closing it loads nothing and no button goes away.
+      const loads = () =>
+        read("performance.getEntriesByType('resource').filter(({ name }) => name.includes('/runs?limit=')).length");
+      const before = await loads();
       await click('[data-cancel]');
+      await until("document.activeElement.tagName === 'H1'");
+      assert.equal(await loads(), before);
       await listed(['RUN-004', 'First', ACTIVE], ['RUN-003', 'Once', INACTIVE], ...three.slice(1));
 
       await pressSwitch('deactivate', 'RUN-004');
