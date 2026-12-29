@@ -75,6 +75,21 @@ test('AD-6: the newest file of each project is found by its number', async (t) =
   ]);
 });
 
+test('AD-6: the highest number of each project is found with one look, only in the own half', async (t) => {
+  const { sia, ram, root } = setup(t);
+  assert.deepEqual([...(await sia.highestOfEach('run'))], []);
+  for (const sequence of [9, 10]) await publish(sia, sequence);
+  await publish(sia, 3, { project: 'SDC' });
+  await sia.write(list, LIST);
+  await ram.write({ ...run, sequence: 50 }, RUN);
+  put(root, 'run-SIARAM-00000011.json.unfinished', '{}');
+  assert.deepEqual([...(await sia.highestOfEach('run'))].sort(), [
+    ['SDC', 3],
+    ['SIARAM', 10],
+  ]);
+  assert.deepEqual([...(await sia.highestOfEach('project-list'))], [[null, 12]]);
+});
+
 test('AD-6: a published file never changes, and a repeated job is done', async (t) => {
   const { sia, names, root } = setup(t);
   await publish(sia, 7);
@@ -199,6 +214,7 @@ test('S08-5, S08-6: the own half is made at start, the exchange folder never', a
     () => ram.newest('run'),
     () => publish(sia, 1),
     () => sia.highest('run', 'SIARAM'),
+    () => sia.highestOfEach('run'),
   ])
     await assert.rejects(work, { reason: 'unreachable' });
 });

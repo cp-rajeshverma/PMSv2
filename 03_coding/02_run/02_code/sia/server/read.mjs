@@ -3,6 +3,7 @@ import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs'
 import { runCode } from './codes.mjs';
 import { comparedParts, noticesOf, partsOf } from './configuration.mjs';
 import { documentsOf, notValidated, progressOf } from './documents.mjs';
+import { PUBLISH_FEATURE } from './published.mjs';
 import { START_FEATURE } from './start.mjs';
 import * as store from './store.mjs';
 import { runOf, SWITCH_FEATURE, whyNoSwitch } from './switch.mjs';
@@ -16,11 +17,11 @@ const ARCHIVED = 'This project is archived. Its runs can be read, and nothing ab
 const NOT_APPROVED = 'This project is not approved yet. Its first run can start after a platform admin approved it.';
 const NONE_ACTIVE = 'No run is active. Documents can be read, but drafts can only be saved into an active run.';
 const NOT_ACTIVE = 'This run is not active. Its documents can be read, not changed.';
-const PUBLISHED = { in_ram: false, shown: null, changes_since: null, state: 'idle' };
 
 const statusOf = (row) => (row.is_active === 1 ? 'active' : 'inactive');
 
-export function reading({ database, activity, access, projects }) {
+/** published: of published.mjs. */
+export function reading({ database, activity, access, projects, published }) {
   const activeOf = (project) => {
     const active = store.activeRun(database, project.id);
     return active ? runCode(active.number) : null;
@@ -67,9 +68,10 @@ export function reading({ database, activity, access, projects }) {
   const canIn = (person, project, code) => {
     const why = whyNot(person, project, code, SWITCH_FEATURE, 'Ask a project admin to activate or deactivate a run.');
     const switchTo = (row, isActive) => allowed(why ?? whyNoSwitch(row, isActive)?.[1]);
+    const whyNoPublish = whyNot(person, project, code, PUBLISH_FEATURE, 'Ask a project admin to publish a run.');
     return (row) => ({
       ...{ activate: switchTo(row, 1), deactivate: switchTo(row, 0) },
-      ...{ publish: NOT_YET, delete: NOT_YET },
+      ...{ publish: allowed(whyNoPublish ?? published.whyNot(project, code, row)?.[1]), delete: NOT_YET },
     });
   };
 
@@ -81,12 +83,13 @@ export function reading({ database, activity, access, projects }) {
       const canOf = canIn(person, project, code);
       const progress = progressOf(database, rows);
       const active = activeOf(project);
+      const isShown = published.shownIn(project);
       return {
         data: rows.slice(0, limit).map((row) => ({
           run: runCode(row.number),
           purpose: row.purpose,
           status: statusOf(row),
-          in_ram: PUBLISHED.in_ram,
+          in_ram: isShown(row),
           started_at: row.created_at,
           progress: progress.get(row.id),
           version: row.version,
@@ -94,7 +97,10 @@ export function reading({ database, activity, access, projects }) {
         })),
         more: rows.length > limit,
         active,
-        notices: noticesOfList(code, { hasRuns: rows.length > 0, active }),
+        notices: [
+          ...noticesOfList(code, { hasRuns: rows.length > 0, active }),
+          ...published.noticesOfList(project, code),
+        ],
         can: { start: allowed(whyNot(person, project, code, START_FEATURE, 'Ask a project admin to start a run.')) },
       };
     },
@@ -120,9 +126,13 @@ export function reading({ database, activity, access, projects }) {
           active,
           documents,
           configuration,
-          published: PUBLISHED,
+          published: published.ofRun(project, row),
           facts: [],
-          notices: [...noticesOfRun(code, run, active), ...noticesOf(configuration)],
+          notices: [
+            ...noticesOfRun(code, run, active),
+            ...published.noticesOfRun(project, code, row),
+            ...noticesOf(configuration),
+          ],
           activity: activity.ofRun(project.id, row.number, LATEST),
         },
         can: canIn(person, project, code)(row),

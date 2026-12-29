@@ -84,7 +84,15 @@ export async function realPlace(path) {
     } catch (error) {
       if (error.code !== 'ENOENT' && error.code !== 'ENOTDIR') throw error;
     }
-    if (await isThere(at)) throw new FolderProblem('link', 'A part of the path is a link that leads nowhere');
+    if (await isThere(at)) {
+      // Somebody else can have made it in between, for example another job that writes there for the first time.
+      const isMade = await realpath(at).then(
+        () => true,
+        () => false,
+      );
+      if (isMade) return realPlace(path);
+      throw new FolderProblem('link', 'A part of the path is a link that leads nowhere');
+    }
     if (dirname(at) === at) throw new FolderProblem('unreachable', 'The disk or computer cannot be reached');
     missing.unshift(basename(at));
   }

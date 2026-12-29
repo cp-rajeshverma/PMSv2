@@ -94,3 +94,15 @@ test('AD-11: a link that leads nowhere is not a folder that can be created', asy
   writeFileSync(join(root, 'file'), '');
   await assert.rejects(realPlace(join(root, 'file', 'a')), { reason: 'unreachable' });
 });
+
+test('AD-11: a folder that is made just while somebody looks for it is no link that leads nowhere', async (t) => {
+  const root = realpathSync.native(folderWith(t, { 'x/.keep': '' }));
+  for (let time = 0; time < 10; time += 1) {
+    const path = join(root, `made-${time}`);
+    // Many, so that some have not found it yet, and ask what is there only after it was made.
+    const looks = Array.from({ length: 60 }, () => realPlace(path));
+    await new Promise((done) => setImmediate(done));
+    mkdirSync(path);
+    for (const place of await Promise.all(looks)) assert.equal(place.path, path);
+  }
+});

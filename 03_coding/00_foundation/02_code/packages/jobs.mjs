@@ -83,15 +83,15 @@ export function createJobs({ database, now, log }) {
    * when a later one failed: a kind can also be started by a change, and its last result is what matters.
    */
   const startDaily = (atStart) => {
-    for (const { kind, hour } of kinds.values()) {
+    for (const { kind, hour, eachStart } of kinds.values()) {
       if (hour === undefined) continue;
       const span = [timeText(lastTime(hour, now())), text()];
       const known = database.get(
         `SELECT id FROM job WHERE kind = ? AND (status IN ('waiting', 'running')
-           OR (status = 'done' AND ended_at BETWEEN ? AND ? AND NOT EXISTS (
+           OR (? = 0 AND status = 'done' AND ended_at BETWEEN ? AND ? AND NOT EXISTS (
              SELECT 1 FROM job later WHERE later.kind = job.kind AND later.id > job.id AND later.status = 'failed'))
            OR (? = 0 AND created_at BETWEEN ? AND ?)) LIMIT 1`,
-        [kind, ...span, atStart ? 1 : 0, ...span],
+        [kind, atStart && eachStart ? 1 : 0, ...span, atStart ? 1 : 0, ...span],
       );
       if (!known) database.housekeeping((transaction) => start(transaction, kind));
     }
@@ -217,15 +217,21 @@ export function createJobs({ database, now, log }) {
      * database and also ends the job, so it is the last step. "signal" says that the server does not wait any longer.
      * waits: minutes before each further attempt, so [1, 5] means three attempts.
      * repeatable: false when it costs something to do it twice. hour: starts it every day at this hour of the server.
+     * eachStart: with an hour, also at each start of the server, and not only at one that comes after a missed hour.
      */
-    declare({ kind, run, waits = WAITS, repeatable = true, hour }) {
+    declare({ kind, run, waits = WAITS, repeatable = true, hour, eachStart = false }) {
       if (!kind) throw new Error('A declared job has no name in "kind"');
       if (kinds.has(kind)) throw new Error(`The job "${kind}" is declared twice`);
       if (waits.some((minutes, index) => !(minutes > (waits[index - 1] ?? 0)))) {
         throw new Error(`S08-2 the job "${kind}" has to wait longer each time`);
       }
-      kinds.set(kind, { kind, run, waits, repeatable, hour });
+      if (eachStart && hour === undefined) throw new Error(`The job "${kind}" needs an hour too`);
+      kinds.set(kind, { kind, run, waits, repeatable, hour, eachStart });
     },
+    /** Whether a job still waits or runs. Without its row it has ended long ago. from: the database or a transaction. */
+    isOpen: (from, kind, id) =>
+      from.get("SELECT id FROM job WHERE id = ? AND kind = ? AND status IN ('waiting', 'running')", [id, kind]) !==
+      undefined,
     /** Adds a job inside a change or housekeeping, and gives its id. The input holds only ids. */
     start,
     /** Continues what is open and starts what was missed. From then on jobs run. */

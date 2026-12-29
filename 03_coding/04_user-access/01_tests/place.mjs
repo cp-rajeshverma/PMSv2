@@ -102,7 +102,8 @@ export async function emptyOf(t, { app = 'sia', features = OTHER_FEATURES } = {}
   const addOwner = () =>
     change((transaction) => insert(transaction, 'organization', { ...ORGANIZATIONS[0], ...AUDIT }));
   const entries = () => database.all('SELECT * FROM activity ORDER BY id');
-  return { database, change, newAccess, start, addOwner, entries, now: at.now, later: at.later };
+  const { backupFolder, later } = at;
+  return { database, change, newAccess, start, addOwner, entries, now: at.now, later, backupFolder };
 }
 
 /** The same with three organizations, three projects and eight people. */

@@ -14,6 +14,12 @@ async function withText(place) {
   return stage;
 }
 
+async function publishIt(place) {
+  await withText(place);
+  const body = { version: 1, changes: 1, replaces: null };
+  await place.send('POST', '/projects/SDC/runs/RUN-001/publish', { cookie: place.cookies[PEOPLE.rajesh], body });
+}
+
 /** One for each action. A new action without one here fails the test. */
 const TRIES = {
   run_start: ({ started }) => started('One'),
@@ -26,6 +32,12 @@ const TRIES = {
     await started('Two', 'RUN-001');
     const body = { version: 2, replaces: 'RUN-002' };
     await send('POST', '/projects/SDC/runs/RUN-001/activate', { cookie: cookies[PEOPLE.rajesh], body });
+  },
+  run_publish: (place) => publishIt(place),
+  run_publish_fail: async (place) => {
+    await publishIt(place);
+    place.change((transaction) => transaction.run("DELETE FROM job WHERE kind = 'run_publish'"));
+    await place.runJobs();
   },
   chunk_save: (place) => withText(place),
   chunk_save_revision: async (place) => (await withText(place)).save('A', 'Two', { as: 'revision' }),

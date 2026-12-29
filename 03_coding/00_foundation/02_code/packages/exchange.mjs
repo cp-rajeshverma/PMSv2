@@ -118,6 +118,14 @@ export function createExchange({ folder, app, log }) {
       return last?.number ?? 0;
     },
 
+    /** The same for every project at once, as a Map from its code: the folder is read only one time. */
+    async highestOfEach(kind) {
+      const highest = new Map();
+      for (const { project, number, unfinished } of await filesIn(await halfNow(own), kind))
+        if (!unfinished && number > (highest.get(project) ?? 0)) highest.set(project, number);
+      return highest;
+    },
+
     /**
      * Writes one complete file. Its number is content.sequence, and has to be higher than all before.
      * The same content under the same number is done already: a job can be repeated after a crash or a restore.

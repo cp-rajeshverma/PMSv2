@@ -21,7 +21,8 @@ test('BR-RUN-01, BR-RUN-02: the list has every run with its purpose, the newest 
   await started('Two', 'RUN-001');
   const { body } = await get('');
   const nothing = { in_ram: false, progress: { documents: 0, chunks: 0, validated: 0 } };
-  const notYet = { publish: NOT_YET, delete: NOT_YET };
+  const publish = (why) => ({ publish: { ok: false, why }, delete: NOT_YET });
+  const EMPTY = publish('There is nothing to publish before the first document is saved.');
   const ACTIVE = { ok: false, why: 'The run is already active.' };
   const INACTIVE = { ok: false, why: 'The run is not active.' };
   assert.deepEqual(body.data, [
@@ -32,7 +33,7 @@ test('BR-RUN-01, BR-RUN-02: the list has every run with its purpose, the newest 
       ...nothing,
       started_at: '2026-12-27T10:01:00Z',
       version: 1,
-      can: { activate: ACTIVE, deactivate: { ok: true }, ...notYet },
+      can: { activate: ACTIVE, deactivate: { ok: true }, ...EMPTY },
     },
     {
       run: 'RUN-001',
@@ -41,7 +42,7 @@ test('BR-RUN-01, BR-RUN-02: the list has every run with its purpose, the newest 
       ...nothing,
       started_at: '2026-12-27T10:00:00Z',
       version: 2,
-      can: { activate: { ok: true }, deactivate: INACTIVE, ...notYet },
+      can: { activate: { ok: true }, deactivate: INACTIVE, ...publish('Only the active run can be published.') },
     },
   ]);
   assert.deepEqual([body.active, body.more], ['RUN-002', false]);
