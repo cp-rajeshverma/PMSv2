@@ -53,7 +53,7 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 | 19 | Folders: default, choose, check, create | PRJ-06, PRJ-07, PRJ-15, PRJ-16 | Done, `bd1ef22` |
 | 20 | Library, loading part, of `08_configuration`. Its [design](../02_design/08_configuration/01_solution/solution.md) is approved. Server only | AD-14, stories 21 and 22 | Done, `9e459b8` |
 | 21 | Domains, regions, data types, packs and their suggestions | PRJ-03 to PRJ-05, PRJ-17 | Done, `aa7754c` |
-| 22 | Send, withdraw, send back, approve, read earlier revisions | PRJ-12 | Planned |
+| 22 | Send, withdraw, send back, approve, read earlier revisions | PRJ-12 | Done, `f9cf04e` |
 | 23 | Archive, restore, and the project list for RAM | PRJ-14 | Planned |
 | 24 | Key flow in Edge and Chrome, and every rule with its test | S09-2, S09-3 | Planned |
 
