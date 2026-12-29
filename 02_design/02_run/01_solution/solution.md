@@ -4,7 +4,7 @@ template: solution-design
 capability: 02_run
 status: final
 created: 2026-12-26
-updated: 2026-12-29
+updated: 2026-12-30
 sources:
   - ../../../01_mockup/02_run/02_brd/BRD.md
   - ../../../01_mockup/02_run/01_ux/EXPERIENCE.md
@@ -47,7 +47,7 @@ flowchart LR
 | `change(work)` | The transaction in which a stage saves, together with something of its own, see [Repeats](#repeats-and-archived-projects) | Every stage |
 | `saveChunk(transaction, person, code, {...})` | Saves a text. The first save of a document brings its code, type, title, stage, position and complete chunk list, which the stage owns, see [Saving a chunk](#saving-a-chunk) | Every stage |
 | `setStatus(transaction, person, code, {...})` | Changes the status and counts the change. "Validated" locks the text. See [Status of a chunk](#status-of-a-chunk) | `10_review`, stages |
-| `register(...)` | Adds a later module, see below | `06_usage`, `10_review`, `15_quality` |
+| `register({ publish })` | Adds a later module, see below | `06_usage`, `10_review`, `15_quality` |
 
 The stage has a feature of its own for saving. So the stage looks up the role again inside the change and hands over the person with it. The run module does not check who may save.
 
@@ -60,6 +60,8 @@ A module that is built later registers what it adds. The run module asks all of 
 | Notices on the run page | No-go in RAM |
 | A part of a publish, with its own schema. It may have a [second step](#publishing) | Reviews, open questions, [activity](../../03_activity-log/01_solution/solution.md#publishing) |
 | Work inside the deleting transaction | Reviews go with the run |
+
+Today only a part of a publish can be registered. The others come with the first module that needs them, each under a name of its own next to `publish`.
 
 Until `06_usage` exists, a run shows no usage. Until `08_configuration` has models, a run has no part "Models and routing". Runs that started before then never get one.
 
@@ -108,7 +110,7 @@ All rules are in the service (ADR-010). The last column names the function that 
 | 12 Effect | Each text keeps the marks it was built with. They are those of its prompt, because the project can change before the text is saved | `configurationMarks`, `saveChunk` |
 | 13 What is published | [Publishing](#publishing) freezes the run in the transaction | `publishRun` |
 | 14 One run in RAM | A publish replaces everything RAM showed for the project | Import in RAM |
-| 15 Nothing to publish | No document, or RAM shows this run and `changes` is the same | `publishRun` |
+| 15 Nothing to publish | No document, or RAM shows this run and `changes` is the same. After a restore it can be published again without a change, see [After a restore](#after-a-restore) | `publishRun` |
 | 16 No minimum quality | No check | – |
 | 17 RAM not available | SIA only writes a file. It never waits for RAM | Exchange job |
 | 18 What can be deleted | Service. A publish on its way counts too, and [a later one that SIA does not know](#after-a-restore) | `deleteRun` |
@@ -137,6 +139,10 @@ All rules are in the service (ADR-010). The last column names the function that 
 - An archived project is not in the selector, which then says "Choose a project". Its runs open from its page in Project setup, or with their address, only to read. The link is there once the project was approved.
 - **With the keyboard:** an arrow key or a letter only moves through the closed selector. The project opens with Enter, so everybody can reach each one. Leaving the selector without Enter opens nothing.
 - **Notices of the list** come from the server: the project is archived, it is not approved yet, or no run is active.
+- **The page of a run** first says why nothing can be saved, with one notice: the project is archived or not approved, no run is active, or this run is not. Then comes what concerns publishing, then a changed configuration.
+- **A chunk is no link** before its stage has a page. The reason of "Rework" and "Needs regeneration" stands on that page, not on the card.
+- **Activating and deactivating** use the same dialogs on both pages. After a conflict the page of a run also loads again, with who did what and when above it.
+- **Reading a document** shows each text as it was saved, with its spaces and line breaks, and never as HTML. A run or document that does not exist, or that the person may not see, is "not found", with a link to the runs.
 - **After a conflict** the page shows the runs as they are now, and above them who did what and when. "New run" stays open with its purpose and names the run that it would replace now. When only the answer was lost, nothing in it changes, so sending it again starts no second run.
 
 ### Starting
@@ -157,7 +163,7 @@ In one transaction, in this order: the role is looked up again, the run exists, 
 
 ### Repeats and archived projects
 
-- **A repeat** of activating or deactivating is one when the version is one higher than the page saw, the run has the wanted status, and the same person made the last change. It gets the run, not 409, as the steps in [`01_project`](../../01_project/01_solution/solution.md#steps-of-the-approval) do. This also holds when the same person made the last change in another way, for example by archiving the project. A repeat of publishing is one when the newest publish is of this run, by this person and with the same `changes`, and has not failed.
+- **A repeat** of activating or deactivating is one when the version is one higher than the page saw, the run has the wanted status, and the same person made the last change. It gets the run, not 409, as the steps in [`01_project`](../../01_project/01_solution/solution.md#steps-of-the-approval) do. This also holds when the same person made the last change in another way, for example by archiving the project. A repeat of publishing is one when the newest publish is of this run, by this person and with the same `changes`, and has not failed. Once it was written, it is none when RAM may show a later publish: then it is the publish that the notice asks for.
 - **A repeat of saving a chunk or setting its status** is one when the version of the chunk is one higher than the page saw, the same person made the last change, and text, marks and button, or status and reason, are the same. It gets the saved state. Nothing is written, also nothing that the stage saves in the same change. So a stage uses `change` of the run service. A person saves only one chunk, or sets one status, in each change: a second one would be lost with the repeat, without anybody knowing. SIA can mark other chunks as "Needs regeneration" in the same change.
 - **In an archived project** nothing about a run can change: no start, activation, publish or deletion, and no saved text. Everything can be read. A publish that was on its way when the project was archived is still written.
 
@@ -189,7 +195,7 @@ After that, a job writes the file `runs/<run>/<document>-<revision>.md`. If the 
 - **After a restore** a file can be newer than the database. SIA then takes it for a change by hand and leaves it alone.
 - How writing ended has no activity entry, like the state of a job.
 
-**How writing ended** is kept in `document_file`: written, waiting, or `problem` with `failed` or `changed_by_hand`. The card of the document shows it. The next save of the document tries again, and so does a job every night at 04:00 for every file of an existing run that is not written, or is missing. The database stays the truth, so nothing is lost meanwhile.
+**How writing ended** is kept in `document_file`: written, waiting, or `problem` with `failed` or `changed_by_hand`. The card of the document says so in words, and nothing when the file is written. The page does not ask again by itself. The next save of the document tries again, and so does a job every night at 04:00 for every file of an existing run that is not written, or is missing. The database stays the truth, so nothing is lost meanwhile.
 
 The server can stop between writing the file and saving its hash. So the job saves the new hash as `next_hash` before it writes, and moves it to `hash` after. When it finds a `next_hash` of an earlier attempt, it first looks which of the two the file has. Otherwise SIA would take its own file for a change by hand.
 
@@ -203,7 +209,7 @@ The server can stop between writing the file and saving its hash. So the job sav
 | Rework | In review, validated | Needed | Review |
 | Needs regeneration, set by SIA | Draft, in review, validated, rework | Needed | Status change |
 
-Anything else is refused with 422, also every status for a chunk without a text. A validated text stays locked when it is sent back or needs regeneration.
+Anything else is refused with 422, also every status for a chunk without a text. A validated text stays locked when it is sent back or needs regeneration. Locking does not change when the text was saved, because RAM shows that time. Who validated it is kept with the chunk.
 
 ### Configuration
 
@@ -214,7 +220,8 @@ Anything else is refused with 422, also every status for a chunk without a text.
 | Models and routing, with `08_configuration` | `r0.2` | They are saved |
 
 - The day is that of the clock of the server, because the text is stored. The page of a reader in another time zone can show another day for the same save.
-- A pack that was only confirmed has a new revision with the same text for prompts. The page then shows two revisions and "Same".
+- A pack that was only confirmed has a new revision with the same text for prompts. The page then shows two revisions and "Same", and says that what goes into prompts is the same.
+- Two saves on one day show the same text twice and "Changed". The page says that it was saved again.
 
 ### Publishing
 
@@ -234,20 +241,23 @@ sequenceDiagram
 
 - The request carries what the dialog described. If a chunk was saved since, SIA answers 409 and the dialog shows the new numbers. Nobody publishes something they did not see.
 - The content is frozen, so work can go on while the file is written.
-- The number is one higher than the highest in `run_publish` and in the exchange folder. After a restore the database can be behind. If the folder cannot be reached, the number of the database is used. If it turns out to be taken, the publish is "failed", and "Try again" takes a new one.
+- The number is one higher than the highest in `run_publish` and in the exchange folder. After a restore the database can be behind. SIA looks into the folder before the transaction, for 3 seconds at most. If the folder cannot be reached, the number of the database or of the last look is used. If it turns out to be taken, the publish is "failed" at once, and "Try again" takes a new one. The same holds for content that does not fit its schema, because another attempt would not help.
+- **Order of the reasons** why a run cannot be published: the project, the role, the run is not active, no document, nothing changed, another publish is on its way.
+- **`published.state`** is about the project: "waiting" also while another run is on its way, because this one cannot be published meanwhile. "Failed" only when the newest publish was of this run. The notice about a failure stands only on the active run, where it can be tried again.
 - After three failed attempts the publish is "failed" and the page offers "Try again". RAM still shows the earlier data. SIA writes an entry of its own about the failure, without a person, because the log already says "published the run". It never goes to RAM. A failed number is not used again; RAM only looks for the highest.
-- One publish of a project is on its way at a time. When the server ends during the last attempt, only the job is marked as failed. So SIA looks at its start and every night for a publish that waits without an open job, and marks it as failed. Otherwise nobody could publish or delete any more.
+- One publish of a project is on its way at a time. When the server ends during the last attempt, only the job is marked as failed. So SIA looks at each start and every night at 05:00, with the job `run_publish_check`, for a publish that waits without an open job, and marks it as failed. Otherwise nobody could publish or delete any more.
 - The frozen content is removed when the publish was written, and also when it failed. "Try again" freezes the run anew.
 - The activity entry is written before the run is frozen, so the published history contains it. The history itself is the part `activity`, which comes with step 3 of `03_activity-log`. Until then the file is complete without it.
 - Freezing a part gets the earlier publishes that were written, with their run and number.
-- A part may have a second step for something slow, for example reading commits. The job runs it before it writes the file. If it fails, the file is written without its result, and a notice on the run page says so.
+- A part may have a second step for something slow, for example reading commits. The job runs it before it writes the file, and gives it 10 seconds if the part names no other time. Then it is told to stop. If it fails, the file is written without its result, and a notice on the run page says so. The result is saved before the file is written (`parts_missing`), so an attempt after a stop writes the same content under the same number.
 - "Published" in SIA means that the file is written. RAM shows it some seconds later, or when it runs again.
 
 ### After a restore
 
-A restored database can be behind the exchange folder. RAM then shows a publish that SIA does not know. SIA notices it when the highest number in the folder is above the highest one that it has as written, and nothing is on its way. It looks at its start, every night, and before each deletion.
+A restored database can be behind the exchange folder. RAM then shows a publish that SIA does not know. SIA notices it when the highest number in the folder is above the highest one that it has as written, and nothing is on its way. It looks at each start, every night at 05:00, before each publish and before each deletion. The number is not stored, because every start looks again.
 
 - **Notice** on Runs and on the page of each run: "RAM may show a later publish than SIA knows. Publish again."
+- **The same run can be published again** although nothing changed since. Otherwise nobody could do what the notice asks. The notice is hidden while that publish is on its way, and while the project is archived, because nobody can publish there.
 - **No run of this project can be deleted** until the next publish was written. That one gets a higher number and replaces the unknown one.
 - **When the folder cannot be reached,** a deletion is refused with this reason, because nobody can know what RAM shows. Everything else works on.
 - The same happens when a file was written but the server ended before SIA noted it.
@@ -310,6 +320,16 @@ While a run is frozen, other requests wait. A quarter of a second in the largest
 
 A save takes a little longer than in the first trial. This is accepted: nobody notices it.
 
+**Freezing, tried on 29 December 2026** with the code of story 31, on disk with 102,000 chunks, while other tests ran on the same computer:
+
+| Action | Middle value |
+|---|---|
+| Freeze a run of 2,000 chunks | 266 ms in the best series, 363 to 368 ms with the final code |
+| The whole request to publish it | 331 ms in the best series, 436 to 441 ms with the final code |
+| Write its file of 8.3 MB, in the job | About 100 ms |
+
+This is slower than in the first trial. It is only for the largest case and still well below a second.
+
 Other requests wait while a project gets another customer. This is accepted, because it is rare and only possible while no user of the earlier customer has a role in the project.
 
 ## Order of building
@@ -355,6 +375,10 @@ Changed on 27 December 2026, as approved by Rajesh Verma with story 7 of the cod
 Changed on 28 December 2026, after decisions of Rajesh Verma on the database: tables without rules and with the common columns, the active run as `is_active`, the row of a deleted run stays, `run_counter` and `run_file_removal` are gone, and features instead of roles.
 
 Changed on 29 December 2026, after the design check before story 25, as approved by Rajesh Verma: addresses with the project, archived projects and repeats, locked features, the folder of each file and how its writing ended, a publish that hangs or fails, [after a restore](#after-a-restore), older files in the exchange folder, and what waits for other capabilities. In the contract: the status of a chunk when reading a document, no earlier revisions there, and the text for a missing purpose.
+
+Changed on 30 December 2026 with story 31: the form of `register`, the folder look, reasons, state and second step in [publishing](#publishing), publishing again [after a restore](#after-a-restore), the column `parts_missing`, locking and the time of a save, and the measured speed.
+
+Changed on 29 December 2026 with story 30: the page of a run and reading a document in [pages](#pages-and-the-project-selector), and the words for files and for the [configuration](#configuration).
 
 Changed on 29 December 2026 with story 29: what a file contains, its jobs and which folder counts, in [saving a chunk](#saving-a-chunk).
 

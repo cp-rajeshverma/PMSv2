@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { move } from '../../00_foundation/01_tests/folder.mjs';
 import { publishParts } from '../02_code/sia/server/publish-parts.mjs';
-import { publishesOf } from './publishing.mjs';
+import { NOT_ACTIVE, publishesOf } from './publishing.mjs';
 
 const SCHEMA = {
   type: 'object',
@@ -117,7 +117,8 @@ test('BR-RUN-11: when the second step fails, the file is written without its res
     work = async (_publish, frozen) => frozen;
     save('A', 'Two', { run: 'RUN-002' });
     await published('RUN-002');
-    for (const run of ['RUN-001', 'RUN-002']) assert.deepEqual((await said(run)).notices, [], name);
+    assert.deepEqual((await said('RUN-001')).notices, [NOT_ACTIVE], name);
+    assert.deepEqual((await said('RUN-002')).notices, [], name);
   }
 });
 
@@ -166,6 +167,18 @@ test('AD-10: a stop during the second step is no failure of it', async (t) => {
   assert.deepEqual([state, parts_missing, names(), jobsOf()[0].status], ['waiting', null, [], 'waiting']);
   assert.ok(content);
   assert.doesNotMatch(lines.join(''), /publish_part_failed/);
+});
+
+test('AD-10: a second step that takes too long is told to stop', async (t) => {
+  const { runs, published, said } = await publishesOf(t);
+  let given;
+  const never = (_publish, _frozen, { signal }) => {
+    given = signal;
+    return new Promise(() => {});
+  };
+  runs.register({ publish: slow(never, { seconds: 0.01 }) });
+  await published();
+  assert.deepEqual([given.aborted, (await said()).notices], [true, [NOTICE]]);
 });
 
 test('S01-4: only a complete part can be registered, and only once', () => {

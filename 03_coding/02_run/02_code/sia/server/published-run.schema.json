@@ -161,7 +161,8 @@
                     {
                       "type": "null"
                     }
-                  ]
+                  ],
+                  "description": "The revision in which this text was saved last. Null when nothing was saved yet"
                 },
                 "saved_at": {
                   "anyOf": [
@@ -171,7 +172,8 @@
                     {
                       "type": "null"
                     }
-                  ]
+                  ],
+                  "description": "When this text was saved, not when its status changed"
                 },
                 "text": {
                   "type": [

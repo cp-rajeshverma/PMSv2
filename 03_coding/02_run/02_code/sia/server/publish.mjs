@@ -136,8 +136,11 @@ export function publishing(given) {
     return whole;
   };
 
-  /** Without it nobody could publish or delete any more. change: of the database or of a job. row: { id, project_id, number }. */
-  const fail = (change, row, reason) => {
+  /**
+   * Without it nobody could publish or delete any more. change: of the database or of a job. row: { id, project_id, number }.
+   * error: what exactly was wrong, only for the server log.
+   */
+  const fail = (change, row, reason, error) => {
     change((transaction) => {
       publishes.setFailed(transaction, { id: row.id, at: timeText(now()) });
       const { code } = projects.projectWithId(row.project_id);
@@ -146,7 +149,7 @@ export function publishing(given) {
         ...{ project: { id: row.project_id, code }, run: row.number },
       });
     });
-    log.error('runs', 'publish_failed', { publish: row.id, reason });
+    log.error('runs', 'publish_failed', { publish: row.id, reason, error: error?.message });
   };
 
   /** What RAM may show by now. When the folder does not answer, the last look counts. */
@@ -163,7 +166,8 @@ export function publishing(given) {
       const final = FINAL[error.reason];
       if (!final && !lastAttempt) throw error;
       await lookIfPossible(); // the file can be there, although writing it has failed
-      fail(final ? change : database.change, row, final ?? NO_ATTEMPT_LEFT);
+      if (signal.aborted) throw error; // the look can take a while, and the server can have stopped meanwhile
+      fail(final ? change : database.change, row, final ?? NO_ATTEMPT_LEFT, error);
       if (final) return;
       throw error; // so the job has failed too, and the log has the reason
     }

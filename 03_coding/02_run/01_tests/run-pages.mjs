@@ -1,7 +1,8 @@
 // The page of one run, and reading a document, in a real browser. pages.mjs runs these tests with its own site.
 import assert from 'node:assert/strict';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, renameSync } from 'node:fs';
 import { CONTRAST, FITS } from '../../00_foundation/01_tests/browser.mjs';
+import { SCHEMAS } from './publishing.mjs';
 import { DOCUMENT, definitionOf, stageOf } from './stage.mjs';
 
 const RUNS = '#/projects/SDC/runs';
@@ -12,6 +13,12 @@ const BRD = {
     ...{ type: 'brd', title: 'BRD', stage: 2 },
     chunks: ['A', 'B', 'C'].map((code) => ({ code, title: `Part ${code}` })),
   }),
+};
+/** What RAM reads. site: of siteOf. */
+const newestOf = async ({ exchangeOf }) => {
+  const ram = exchangeOf('ram');
+  const [file] = await ram.newest('run');
+  return ram.read(file, SCHEMAS);
 };
 const TIME = '(today|yesterday), \\d\\d:\\d\\d';
 
@@ -386,6 +393,58 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
         await titled(SCRIPT);
         assert.equal(await text('[data-text]'), SCRIPT);
         await isText();
+        assert.deepEqual(site.problems, []);
+      },
+    ],
+    [
+      'BR-RUN-09, BR-RUN-11, RULE-RUN-14: the pages say which run RAM shows, that publishing failed, and that RAM may show a later one',
+      async (t) => {
+        const site = await onRun(t, { before: ({ save }) => save('A', 'Text', { run: 'RUN-002' }) });
+        const { goOn, notices, again, texts, text, runJobs, later, outside, exchange, runs, person, buttons } = site;
+        const publish = async () => {
+          const { version, changes, published } = runs.getRun(person(rajesh), 'SDC', 'RUN-002').data;
+          const replaces = published.shown?.run ?? null;
+          await runs.publishRun(person(rajesh), 'SDC', 'RUN-002', { version, changes, replaces });
+        };
+        const inRam = () => texts('tbody tr:has(.tag) td:first-child');
+        await publish();
+        await goOn('', 'Runs');
+        assert.deepEqual(await inRam(), []); // it is on its way
+        await runJobs();
+        await again();
+        await goOn('', 'Runs');
+        assert.deepEqual(await inRam(), ['RUN-002']);
+
+        // Three attempts without the folder.
+        site.save('A', 'Another text', { run: 'RUN-002' });
+        renameSync(outside('exchange'), outside('gone'));
+        await publish();
+        for (const minutes of [1, 5, 1]) {
+          await runJobs();
+          later(minutes);
+        }
+        renameSync(outside('gone'), outside('exchange'));
+        await goOn('/RUN-002', 'RUN-002');
+        assert.deepEqual(await notices(), ['This run was not published, because its file could not be written.']);
+        assert.match(await text('[data-notices]'), /RAM still shows it as it was published before\.$/);
+        assert.equal(await text('.note.bad b'), 'This run was not published, because its file could not be written.');
+        // SIA did this by itself, so nobody is named.
+        assert.match(
+          (await texts('[data-activity] li'))[0],
+          new RegExp(`^${TIME} · SIA, .+ · could not publish the run$`),
+        );
+        assert.deepEqual(await buttons(), ['Deactivate RUN-002']); // publishing has no button yet
+
+        const LATER = 'RAM may show a later publish than SIA knows.';
+        await publish();
+        await runJobs();
+        const file = { ...(await newestOf(site)), sequence: 9 };
+        await exchange.write(file, SCHEMAS);
+        await runs.whyNoDeletion(site.projects.findProject('SDC'), 'SDC'); // looks into the folder
+        await goOn('', 'Runs');
+        assert.deepEqual(await notices(), [LATER]);
+        await goOn('/RUN-001', 'RUN-001');
+        assert.deepEqual(await notices(), ['This run is not active.', LATER]);
         assert.deepEqual(site.problems, []);
       },
     ],

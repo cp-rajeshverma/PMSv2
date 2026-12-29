@@ -78,6 +78,7 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {} } = {}) {
   const lines = [];
   const log = createLog({ write: (line) => lines.push(line), now });
   const jobs = createJobs({ database, now, log });
+  t.after(() => jobs.close({ seconds: 0 })); // also after a failed test: otherwise its process would never end
   const exchangeOf = (app) => createExchange({ folder: outside('exchange'), app, log });
   const exchange = exchangeOf('sia');
   const settings = { ADDRESS: address, OWN_COMPANY: 'SOFTSMITH' };

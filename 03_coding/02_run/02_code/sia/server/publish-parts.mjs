@@ -22,7 +22,7 @@ export function publishParts({ log }) {
      * { name: under "parts" in the file, schema,
      *   freeze(transaction, publish): gives the part as it is now, inside the change that publishes,
      *   complete(publish, part, { signal }): only for something slow. The job waits for it before it writes the file. Gives
-     *     the whole part. It can run again after a stop of the server. seconds: the most that it gets,
+     *     the whole part. It can run again after a stop of the server. seconds: the most that it gets, then "signal" ends it,
      *   notice: what the page of the run says when "complete" failed. The file then has the part as it was frozen }.
      * publish, as both get it: { sequence, at, project: { id, org_id, code }, run: its number, earlier: [{ run, sequence }]
      * of every publish that was written before, the earliest first }.
@@ -57,13 +57,17 @@ export function publishParts({ log }) {
       const done = { ...frozen };
       for (const part of parts.values()) {
         if (!part.complete || !Object.hasOwn(frozen, part.name)) continue;
-        const step = async () => part.complete(publish, structuredClone(frozen[part.name]), { signal });
+        const tooLong = new AbortController();
+        const given = { signal: AbortSignal.any([signal, tooLong.signal]) };
+        const step = async () => part.complete(publish, structuredClone(frozen[part.name]), given);
         try {
           done[part.name] = checked(part, await withLimit(step, part.seconds * 1000)());
         } catch (error) {
           if (signal.aborted) throw error; // the server stops, and the next start does it again
           missing.push(part.name);
           log.warn('runs', 'publish_part_failed', { part: part.name, error: error.message });
+        } finally {
+          tooLong.abort(); // nobody waits for it any more
         }
       }
       return { parts: done, missing };

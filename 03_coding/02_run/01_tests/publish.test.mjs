@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { PEOPLE } from '../../01_project/01_tests/place.mjs';
 import { treeOf } from './filing.mjs';
 import { publishesOf } from './publishing.mjs';
-import { definitionOf } from './stage.mjs';
+import { DOCUMENT, definitionOf } from './stage.mjs';
 
 const { meera, rajesh, elena, tom } = PEOPLE;
 const OLD = 'so nothing was done.';
@@ -266,7 +266,8 @@ test('S03-2, S03-8: a wrong request or a run that does not exist is refused', as
 });
 
 test('RULE-RUN-09, BR-RUN-10: publishing something that the person has not seen is refused, with who changed it', async (t) => {
-  const { publish, refused, save, set, started, activate, switched, later, published } = await publishesOf(t);
+  const place = await publishesOf(t);
+  const { publish, refused, save, set, started, activate, switched, later, published, open, saveIn, runs } = place;
   const say = async (given, by = rajesh) => {
     let changed;
     const [status, code, message] = await refused(async () => {
@@ -291,6 +292,13 @@ test('RULE-RUN-09, BR-RUN-10: publishing something that the person has not seen 
   ]);
   save('C', 'Mine');
   assert.equal((await say({ changes: 3 }))[0], `You changed a chunk of RUN-001 in the meantime, ${OLD}`);
+  // A stage saves, and SIA marks another chunk in the same change: the person counts.
+  const { seen } = open('C');
+  const mark = { run: 'RUN-001', document: DOCUMENT, chunk: 'C', version: seen.version };
+  const own = (transaction) =>
+    runs.setStatus(transaction, null, 'SDC', { ...mark, status: 'needs_regeneration', reason: 'Vision changed.' });
+  saveIn(open('B'), 'Three', { by: tom, own });
+  assert.equal((await say({ changes: 4 }))[0], `Tom Berg changed a chunk of RUN-001 in the meantime, ${OLD}`);
   // Somebody switched the run off and on again.
   await started('Second', 'RUN-001', { by: meera });
   await switched(activate, 'RUN-001', { by: meera });

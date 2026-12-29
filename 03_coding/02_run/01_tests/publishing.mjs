@@ -12,6 +12,7 @@ const contract = resolve(import.meta.dirname, '../../../02_design/02_run/02_cont
 /** As the design has it, and not the copy next to the code. */
 export const SCHEMAS = { 1: JSON.parse(readFileSync(contract, 'utf8')) };
 export const LATER = 'RAM may show a later publish than SIA knows. Publish again.';
+export const NOT_ACTIVE = 'This run is not active. Its documents can be read, not changed.';
 
 /** SDC with the active run RUN-001 that has a text in chunk A, and nothing published. count: more runs before it. */
 export async function publishesOf(t, { count = 1, text = 'One' } = {}) {

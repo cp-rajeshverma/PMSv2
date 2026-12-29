@@ -4,7 +4,7 @@ template: solution-design
 capability: 03_activity-log
 status: final
 created: 2026-12-26
-updated: 2026-12-28
+updated: 2026-12-30
 sources:
   - ../../../01_mockup/03_activity-log/02_brd/BRD.md
   - ../../../01_mockup/03_activity-log/01_ux/EXPERIENCE.md
@@ -51,7 +51,7 @@ The activity module calls no other capability. Every module uses it, so a call b
 | `write(transaction, entry)` | Adds one entry | Both | `01_project` |
 | `ofRun(project, run, count)` | The latest entries of a run, for its page, as `{ at, by, role, text }`. `project` is its id, `run` its number. An entry by SIA itself has the role "by itself" | SIA | `02_run` |
 | `ofPerson(person, projects, page)` | History of access | Both | `04_user-access` |
-| `freeze(transaction, publish)`, `addCommits(publish)` | The part for RAM, see [Publishing](#publishing) | SIA | `02_run` |
+| `freeze(transaction, publish)`, `complete(publish, part, { signal })` | The part for RAM, see [Publishing](#publishing). `publish` is `{ sequence, at, project: { id, org_id, code }, run, earlier: [{ run, sequence }] }`. `complete` adds the commits. It can run again after a stop of the server | SIA | `02_run`, with its `register` |
 | `replacePublished(transaction, project, part)` | Takes over what SIA published | RAM | Import |
 | `customerChanged(transaction, project, organization)` | Changes `org_id` of commits, publishes and, in RAM, published entries. Built in SIA, in RAM it comes with the import | Both | `01_project`, in RAM the import |
 
@@ -104,7 +104,7 @@ All rules are in the service (ADR-010). The last column names the function that 
 | 17 When | RAM changes its copy only with a publish | `replacePublished` |
 | 18 Which runs | [Publishing](#publishing) | `freeze` |
 | 19 Six types | One type for each action, declared once | `declare` |
-| 20 Commits | [Reading commits](#reading-commits) | `addCommits` |
+| 20 Commits | [Reading commits](#reading-commits) | `complete` |
 | 21 Working sessions | The contract has no place for tokens or cost. The start is a field of its own, so the page can show it in the person's time zone | `freeze` |
 | 22 Never in RAM | People and platform cannot have a type for RAM. In RAM, entries about people have none | `declare`, `write` |
 

@@ -1,7 +1,8 @@
-// What needs both, switching a run and saving into it.
+// What needs more than one part: switching a run, saving into it, reading its documents and publishing it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PEOPLE } from '../../01_project/01_tests/place.mjs';
+import { LATER, NOT_ACTIVE, publishesOf } from './publishing.mjs';
 import { asAnswer, DOCUMENT, stageOf } from './stage.mjs';
 import { switchesOf } from './switching.mjs';
 
@@ -119,4 +120,49 @@ test('BR-RUN-14: the page of a run shows saving and switching together, the newe
       'Rajesh V started the run',
     ],
   );
+});
+
+test('RULE-RUN-13, RULE-RUN-07: RAM gets the text that people read at that moment, and reading goes on with the new one', async (t) => {
+  const { save, set, accepted, runJobs, readDocument, ofRam } = await publishesOf(t, { text: 'One\n\n\ttwo' });
+  set('A', 'validated');
+  const read = async () => (await readDocument('RUN-001', DOCUMENT)).body.data;
+  const published = await read();
+  await accepted();
+  save('A', 'Later');
+  save('B', 'New');
+  await runJobs();
+  const [document] = (await ofRam()).documents;
+  const asRead = document.chunks.map(({ code, title, status, text }) => ({ code, title, status, text }));
+  assert.deepEqual([document.revision, asRead], [published.revision, published.chunks]);
+  const now = await read();
+  assert.deepEqual([now.revision, now.chunks.map(({ text }) => text)], ['r0.2', ['Later', 'New', null]]);
+});
+
+test('RULE-RUN-18, RULE-RUN-11: the notices of a run come in one order: its status, publishing, the configuration', async (t) => {
+  const place = await publishesOf(t, { count: 2 });
+  const { published, putLater, runJobs, said, change, deactivate, step, listNotices } = place;
+  await published();
+  await putLater(6);
+  await runJobs(); // the next start
+  change((transaction) => transaction.run("UPDATE run_configuration SET mark = 'earlier' WHERE part = 'profile'"));
+  const first = async (run) => (await said(run)).notices.map((text) => text.slice(0, 22));
+  const [LATE, CHANGED] = [LATER.slice(0, 22), 'The configuration chan'];
+  assert.deepEqual(await first('RUN-001'), [NOT_ACTIVE.slice(0, 22), LATE, CHANGED]);
+  assert.deepEqual(await first('RUN-002'), [LATE, CHANGED]);
+  await deactivate('RUN-002');
+  assert.deepEqual(await first('RUN-002'), ['No run is active. Docu', LATE, CHANGED]);
+  assert.equal((await step('archive')).status, 200);
+  // Nobody can publish there, so nothing asks for it before the project is restored.
+  assert.deepEqual(await first('RUN-002'), ['This project is archiv', CHANGED]);
+  assert.equal((await listNotices()).length, 1);
+  assert.equal((await step('restore')).status, 200);
+  assert.deepEqual(await first('RUN-002'), ['No run is active. Docu', LATE, CHANGED]);
+  assert.equal((await listNotices()).length, 2);
+});
+
+test('BR-RUN-13: somebody without a role in the project reads no document, also not of a published run', async (t) => {
+  const { published, readDocument } = await publishesOf(t);
+  await published();
+  assert.equal((await readDocument('RUN-001', DOCUMENT, { by: PEOPLE.elena })).status, 404);
+  assert.equal((await readDocument('RUN-001', DOCUMENT, { by: tom })).status, 200);
 });

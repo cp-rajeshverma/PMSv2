@@ -26,10 +26,10 @@ export function publishedRuns({ database, access, exchange, parts }) {
     return { newest, shown, isBehind, isOnItsWay: newest?.state === 'waiting' };
   };
 
-  /** While one is on its way nobody has to publish again. */
-  const noticesOfList = (project, code) => {
+  /** While one is on its way nobody has to publish again, and in an archived project nobody can. isOpen: it is approved. */
+  const noticesOfList = (project, code, isOpen) => {
     const { isBehind, isOnItsWay } = stateOf(project, code);
-    return isBehind && !isOnItsWay ? [{ kind: 'warn', text: LATER }] : [];
+    return isOpen && isBehind && !isOnItsWay ? [{ kind: 'warn', text: LATER }] : [];
   };
 
   /** BR-RUN-11: the person is told, and what RAM shows meanwhile. Only on the active run, where it can be tried again. */
@@ -110,11 +110,11 @@ export function publishedRuns({ database, access, exchange, parts }) {
       };
     },
 
-    noticesOfRun(project, code, row) {
+    noticesOfRun(project, code, row, isOpen) {
       const state = stateOf(project, code);
       return [
         ...failureOf(row, state),
-        ...noticesOfList(project, code),
+        ...noticesOfList(project, code, isOpen),
         ...(state.shown?.run_id === row.id ? parts.noticesOf(state.shown.parts_missing) : []),
       ];
     },

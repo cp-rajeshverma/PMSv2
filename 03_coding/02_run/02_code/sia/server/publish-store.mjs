@@ -88,10 +88,13 @@ export const chunksWithText = (database, run) =>
     [run],
   );
 
-/** The last change of a chunk in a run: { changed_at, changed_by }, or undefined. */
+/**
+ * The last change of a chunk in a run: { changed_at, changed_by }, or undefined. SIA can mark other chunks in the same change
+ * as a save, and times have whole seconds: then the person counts.
+ */
 export const lastChunkChange = (database, run) =>
   database.get(
     `SELECT c.changed_at, c.changed_by FROM document_chunk c JOIN document d ON d.id = c.document_id
-     WHERE d.run_id = ? AND c.status <> 'not_started' ORDER BY c.changed_at DESC, c.id DESC LIMIT 1`,
+     WHERE d.run_id = ? AND c.status <> 'not_started' ORDER BY c.changed_at DESC, c.changed_by IS NULL, c.id DESC LIMIT 1`,
     [run],
   );

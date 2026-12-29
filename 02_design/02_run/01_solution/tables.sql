@@ -84,7 +84,7 @@ CREATE TABLE chunk_text (
   text        TEXT NOT NULL,
   same_mark   TEXT NOT NULL,                             -- hash with spaces and line breaks evened out
   built_with  TEXT NOT NULL,                             -- marks of the configuration used
-  is_locked   INTEGER NOT NULL DEFAULT 0 CHECK (is_locked IN (0, 1)),  -- 1: validated or scored, the service changes it no more
+  is_locked   INTEGER NOT NULL DEFAULT 0 CHECK (is_locked IN (0, 1)),  -- 1: validated or scored, the service changes it no more. Locking leaves changed_at, the time of the save
   version     INTEGER NOT NULL DEFAULT 1,
   is_active   INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
   created_at  TEXT NOT NULL,
@@ -126,6 +126,7 @@ CREATE TABLE run_publish (
   changes     INTEGER NOT NULL,                          -- run.changes at that moment
   state       TEXT NOT NULL CHECK (state IN ('waiting', 'written', 'failed')),
   content     TEXT,                                      -- the file to write, removed once it is written or has failed
+  parts_missing TEXT,                                    -- JSON list of parts whose second step failed. Null: these steps have not run yet
   job_id      INTEGER,                                   -- job that writes it. Waiting without an open job: failed
   written_at  TEXT,
   is_active   INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),

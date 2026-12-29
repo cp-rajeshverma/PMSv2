@@ -99,7 +99,7 @@ export function reading({ database, activity, access, projects, published }) {
         active,
         notices: [
           ...noticesOfList(code, { hasRuns: rows.length > 0, active }),
-          ...published.noticesOfList(project, code),
+          ...published.noticesOfList(project, code, !closed(code)),
         ],
         can: { start: allowed(whyNot(person, project, code, START_FEATURE, 'Ask a project admin to start a run.')) },
       };
@@ -130,7 +130,7 @@ export function reading({ database, activity, access, projects, published }) {
           facts: [],
           notices: [
             ...noticesOfRun(code, run, active),
-            ...published.noticesOfRun(project, code, row),
+            ...published.noticesOfRun(project, code, row, !closed(code)),
             ...noticesOf(configuration),
           ],
           activity: activity.ofRun(project.id, row.number, LATEST),

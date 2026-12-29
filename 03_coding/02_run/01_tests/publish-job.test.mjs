@@ -9,7 +9,7 @@ import { quiet, until } from '../../00_foundation/01_tests/installation.mjs';
 import { settings, start } from '../../00_foundation/01_tests/process.mjs';
 import { lastTime } from '../../00_foundation/02_code/packages/jobs.mjs';
 import { PEOPLE } from '../../01_project/01_tests/place.mjs';
-import { CHECK, LATER, publishesOf, SCHEMAS } from './publishing.mjs';
+import { CHECK, LATER, NOT_ACTIVE, publishesOf, SCHEMAS } from './publishing.mjs';
 
 const { meera, tom } = PEOPLE;
 const NOT_WRITTEN = 'This run was not published, because its file could not be written.';
@@ -83,9 +83,9 @@ test('BR-RUN-11: the notice about a failure says what RAM shows, only on the act
   save('A', 'Two', { run: 'RUN-002' });
   await breakFolder(() => accepted('RUN-002'));
   assert.deepEqual((await said('RUN-002')).notices, [`${NOT_WRITTEN} RAM still shows RUN-001.`]);
-  assert.deepEqual([(await said('RUN-001')).state, (await said('RUN-001')).notices], ['idle', []]);
+  assert.deepEqual([(await said('RUN-001')).state, (await said('RUN-001')).notices], ['idle', [NOT_ACTIVE]]);
   await switched(activate, 'RUN-001');
-  assert.deepEqual([(await said('RUN-002')).state, (await said('RUN-002')).notices], ['failed', []]);
+  assert.deepEqual([(await said('RUN-002')).state, (await said('RUN-002')).notices], ['failed', [NOT_ACTIVE]]);
   assert.deepEqual((await said('RUN-001')).notices, []); // it is active now, but the failed one was another
   save('A', 'Three');
   await published('RUN-001');
@@ -236,16 +236,18 @@ test('RULE-RUN-18: after a restore the list and every run say that RAM may show 
   const { published, putLater, runJobs, said, listNotices, accepted, publish, numbers, everything, refused } = place;
   await published();
   await putLater(6, { published_by: 'Somebody' });
-  assert.deepEqual([await listNotices(), (await said('RUN-001')).notices], [[], []]);
+  assert.deepEqual([await listNotices(), (await said('RUN-001')).notices], [[], [NOT_ACTIVE]]);
   await runJobs(); // the next start
   assert.deepEqual(await listNotices(), [LATER]);
-  for (const run of ['RUN-001', 'RUN-002'])
-    for (const by of [meera, tom]) assert.deepEqual((await said(run, { by })).notices, [LATER]);
+  for (const by of [meera, tom]) {
+    assert.deepEqual((await said('RUN-001', { by })).notices, [NOT_ACTIVE, LATER]);
+    assert.deepEqual((await said('RUN-002', { by })).notices, [LATER]);
+  }
   // The same person can publish the same run again, although nothing has changed since.
   assert.deepEqual((await said('RUN-002')).publish, { ok: true });
   const seen = { version: 1, changes: 1, replaces: 'RUN-002' };
   await accepted('RUN-002', seen);
-  assert.deepEqual([await listNotices(), (await said('RUN-001')).notices], [[], []]); // it is on its way
+  assert.deepEqual([await listNotices(), (await said('RUN-001')).notices], [[], [NOT_ACTIVE]]); // it is on its way
   const before = everything();
   assert.equal((await publish('RUN-002', seen)).status, 202); // a repeat, while it waits
   assert.deepEqual(everything(), before);
@@ -445,6 +447,48 @@ test('AD-10: a stop of the server during the last attempt is no failure', async 
   end(new Error('cut off'));
   await quiet();
   assert.deepEqual([publishRows()[0].state, jobsOf()[0].status, failures(entries())], ['waiting', 'waiting', []]);
+});
+
+test('AD-10: a stop while SIA looks into the folder after the last attempt is no failure either', async (t) => {
+  const { accepted, exchange, jobs, runJobs, wait, publishRows, jobsOf, entries } = await publishesOf(t);
+  await accepted();
+  const { write } = exchange;
+  exchange.write = async (...given) => {
+    if (given[0].kind !== 'run') return write(...given);
+    throw new Error('away');
+  };
+  for (const minutes of [1, 5]) {
+    await runJobs();
+    wait(minutes);
+  }
+  let answer;
+  const isLooking = new Promise((begun) => {
+    exchange.highestOfEach = () =>
+      new Promise((done) => {
+        answer = done;
+        begun();
+      });
+  });
+  jobs.open();
+  await isLooking;
+  await jobs.close({ seconds: 0.01 });
+  answer(new Map());
+  await quiet();
+  assert.deepEqual([publishRows()[0].state, jobsOf()[0].status, failures(entries())], ['waiting', 'waiting', []]);
+});
+
+test('S03-10: content that does not fit the contract fails at once, and only the log says what is wrong', async (t) => {
+  const { change, accepted, runJobs, said, jobsOf, names, entries, lines } = await publishesOf(t);
+  await accepted();
+  const wrong = "UPDATE run_publish SET content = json_set(content, '$.documents[0].stage', 12)";
+  change((transaction) => transaction.run(wrong));
+  await runJobs();
+  assert.deepEqual([(await said()).state, jobsOf()[0].attempts, names()], ['failed', 1, []]);
+  assert.deepEqual(
+    failures(entries()).map(({ reason }) => reason),
+    ['The content does not fit what RAM can read.'],
+  );
+  assert.match(lines.join(''), /"publish_failed".*\/documents\/0\/stage must be <= 8/);
 });
 
 test('AD-11: a half of the exchange folder that is a link gets nothing, and the publish fails', async (t) => {
