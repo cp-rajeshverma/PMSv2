@@ -1,4 +1,5 @@
-// Activating and deactivating a run, the same on every page that offers it. The server decides who may do it (AD-3).
+// Activating and deactivating a run, the same on every page that offers it, and what every action on a run has in common.
+// The server decides who may do it (AD-3).
 import { ask } from '../../../../00_foundation/02_code/packages/browser/api.mjs';
 import { openDialog } from '../../../../00_foundation/02_code/packages/browser/dialog.mjs';
 import { html } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
@@ -56,20 +57,29 @@ export function startSwitches(view, { code, active, runOf, reload }) {
   }
 }
 
-/** RULE-RUN-09: what was refused closes the question, because the page shows something else than the server has. */
-async function switchRun(name, { code, run, version, active, reload }) {
+function switchRun(name, { code, run, version, active, reload }) {
   const { confirm, text, said } = SWITCHES[name];
+  return askFirst({
+    ...{ title: `${confirm} ${run}?`, confirm, content: html`<p>${text(run, active)}</p>`, said: said(run), reload },
+    send: () =>
+      ask(`/projects/${code}/runs/${run}/${name}`, { version, ...(name === 'activate' ? { replaces: active } : {}) }),
+  });
+}
+
+/**
+ * An action on a run, after its question. RULE-RUN-09: what was refused closes the question, because the page shows
+ * something else than the server has. When nobody knows whether it was taken, the question stays, and the same can be sent
+ * again. said: the message after it. reload(problem): see startSwitches.
+ */
+export async function askFirst({ title, confirm, content, said, send, reload }) {
   const refused = new AbortController();
   let problem;
   let isOld = false;
   const isDone = await openDialog({
-    ...{ title: `${confirm} ${run}?`, confirm, content: html`<p>${text(run, active)}</p>`, signal: refused.signal },
+    ...{ title, confirm, content, signal: refused.signal },
     async send() {
       try {
-        await ask(`/projects/${code}/runs/${run}/${name}`, {
-          version,
-          ...(name === 'activate' ? { replaces: active } : {}),
-        });
+        await send();
       } catch (error) {
         if (error.status === 401) throw error; // the person did not sign in again, so nothing was done
         isOld = true;
@@ -81,6 +91,6 @@ async function switchRun(name, { code, run, version, active, reload }) {
       }
     },
   });
-  if (isDone) say(said(run));
+  if (isDone) say(said);
   if (isDone || isOld) reload(problem);
 }

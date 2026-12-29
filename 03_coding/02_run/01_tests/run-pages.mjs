@@ -1,6 +1,7 @@
 // The page of one run, and reading a document, in a real browser. pages.mjs runs these tests with its own site.
 import assert from 'node:assert/strict';
 import { mkdirSync, renameSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { CONTRAST, FITS } from '../../00_foundation/01_tests/browser.mjs';
 import { SCHEMAS } from './publishing.mjs';
 import { DOCUMENT, definitionOf, stageOf } from './stage.mjs';
@@ -20,6 +21,29 @@ const newestOf = async ({ exchangeOf }) => {
   const [file] = await ram.newest('run');
   return ram.read(file, SCHEMAS);
 };
+/** Publishes a run as it is now, without its page. site: of siteOf. */
+const publishAs = ({ runs, person }, id, run) => {
+  const { version, changes, published } = runs.getRun(person(id), 'SDC', run).data;
+  return runs.publishRun(person(id), 'SDC', run, { version, changes, replaces: published.shown?.run ?? null });
+};
+const publishesIn = ({ database }) => database.all('SELECT id FROM run_publish');
+/** How often the page asked for the run by itself, and how many of these requests were open at once at most. */
+const COUNT_REQUESTS = `{
+  const real = window.fetch;
+  Object.assign(window, { asked: 0, open: 0, most: 0, isBroken: false });
+  window.fetch = async (address, given) => {
+    if (!/\\/runs\\/RUN-\\d+$/.test(address) || !given.headers.unattended) return real(address, given);
+    window.asked += 1;
+    window.open += 1;
+    window.most = Math.max(window.most, window.open);
+    try {
+      if (window.isBroken) throw new TypeError('gone');
+      return await real(address, given);
+    } finally {
+      window.open -= 1;
+    }
+  };
+}`;
 const TIME = '(today|yesterday), \\d\\d:\\d\\d';
 
 /** people: { meera: platform admin, rajesh: project admin, tom: team member }. siteOf: of pages.mjs. */
@@ -48,7 +72,12 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
     };
     const row = (part) => texts(`[data-part=${part}] td`);
     const summary = () => text('.kv');
-    return { ...place, goOn, hasStatus, buttons, notices, again, row, summary };
+    /** Each as ["now" or "again", whether it can be pressed]. */
+    const publishButtons = () =>
+      place.read("[...document.querySelectorAll('[data-publish]')].map((one) => [one.dataset.publish, !one.disabled])");
+    const lastPublished = () => text('#published');
+    const tools = { goOn, hasStatus, buttons, notices, again, row, summary, publishButtons, lastPublished };
+    return { ...place, ...tools };
   };
 
   return [
@@ -80,7 +109,9 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
         assert.equal(await text('.head p'), 'Attempt 1');
         assert.match(
           await summary(),
-          new RegExp(`^Status\\s?●Active\\s?Started\\s?${TIME}, by Rajesh V Chunks validated\\s?1 of 6$`),
+          new RegExp(
+            `^Status\\s?●Active\\s?Started\\s?${TIME}, by Rajesh V Chunks validated\\s?1 of 6 Last published\\s?Not published yet\\. RAM shows nothing of this project\\.$`,
+          ),
         );
         assert.deepEqual(await texts('[data-document] h2'), [
           'Vision SDC-VISION-001 r0.2 Read Vision of RUN-001',
@@ -97,7 +128,7 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
         const links = "[...document.querySelectorAll('#view a')].map((one) => one.getAttribute('href'))";
         const address = (document) => `${RUNS}/RUN-001/read/${document}`;
         assert.deepEqual(await read(links), [address(DOCUMENT), address('SDC-BRD-PROJECT')]);
-        assert.deepEqual(await buttons(), ['Deactivate RUN-001']);
+        assert.deepEqual(await buttons(), ['Deactivate RUN-001', 'Publish RUN-001']);
 
         await read("document.querySelector('[data-document] a').focus()");
         await press('Enter');
@@ -129,7 +160,7 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
         });
         const { notices, text, read, titled, goOn, deactivateRun, again, texts, summary } = site;
         assert.equal(await text('[data-notices]'), 'This run is not active. Its documents can be read, not changed.');
-        assert.match(await summary(), /○Inactive.*0 of 3$/);
+        assert.match(await summary(), /○Inactive.*0 of 3 Last/);
         await read("document.querySelector('[data-document] a').click()");
         await titled('Vision');
         assert.equal(await read("document.querySelector('[data-text]').innerText"), '  One\n\n\ttwo   three');
@@ -145,7 +176,7 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
         await again();
         await goOn('/RUN-002', 'RUN-002');
         assert.deepEqual([await notices(), await texts('.state h2')], [[], ['No documents yet']]);
-        assert.match(await summary(), /None yet$/);
+        assert.match(await summary(), /None yet Last/);
       },
     ],
     [
@@ -260,7 +291,10 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
         await confirm();
         await said('RUN-002 activated.');
         await hasStatus('●Active');
-        assert.deepEqual([await buttons(), await notices(), activeOf()], [['Deactivate RUN-002'], [], 'RUN-002']);
+        assert.deepEqual(
+          [await buttons(), await notices(), activeOf()],
+          [['Deactivate RUN-002', 'Publish RUN-002'], [], 'RUN-002'],
+        );
         assert.deepEqual(site.problems, []);
       },
     ],
@@ -305,7 +339,10 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
         });
         const { buttons, text, texts, step, again, notices, read, openAddress, address, signIn } = site;
         assert.deepEqual(await buttons(), []);
-        assert.equal(await text('[data-why]'), 'Ask a project admin to activate or deactivate a run.');
+        assert.equal(
+          await text('[data-why]'),
+          'Ask a project admin to activate or deactivate a run. Ask a project admin to publish a run.',
+        );
         const said = (await texts('[data-activity] li')).map((line) => line.split(' · ').slice(1).join(', '));
         const [on, off] = ['activated', 'deactivated'].map((what) => `Meera Shah, Project admin, ${what} the run`);
         assert.deepEqual(said, [on, off, on, off, on, off, on, off]);
@@ -397,15 +434,371 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
       },
     ],
     [
+      'RUN-11, RUN-06, BR-RUN-10, RULE-RUN-13, RULE-RUN-14: the question names documents, unfinished chunks and the replaced run, and the page shows by itself when the run is published',
+      async (t) => {
+        const site = await onRun(t, {
+          async before(place) {
+            const { activateRun, save, set, runJobs } = place;
+            activateRun('RUN-001');
+            save('A', 'First');
+            await publishAs(place, meera, 'RUN-001');
+            await runJobs();
+            activateRun('RUN-002');
+            for (const chunk of ['A', 'B']) save(chunk, chunk, { run: 'RUN-002' });
+            set('A', 'validated', { run: 'RUN-002' });
+            save('C', 'Third', { ...BRD, run: 'RUN-002' });
+          },
+        });
+        const { read, press, inDialog, noDialog, said, text, texts, until, runJobs, publishButtons, lastPublished } =
+          site;
+        assert.equal(await lastPublished(), 'RUN-002 is not in RAM. RAM shows RUN-001.');
+        assert.deepEqual(await publishButtons(), [['now', true]]);
+        const ask = async () => {
+          await read("document.querySelector('[data-publish]').focus()");
+          await press('Enter');
+          await inDialog('Publish RUN-002?');
+        };
+        await ask();
+        assert.deepEqual(await texts('dialog p'), [
+          'RAM will show this run as it is now: 2 documents, 1 of 6 chunks validated. It replaces RUN-001 there.',
+          '2 chunks with a text are not validated. RAM shows each with its status.',
+          '3 chunks have no text yet.',
+        ]);
+        assert.deepEqual(await texts('dialog li'), [
+          'Vision SDC-VISION-001 r0.1 · 1 of 3 validated',
+          'BRD SDC-BRD-PROJECT r0.1 · 0 of 3 validated',
+        ]);
+        await press('Escape');
+        await noDialog();
+        assert.equal(publishesIn(site).length, 1); // only the one of RUN-001
+        await ask();
+        await site.confirm();
+        await said('RUN-002 is being published.');
+        await until("document.querySelector('[data-publish]')?.disabled === true");
+        assert.equal(await lastPublished(), 'RUN-002 is not in RAM. RAM shows RUN-001.The run is being published.');
+        assert.deepEqual(await publishButtons(), [['now', false]]);
+
+        // The keyboard is on another button, and the page is scrolled.
+        await site.size(1280, 300);
+        await read("document.querySelector('[data-switch]').focus(); scrollTo(0, 150)");
+        const configuration = "document.querySelector('[data-part-of=configuration] table')";
+        await read(`window.kept = ${configuration}`);
+        // A message stays for 5 seconds, and a slow browser can take longer. So each one is written down.
+        await read(
+          "{ window.messages = ''; const place = document.querySelector('#message'); new MutationObserver(() => { window.messages += place.textContent; }).observe(place, { childList: true, subtree: true }); }",
+        );
+        await runJobs();
+        await until("document.querySelector('#published').textContent.includes('no changes since')");
+        assert.match(
+          await lastPublished(),
+          new RegExp(`^${TIME}, by Rajesh V · no changes sinceNothing has changed since this run was published\\.$`),
+        );
+        await until("window.messages.includes('RUN-002 published.')");
+        assert.equal(await read('document.activeElement.dataset.switch'), 'deactivate');
+        assert.equal(await read('scrollY'), 150);
+        assert.equal(await read(`window.kept === ${configuration}`), true); // what is the same is not drawn again
+        const described =
+          "document.getElementById(document.querySelector('[data-publish]').getAttribute('aria-describedby'))";
+        assert.match(await read(`${described}.textContent`), /Nothing has changed since this run was published\.$/);
+        assert.match((await texts('[data-activity] li'))[0], /Rajesh V, Project admin · published the run$/);
+
+        site.save('B', 'Again', { run: 'RUN-002' });
+        await site.again();
+        assert.match(await lastPublished(), new RegExp(`^${TIME}, by Rajesh V · 1 change since$`));
+        await ask();
+        assert.match(await text('dialog p'), new RegExp(`It replaces what was published ${TIME}\\.$`));
+        assert.deepEqual(site.problems, []);
+        // Nothing leads to RAM, whose address is not known.
+        assert.equal(
+          (await texts('#view a')).some((link) => link.includes('RAM')),
+          false,
+        );
+        // A run that started after that publish was certainly never published.
+        site.later(1);
+        site.startRun('Third');
+        await site.goOn('/RUN-003', 'RUN-003');
+        assert.match(await lastPublished(), /^Not published yet\. RAM shows RUN-002\./);
+      },
+    ],
+    [
+      'RULE-RUN-13, RULE-RUN-15, BR-RUN-13: publishing is off without a document or while another run is on its way, and is not offered on an inactive run or to a team member',
+      async (t) => {
+        const site = await onRun(t);
+        const { again, goOn, publishButtons, lastPublished, activateRun, text, read, openAddress, address, signIn } =
+          site;
+        const NOTHING = 'Not published yet. RAM shows nothing of this project.';
+        assert.equal(
+          await lastPublished(),
+          `${NOTHING}There is nothing to publish before the first document is saved.`,
+        );
+        assert.deepEqual(await publishButtons(), [['now', false]]);
+        activateRun('RUN-001');
+        site.save('A', 'One');
+        await publishAs(site, meera, 'RUN-001');
+        await goOn('/RUN-001', 'RUN-001');
+        assert.equal(await lastPublished(), `${NOTHING}The run is being published.`);
+        activateRun('RUN-002');
+        site.save('A', 'Two', { run: 'RUN-002' });
+        await again();
+        assert.equal(await lastPublished(), `${NOTHING}RUN-001 is being published.`);
+        assert.deepEqual(await publishButtons(), [['now', false]]);
+        await goOn('/RUN-001', 'RUN-001');
+        assert.deepEqual(await publishButtons(), []);
+        assert.equal(await lastPublished(), `${NOTHING}A run of this project is being published.`);
+        await site.runJobs();
+        await site.until("document.querySelector('#published').textContent.includes('no changes since')");
+        assert.deepEqual(await publishButtons(), []);
+
+        // It was replaced, so it is not in RAM any more. "Not published yet" would be wrong.
+        await publishAs(site, meera, 'RUN-002');
+        await site.runJobs();
+        await again();
+        await goOn('/RUN-001', 'RUN-001');
+        assert.equal(await lastPublished(), 'RUN-001 is not in RAM. RAM shows RUN-002.');
+
+        site.save('A', 'Three', { run: 'RUN-002' });
+        await read("fetch('/api/v1/session', { method: 'DELETE' })");
+        await openAddress(`${address}/${RUNS}/RUN-002`);
+        await signIn(tom, 'RUN-002');
+        assert.deepEqual(await publishButtons(), []);
+        assert.equal(
+          await text('[data-why]'),
+          'Ask a project admin to activate or deactivate a run. Ask a project admin to publish a run.',
+        );
+        assert.match(await lastPublished(), /, by Meera Shah · 1 change since$/);
+      },
+    ],
+    [
+      'S11-6, RUN-11: while a publish is on its way an open question stays, a lost request changes nothing, and leaving the page ends the asking',
+      async (t) => {
+        const site = await onRun(t, {
+          async before(place) {
+            place.save('A', 'Text', { run: 'RUN-002' });
+            await publishAs(place, meera, 'RUN-002');
+          },
+        });
+        const { read, until, inDialog, click, noDialog, runJobs, goOn, again, lastPublished } = site;
+        await read(COUNT_REQUESTS);
+        const asked = () => read('window.asked');
+        const moreThan = (number) => until(`window.asked > ${number}`);
+        await moreThan(0);
+        await again(); // the page is there a second time, and only one of them asks
+        await read('window.asked = 0');
+        await sleep(5000);
+        assert.ok((await asked()) <= 3, `asked ${await asked()} times in 5 seconds`);
+        assert.equal(await read('window.most'), 1);
+
+        // Without an answer it goes on.
+        await read('window.isBroken = true');
+        const before = await asked();
+        await moreThan(before + 1);
+        await read('window.isBroken = false');
+
+        await click('[data-switch=deactivate]');
+        await inDialog('Deactivate RUN-002?');
+        await read("document.querySelector('[data-cancel]').focus()");
+        await runJobs();
+        await sleep(3000);
+        assert.equal(await read("document.activeElement.hasAttribute('data-cancel')"), true);
+        assert.match(await lastPublished(), /The run is being published\.$/); // nothing changes behind the question
+        await click('[data-cancel]');
+        await noDialog();
+        await until("document.querySelector('#published').textContent.includes('no changes since')");
+        const atEnd = await asked();
+        await sleep(3000);
+        assert.equal(await asked(), atEnd); // it is done
+
+        site.save('A', 'Another', { run: 'RUN-002' });
+        await publishAs(site, meera, 'RUN-002');
+        await again();
+        await moreThan(atEnd + 1);
+        await goOn('/RUN-001/read/SDC-VISION-009', 'Document not found');
+        const atLeaving = await asked();
+        await sleep(3000);
+        assert.equal(await asked(), atLeaving);
+      },
+    ],
+    [
+      'S05-3, RUN-11: when the session ends or a role is taken away while a publish is on its way, nobody is asked to sign in, and the run is not shown any more',
+      async (t) => {
+        const site = await onRun(t, {
+          async before(place) {
+            place.save('A', 'Text', { run: 'RUN-002' });
+            await publishAs(place, meera, 'RUN-002');
+          },
+        });
+        const { read, until, change, projectId, titled, has, again, text } = site;
+        await read(COUNT_REQUESTS);
+        const setSession = (ended) =>
+          change((transaction) => transaction.run('UPDATE user_session SET is_active = ?', [ended ? 0 : 1]));
+        setSession(true);
+        await until('window.asked > 0');
+        await sleep(5000);
+        assert.equal(await read('window.asked'), 1); // not again and again
+        assert.deepEqual([await has('dialog'), await text('h1')], [false, 'RUN-002']);
+        setSession(false);
+        await again();
+        change((transaction) =>
+          transaction.run('UPDATE user_role_map SET is_active = 0 WHERE user_id = ? AND project_id = ?', [
+            rajesh,
+            projectId('SDC'),
+          ]),
+        );
+        await titled('Run not found');
+      },
+    ],
+    [
+      'BR-RUN-10, RULE-RUN-09: after a conflict the page says who did what and when, and the next question has the new numbers',
+      async (t) => {
+        const site = await onRun(t, {
+          before: ({ save }) => save('A', 'Text', { run: 'RUN-002' }),
+        });
+        const { click, confirm, until, text, texts, noDialog, inDialog, set, save, runJobs, said } = site;
+        const conflict = async (words) => {
+          await click('[data-publish]');
+          await inDialog('Publish RUN-002?');
+          await confirm();
+          await until(`document.querySelector('[data-problem]')?.textContent.includes(${JSON.stringify(words)})`);
+          await noDialog();
+          assert.match(
+            await text('[role=alert][data-problem]'),
+            new RegExp(`^${words} in the meantime, so nothing was done\\. That was ${TIME}\\.$`),
+          );
+        };
+        save('B', 'Second', { run: 'RUN-002', by: meera });
+        set('A', 'validated', { run: 'RUN-002', by: meera });
+        await conflict('Meera Shah changed a chunk of RUN-002');
+        assert.equal(publishesIn(site).length, 0);
+        await click('[data-publish]');
+        await inDialog('1 document, 1 of 3 chunks validated. RAM shows nothing of this project yet.');
+        assert.deepEqual((await texts('dialog p')).slice(1), [
+          '1 chunk with a text is not validated. RAM shows it with its status.',
+          '1 chunk has no text yet.',
+        ]);
+        await click('[data-cancel]');
+        await noDialog();
+
+        await publishAs(site, meera, 'RUN-002');
+        await runJobs();
+        save('B', 'Third', { run: 'RUN-002' });
+        await conflict('You changed a chunk of RUN-002');
+        await click('[data-publish]');
+        await inDialog('It replaces what was published today');
+        await confirm();
+        await said('RUN-002 is being published.');
+        assert.equal(publishesIn(site).length, 2);
+      },
+    ],
+    [
+      'S03-4, S11-6: when the answer to publishing is lost, the same can be sent again and publishes once, and closing shows what is there',
+      async (t) => {
+        const site = await onRun(t, { before: ({ save }) => save('A', 'Text', { run: 'RUN-002' }) });
+        const { click, confirm, inDialog, noDialog, noticed, loseAnswer, said, text, until, runJobs, lastPublished } =
+          site;
+        await click('[data-publish]');
+        await inDialog('Publish RUN-002?');
+        const question = await text('dialog form');
+        await loseAnswer('POST');
+        await confirm();
+        await noticed('The server did not answer.');
+        assert.equal(await text('dialog form'), question);
+        await confirm();
+        await said('RUN-002 is being published.');
+        assert.equal(publishesIn(site).length, 1);
+        await runJobs();
+        await until("document.querySelector('#published').textContent.includes('no changes since')");
+
+        site.save('A', 'Another', { run: 'RUN-002' });
+        await site.again();
+        await click('[data-publish]');
+        await inDialog('Publish RUN-002?');
+        await loseAnswer('POST');
+        await confirm();
+        await noticed('The server did not answer.');
+        await click('[data-cancel]');
+        await noDialog();
+        await until("document.querySelector('[data-publish]')?.disabled === true");
+        assert.match(await lastPublished(), /1 change sinceThe run is being published\.$/);
+      },
+    ],
+    [
+      'BR-RUN-11, RUN-11: a failed publish shows one notice with "Try again", and only the notice when nobody can publish the run any more',
+      async (t) => {
+        const site = await onRun(t, {
+          async before(place) {
+            place.save('A', 'Text', { run: 'RUN-002' });
+            renameSync(place.outside('exchange'), place.outside('gone'));
+            await publishAs(place, rajesh, 'RUN-002');
+          },
+        });
+        const { runJobs, later, until, read, text, texts, publishButtons, again, press, inDialog, confirm, said } =
+          site;
+        const { deactivateRun, activateRun, step, change, goOn, notices } = site;
+        const NOT_WRITTEN = 'This run was not published, because its file could not be written.';
+        const failures = async () => (await notices()).filter((one) => one === NOT_WRITTEN).length;
+        await read("document.querySelector('[data-switch]').focus()");
+        for (const minutes of [1, 5, 0]) {
+          await runJobs();
+          later(minutes);
+        }
+        renameSync(site.outside('gone'), site.outside('exchange'));
+        // The page finds it by itself, and a screen reader reads it.
+        await until("document.querySelector('[data-publish=again]') !== null");
+        assert.equal(await read("document.querySelector('.note.bad').closest('[role=status]') !== null"), true);
+        assert.equal(await read('document.activeElement.dataset.switch'), 'deactivate'); // although "Publish" is on now
+        assert.equal(await failures(), 1);
+        assert.match(await text('.note.bad'), /RAM shows nothing of this project yet\.\s?Try again to publish$/);
+        assert.deepEqual(await publishButtons(), [
+          ['now', true],
+          ['again', true],
+        ]);
+
+        // Without the button: another person, an inactive run and an archived project.
+        const onlySaid = async (...others) => {
+          await again();
+          assert.deepEqual(await notices(), [...others, NOT_WRITTEN]);
+          assert.deepEqual(await publishButtons(), []);
+          assert.equal((await texts('#view')).join().includes('Try again'), false);
+        };
+        deactivateRun('RUN-002');
+        await onlySaid('No run is active.');
+        activateRun('RUN-001');
+        await onlySaid('This run is not active.');
+        await goOn('/RUN-001', 'RUN-001');
+        assert.equal(await failures(), 0); // it was another run
+        step('archive');
+        await onlySaid('This project is archived.');
+        step('restore');
+        activateRun('RUN-002');
+        const setRole = (role) =>
+          change((transaction) =>
+            transaction.run(
+              'UPDATE user_role_map SET role_id = (SELECT id FROM role WHERE code = ?) WHERE user_id = ? AND project_id = ?',
+              [role, rajesh, site.projectId('SDC')],
+            ),
+          );
+        setRole('team_member');
+        await onlySaid();
+        setRole('project_admin');
+        await again();
+        await read("document.querySelector('[data-publish=again]').focus()");
+        await press('Enter');
+        await inDialog('Publish RUN-002?');
+        await confirm();
+        await said('RUN-002 is being published.');
+        await until("document.querySelector('.note.bad') === null");
+        await runJobs();
+        await until("document.querySelector('#published').textContent.includes('no changes since')");
+        assert.equal((await newestOf(site)).run.code, 'RUN-002');
+        assert.deepEqual(site.problems, []);
+      },
+    ],
+    [
       'BR-RUN-09, BR-RUN-11, RULE-RUN-14: the pages say which run RAM shows, that publishing failed, and that RAM may show a later one',
       async (t) => {
         const site = await onRun(t, { before: ({ save }) => save('A', 'Text', { run: 'RUN-002' }) });
-        const { goOn, notices, again, texts, text, runJobs, later, outside, exchange, runs, person, buttons } = site;
-        const publish = async () => {
-          const { version, changes, published } = runs.getRun(person(rajesh), 'SDC', 'RUN-002').data;
-          const replaces = published.shown?.run ?? null;
-          await runs.publishRun(person(rajesh), 'SDC', 'RUN-002', { version, changes, replaces });
-        };
+        const { goOn, notices, again, texts, text, runJobs, later, outside, exchange, runs, buttons } = site;
+        const publish = () => publishAs(site, rajesh, 'RUN-002');
         const inRam = () => texts('tbody tr:has(.tag) td:first-child');
         await publish();
         await goOn('', 'Runs');
@@ -426,14 +819,17 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
         renameSync(outside('gone'), outside('exchange'));
         await goOn('/RUN-002', 'RUN-002');
         assert.deepEqual(await notices(), ['This run was not published, because its file could not be written.']);
-        assert.match(await text('[data-notices]'), /RAM still shows it as it was published before\.$/);
+        assert.match(
+          await text('[data-notices]'),
+          /RAM still shows it as it was published before\.\s?Try again to publish$/,
+        );
         assert.equal(await text('.note.bad b'), 'This run was not published, because its file could not be written.');
         // SIA did this by itself, so nobody is named.
         assert.match(
           (await texts('[data-activity] li'))[0],
           new RegExp(`^${TIME} · SIA, .+ · could not publish the run$`),
         );
-        assert.deepEqual(await buttons(), ['Deactivate RUN-002']); // publishing has no button yet
+        assert.deepEqual(await buttons(), ['Deactivate RUN-002', 'Publish RUN-002', 'Try again to publish']);
 
         const LATER = 'RAM may show a later publish than SIA knows.';
         await publish();
@@ -487,6 +883,15 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
           }
         };
         await lookAtBoth('active');
+        await click('[data-publish]');
+        await inDialog('Publish RUN-001?');
+        await look('publish 390');
+        await press('Escape');
+        await noDialog();
+        await publishAs(site, rajesh, 'RUN-001');
+        await lookAtBoth('on its way');
+        change((transaction) => transaction.run("UPDATE run_publish SET state = 'failed'"));
+        await lookAtBoth('failed');
         await click('[data-switch]');
         await inDialog('Deactivate RUN-001?');
         await look('deactivate 390');

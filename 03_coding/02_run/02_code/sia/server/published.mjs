@@ -32,9 +32,9 @@ export function publishedRuns({ database, access, exchange, parts }) {
     return isOpen && isBehind && !isOnItsWay ? [{ kind: 'warn', text: LATER }] : [];
   };
 
-  /** BR-RUN-11: the person is told, and what RAM shows meanwhile. Only on the active run, where it can be tried again. */
+  /** BR-RUN-11: the person is told, and what RAM shows meanwhile. Also when the run is not active any more. */
   const failureOf = (row, { newest, shown, isBehind }) => {
-    if (row.is_active !== 1 || newest?.state !== 'failed' || newest.run_id !== row.id) return [];
+    if (newest?.state !== 'failed' || newest.run_id !== row.id) return [];
     const inRam = !shown
       ? 'RAM shows nothing of this project yet.'
       : `RAM still shows ${shown.run_id === row.id ? 'it as it was published before' : runCode(shown.number)}.`;

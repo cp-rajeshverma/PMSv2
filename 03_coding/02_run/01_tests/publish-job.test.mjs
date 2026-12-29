@@ -65,8 +65,8 @@ test('BR-RUN-14, RULE-ACT-05: a failed publish has an entry of its own, without 
   assert.deepEqual([activity[0].by, activity[0].text], ['SIA', 'could not publish the run']);
 });
 
-test('BR-RUN-11: the notice about a failure says what RAM shows, only on the active run and until the next publish', async (t) => {
-  const { accepted, published, outside, allAttempts, said, save, started, activate, switched, runJobs } =
+test('BR-RUN-11: the notice about a failure says what RAM shows, also when that run is not active any more, and until the next publish', async (t) => {
+  const { accepted, published, outside, allAttempts, said, save, started, activate, switched, runJobs, step } =
     await publishesOf(t);
   const breakFolder = async (work) => {
     await move(outside('exchange'), outside('gone'));
@@ -85,8 +85,20 @@ test('BR-RUN-11: the notice about a failure says what RAM shows, only on the act
   assert.deepEqual((await said('RUN-002')).notices, [`${NOT_WRITTEN} RAM still shows RUN-001.`]);
   assert.deepEqual([(await said('RUN-001')).state, (await said('RUN-001')).notices], ['idle', [NOT_ACTIVE]]);
   await switched(activate, 'RUN-001');
-  assert.deepEqual([(await said('RUN-002')).state, (await said('RUN-002')).notices], ['failed', [NOT_ACTIVE]]);
+  const failed = async (...others) => {
+    const { state, notices, publish } = await said('RUN-002');
+    assert.deepEqual(
+      [state, notices, publish.ok],
+      ['failed', [...others, `${NOT_WRITTEN} RAM still shows RUN-001.`], false],
+    );
+  };
+  await failed(NOT_ACTIVE);
   assert.deepEqual((await said('RUN-001')).notices, []); // it is active now, but the failed one was another
+  assert.equal((await step('archive')).status, 200);
+  await failed('This project is archived. Its runs can be read, and nothing about them changes.');
+  assert.equal((await step('restore')).status, 200);
+  await failed('No run is active. Documents can be read, but drafts can only be saved into an active run.');
+  await switched(activate, 'RUN-001');
   save('A', 'Three');
   await published('RUN-001');
   assert.equal((await said('RUN-002')).state, 'idle');
