@@ -2,6 +2,7 @@
 import contract from './contract.json' with { type: 'json' };
 import { featuresOf } from './features.mjs';
 import { reading as readingOf } from './read.mjs';
+import { SAVE_ACTIONS, saving } from './save.mjs';
 import { START_ACTIONS, starting } from './start.mjs';
 import * as store from './store.mjs';
 import { SWITCH_ACTIONS, switching as switchingOf } from './switch.mjs';
@@ -11,7 +12,7 @@ import { SWITCH_ACTIONS, switching as switchingOf } from './switch.mjs';
  * access: the one of 04_user-access.
  */
 export function runService({ database, now, activity, access, projects }) {
-  activity.declare([...START_ACTIONS, ...SWITCH_ACTIONS]);
+  activity.declare([...START_ACTIONS, ...SWITCH_ACTIONS, ...SAVE_ACTIONS]);
   access.declareFeatures(featuresOf(access.rolesInProject));
   projects.onCustomerChange((transaction, { project }) => {
     store.changeOrganization(transaction, { project: project.id, org: project.org_id });
@@ -24,6 +25,8 @@ export function runService({ database, now, activity, access, projects }) {
     ...starting({ now, activity, access, projects, switching, reading }), // startRun
     activateRun: switching.activateRun,
     deactivateRun: switching.deactivateRun,
+    // For the stages: requireActive, change, configurationMarks, readChunk, saveChunk, setStatus
+    ...saving({ database, now, activity, access, projects }),
 
     /** Every night: rows in use that point to nothing (S04-2). Gives [{ table, column, rows }]. */
     lostRows() {

@@ -2,6 +2,7 @@
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
 import { runCode } from './codes.mjs';
 import { comparedParts, noticesOf, partsOf } from './configuration.mjs';
+import { documentsOf, notValidated, progressOf } from './documents.mjs';
 import { START_FEATURE } from './start.mjs';
 import * as store from './store.mjs';
 import { runOf, SWITCH_FEATURE, whyNoSwitch } from './switch.mjs';
@@ -11,7 +12,6 @@ const allowed = (why) => (why === undefined ? { ok: true } : { ok: false, why })
 /** What no story has built yet. Each of these leaves this list with the story that brings it. */
 const NOT_YET = allowed('SIA cannot do this yet.');
 const LATEST = 8; // entries of the activity log, as in the contract
-const PROGRESS = { documents: 0, chunks: 0, validated: 0 };
 const PUBLISHED = { in_ram: false, shown: null, changes_since: null, state: 'idle' };
 
 const statusOf = (row) => (row.is_active === 1 ? 'active' : 'inactive');
@@ -50,6 +50,7 @@ export function reading({ database, activity, access, projects }) {
       const project = projects.findProject(code);
       const rows = store.listRuns(database, project.id, limit + 1);
       const canOf = canIn(person, project, code);
+      const progress = progressOf(database, rows);
       return {
         data: rows.slice(0, limit).map((row) => ({
           run: runCode(row.number),
@@ -57,7 +58,7 @@ export function reading({ database, activity, access, projects }) {
           status: statusOf(row),
           in_ram: PUBLISHED.in_ram,
           started_at: row.created_at,
-          progress: PROGRESS,
+          progress: progress.get(row.id),
           version: row.version,
           can: canOf(row),
         })),
@@ -72,6 +73,7 @@ export function reading({ database, activity, access, projects }) {
     getRun(person, code, run) {
       const project = projects.findProject(code);
       const row = runOf(database, project, run);
+      const documents = documentsOf(database, row.id);
       const configuration = comparedParts(store.configurationOf(database, row.id), partsOf(projects.snapshot(code)));
       return {
         data: {
@@ -82,10 +84,10 @@ export function reading({ database, activity, access, projects }) {
           changes: row.changes,
           started_at: row.created_at,
           started_by: access.nameOfUser(row.created_by),
-          progress: PROGRESS,
-          not_validated: 0,
+          progress: progressOf(database, [row]).get(row.id),
+          not_validated: notValidated(documents),
           active: activeOf(project),
-          documents: [],
+          documents,
           configuration,
           published: PUBLISHED,
           facts: [],

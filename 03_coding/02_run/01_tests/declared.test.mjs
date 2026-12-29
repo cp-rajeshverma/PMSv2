@@ -4,6 +4,15 @@ import { test } from 'node:test';
 import { PEOPLE } from '../../01_project/01_tests/place.mjs';
 import { runService } from '../02_code/sia/server/service.mjs';
 import { runsOf, TABLES } from './place.mjs';
+import { stageOf } from './stage.mjs';
+
+/** An active run with a document that has a text in chunk A. */
+async function withText(place) {
+  await place.started('One');
+  const stage = stageOf(place);
+  stage.save('A', 'One');
+  return stage;
+}
 
 /** One for each action. A new action without one here fails the test. */
 const TRIES = {
@@ -18,6 +27,17 @@ const TRIES = {
     const body = { version: 2, replaces: 'RUN-002' };
     await send('POST', '/projects/SDC/runs/RUN-001/activate', { cookie: cookies[PEOPLE.rajesh], body });
   },
+  chunk_save: (place) => withText(place),
+  chunk_save_revision: async (place) => (await withText(place)).save('A', 'Two', { as: 'revision' }),
+  chunk_send_for_review: async (place) => (await withText(place)).set('A', 'in_review'),
+  chunk_validate: async (place) => (await withText(place)).set('A', 'validated'),
+  chunk_send_back: async (place) => {
+    const { set } = await withText(place);
+    set('A', 'in_review');
+    set('A', 'rework', { reason: 'Too short.' });
+  },
+  chunk_needs_regeneration: async (place) =>
+    (await withText(place)).set('A', 'needs_regeneration', { by: null, reason: 'Vision changed.' }),
 };
 
 test('BR-ACT-01, BR-RUN-14: each declared action has a try, and gives an entry', async (t) => {
