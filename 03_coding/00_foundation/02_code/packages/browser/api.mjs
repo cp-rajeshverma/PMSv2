@@ -44,18 +44,19 @@ export async function ask(...given) {
 /**
  * Gives the answer. Without a body it reads, with one it sends, if no other method is given. headers: more of them, for
  * example the request key. An error always has a
- * message for the person, and if the server said no also { status, code, fields: { name: text } }.
+ * message for the person, and if the server said no also { status, code, fields: { name: text } }, and after a conflict
+ * changed: { at, by }.
  */
 export async function askOnce(address, body, method = body ? 'POST' : 'GET', headers = {}) {
   const { ok, status, content } = await answerOf(address, { body, method, headers }).catch(() => {
     throw Object.assign(new Error('The server did not answer. Try again in a moment.'), { status: 0 });
   });
   if (ok) return content;
-  const { message: text, code, fields, request } = content;
+  const { message: text, code, fields, changed, request } = content;
   if (code === 'other_person') owner?.other();
   // The number leads a technician to the line in the server log.
   const message = status === 500 ? `${text} Number: ${request}.` : text;
-  throw Object.assign(new Error(message), { status, code, fields });
+  throw Object.assign(new Error(message), { status, code, fields, changed });
 }
 
 async function answerOf(address, { body, method, headers }) {

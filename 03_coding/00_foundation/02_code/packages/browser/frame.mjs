@@ -17,15 +17,27 @@ const NOT_FOUND = {
 /**
  * Shows the page that the address names, now and whenever the part after "#" changes.
  * name, longName: of the application. user: { name, role }, left out before sign-in: then there is no navigation.
- * nav: [{ label, items: [{ href, label }] }].
+ * nav(): the menu, [{ label, items: [{ href, label }] }].
+ * selector(path): asked before nav, what stands above the menu on the page with this path: { label, options: [{ href, name }], value: the href of one of them, or
+ * undefined, ask: the words for that, none: the words without any option }. Choosing one opens its address.
  * account: what the menu of the person offers, { links: [{ href, label }], signOut }.
- * home: the first page. routes: [[/^\/runs$/, (...found) => page]].
+ * home(): the address of the first page. routes: [[/^\/runs$/, (...found) => page]]. A page that is undefined does not exist.
  * page: { crumbs: ['...' or { href, label }], title, intro, actions, content: html`...`, after(view, showPage) }.
  * actions: buttons next to the title. after: makes it work, once it is shown.
  * showPage(page): puts another one in its place, for example when an answer has arrived.
  * leaving: { isAsked(), ask() }: whether the person has to be asked before another page comes, and the question.
  */
-export function openFrame({ name, longName, user, nav = [], account, home = '#/', routes, leaving }) {
+export function openFrame({
+  name,
+  longName,
+  user,
+  nav = () => [],
+  selector,
+  account,
+  home = () => '#/',
+  routes,
+  leaving,
+}) {
   document.body.classList.toggle('bare', !user);
   show(document.body, frameOf({ name, longName, user, account }));
   $('.skip').onclick = () => $('#view h1').focus();
@@ -36,6 +48,9 @@ export function openFrame({ name, longName, user, nav = [], account, home = '#/'
 
   const focusTitle = () => $('#view h1').focus({ preventScroll: true });
   let visit = 0;
+  let shownPath;
+  const sideNow = () => html`${selector && selectorOf(selector(shownPath))}${navigationOf(nav(), shownPath)}`;
+  showNavigation = () => user && !isCovered && showSide(sideNow());
   const showPage = (page, path) => {
     const { title, intro, actions, content, crumbs = [], after } = page;
     const crumbOf = (one) => (one.href ? html`<a href="${one.href}">${one.label}</a>` : one);
@@ -45,7 +60,8 @@ export function openFrame({ name, longName, user, nav = [], account, home = '#/'
       actions && html`<div class="row noprint">${actions}</div>`
     }</div>`;
     show($('#view'), html`${head}${content}`);
-    if (user) show($('#side'), navigationOf(nav, path));
+    shownPath = path;
+    showNavigation();
     document.title = `${title} · ${name}`;
     const thisVisit = visit;
     after?.($('#view'), (next) => {
@@ -56,7 +72,7 @@ export function openFrame({ name, longName, user, nav = [], account, home = '#/'
   };
   const render = () => {
     visit += 1;
-    if (['', '#/'].includes(location.hash)) history.replaceState(history.state, '', home);
+    if (['', '#/'].includes(location.hash)) history.replaceState(history.state, '', home());
     const path = location.hash.slice(1);
     // Its place in the history of this tab. The list of the browser cannot be read.
     place = history.state?.place ?? (place === undefined ? 0 : place + 1);
@@ -98,6 +114,23 @@ export function openFrame({ name, longName, user, nav = [], account, home = '#/'
   if (message) setTimeout(() => say(message), 100);
 }
 
+let showNavigation = () => {};
+/** For what the menu and the selector depend on: shows them as they are now, on the same page. */
+export const refreshNavigation = () => showNavigation();
+/** Keeps the place of the keyboard. */
+function showSide(markup) {
+  const side = $('#side');
+  const { id, tagName } = side.contains(document.activeElement) ? document.activeElement : {};
+  const href = document.activeElement?.getAttribute('href');
+  const { scrollTop } = side;
+  show(side, markup);
+  side.scrollTop = scrollTop;
+  if (tagName)
+    [...side.querySelectorAll('a, select')]
+      .find((one) => (id ? one.id === id : one.getAttribute('href') === href))
+      ?.focus();
+}
+
 const counts = new Map(); // by the address of the entry: { count, words }
 const countOf = (href) => {
   const { count, words } = counts.get(href) ?? {};
@@ -131,7 +164,7 @@ export function coverPage({ name, title, text }) {
 function pageAt(routes, path) {
   for (const [pattern, page] of routes) {
     const found = pattern.exec(path);
-    if (found) return page(...found.slice(1));
+    if (found) return page(...found.slice(1)) ?? NOT_FOUND;
   }
   return NOT_FOUND;
 }
@@ -172,6 +205,19 @@ const paletteChoices = () =>
       <span class="swatch ${id}"></span>${label}</label>`,
   );
 
+const selectorOf = ({
+  label,
+  options,
+  value,
+  ask,
+  none,
+}) => html`<div class="project"><label for="project">${label}</label>
+  <select id="project"${options.length === 0 && html` disabled`}>${
+    value === undefined && html`<option value="" selected>${options.length === 0 ? none : ask}</option>`
+  }${options.map(
+    ({ href, name }) => html`<option value="${href}"${href === value && html` selected`}>${name}</option>`,
+  )}</select></div>`;
+
 const navigationOf = (groups, path) => {
   const isHere = (href) => href === `#${path}` || (href !== '#/' && `#${path}`.startsWith(`${href}/`));
   const link = ({ href, label }) =>
@@ -210,6 +256,13 @@ function startNavigation() {
     const wasDrawer = classList.contains('nav-open');
     reset();
     if (wasDrawer) $('#view h1').focus(); // the link that had the focus is hidden now
+  });
+  $('#side').addEventListener('change', ({ target }) => {
+    const wanted = target.value;
+    // Until the other page is there it says where the person is, because leaving can ask first.
+    target.value = [...target.options].find((one) => one.defaultSelected).value;
+    reset();
+    if (wanted) location.hash = wanted;
   });
   document.addEventListener('keydown', ({ key }) => {
     if (key !== 'Escape' || !classList.contains('nav-open')) return;

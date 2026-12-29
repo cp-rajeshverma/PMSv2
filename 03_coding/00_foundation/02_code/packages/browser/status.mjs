@@ -7,6 +7,9 @@ const STATUS = {
   in_review: ['In review', '◔', 'info'],
   approved: ['Approved', '✓', 'ok'],
   archived: ['Archived', '▣', ''],
+  // Of a run
+  active: ['Active', '●', 'ok'],
+  inactive: ['Inactive', '○', ''],
   // Of a check
   passed: ['Passed', '✓', 'ok'],
   blocking: ['Blocking', '✕', 'bad'],

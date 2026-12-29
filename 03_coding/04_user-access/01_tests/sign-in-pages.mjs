@@ -21,11 +21,11 @@ export const signInTests = [
       await type('email', ' Tom-Berg@softsmith.example ');
       await type('password', PASSWORD);
       await press('Enter');
-      await titled('Page not found'); // the page of runs is not built yet
+      await titled('Page not found'); // the address of a page of a project has its code
       assert.equal(await read('location.pathname + location.hash'), '/#/runs');
       assert.equal(await text('.who b'), 'Tom BergSOFTSMITH');
       await open(`${address}/`);
-      assert.equal(await text('h1'), 'Your account');
+      assert.equal(await text('h1'), 'No approved project');
     },
   ],
   [
@@ -96,7 +96,7 @@ export const signInTests = [
       assert.equal(await typedIn('password'), PASSWORD);
       await offline(false);
       await submit();
-      await titled('Your account');
+      await titled('No approved project');
     },
   ],
   [
@@ -121,9 +121,9 @@ export const signInTests = [
       await type('password', NEW);
       await type('repeated', NEW);
       await submit();
-      await titled('Your account');
+      await titled('No approved project');
       assert.equal(await text('.who b'), 'Nina ParkerSOFTSMITH');
-      assert.equal(await read('location.href'), `${address}/#/account`);
+      assert.equal(await read('location.href'), `${address}/#/no-project`);
       await until("document.querySelector('#message').textContent === 'Your account is ready.'");
       assert.equal((await signIn('nina-park', NEW, { origin: address })).status, 200);
       await open(invitation);
@@ -145,7 +145,7 @@ export const signInTests = [
       await type('password', NEW);
       await type('repeated', NEW);
       await submit();
-      await titled('Your account');
+      await titled('No approved project');
       await open(link(nina, 'm'.repeat(43)));
       await titled('Welcome to SIA');
       set('UPDATE user_token SET is_active = 0');
@@ -239,7 +239,7 @@ export const signInTests = [
       await read("for (let i = 0; i < 3; i++) document.querySelector('form button').click()");
       assert.equal(await read("document.querySelector('form').getAttribute('aria-busy')"), 'true');
       await read("location.hash = '#/forgot'");
-      await titled('Page not found'); // the page of runs is not built yet
+      await titled('Page not found'); // the address of a page of a project has its code
       assert.equal(await read('location.hash'), '#/runs');
       assert.equal(sessions().length, 1);
     },

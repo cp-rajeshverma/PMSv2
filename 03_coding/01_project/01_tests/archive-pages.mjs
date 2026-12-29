@@ -44,8 +44,9 @@ export const archivePageTests = (siteOf) => {
         assert.equal(await read('document.activeElement.tagName'), 'H1');
         assert.match(
           await text('.note.info'),
-          /^Archived today, \d\d:\d\d, by Rajesh V\. Its records and files are kept\. Nobody can select or change it until it is restored\. ?Restore project$/,
+          /^Archived today, \d\d:\d\d, by Rajesh V\. Its records and files are kept\. Nobody can select or change it until it is restored\. ?See its runs ?Restore project$/,
         );
+        assert.equal(await read("document.querySelector('.note.info a').getAttribute('href')"), '#/projects/SHO/runs');
         assert.match(await text('.head p'), /^▣Archived\s*SHO r0\.1 · approved in r0\.1 · saved today/);
         assert.equal(await has(`.save, ${ARCHIVE}, [data-step=send]`), false);
         assert.equal(
@@ -80,6 +81,7 @@ export const archivePageTests = (siteOf) => {
         await confirm();
         await said('Shop Orders archived.');
         assert.doesNotMatch(await text('.head p'), /approved/);
+        assert.equal(await has('.note.info a'), false); // never approved, so it has no run
         await click(RESTORE);
         await said('Shop Orders restored as a draft.');
         await ready();

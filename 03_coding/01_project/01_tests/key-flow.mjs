@@ -246,7 +246,9 @@ async function keyFlow(t, folder, look) {
   // Rajesh signs out and in again. The folders are still there, and nobody has to choose them again.
   await rajesh.use('.who');
   await rajesh.use('[data-sign-out]');
-  await rajesh.signIn(RAJESH, 'Project setup');
+  await rajesh.signIn(RAJESH, 'Runs'); // the first page, now that a project is approved
+  await rajesh.open(`${address}/#/setup`);
+  await rajesh.titled('Project setup');
   await rajesh.use('tbody a[href="#/setup/SOR"]');
   await rajesh.titled('Shop Orders');
   await rajesh.formThere();

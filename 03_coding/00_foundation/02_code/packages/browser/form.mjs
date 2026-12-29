@@ -62,10 +62,10 @@ export const noticePlace = html`<div role="alert" data-notice></div>`;
 export const form = (fields, button, below) => html`${noticePlace}<form class="card" novalidate>
   ${fields}<button class="primary">${button}</button>${below}</form>`;
 
-/** The first sentence says what is wrong, the others what to do. */
-export const noticeOf = (message) => {
+/** The first sentence says what is wrong, the others what to do. kind: info, warn or bad. */
+export const noticeOf = (message, kind = 'bad') => {
   const [first, ...others] = message.split(/(?<=\.) /);
-  return html`<div class="note bad"><div><b>${first}</b> ${others.join(' ')}</div></div>`;
+  return html`<div class="note ${kind}"><div><b>${first}</b> ${others.join(' ')}</div></div>`;
 };
 
 /**

@@ -6,6 +6,7 @@ import { field, noticeOf } from '../../../../00_foundation/02_code/packages/brow
 import { html, show } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
 import { say } from '../../../../00_foundation/02_code/packages/browser/message.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
+import { askApproved } from './approved.mjs';
 import { askWaiting } from './waiting.mjs';
 
 /** What happened last, above the form: it waits for a decision, or it was sent back. Otherwise nothing. */
@@ -31,10 +32,12 @@ export function approvalNotice({ data: { status, last_step: last }, can }) {
 /** Next to the title. Not while in review, and only for those who may (RULE-PRJ-19). */
 export const archiveButton = ({ can }) =>
   can.archive.ok && html`<button type="button" data-step="archive">Archive project</button>`;
-/** Above the form of an archived project. */
-export const archivedNotice = ({ data: { archived }, can }) =>
+/** Above the form of an archived project. Runs started only after an approval, and can still be read (BR-PRJ-11). */
+export const archivedNotice = ({ data: { code, archived, last_step: last }, can }) =>
   html`<div class="note info"><div><b>Archived ${timeOf(archived.at)}, by ${archived.by}.</b>
     Its records and files are kept. Nobody can select or change it until it is restored.</div>${
+      last?.step === 'approved' && html`<a class="btn" href="#/projects/${code}/runs">See its runs</a>`
+    }${
       can.restore.ok && html`<button type="button" data-step="restore">Restore project</button>`
     }</div><div role="alert" data-step-problem></div>`;
 
@@ -170,6 +173,7 @@ export function startSteps(view, { data }, { done, reload, unsaved }) {
     if (name === 'send-back') comments.delete(code);
     say(said(profile.title, answer));
     askWaiting();
+    askApproved();
     if (form.isConnected) done(answer); // otherwise the person is on another page already
   };
   for (const button of view.querySelectorAll('[data-step]'))

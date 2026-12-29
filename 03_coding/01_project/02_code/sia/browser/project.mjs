@@ -16,6 +16,7 @@ import {
   startSending,
   startSteps,
 } from './approval.mjs';
+import { askApproved } from './approved.mjs';
 import {
   CHOICE_LABELS,
   complianceCard,
@@ -517,6 +518,7 @@ function startSave(view, showPage, { answer: before, options, text, values: firs
         const lists = await optionsFor(answer, options);
         const { revision } = answer.data;
         say(revision === data.revision ? `Saved in ${revision}.` : `Saved as ${revision}.`);
+        askApproved(); // it can have another title
         if (!element.isConnected) return; // the person is on another page already
         showPage(formPage({ answer, options: lists, text }));
         view.querySelector(`[data-save="${save}"]`)?.focus({ preventScroll: true });

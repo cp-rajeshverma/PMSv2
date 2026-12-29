@@ -13,6 +13,11 @@ const contract = {
       ...{ method: 'GET', address: '/api/v1/account', feature: 'signed_in', status: 200 },
       ...{ path: { type: 'object' }, query: { type: 'object' } },
     },
+    listProjects: {
+      ...{ method: 'GET', address: '/api/v1/projects', feature: 'signed_in', status: 200 },
+      path: { type: 'object' },
+      query: { type: 'object', properties: { status: { type: 'string' }, limit: { type: 'integer' } } },
+    },
   },
 };
 
@@ -36,7 +41,7 @@ async function place(t) {
   };
   const server = createServer({
     ...{ log: createLog({ write() {}, now: () => new Date() }), health: {}, address: 'http://127.0.0.1' },
-    ...{ check, pages, apis: [{ contract, handlers: { getAccount } }] },
+    ...{ check, pages, apis: [{ contract, handlers: { getAccount, listProjects: () => ({ data: [] }) } }] },
   });
   const address = await server.listen({ port: 0, host: '127.0.0.1' });
   const page = await browser.newPage(t); // it is closed before the server, which waits for its connections
@@ -80,7 +85,7 @@ const tests = [
       const { open, read, problems, address, state, size, press, until } = await place(t);
       state.signedIn = true;
       await size(1280);
-      await open(`${address}/`);
+      await open(`${address}/#/account`);
       assert.equal(await read("document.querySelector('.who b').firstChild.data"), NAME); // S05-6
       assert.equal(await read("document.querySelector('img') === null"), true);
       assert.equal(await read("document.querySelector('.who span').textContent"), 'Platform admin');
@@ -160,7 +165,7 @@ const tests = [
       assert.equal(await read("document.querySelector('h1').textContent"), 'SIA could not be loaded');
       state.broken = false;
       await read("document.querySelector('.note a').click()");
-      await until("document.querySelector('h1')?.textContent === 'Your account'");
+      await until("document.querySelector('h1')?.textContent === 'No approved project'");
     },
   ],
 
@@ -188,7 +193,7 @@ const tests = [
       await until("document.querySelector('.waiting')?.checkVisibility({ visibilityProperty: true })");
       assert.match(await read(theme), /^dark,/);
       assert.match(await read("document.querySelector('.waiting').textContent"), /is loading.*reload this page/s);
-      await until("document.querySelector('h1')?.textContent === 'Your account'");
+      await until("document.querySelector('h1')?.textContent === 'No approved project'");
       assert.equal(await read("document.querySelector('.waiting') === null"), true);
     },
   ],
@@ -204,7 +209,7 @@ const tests = [
       assert.equal(state.asked, 2);
       state.refused = false;
       await goTo(`${address}/?again`);
-      await until("document.querySelector('h1')?.textContent === 'Your account'");
+      await until("document.querySelector('h1')?.textContent === 'No approved project'");
       assert.equal(await read('location.search'), '');
       state.refused = true;
       state.delay = 300;
