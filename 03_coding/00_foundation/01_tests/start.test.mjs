@@ -231,8 +231,9 @@ test('BR-PRJ-02, BR-PRJ-09: in the started SIA a new project is there after a re
   await withAna(env, password);
   const profile = {
     ...{ title: 'Shop Orders', description: '', customer: 'AISMITH', compliance_owner: '' },
-    ...{ primary_domain: null, other_domain: '', secondary_domain: null, sub_domains: [], other_sub_domains: '' },
-    ...{ regions: [], data_types: [], packs: [], packs_removed: [], repository_folder: '', output_folder: '' },
+    ...{ primary_domain: 'retail', other_domain: '', secondary_domain: null, sub_domains: ['online-store'] },
+    ...{ other_sub_domains: '', regions: ['in'], data_types: ['personal'], packs: ['dpdp'], packs_removed: ['wcag'] },
+    ...{ repository_folder: '', output_folder: '' },
   };
   const first = start('sia', env);
   const { address } = await first.line('started');
@@ -249,6 +250,18 @@ test('BR-PRJ-02, BR-PRJ-09: in the started SIA a new project is there after a re
   const workspace = realpathSync.native(env.WORKSPACE_DIR);
   Object.assign(profile, { repository_folder: join(workspace, 'shop'), output_folder: join(workspace, 'shop', 'sia') });
   assert.equal((await post('/projects', { code: 'SHO', profile }, key)).status, 201);
+  // It hands over the library too.
+  const options = await (await fetch(`${address}/api/v1/project-options`, { headers: { cookie } })).json();
+  assert.deepEqual([options.data.packs.length, options.data.workspace], [12, workspace]);
+  const { customer, title, description, regions, data_types, packs, packs_removed } = profile;
+  const chosen = { title, description, customer, regions, data_types, packs, packs_removed };
+  const wanted = { ...chosen, code: 'SHO', primary_domain: 'retail', secondary_domain: null };
+  const suggested = (await (await post('/project-suggestions', wanted, { cookie })).json()).data;
+  const ticks = suggested.packs.filter(({ group }) => group === 'suggested').map(({ id, chosen: isOn }) => [id, isOn]);
+  assert.deepEqual(ticks, [
+    ['dpdp', true],
+    ['wcag', false],
+  ]);
   assert.deepEqual(readdirSync(join(workspace, 'shop')), ['01_mockup', '02_design', '03_coding', 'docs', 'sia']);
   first.child.send('stop');
   assert.equal(await first.ended, 0);

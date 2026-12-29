@@ -4,7 +4,7 @@ template: brd
 capability: 01_project
 status: final
 created: 2026-12-25
-updated: 2026-12-26
+updated: 2026-12-29
 sources:
   - ../01_ux/EXPERIENCE.md
   - ../../00_foundation/ux-system-siaram.md
@@ -221,25 +221,25 @@ No business case exists and no cost has been estimated. The expected benefit is 
 
 ## Traceability
 
-The design lane filled in the design column. The test and ticket columns follow with the coding lane.
+The design lane filled in the design column. The coding lane fills in tests and tickets with each story.
 
 | Requirement | Rules | Feature | UX | Design | Test | Ticket |
 |---|---|---|---|---|---|---|
-| BR-PRJ-01 | 10 | PRJ-10 | [Screens](../01_ux/EXPERIENCE.md#screens) | [Data](../../../02_design/01_project/01_solution/solution.md#data) | | |
-| BR-PRJ-02 | 01, 02, 04 | PRJ-01, PRJ-02 | [The form](../01_ux/EXPERIENCE.md#the-form) | [Data](../../../02_design/01_project/01_solution/solution.md#data) | | |
-| BR-PRJ-03 | 01, 02, 03 | PRJ-01, PRJ-13 | [The form](../01_ux/EXPERIENCE.md#the-form) | [Rules](../../../02_design/01_project/01_solution/solution.md#how-each-rule-is-kept) | | |
+| BR-PRJ-01 | 10 | PRJ-10 | [Screens](../01_ux/EXPERIENCE.md#screens) | [Data](../../../02_design/01_project/01_solution/solution.md#data) | [list](../../../03_coding/01_project/01_tests/list.test.mjs), [routes](../../../03_coding/01_project/01_tests/routes.test.mjs), [pages](../../../03_coding/01_project/01_tests/pages.mjs) | Stories 15 to 17 |
+| BR-PRJ-02 | 01, 02, 04 | PRJ-01, PRJ-02 | [The form](../01_ux/EXPERIENCE.md#the-form) | [Data](../../../02_design/01_project/01_solution/solution.md#data) | [create](../../../03_coding/01_project/01_tests/create.test.mjs), [project-pages](../../../03_coding/01_project/01_tests/project-pages.mjs) | Stories 15, 18 |
+| BR-PRJ-03 | 01, 02, 03 | PRJ-01, PRJ-13 | [The form](../01_ux/EXPERIENCE.md#the-form) | [Rules](../../../02_design/01_project/01_solution/solution.md#how-each-rule-is-kept) | [create](../../../03_coding/01_project/01_tests/create.test.mjs), [save](../../../03_coding/01_project/01_tests/save.test.mjs), [suggest](../../../03_coding/01_project/01_tests/suggest.test.mjs) | Stories 15, 16, 18 |
 | BR-PRJ-04 | 14 | PRJ-11 | [The form](../01_ux/EXPERIENCE.md#the-form) | [Data](../../../02_design/01_project/01_solution/solution.md#data) | | |
-| BR-PRJ-05 | 05 | PRJ-03, PRJ-04 | [Suggestions](../01_ux/EXPERIENCE.md#suggestions) | [Suggestions](../../../02_design/01_project/01_solution/solution.md#suggesting-domains-and-packs) | | |
-| BR-PRJ-06 | 05, 06, 07, 08, 21 | PRJ-04, PRJ-05, PRJ-17 | [Suggestions](../01_ux/EXPERIENCE.md#suggestions) | [Suggestions](../../../02_design/01_project/01_solution/solution.md#suggesting-domains-and-packs) | | |
-| BR-PRJ-07 | 09, 11, 12, 22 | PRJ-16 | [Default folders](../01_ux/EXPERIENCE.md#default-folders) | [Default folders](../../../02_design/01_project/01_solution/solution.md#default-folders) | | |
-| BR-PRJ-08 | 11, 12 | PRJ-06, PRJ-15 | [Choosing a folder](../01_ux/EXPERIENCE.md#choosing-a-folder) | [Misuse, API](../../../02_design/01_project/01_solution/solution.md#what-could-be-misused) | | |
-| BR-PRJ-09 | 12 | PRJ-06 | [Default folders](../01_ux/EXPERIENCE.md#default-folders) | [Data](../../../02_design/01_project/01_solution/solution.md#data) | | |
+| BR-PRJ-05 | 05 | PRJ-03, PRJ-04 | [Suggestions](../01_ux/EXPERIENCE.md#suggestions) | [Suggestions](../../../02_design/01_project/01_solution/solution.md#suggesting-domains-and-packs) | [suggest](../../../03_coding/01_project/01_tests/suggest.test.mjs), [choices](../../../03_coding/01_project/01_tests/choices.test.mjs), [choice-pages](../../../03_coding/01_project/01_tests/choice-pages.mjs) | Story 21 |
+| BR-PRJ-06 | 05, 06, 07, 08, 21 | PRJ-04, PRJ-05, PRJ-17 | [Suggestions](../01_ux/EXPERIENCE.md#suggestions) | [Suggestions](../../../02_design/01_project/01_solution/solution.md#suggesting-domains-and-packs) | [suggest](../../../03_coding/01_project/01_tests/suggest.test.mjs), [choices](../../../03_coding/01_project/01_tests/choices.test.mjs), [choice-pages](../../../03_coding/01_project/01_tests/choice-pages.mjs), [projects](../../../03_coding/08_configuration/01_tests/projects.test.mjs) | Story 21 |
+| BR-PRJ-07 | 09, 11, 12, 22 | PRJ-16 | [Default folders](../01_ux/EXPERIENCE.md#default-folders) | [Default folders](../../../02_design/01_project/01_solution/solution.md#default-folders) | [folders](../../../03_coding/01_project/01_tests/folders.test.mjs), [folder-pages](../../../03_coding/01_project/01_tests/folder-pages.mjs) | Story 19 |
+| BR-PRJ-08 | 11, 12 | PRJ-06, PRJ-15 | [Choosing a folder](../01_ux/EXPERIENCE.md#choosing-a-folder) | [Misuse, API](../../../02_design/01_project/01_solution/solution.md#what-could-be-misused) | [folders](../../../03_coding/01_project/01_tests/folders.test.mjs), [folder-pages](../../../03_coding/01_project/01_tests/folder-pages.mjs) | Story 19 |
+| BR-PRJ-09 | 12 | PRJ-06 | [Default folders](../01_ux/EXPERIENCE.md#default-folders) | [Data](../../../02_design/01_project/01_solution/solution.md#data) | [folders](../../../03_coding/01_project/01_tests/folders.test.mjs), [folder-pages](../../../03_coding/01_project/01_tests/folder-pages.mjs) | Story 19 |
 | BR-PRJ-10 | 10, 11, 13 | PRJ-06, PRJ-07 | [Folder check](../01_ux/EXPERIENCE.md#folder-check) | [Rules](../../../02_design/01_project/01_solution/solution.md#how-each-rule-is-kept) | | |
 | BR-PRJ-11 | 14, 15, 16, 17 | PRJ-12 | [Approval](../01_ux/EXPERIENCE.md#approval) | [Rules](../../../02_design/01_project/01_solution/solution.md#how-each-rule-is-kept) | | |
 | BR-PRJ-12 | 15 | PRJ-12 | [Approval](../01_ux/EXPERIENCE.md#approval) | [Data](../../../02_design/01_project/01_solution/solution.md#data) | | |
-| BR-PRJ-13 | 17, 18 | PRJ-08, PRJ-09 | [Approval](../01_ux/EXPERIENCE.md#approval) | [Data](../../../02_design/01_project/01_solution/solution.md#data) | | |
+| BR-PRJ-13 | 17, 18 | PRJ-08, PRJ-09 | [Approval](../01_ux/EXPERIENCE.md#approval) | [Data](../../../02_design/01_project/01_solution/solution.md#data) | [save](../../../03_coding/01_project/01_tests/save.test.mjs), [choices](../../../03_coding/01_project/01_tests/choices.test.mjs). Reading earlier revisions: story 22 | Stories 16, 21 |
 | BR-PRJ-14 | 19, 20 | PRJ-14 | [Archive](../01_ux/EXPERIENCE.md#archive) | [Rules](../../../02_design/01_project/01_solution/solution.md#how-each-rule-is-kept) | | |
-| BR-PRJ-15 | 16 | PRJ-12, ACT-01 | [Approval](../01_ux/EXPERIENCE.md#approval) | [Foundation parts](../../../02_design/01_project/01_solution/solution.md#what-it-needs-from-the-foundation) | | |
+| BR-PRJ-15 | 16 | PRJ-12, ACT-01 | [Approval](../01_ux/EXPERIENCE.md#approval) | [Foundation parts](../../../02_design/01_project/01_solution/solution.md#what-it-needs-from-the-foundation) | [create](../../../03_coding/01_project/01_tests/create.test.mjs), [save](../../../03_coding/01_project/01_tests/save.test.mjs). The other actions: stories 22 and 23 | Stories 15, 16 |
 
 ## Open questions
 

@@ -4,13 +4,23 @@ import { isSame, pathKey } from '../../../../00_foundation/02_code/packages/fold
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
 import { keyOf } from '../../../../00_foundation/02_code/packages/text.mjs';
 import { customerName, lockOf, projectAnswer, projectRows, revisionText } from './answer.mjs';
+import {
+  areSameChoices,
+  CHOICE_FIELDS,
+  choiceTexts,
+  lostChoices,
+  neededChoices,
+  optionsOf,
+  problemsOfChoices,
+  removedPacks,
+} from './choices.mjs';
 import contract from './contract.json' with { type: 'json' };
 import { featuresOf } from './features.mjs';
 import { FOLDERS, KINDS, problemText, ruleOf, savedLines } from './folder-texts.mjs';
 import { readProfile } from './profile.mjs';
 import { isUsed, projectFolders } from './project-folders.mjs';
 import * as store from './store.mjs';
-import { suggestCode } from './suggest.mjs';
+import { notCovered, suggestCode, suggestDomains, suggestPacks } from './suggest.mjs';
 
 const CREATE = 'project_create';
 const SAVE = 'project_save';
@@ -27,7 +37,7 @@ const OWNER = 'Compliance owner';
 const REVISION = 'Revision';
 const FOLDER_CHECK = 'Folder check';
 const FOLDER_NAMES = KINDS.map((kind) => FOLDERS[kind].name);
-const SAVED = [REVISION, TITLE, DESCRIPTION, CUSTOMER, NEW_CUSTOMER, OWNER, ...FOLDER_NAMES];
+const SAVED = [REVISION, TITLE, DESCRIPTION, CUSTOMER, NEW_CUSTOMER, ...CHOICE_FIELDS, OWNER, ...FOLDER_NAMES];
 const ACTIONS = [
   { action: CREATE, area: 'setup', fields: [CUSTOMER, NEW_CUSTOMER] },
   { action: SAVE, area: 'setup', fields: SAVED },
@@ -44,8 +54,9 @@ const ONLY_TRIED = new Error('Nothing was saved, because this was only a try');
 /**
  * access: the service of 04_user-access. The start makes both, and hands functions of this one to access.
  * folders: the folders module. A command has none.
+ * library(): what every project can choose from, as current() of 08_configuration gives it. The start hands it over.
  */
-export function projectService({ database, now, activity, access, folders }) {
+export function projectService({ database, now, activity, access, folders, library }) {
   activity.declare(ACTIONS);
   access.declareFeatures(featuresOf(access.rolesInProject));
   const ofProjects = projectFolders(folders);
@@ -144,22 +155,29 @@ export function projectService({ database, now, activity, access, folders }) {
     project.title === values.title &&
     project.description === values.description &&
     project.compliance_owner === values.compliance_owner &&
+    project.other_domain === values.other_domain &&
+    project.other_sub_domains === values.other_sub_domains &&
+    areSameChoices(project, values) &&
     !values.folders.isOther &&
     keyOf(customerName(project, access)) === keyOf(values.customer);
 
   /** What a save of this project may not do: { field: [rule, text] }. customer: undefined when it stays. */
   const problemsOfSave = (project, { values, titleKey, customer }, person) => {
-    const problems = problemsOfFolders(values.folders);
+    const problems = {}; // the first one gives the message
     if (store.hasTitle(database, titleKey, project.id)) problems.title = TITLE_TAKEN;
     if (customer !== undefined) {
       const organization = customer?.id ?? null;
       const { ok, only, people } = access.mayHaveCustomer({ person: person.id, organization, project });
       if (!ok) problems.customer = ['RULE-ACC-04', only ? ownCompany(only) : peopleStay(people)];
     }
+    Object.assign(problems, problemsOfChoices(values, project, library()), problemsOfFolders(values.folders));
     // After the approval nobody checks again, so what was needed for it stays (RULE-PRJ-14, RULE-PRJ-17).
     if (project.status === 'approved') {
       if (!values.description) problems.description = ['RULE-PRJ-14', 'An approved project needs a short description.'];
       if (!values.customer) problems.customer = ['RULE-PRJ-14', 'An approved project needs its customer.'];
+      const had = new Map(neededChoices(project).map(({ field, isThere }) => [field, isThere]));
+      for (const { field, isThere, text } of neededChoices(values))
+        if (!isThere && had.get(field)) problems[field] = ['RULE-PRJ-14', `An approved project needs ${text}.`];
       for (const kind of KINDS) {
         const { field, name } = FOLDERS[kind];
         if ((project[field] || values.folders.isOther) && values.folders[kind].path === '')
@@ -176,9 +194,10 @@ export function projectService({ database, now, activity, access, folders }) {
       store.copyRevision(transaction, { project: project.id, from: project.revision, to: number, ...stamp });
     store.updateRevision(transaction, {
       ...{ project: project.id, number, ...stamp },
-      ...{ title: values.title, description: values.description, owner: values.compliance_owner },
+      ...columnsOf(values),
       customer: customer === undefined ? project.customer_id : (customer?.id ?? null),
     });
+    store.saveTicks(transaction, { project: project.id, number, lists: values, ...stamp });
     store.updateProject(transaction, { project: project.id, titleKey, number, ...stamp });
     const { repository, output, isOther } = values.folders;
     if (isOther) {
@@ -217,7 +236,11 @@ export function projectService({ database, now, activity, access, folders }) {
       const opened = new Set(canOpen);
       const mayCreate = access.mayUse(person.id, CREATE_FEATURE);
       return {
-        data: projectRows(rows.slice(0, limit), access, (id) => canOpen === 'all' || opened.has(id)),
+        data: projectRows(rows.slice(0, limit), {
+          access,
+          domains: library().domains,
+          mayOpen: (id) => canOpen === 'all' || opened.has(id),
+        }),
         more: rows.length > limit,
         waiting: store.countInReview(database, access.projectsOf(person.id, 'project.approve')),
         can: { create: mayCreate ? { ok: true } : { ok: false, why: 'Ask a project admin or a platform admin.' } },
@@ -241,7 +264,12 @@ export function projectService({ database, now, activity, access, folders }) {
         const customer = values.customer && access.organizationNamed(transaction, values.customer, person.id);
         const titleKey = keyOf(values.title);
         const folders = foldersToSave(values, found);
-        refuse({ ...problemsOf({ code, titleKey, customer }, person), ...problemsOfFolders(folders) });
+        values.packs_removed = removedPacks(values);
+        refuse({
+          ...problemsOf({ code, titleKey, customer }, person),
+          ...problemsOfFolders(folders),
+          ...problemsOfChoices(values, undefined, library()),
+        });
         const org = customer ? customer.id : access.ownerId();
         const id = store.addProject(transaction, {
           ...{ org, code, titleKey, repositoryKey: repositoryKey(folders) },
@@ -249,10 +277,11 @@ export function projectService({ database, now, activity, access, folders }) {
         });
         store.addRevision(transaction, {
           ...{ org, project: id, number: FIRST_REVISION, ...stamp },
-          ...{ title: values.title, description: values.description, owner: values.compliance_owner },
+          ...columnsOf(values),
           customer: customer ? customer.id : null,
           ...{ repository: folders.repository.path, output: folders.output.path },
         });
+        store.saveTicks(transaction, { project: id, number: FIRST_REVISION, lists: values, ...stamp });
         activity.write(transaction, {
           action: CREATE,
           person: { id: person.id, name: person.name, role },
@@ -296,6 +325,7 @@ export function projectService({ database, now, activity, access, folders }) {
         return database.change((transaction) => {
           const project = store.findProject(transaction, code);
           values.folders = foldersToSave(values, found, project);
+          values.packs_removed = removedPacks(values, project);
           // Again: a role that was taken away while the content was on its way counts at once (RULE-ACC-10).
           const role = access.roleWith(person.id, SAVE_FEATURE, project);
           if (!role) {
@@ -334,7 +364,11 @@ export function projectService({ database, now, activity, access, folders }) {
             text: `saved the project ${values.title} ${form.startsNext ? 'as the new revision' : 'in'} ${revisionText(number)}`,
             project: { id: project.id, code },
             item: { kind: 'project', code },
-            changed: differences(project, after, { access, customerField: customer?.isNew ? NEW_CUSTOMER : CUSTOMER }),
+            changed: differences(project, after, {
+              access,
+              library: library(),
+              customerField: customer?.isNew ? NEW_CUSTOMER : CUSTOMER,
+            }),
           });
           return projectAnswer(after, person, access);
         });
@@ -378,17 +412,28 @@ export function projectService({ database, now, activity, access, folders }) {
     },
 
     /**
-     * What fits the text so far. given: { title, customer, code: only for a project that is saved, chosen_code: typed for a
-     * new one, repository_folder: the one that the person chose, and what else is chosen }.
-     * Domains and packs come with the library.
+     * What fits so far. given: { title, description, customer, code: only for a project that is saved, chosen_code: typed
+     * for a new one, repository_folder: the one that the person chose, and the domains, regions, data types and packs }.
      */
-    async suggest(person, { title, customer, code, chosen_code, repository_folder: chosen }) {
+    async suggest(person, given) {
+      const { title, customer, code, chosen_code, repository_folder: chosen } = given;
       // The code of a saved project is fixed (RULE-PRJ-03).
       const free = code ? null : suggestCode(title, (one) => store.findByCode(database, one) !== undefined);
       const about = { title, customer, code: code ?? chosen_code ?? free, chosen };
-      const folders = await ofProjects.suggest(about, closedFor(person, ownId(person, code)));
-      return { data: { code: free, domains: [], packs: [], not_covered: [], ...folders } };
+      const own = ownId(person, code);
+      const saved = own ? store.findProject(database, code).packs : [];
+      const { domains, packs, not_covered: notices } = library();
+      const suggested = {
+        code: free,
+        domains: suggestDomains(given, domains),
+        packs: suggestPacks(given, saved, packs),
+        not_covered: notCovered(given, notices),
+      };
+      return { data: { ...suggested, ...(await ofProjects.suggest(about, closedFor(person, own))) } };
     },
+
+    /** What can be chosen in the form, and where the folders are. */
+    getProjectOptions: async () => ({ data: { ...optionsOf(library()), workspace: await ofProjects.workspace() } }),
 
     /** The folders inside one, for choosing (PRJ-15). Folders of projects that this person may not open are left out. */
     async listFolders(person, near) {
@@ -414,15 +459,29 @@ export function projectService({ database, now, activity, access, folders }) {
         ['org_id', 'customer_id'].includes(column) ? access.nameOfOrganization(id) : access.nameOfUser(id);
       const lost = store.idsOfOthers(database).filter(({ column, id }) => nameOf(column, id) === undefined);
       const places = Map.groupBy(lost, ({ table, column }) => `${table} ${column}`);
-      const sums = [...places.values()].map((list) => {
-        const [{ table, column }] = list;
-        return { table, column, rows: list.reduce((sum, { rows }) => sum + rows, 0) };
-      });
-      return [...sums, ...store.lostRows(database).map((row) => ({ ...row }))];
+      const sums = [...places.values()].map(sumOf);
+      const choices = Map.groupBy(
+        lostChoices(store.idsOfLibrary(database), library()),
+        ({ table, column }) => `${table} ${column}`,
+      );
+      return [...sums, ...[...choices.values()].map(sumOf), ...store.lostRows(database).map((row) => ({ ...row }))];
     },
   };
   return service;
 }
+
+/** list: rows of the same table and column. */
+const sumOf = (list) => {
+  const [{ table, column }] = list;
+  return { table, column, rows: list.reduce((sum, { rows }) => sum + rows, 0) };
+};
+
+/** What the form says, as the store names it. Ticks, customer and folders are saved in other ways. */
+const columnsOf = (values) => ({
+  ...{ title: values.title, description: values.description, owner: values.compliance_owner },
+  ...{ primary: values.primary_domain, otherDomain: values.other_domain, secondary: values.secondary_domain },
+  otherSubDomains: values.other_sub_domains,
+});
 
 /** For the entry: never a path. */
 const checkText = (row) =>
@@ -466,17 +525,19 @@ function conflict(project, person, access) {
 }
 
 /** BR-ACT-04: what is different after a save, for its entry. before and after: rows of findProject. */
-function differences(before, after, { access, customerField }) {
-  const parts = [
-    [REVISION, (row) => revisionText(row.revision)],
-    [TITLE, (row) => row.title],
-    [DESCRIPTION, (row) => row.description],
-    [customerField, (row) => customerName(row, access)],
-    [OWNER, (row) => row.compliance_owner],
-    ...KINDS.map((kind) => [FOLDERS[kind].name, (row) => row[FOLDERS[kind].field]]),
+function differences(before, after, { access, library, customerField }) {
+  const textsOf = (row) => [
+    [REVISION, revisionText(row.revision)],
+    [TITLE, row.title],
+    [DESCRIPTION, row.description],
+    [customerField, customerName(row, access)],
+    ...choiceTexts(row, library),
+    [OWNER, row.compliance_owner],
+    ...KINDS.map((kind) => [FOLDERS[kind].name, row[FOLDERS[kind].field]]),
   ];
-  return parts
-    .map(([field, read]) => ({ field, before: read(before), after: read(after) }))
+  const now = new Map(textsOf(after));
+  return textsOf(before)
+    .map(([field, text]) => ({ field, before: text, after: now.get(field) }))
     .filter((one) => one.before !== one.after);
 }
 
@@ -496,6 +557,7 @@ export const projectApi = (projects) => ({
     listProjects: ({ person, query }) => projects.listProjects(person, query),
     saveProject: ({ person, path, body }) => projects.saveWithFolders(person, path.code, body),
     getProject: ({ person, path }) => projects.getProject(person, path.code),
+    getProjectOptions: () => projects.getProjectOptions(),
     suggest: ({ person, body }) => projects.suggest(person, body),
     listFolders: ({ person, query }) => projects.listFolders(person, query.near),
     checkFolders: ({ person, body }) => projects.checkFolders(person, body),

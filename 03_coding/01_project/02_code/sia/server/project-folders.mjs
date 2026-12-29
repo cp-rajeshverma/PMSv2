@@ -116,6 +116,12 @@ export function projectFolders(folders) {
   return {
     find,
 
+    /** Its path for people, or '' while SIA cannot reach it. */
+    async workspace() {
+      const { value = '' } = await ask(() => folders.root());
+      return value.length > LONGEST_PATH ? '' : value;
+    },
+
     /**
      * The folders that a project cannot have: those of all others, and each customer folder that holds only projects of
      * companies for which this person may not work. Otherwise a project in it would open the names in there.

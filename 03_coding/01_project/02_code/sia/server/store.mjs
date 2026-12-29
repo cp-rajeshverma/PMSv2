@@ -1,4 +1,13 @@
 // Reads and writes the rows of 01_project, and decides nothing.
+
+/** Which kind of tick each list of the profile is. */
+const KINDS = {
+  sub_domains: 'sub_domain',
+  regions: 'region',
+  data_types: 'data_type',
+  packs: 'pack',
+  packs_removed: 'pack_removed',
+};
 export const findByCode = (database, code) => database.get('SELECT id, org_id FROM project WHERE code = ?', [code]);
 
 /** Its code, and the title of the current revision. */
@@ -18,7 +27,8 @@ export const idsOfCustomer = (database, org) =>
  */
 export const listProjects = (database, { ids, status, limit }) =>
   database.all(
-    `SELECT p.id, p.code, p.status, p.is_active, p.revision, r.title, r.customer_id, r.changed_at, r.changed_by
+    `SELECT p.id, p.code, p.status, p.is_active, p.revision, r.title, r.customer_id, r.primary_domain, r.changed_at,
+       r.changed_by
      FROM project p JOIN project_revision r ON r.project_id = p.id AND r.number = p.revision
      WHERE (:ids IS NULL OR p.id IN (SELECT value FROM json_each(:ids)))
        AND (:status IS NULL OR CASE p.is_active WHEN 0 THEN 'archived' ELSE p.status END = :status)
@@ -35,18 +45,30 @@ export const countInReview = (database, ids) =>
 
 const asList = (ids) => (ids === 'all' ? null : JSON.stringify(ids));
 
-/** With its current revision. changed_at and changed_by are of the revision. */
-export const findProject = (database, code) =>
-  database.get(
+/** With its current revision and the ticks of it, in the order of their ids. changed_at and changed_by are of the revision. */
+export function findProject(database, code) {
+  const row = database.get(
     `SELECT p.id, p.org_id, p.code, p.status, p.is_active, p.revision, p.version,
        p.changed_at AS project_changed_at, p.changed_by AS project_changed_by, r.created_at, r.title, r.description, r.customer_id,
        r.primary_domain, r.other_domain, r.secondary_domain, r.other_sub_domains, r.compliance_owner,
        r.repository_folder, r.output_folder, r.folders_passed_at, r.repository_problem, r.output_problem,
-       r.approved_at, r.changed_at, r.changed_by
+       r.approved_at, r.changed_at, r.changed_by, r.id AS revision_id
      FROM project p JOIN project_revision r ON r.project_id = p.id AND r.number = p.revision
      WHERE p.code = ?`,
     [code],
   );
+  if (!row) return undefined;
+  const { revision_id, ...project } = row;
+  const ticks = database.all(
+    'SELECT kind, value FROM project_choice WHERE revision_id = ? AND is_active = 1 ORDER BY value',
+    [revision_id],
+  );
+  const lists = Object.entries(KINDS).map(([name, wanted]) => [
+    name,
+    ticks.filter(({ kind }) => kind === wanted).map(({ value }) => value),
+  ]);
+  return { ...project, ...Object.fromEntries(lists) };
+}
 
 /** except: the id of a project that does not count, or null. */
 export const hasTitle = (database, key, except = null) =>
@@ -79,14 +101,14 @@ export const addProject = (transaction, { org, code, titleKey, repositoryKey, at
 export const addRevision = (transaction, values) =>
   transaction.run(
     `INSERT INTO project_revision (
-       org_id, project_id, number, title, description, customer_id, compliance_owner,
-       repository_folder, output_folder, created_at, created_by, changed_at, changed_by
-     ) VALUES (:org, :project, :number, :title, :description, :customer, :owner,
-       :repository, :output, :at, :by, :at, :by)`,
+       org_id, project_id, number, title, description, customer_id, primary_domain, other_domain, secondary_domain,
+       other_sub_domains, compliance_owner, repository_folder, output_folder, created_at, created_by, changed_at, changed_by
+     ) VALUES (:org, :project, :number, :title, :description, :customer, :primary, :otherDomain, :secondary,
+       :otherSubDomains, :owner, :repository, :output, :at, :by, :at, :by)`,
     [values],
   );
 
-/** The next revision with every column of an earlier one, except that it is not approved. Ticks are rows of their own. */
+/** The next revision with every column of an earlier one, except that it is not approved. Ticks are rows of their own, see saveTicks. */
 export const copyRevision = (transaction, { project, from, to, at, by }) =>
   transaction.run(
     `INSERT INTO project_revision (
@@ -103,10 +125,44 @@ export const copyRevision = (transaction, { project, from, to, at, by }) =>
 export const updateRevision = (transaction, values) =>
   transaction.run(
     `UPDATE project_revision SET title = :title, description = :description, customer_id = :customer,
-       compliance_owner = :owner, changed_at = :at, changed_by = :by
+       primary_domain = :primary, other_domain = :otherDomain, secondary_domain = :secondary,
+       other_sub_domains = :otherSubDomains, compliance_owner = :owner, changed_at = :at, changed_by = :by
      WHERE project_id = :project AND number = :number`,
     [values],
   );
+
+/**
+ * Makes these the ticks of one revision. lists: { regions: ids, ... }, as in the profile. Only rows that differ change: a
+ * tick that is taken away stays as a row that does not count. A new revision has none yet, so it gets rows of its own.
+ */
+export function saveTicks(transaction, { project, number, lists, at, by }) {
+  const { id: revision, org_id: org } = transaction.get(
+    'SELECT id, org_id FROM project_revision WHERE project_id = ? AND number = ?',
+    [project, number],
+  );
+  const rows = transaction.all('SELECT id, kind, value, is_active FROM project_choice WHERE revision_id = ?', [
+    revision,
+  ]);
+  for (const [name, kind] of Object.entries(KINDS)) {
+    const known = new Map(rows.filter((row) => row.kind === kind).map((row) => [row.value, row]));
+    for (const value of lists[name].filter((one) => !known.has(one)))
+      transaction.run(
+        `INSERT INTO project_choice (org_id, revision_id, kind, value, created_at, created_by, changed_at, changed_by)
+         VALUES (:org, :revision, :kind, :value, :at, :by, :at, :by)`,
+        [{ org, revision, kind, value, at, by }],
+      );
+    for (const { id, value, is_active } of known.values()) {
+      const wanted = Number(lists[name].includes(value));
+      if (wanted !== is_active)
+        transaction.run('UPDATE project_choice SET is_active = ?, changed_at = ?, changed_by = ? WHERE id = ?', [
+          wanted,
+          at,
+          by,
+          id,
+        ]);
+    }
+  }
+}
 
 /** Other folders. passedAt: when they passed the check already, otherwise null. */
 export const updateFolders = (transaction, { project, number, repository, output, repositoryKey, passedAt }) => {
@@ -157,6 +213,23 @@ export function changeOrganization(transaction, { project, org }) {
      WHERE revision_id IN (SELECT id FROM project_revision WHERE project_id = :project)`,
     values,
   );
+}
+
+/** Every id of the library in active rows: [{ table, column, field: as in the profile, id, rows }]. */
+export function idsOfLibrary(database) {
+  const fields = Object.fromEntries(Object.entries(KINDS).map(([name, kind]) => [kind, name]));
+  const rows = database.all(
+    `WITH used AS (
+       SELECT 'project_revision' AS name, 'primary_domain' AS part, 'primary_domain' AS kind, primary_domain AS id
+         FROM project_revision WHERE is_active = 1
+       UNION ALL SELECT 'project_revision', 'secondary_domain', 'secondary_domain', secondary_domain
+         FROM project_revision WHERE is_active = 1
+       UNION ALL SELECT 'project_choice', 'value', kind, value FROM project_choice WHERE is_active = 1
+     )
+     SELECT name AS "table", part AS "column", kind, id, count(*) AS rows FROM used WHERE id IS NOT NULL
+     GROUP BY name, part, kind, id ORDER BY name DESC, part, kind, id`,
+  );
+  return rows.map(({ kind, ...row }) => ({ ...row, field: fields[kind] ?? kind }));
 }
 
 /** Every id in active rows that leads to another module: [{ table, column, id, rows }]. */

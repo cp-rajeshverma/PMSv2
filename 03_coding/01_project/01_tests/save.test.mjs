@@ -59,22 +59,31 @@ test('BR-PRJ-13: "revision" keeps the current one and starts the next, also with
   assert.equal(database.get('SELECT revision FROM project').revision, 3);
 });
 
-test('a new revision takes over everything that the form does not send yet', async (t) => {
-  const { save, by, change, revisions } = await saved(t);
-  const kept = {
-    primary_domain: 'it',
-    other_domain: 'x',
-    secondary_domain: 'hr',
-    other_sub_domains: 'y',
-    repository_folder: 'D:\\a',
-    output_folder: 'D:\\a\\sia',
-    folders_passed_at: '2026-12-27T09:00:00Z',
-  };
-  const set = Object.keys(kept).map((name) => `${name} = ?`);
-  change((transaction) => transaction.run(`UPDATE project_revision SET ${set}`, Object.values(kept)));
-  save({ ...FULL, repository_folder: 'D:\\a', output_folder: 'D:\\a\\sia' }, { by, as: 'revision' });
-  const next = revisions()[1];
-  for (const [name, value] of Object.entries(kept)) assert.equal(next[name], value, name);
+test('RULE-PRJ-17: a new revision keeps the result of the folder check, because the folders are the same', async (t) => {
+  for (const as of ['update', 'revision'])
+    for (const kept of [
+      { folders_passed_at: '2026-12-27T09:00:00Z', repository_problem: null, output_problem: null },
+      { folders_passed_at: null, repository_problem: 'unreachable', output_problem: 'unreachable' },
+    ]) {
+      const { save, by, approve, change, revisions } = await saved(t);
+      const folders = { repository_folder: 'D:\\a', output_folder: 'D:\\a\\sia' };
+      const all = { ...folders, ...kept };
+      const set = Object.keys(all).map((name) => `${name} = ?`);
+      change((transaction) => transaction.run(`UPDATE project_revision SET ${set}`, Object.values(all)));
+      approve('SDC');
+      save({ ...FULL, ...folders, description: 'New' }, { by, as });
+      const next = revisions()[1];
+      for (const [name, value] of Object.entries(all)) assert.equal(next[name], value, `${as} ${name}`);
+    }
+});
+
+test('with several mistakes the message is about the title first, and each field says its own', async (t) => {
+  const place = await saved(t);
+  place.create({ code: 'OTHER', title: 'Other' });
+  const [status, code, fields] = refused(place, () =>
+    place.save({ ...FULL, title: 'Other', regions: ['moon'] }, { by: place.by }),
+  );
+  assert.deepEqual([status, code, Object.keys(fields)], [422, 'RULE-PRJ-01', ['title', 'regions']]);
 });
 
 test('RULE-PRJ-17: an approved revision is never changed, whatever the way to save', async (t) => {
@@ -256,7 +265,6 @@ test('the texts are checked like those of a new project', async (t) => {
   const place = await saved(t);
   const { save, by } = place;
   assert.equal(refused(place, () => save({ ...FULL, title: ' ' }, { by }))[0], 400);
-  assert.equal(refused(place, () => save({ ...FULL, regions: ['in'] }, { by }))[1], 'not_built');
 });
 
 test('RULE-ACC-10: who lost the role after the check of the request saves nothing', async (t) => {
@@ -307,7 +315,9 @@ test('S04-4: with another customer every row of the project changes, and only or
   const all = database.all('SELECT * FROM project_revision WHERE project_id = ? ORDER BY number', [id]);
   assert.deepEqual({ ...all[0] }, { ...first, org_id: 1 }); // still names AISMITH, saved by the same person
   assert.deepEqual([all[1].org_id, all[1].customer_id], [1, 1]);
-  assert.deepEqual(rowsOf('project_choice'), [{ ...choices[0], org_id: 1 }, choices[1]]);
+  const [kept, foreign, added] = rowsOf('project_choice');
+  assert.deepEqual([kept, foreign], [{ ...choices[0], org_id: 1 }, choices[1]]);
+  assert.deepEqual([added.org_id, added.kind, added.revision_id], [1, 'pack_removed', all[1].id]);
   assert.deepEqual(rowsOf('project_approval'), [{ ...approvals[0], org_id: 1 }, approvals[1]]);
   assert.equal(projects.findProject('SDC').org_id, 1);
   assert.equal(projects.findProject('OTHER').org_id, 2);

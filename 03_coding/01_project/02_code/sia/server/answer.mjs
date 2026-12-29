@@ -1,4 +1,5 @@
 // A project as the pages get it: what is saved, what is missing, and what this person may do now (AD-3).
+import { neededChoices } from './choices.mjs';
 import { savedLines } from './folder-texts.mjs';
 
 export const revisionText = (number) => `r0.${number}`;
@@ -17,13 +18,13 @@ export function lockOf(row) {
   return undefined;
 }
 
-/** rows: of listProjects in the store. mayOpen(id): whether this person may open the project. */
-export const projectRows = (rows, access, mayOpen) =>
+/** rows: of listProjects in the store. domains: of the library. mayOpen(id): whether this person may open the project. */
+export const projectRows = (rows, { access, domains, mayOpen }) =>
   rows.map((row) => ({
     code: row.code,
     title: row.title,
     customer: customerName(row, access),
-    domain: null, // Nothing saves a domain yet.
+    domain: domains.find(({ id }) => id === row.primary_domain)?.name ?? null,
     status: statusOf(row),
     revision: revisionText(row.revision),
     saved_at: row.changed_at,
@@ -51,8 +52,8 @@ export function projectAnswer(row, person, access) {
         primary_domain: row.primary_domain,
         other_domain: row.other_domain,
         secondary_domain: row.secondary_domain,
-        // Nothing saves a tick yet.
-        ...{ sub_domains: [], regions: [], data_types: [], packs: [], packs_removed: [] },
+        ...{ sub_domains: row.sub_domains, regions: row.regions, data_types: row.data_types },
+        ...{ packs: row.packs, packs_removed: row.packs_removed },
         other_sub_domains: row.other_sub_domains,
         compliance_owner: row.compliance_owner,
         repository_folder: row.repository_folder,
@@ -84,14 +85,12 @@ const NOT_YOUR_ROLE = 'Your role in this project does not include this.';
 const MISSING = 'Some information is still missing.';
 const NOT_IN_REVIEW = 'The project is not in review.';
 
-/** RULE-PRJ-14. Regions and data types are always missing, until the story that saves them. */
+/** RULE-PRJ-14 */
 const missingIn = (row) =>
   [
     [row.description, 'a short description'],
     [row.customer_id, 'the customer'],
-    [row.primary_domain, 'the primary domain'],
-    [false, 'at least one region'],
-    [false, 'the sensitive data types, or "None of these"'],
+    ...neededChoices(row).map(({ isThere, text }) => [isThere, text]),
     [row.folders_passed_at, 'a passed folder check'],
   ]
     .filter(([isThere]) => !isThere)

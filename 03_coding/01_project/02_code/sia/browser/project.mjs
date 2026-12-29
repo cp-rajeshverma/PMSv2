@@ -7,29 +7,42 @@ import { say } from '../../../../00_foundation/02_code/packages/browser/message.
 import { badge } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
 import { textOf } from '../../../../00_foundation/02_code/packages/browser/unsaved.mjs';
+import {
+  CHOICE_LABELS,
+  complianceCard,
+  domainCard,
+  NO_CHOICES,
+  nameOfChoice,
+  packsInForce,
+  startChoices,
+  withDomains,
+} from './choices.mjs';
 import { FOLDER_LABELS, FOLDER_NAMES, foldersCard, lookOfPath, startFolders } from './folders.mjs';
 import { ADDRESS, noPermission, notAllowed, PAGE } from './states.mjs';
 
 const NEW = 'New project';
-const WAIT = 300; // milliseconds after the last key, before SIA is asked for a code and the default folders
-/** What can be typed. The rest of the profile goes back to the server as it came. */
+const WAIT = 300; // milliseconds after the last key, before SIA is asked for suggestions
+/** The whole profile. */
 const LABELS = {
   title: 'Title',
   description: 'Short description',
   customer: 'Customer',
+  ...CHOICE_LABELS,
   compliance_owner: 'Compliance owner',
   ...FOLDER_LABELS,
 };
 const NAMES = Object.keys(LABELS);
 const only = (names, values) => Object.fromEntries(names.map((name) => [name, values[name]]));
 const EMPTY = {
-  ...{ title: '', description: '', customer: '', compliance_owner: '' },
-  ...{ primary_domain: null, other_domain: '', secondary_domain: null, sub_domains: [], other_sub_domains: '' },
-  ...{ regions: [], data_types: [], packs: [], packs_removed: [], repository_folder: '', output_folder: '' },
+  ...{ title: '', description: '', customer: '', ...NO_CHOICES },
+  ...{ compliance_owner: '', repository_folder: '', output_folder: '' },
 };
 const crumbsOf = (title) => ['Configuration', { href: ADDRESS, label: PAGE.title }, title];
+/** Lists of ids are always in the same order. */
+const areSame = (one, other) => String(one ?? '') === String(other ?? '');
 /** How a text looks. Two that look the same are no reason to ask somebody: the server takes spaces and the like away. */
 const lookOf = (name, text) => {
+  if (typeof text !== 'string') return String(text ?? '');
   if (FOLDER_NAMES.includes(name)) return lookOfPath(text);
   const look = text
     .normalize('NFC')
@@ -39,11 +52,19 @@ const lookOf = (name, text) => {
     .trim();
   return name === 'customer' ? look.toLowerCase() : look; // the server takes the name of the organization
 };
-/** What is stored in the browser can be of an earlier version of this page, which had no folders. */
-const completed = (values) => ({ ...only(FOLDER_NAMES, EMPTY), ...values });
-const areTexts = (values) => NAMES.every((name) => typeof values?.[name] === 'string');
-/** Which folders the person chose or typed. The others follow customer and title. */
-const ownOf = (given) => Object.fromEntries(FOLDER_NAMES.map((name) => [name, given?.[name] === true]));
+/** What is stored in the browser can be of an earlier version of this page, which had no folders and no choices. */
+const completed = (values) => ({ ...only(FOLDER_NAMES, EMPTY), ...NO_CHOICES, ...values });
+const isValue = (name, value) => {
+  if (Array.isArray(EMPTY[name])) return Array.isArray(value) && value.every((one) => typeof one === 'string');
+  return typeof value === 'string' || (EMPTY[name] === null && value === null);
+};
+const areValues = (values) => NAMES.every((name) => isValue(name, values?.[name]));
+const FOLLOWING = [...FOLDER_NAMES, 'packs'];
+/** Which folders the person chose or typed, and what they decided about packs. The others follow what SIA suggests. */
+const ownOf = (given) => ({
+  ...Object.fromEntries(FOLLOWING.map((name) => [name, given?.[name] === true])),
+  decided: Array.isArray(given?.decided) ? given.decided : [],
+});
 const stays = (error) => {
   if (!error.fields) error.message += ' What you typed is still on this page.';
   return error;
@@ -54,16 +75,26 @@ export const newProjectPage = () =>
   loadPage({
     title: NEW,
     crumbs: crumbsOf(NEW),
-    load: async () => (await ask('/projects?for_setup=true&limit=1')).can.create,
-    page: (create) => (create.ok ? newPage() : notAllowed(create.why)),
+    load: async () => {
+      const { create } = (await ask('/projects?for_setup=true&limit=1')).can;
+      return { create, options: create.ok && (await optionsNow()) };
+    },
+    page: ({ create, options }) => (create.ok ? newPage(options) : notAllowed(create.why)),
     failed: noPermission,
   });
 
-function newPage() {
+const optionsNow = async () => (await ask('/project-options')).data;
+/** The library can have been updated while the page was open. Without a pack that is new nobody waits for the lists. */
+const optionsFor = async ({ data }, options) => {
+  const isKnown = data.profile.packs.every((id) => options.packs.some((pack) => pack.id === id));
+  return isKnown ? options : optionsNow().catch(() => options);
+};
+
+function newPage(options) {
   const text = textOf('project/new');
   const { at, value } = text.earlier ?? {};
   const stored = completed(value?.values);
-  const isBack = areTexts(stored) && typeof value.code === 'string' && typeof value.key === 'string';
+  const isBack = areValues(stored) && typeof value.code === 'string' && typeof value.key === 'string';
   const values = isBack ? stored : only(NAMES, EMPTY);
   const code = field({
     ...{ name: 'code', label: 'Project code', isCode: true, longest: 6, autocomplete: 'off' },
@@ -73,18 +104,18 @@ function newPage() {
   return {
     title: NEW,
     crumbs: crumbsOf(NEW),
-    content: html`${isBack && backNotice(at)}<form novalidate>${partsOf(values, code)}${foldersCard(values)}${noticePlace}
+    content: html`${isBack && backNotice(at)}<form novalidate>${partsOf(values, code, { options })}${noticePlace}
       <div class="save" role="group" aria-label="Save"><div class="why" id="why">Only the title and the code are needed to save. Saving starts r0.1.</div>
         <button class="primary" aria-describedby="why">Save</button></div></form>`,
     after(view, showPage) {
       text.open({ isUnsaved: isBack });
-      startDiscard(view, text, () => showPage(newPage()));
-      startNew(view, showPage, { text, earlier: isBack ? value : undefined });
+      startDiscard(view, text, () => showPage(newPage(options)));
+      startNew(view, showPage, { text, values, options, earlier: isBack ? value : undefined });
     },
   };
 }
 
-function startNew(view, showPage, { text, earlier }) {
+function startNew(view, showPage, { text, values: first, options, earlier }) {
   const element = view.querySelector('form');
   // One for this form, also after a reload: when only the answer was lost, the project is not made twice (S03-5).
   let key = earlier?.key ?? crypto.randomUUID();
@@ -94,9 +125,10 @@ function startNew(view, showPage, { text, earlier }) {
   let isSent = earlier?.isSent === true;
   const { code } = element.elements;
   const own = ownOf(earlier?.own);
+  const choices = startChoices(element, { options, values: first, own });
   const keep = () => {
-    const values = valuesOf(element);
-    const isTyped = (name) => values[name] !== '' && own[name] !== false; // not what SIA filled in
+    const values = valuesOf(element, choices);
+    const isTyped = (name) => !areSame(values[name], EMPTY[name]) && own[name] !== false; // not what SIA filled in
     if (!NAMES.some(isTyped) && !(isOwnCode && code.value)) text.drop();
     else
       text.keep(`${NEW}: ${values.title || code.value || 'without a title'}`, {
@@ -109,22 +141,24 @@ function startNew(view, showPage, { text, earlier }) {
       });
   };
   const folders = startFolders(element, { own, isFollowing: true });
-  const suggest = startSuggesting(element, {
-    needs: ['title'],
+  const suggest = startSuggesting({
+    values: () => valuesOf(element, choices),
     more: () => ({
       ...folders.chosen(),
       ...(isOwnCode && /^[A-Z]{3,6}$/.test(code.value) ? { chosen_code: code.value } : {}),
     }),
     use(found) {
       if (isSending || !element.isConnected) return;
-      if (!isOwnCode && code.value === '') {
-        code.value = found.code ?? '';
+      if (!found) return choices.failed(() => suggest(0, ask));
+      choices.use(found, valuesOf(element, choices), { keepsTicks: isSent });
+      if (isSent) return;
+      if (!isOwnCode && code.value === '' && found.code) {
+        code.value = found.code;
         code.dispatchEvent(new CustomEvent('input', { bubbles: true, detail: 'suggested' })); // takes the error away
       }
       folders.follow(found);
     },
   });
-  const isMissing = () => !isSent && ((!isOwnCode && !code.value) || folders.isMissing());
   element.addEventListener('input', ({ target, detail }) => {
     if (detail === 'suggested') return keep();
     if (target === code) {
@@ -132,27 +166,29 @@ function startNew(view, showPage, { text, earlier }) {
       isOwnCode = code.value !== '';
     }
     if (target.name === 'title' && !isOwnCode) code.value = ''; // the one of the earlier title could be saved otherwise, for good
+    const isOther = choices.typed(target);
     folders.typed(target);
-    if (['title', 'customer', 'code', 'repository_folder'].includes(target.name)) {
-      folders.clear(); // the same
-      if (folders.isEmptied(target)) suggest.cancel();
-      else suggest();
+    const isAboutFolders = ['title', 'customer', 'code', 'repository_folder'].includes(target.name);
+    if (isAboutFolders) folders.clear(target); // the same
+    if (isAboutFolders || isOther) {
+      isSent = false; // it is another form now, so SIA may fill in something again
+      suggest();
     }
     keep();
   });
-  if (isMissing()) suggest(); // it was reloaded before the suggestion came
+  suggest(0); // the packs for any project are there from the beginning
   startForm(view, {
     async send() {
       isSending = true;
       isSent = true;
       suggest.cancel();
       keep(); // the page can be closed before the answer is there
-      const body = { code: code.value, profile: { ...EMPTY, ...valuesOf(element) } };
+      const body = { code: code.value, profile: valuesOf(element, choices) };
       const answer = await ask('/projects', body, 'POST', { 'request-key': key }).catch((error) => {
         isSending = false;
         isSent = error.status === 0 || error.status >= 500;
         keep();
-        if (isMissing()) suggest(); // it can have come while the form was sent
+        suggest(); // it can have come while the form was sent
         if (error.code === 'request_key_used') {
           key = crypto.randomUUID();
           keep();
@@ -172,30 +208,28 @@ function startNew(view, showPage, { text, earlier }) {
   });
 }
 
+const ASKED = [
+  ...['title', 'description', 'customer', 'primary_domain', 'secondary_domain', 'regions', 'data_types', 'packs'],
+  'packs_removed',
+];
 /**
- * Asks for a code and the default folders a moment after the last key. A late answer to an earlier text counts no more.
- * needs: the fields without which there is nothing to suggest. more(): what else the server needs.
- * use(found): what it suggests, empty when there is nothing.
+ * Asks for what fits, a moment after the last key. A late answer to an earlier text counts no more.
+ * values(): the form. more(): what else the server needs. use(found): what it suggests, or undefined without an answer.
+ * Without a suggestion the person enters it. Nobody is interrupted while typing, so this never asks to sign in, except
+ * when the person presses "Try again".
  */
-function startSuggesting(element, { needs, more, use }) {
+function startSuggesting({ values, more, use }) {
   let timer;
   let latest = 0;
-  const suggest = () => {
+  const suggest = (wait = WAIT, asking = askOnce) => {
     clearTimeout(timer);
     latest += 1;
     const mine = latest;
     timer = setTimeout(async () => {
-      const values = valuesOf(element);
-      const given = more();
-      if (!needs.every((name) => values[name].trim()) && !given.repository_folder)
-        return use({ repository_folder: '', output_folder: '' });
-      const names = ['primary_domain', 'secondary_domain', 'regions', 'data_types', 'packs', 'packs_removed'];
-      const { title, description, customer } = values;
-      const body = { title, description, customer, ...only(names, EMPTY), ...given };
-      // Without a suggestion the person enters it. Nobody is interrupted while typing, so this never asks to sign in.
-      const answer = await askOnce('/project-suggestions', body).catch(() => undefined);
-      if (answer && mine === latest) use(answer.data);
-    }, WAIT);
+      const body = { ...only(ASKED, values()), ...more() };
+      const answer = await asking('/project-suggestions', body).catch(() => undefined);
+      if (mine === latest) use(answer?.data);
+    }, wait);
   };
   /** What is on its way counts no more. */
   suggest.cancel = () => {
@@ -221,8 +255,11 @@ export const projectPage = (code) =>
   loadPage({
     title: code,
     crumbs: crumbsOf(code),
-    load: () => ask(`/projects/${code}`),
-    page: (answer) => openedPage(answer),
+    load: async () => {
+      const [answer, options] = await Promise.all([ask(`/projects/${code}`), optionsNow()]);
+      return { answer, options };
+    },
+    page: ({ answer, options }) => openedPage(answer, options),
     failed: (error) => (error.status === 404 ? notFound : noPermission(error)),
   });
 
@@ -237,40 +274,42 @@ const notFound = {
 /**
  * The project with the text that this person typed before, if there is any.
  * typed: after a conflict, { text: of this page, values, base: what was saved when the person began, version, message,
- * sent: the names of changed fields in a save without an answer, own: the folders that the person chose }.
+ * sent: the names of changed fields in a save without an answer, isSent: whether nothing changed since then,
+ * own: what the person chose where SIA suggests, see ownOf }.
  */
-function openedPage(answer, typed) {
+function openedPage(answer, options, typed) {
   const { data, can } = answer;
   const text = typed?.text ?? textOf(itemOf(data.code)); // the store can have the text of another tab by now
   const { at, value } = text.earlier ?? {};
   const given = typed ?? value;
   const [values, base] = [completed(given?.values), completed(given?.base)];
-  if (!areTexts(values) || !areTexts(base)) return formPage({ answer, text });
+  if (!areValues(values) || !areValues(base)) return formPage({ answer, options, text });
   const { version } = given;
   const own = ownOf(given.own);
   const sent = Array.isArray(given.sent) ? given.sent : [];
   // What the person did not touch follows the project. Otherwise it would take back what somebody else saved (AD-9).
   // A field that was sent without an answer is touched, also when it has its first text again.
   // A folder that SIA filled in is no text of the person.
-  const isTouched = (name) => sent.includes(name) || (values[name] !== base[name] && own[name] !== false);
+  const isTouched = (name) => sent.includes(name) || (!areSame(values[name], base[name]) && own[name] !== false);
   const isDifferent = (name) => isTouched(name) && lookOf(name, values[name]) !== lookOf(name, data.profile[name]);
-  const mine = Object.fromEntries(NAMES.map((name) => [name, isDifferent(name) ? values[name] : data.profile[name]]));
-  const different = NAMES.filter((name) => mine[name] !== data.profile[name]);
+  const kept = Object.fromEntries(NAMES.map((name) => [name, isDifferent(name) ? values[name] : data.profile[name]]));
+  const mine = isDifferent('sub_domains') ? withDomains(kept, values, options) : kept;
+  const different = NAMES.filter((name) => !areSame(mine[name], data.profile[name]));
   if (different.length === 0) {
     text.drop();
     if (typed) say('Your text is saved already.');
-    return formPage({ answer, text });
+    return formPage({ answer, options, text });
   }
   if (can.save.ok && version === data.version)
-    return formPage({ answer, text, mine, own, sent, notice: backNotice(at) });
+    return formPage({ answer, options, text, mine, own, sent, isSent: given.isSent === true, notice: backNotice(at) });
   const message =
     typed?.message ??
     `${data.saved_by} saved this project ${timeOf(data.saved_at)}. Your text from before is not saved.`;
-  return conflictPage({ answer, text, mine, own, different, message });
+  return conflictPage({ answer, options, text, mine, own, different, message });
 }
 
-/** notice: above the form. mine: what the person typed, if it is not saved. own, sent: see openedPage. isClosed: only to read for now. */
-function formPage({ answer, text, mine, own, sent = [], notice, isClosed = false, after = () => {} }) {
+/** notice: above the form. mine: what the person typed, if it is not saved. own, sent, isSent: see openedPage. isClosed: only to read for now. */
+function formPage({ answer, options, text, mine, own, sent = [], isSent, notice, isClosed = false, after = () => {} }) {
   const { data, can } = answer;
   const { title } = data.profile;
   const isFixed = isClosed || !can.save.ok;
@@ -285,72 +324,100 @@ function formPage({ answer, text, mine, own, sent = [], notice, isClosed = false
     crumbs: crumbsOf(title),
     intro: html`<span class="row">${badge(data.status)}<span><span class="mono">${data.code}</span> ${data.revision} · saved ${timeOf(data.saved_at)}, ${data.saved_by}</span></span>`,
     content: html`${!can.save.ok && closedNotice(answer)}${notice}<form novalidate>
-      <fieldset class="plain"><legend class="sr">Project details</legend>${partsOf(values, code, isFixed)}${foldersCard(values, { lines: isSame ? data.folders : [], isFixed })}</fieldset>
+      <fieldset class="plain"><legend class="sr">Project details</legend>${partsOf(values, code, { options, saved: data.profile, lines: isSame ? data.folders : [], isFixed })}</fieldset>
       ${noticePlace}${!isFixed && savePair(data)}</form>
+      ${inForce(data, options)}
       ${can.save.ok && data.missing.length > 0 && stillNeeded(data.missing)}`,
     after(view, showPage) {
       text.open({ isUnsaved: can.save.ok && mine !== undefined });
       after(view, showPage);
-      if (isFixed) return;
-      startDiscard(view, text, () => showPage(formPage({ answer, text })));
-      startSave(view, showPage, { answer, text, sent, own: ownOf(own) });
+      if (isFixed) return startReading(view, { data, options });
+      startDiscard(view, text, () => showPage(formPage({ answer, options, text })));
+      startSave(view, showPage, { answer, options, text, values, sent, isSent, own: ownOf(own) });
     },
   };
 }
 
-function startSave(view, showPage, { answer: { data }, text, sent: earlierSent, own }) {
+/** Nothing can be changed. The suggestions say why a pack fits, and what is not covered. */
+function startReading(view, { data, options }) {
+  const element = view.querySelector('form');
+  const { profile, code } = data;
+  const choices = startChoices(element, { options, values: profile, saved: profile, own: ownOf(), isFixed: true });
+  const suggest = startSuggesting({
+    values: () => profile,
+    more: () => ({ code, ...only(profile.repository_folder ? ['repository_folder'] : [], profile) }),
+    use(found) {
+      if (!element.isConnected) return;
+      if (found) choices.use(found, profile);
+      else choices.failed(() => suggest(0, ask));
+    },
+  });
+  suggest(0);
+}
+
+function startSave(view, showPage, { answer: { data }, options, text, values: first, own, ...earlier }) {
   const element = view.querySelector('form');
   const base = only(NAMES, data.profile);
   const { version } = data;
-  let sent = earlierSent;
+  let { sent, isSent = false } = earlier; // as for a new project, a repeat has to be the same
   // They follow customer and title until the project is saved with folders (RULE-PRJ-09).
   const isFollowing = FOLDER_NAMES.every((name) => base[name] === '');
   if (!isFollowing) for (const name of FOLDER_NAMES) own[name] = true;
+  const choices = startChoices(element, { options, values: first, saved: data.profile, own });
   const keep = () => {
-    const values = valuesOf(element);
-    const isUnchanged = (name) => values[name] === base[name] || own[name] === false;
+    const values = valuesOf(element, choices);
+    const isUnchanged = (name) => areSame(values[name], base[name]) || own[name] === false;
     if (sent.length === 0 && NAMES.every(isUnchanged)) text.drop();
-    else text.keep(nameOf(data), { values, base, version, sent, own });
+    else text.keep(nameOf(data), { values, base, version, sent, isSent, own });
   };
   let isSending = false;
   const folders = startFolders(element, { code: data.code, own, isFollowing });
-  const suggest = startSuggesting(element, {
-    needs: ['title', 'customer'], // the code is fixed
+  const suggest = startSuggesting({
+    values: () => valuesOf(element, choices),
     more: () => ({ code: data.code, ...folders.chosen() }),
-    use: (found) => !isSending && element.isConnected && folders.follow(found),
+    use(found) {
+      if (isSending || !element.isConnected) return;
+      if (!found) return choices.failed(() => suggest(0, ask));
+      choices.use(found, valuesOf(element, choices), { keepsTicks: isSent });
+      if (!isSent) folders.follow(found);
+    },
   });
   element.addEventListener('input', ({ target, detail }) => {
     if (detail === 'suggested') return; // nobody typed this
+    const isOther = choices.typed(target);
     folders.typed(target);
-    if (isFollowing && ['title', 'customer', 'repository_folder'].includes(target.name)) {
-      folders.clear();
-      if (folders.isEmptied(target)) suggest.cancel();
-      else suggest();
+    const isAboutFolders = isFollowing && ['title', 'customer', 'repository_folder'].includes(target.name);
+    if (isAboutFolders) folders.clear(target);
+    if (isAboutFolders || isOther) {
+      isSent = false;
+      suggest();
     }
     keep();
   });
-  if (folders.isMissing()) suggest();
+  suggest(0);
   startForm(view, {
     async send(_values, button) {
-      const values = valuesOf(element);
+      const values = valuesOf(element, choices);
       const save = button?.dataset.save ?? 'update';
       isSending = true;
       const address = `/projects/${data.code}`;
       try {
-        const answer = await ask(address, { version, save, profile: { ...data.profile, ...values } }, 'PUT');
+        const answer = await ask(address, { version, save, profile: values }, 'PUT');
         text.drop();
+        const lists = await optionsFor(answer, options);
         const { revision } = answer.data;
         say(revision === data.revision ? `Saved in ${revision}.` : `Saved as ${revision}.`);
         if (!element.isConnected) return; // the person is on another page already
-        showPage(formPage({ answer, text }));
+        showPage(formPage({ answer, options: lists, text }));
         view.querySelector(`[data-save="${save}"]`)?.focus({ preventScroll: true });
       } catch (error) {
         isSending = false;
-        if (folders.isMissing()) suggest(); // it can have come while the form was sent
+        suggest(); // it can have come while the form was sent
         // Without a clear answer nobody knows what is saved now.
         if (error.status === 0 || error.status >= 500) {
-          sent = NAMES.filter((name) => sent.includes(name) || values[name] !== base[name]);
-          for (const name of FOLDER_NAMES) own[name] ||= values[name] !== ''; // the project can have them now
+          isSent = true;
+          sent = NAMES.filter((name) => sent.includes(name) || !areSame(values[name], base[name]));
+          for (const name of FOLLOWING) own[name] ||= !areSame(values[name], base[name]); // the project can have them now
           if (element.isConnected) keep();
         }
         if (error.code !== 'changed') throw stays(error);
@@ -358,7 +425,8 @@ function startSave(view, showPage, { answer: { data }, text, sent: earlierSent, 
         const now = await ask(address).catch((problem) => {
           throw stays(problem);
         });
-        if (element.isConnected) showPage(openedPage(now, { text, values, base, version, sent, own, message }));
+        const lists = await optionsFor(now, options);
+        if (element.isConnected) showPage(openedPage(now, lists, { text, values, base, version, sent, own, message }));
       }
     },
   });
@@ -367,10 +435,10 @@ function startSave(view, showPage, { answer: { data }, text, sent: earlierSent, 
 const nameOf = ({ code, profile }) => `${code}, ${profile.title}`;
 
 /** AD-9: nothing is overwritten without a word. The person sees both texts, and chooses. */
-function conflictPage({ answer, text, mine, own, different, message }) {
+function conflictPage({ answer, options, text, mine, own, different, message }) {
   const { data, can } = answer;
   const [first, ...others] = message.split(/(?<=\.) /);
-  const shown = (value) => value || html`<span class="muted">Empty</span>`;
+  const shown = (name, value) => nameOfChoice(name, value, options) || html`<span class="muted">Empty</span>`;
   const notice = html`<section class="card" aria-labelledby="differs">
     <div class="note warn" role="alert"><div><b>${first}</b> ${others.join(' ')}</div></div>
     <h2 id="differs">What differs</h2>
@@ -378,34 +446,43 @@ function conflictPage({ answer, text, mine, own, different, message }) {
       <thead><tr><th scope="col">Field</th><th scope="col">Saved</th><th scope="col">Your text</th></tr></thead>
       <tbody>${different.map(
         (name) =>
-          html`<tr><th scope="row">${LABELS[name]}</th><td>${shown(data.profile[name])}</td><td>${shown(mine[name])}</td></tr>`,
+          html`<tr><th scope="row">${LABELS[name]}</th><td>${shown(name, data.profile[name])}</td><td>${shown(name, mine[name])}</td></tr>`,
       )}</tbody></table></div>
     <div class="row under"><button type="button" data-use-saved>Use the saved version</button>
       ${can.save.ok && html`<button type="button" class="primary" data-keep-mine>Keep my text</button>`}</div></section>`;
   return formPage({
-    ...{ answer, text, mine: undefined, notice, isClosed: true },
+    ...{ answer, options, text, mine: undefined, notice, isClosed: true },
     after(view, showPage) {
       text.name = nameOf(data);
       // While nobody can save, the text stays stored and leaving asks nothing.
       text.isUnsaved = can.save.ok || !text.isStored();
       view.querySelector('[data-use-saved]').onclick = () => {
         text.drop();
-        showPage(formPage({ answer, text }));
+        showPage(formPage({ answer, options, text }));
       };
       const keepMine = view.querySelector('[data-keep-mine]');
       if (!keepMine) return;
       keepMine.onclick = () => {
         text.keep(nameOf(data), { values: mine, base: only(NAMES, data.profile), version: data.version, own });
-        showPage(formPage({ answer, text, mine, own }));
+        showPage(formPage({ answer, options, text, mine, own }));
       };
     },
   });
 }
 
 /* ---- Parts of both ---- */
-const valuesOf = (element) => Object.fromEntries(NAMES.map((name) => [name, element.elements[name].value]));
+const TYPED = NAMES.filter((name) => !(name in CHOICE_LABELS));
+const valuesOf = (element, choices) => {
+  const typed = Object.fromEntries(TYPED.map((name) => [name, element.elements[name].value]));
+  return { ...typed, ...choices.values() };
+};
 
-const partsOf = (values, code, isFixed = false) => html`<section class="card"><h2>Your idea</h2>
+/** saved: what the project has. lines: of the last check of its folders. */
+const partsOf = (
+  values,
+  code,
+  { options, saved = EMPTY, lines, isFixed = false },
+) => html`<section class="card"><h2>1. Your idea</h2>
     ${field({
       ...{ name: 'title', label: LABELS.title, value: values.title, longest: 80, autocomplete: 'off', isFixed },
       hint: 'Up to 80 characters. It appears in the project list and in every prompt.',
@@ -429,11 +506,22 @@ const partsOf = (values, code, isFixed = false) => html`<section class="card"><h
       },
       hint: 'Used in the usage log.',
     })}${code}</div></section>
-  <section class="card"><h2>Compliance</h2>${field({
-    ...{ name: 'compliance_owner', label: `${LABELS.compliance_owner} (optional)`, value: values.compliance_owner },
-    ...{ longest: 80, autocomplete: 'off', isFixed },
-    hint: 'Name and position of the person who answers for the laws and standards. They do not need to sign in.',
-  })}</section>`;
+  ${domainCard(values, saved, { options, isFixed })}
+  ${complianceCard(values, saved, {
+    ...{ options, isFixed },
+    owner: field({
+      ...{ name: 'compliance_owner', label: `${LABELS.compliance_owner} (optional)`, value: values.compliance_owner },
+      ...{ longest: 80, autocomplete: 'off', isFixed },
+      hint: 'Name and position of the person who answers for the laws and standards. They do not need to sign in.',
+    }),
+  })}
+  ${foldersCard(values, { workspace: options.workspace, lines, isFixed })}`;
+
+/** PRJ-09. What is saved, with the packs as they are now (RULE-CFG-15). */
+const inForce = ({ revision, saved_at, saved_by, profile }, options) => html`<section class="card">
+  <h2>Configuration in force</h2><dl class="kv" data-in-force><dt>Project profile</dt><dd>${revision}, saved ${timeOf(saved_at)}, ${saved_by}</dd>
+    <dt>Compliance packs</dt><dd>${packsInForce(profile.packs, options) || 'None chosen'}</dd>
+    <dt>Compliance owner</dt><dd>${profile.compliance_owner || 'Not named'}</dd></dl></section>`;
 
 /** The line always says which revision will be written (GEN-06). */
 const savePair = ({ revision, next_revision, locked }) => html`<div class="save" role="group" aria-label="Save">

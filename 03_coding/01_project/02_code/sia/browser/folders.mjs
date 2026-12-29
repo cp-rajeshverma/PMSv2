@@ -28,9 +28,12 @@ export const lookOfPath = (text) =>
     .replace(/(?!^)\\+/g, '\\')
     .replace(/\\$/, '');
 
-/** lines: of the last check of the saved folders. isFixed: only to read. */
-export const foldersCard = (values, { lines = [], isFixed = false } = {}) => html`<section class="card"><h2>Folders</h2>
-  <p class="muted small above">Chosen once for the whole team. These are folders on the server, inside the workspace. SIA fills in a default from the customer and the title.</p>
+/** workspace: its path, or '' while the server cannot reach it. lines: of the last check of the saved folders. isFixed: only to read. */
+export const foldersCard = (
+  values,
+  { workspace, lines = [], isFixed = false },
+) => html`<section class="card"><h2>4. Folders</h2>
+  <p class="muted small above">Chosen once for the whole team. These are folders on the server, inside the workspace${workspace && html` <span class="mono" data-workspace>${workspace}</span>`}. SIA fills in a default from the customer and the title.</p>
   ${FOLDER_NAMES.map((name) =>
     field({
       ...{ name, label: FOLDER_LABELS[name], value: values[name], hint: HINTS[name], longest: LONGEST },
@@ -60,6 +63,7 @@ export function startFolders(element, { code, own, isFollowing }) {
   const isBusy = () => element.hasAttribute('aria-busy');
   let latest = 0; // the check that counts
   let isEmpty = place.querySelector('.checks') === null;
+  let isPaused = false; // the person has emptied the repository field
   /** A result is only about the paths for which it was made. */
   const forget = () => {
     latest += 1;
@@ -124,20 +128,22 @@ export function startFolders(element, { code, own, isFollowing }) {
       if (isFollowing) own[name] = value !== '';
       forget();
     },
-    /** The person is about to type another path, so nothing is filled in until customer or title change. */
-    isEmptied: ({ name, value }) => name === 'repository_folder' && value === '',
-    /** The default of an earlier text could be saved otherwise, for good. */
-    clear() {
+    /**
+     * The default of an earlier text could be saved otherwise, for good. target: what was changed. Who empties the
+     * repository is about to type another path, so nothing is filled in until something else changes.
+     */
+    clear({ name, value }) {
+      isPaused = name === 'repository_folder' && value === '';
       for (const name of following()) fill(name, '');
     },
     /** What the server suggests. */
     follow(found) {
+      if (!isFollowing || isPaused) return;
       for (const name of following()) fill(name, found[name]);
       if (found.folders_problem) tell(noticeOf(found.folders_problem));
     },
-    isMissing: () => following().some((name) => input(name).value === ''),
-    /** For the default of the output folder. */
-    chosen: () => (isFollowing && own.repository_folder ? { repository_folder: input('repository_folder').value } : {}),
+    /** For the default of the output folder. With it the server looks for no other one, so it asks no disk. */
+    chosen: () => (own.repository_folder ? { repository_folder: input('repository_folder').value } : {}),
   };
 }
 

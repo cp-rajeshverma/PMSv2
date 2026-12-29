@@ -35,6 +35,10 @@
     ISO27001: ['ISO/IEC 27001 (information security)'], TOGAF: ['TOGAF (architecture)'], SAFE: ['SAFe (agile delivery)']
   };
   const GENERAL = ['ISO27001', 'TOGAF', 'SAFE'];
+  /* Every pack is a starter until an expert confirms it. Who did it is a position, not a name */
+  const CONFIRMED = { DPDP: 'Data protection officer, 1 Dec 2026' };
+  /* Not offered to anybody any more. A project that has it keeps it */
+  const GONE = ['SAFE', 'Infrastructure and cloud'];
   const GAPS = {
     healthcare: 'HIPAA covers the United States only. There is no pack yet for health rules of other regions.',
     banking: 'There is no pack yet for payments regulation, prudential rules or local banking rules.',
@@ -62,7 +66,7 @@
 
   const list = [
     { code: 'SIARAM', name: 'AI SDLC Pipe Platform', about: 'A platform that takes software from idea to go-live in small steps with AI, and shows progress and quality.', customer: 'SOFTSMITH',
-      primary: 'it', other: '', secondary: '', subs: ['Software development', 'Platforms and tools'], moreSubs: '', regions: ['IN'], data: ['personal'], packs: ['DPDP', 'ISO27001'], off: [], owner: 'Priya Das, data protection officer',
+      primary: 'it', other: '', secondary: '', subs: ['Software development', 'Platforms and tools', 'Infrastructure and cloud'], moreSubs: '', regions: ['IN'], data: ['personal'], packs: ['DPDP', 'ISO27001', 'SAFE'], off: [], owner: 'Priya Das, data protection officer',
       repo: 'D:\\sdlcpipe\\workspace\\softsmith\\ai-sdlc-pipe-platform', out: 'D:\\sdlcpipe\\workspace\\softsmith\\ai-sdlc-pipe-platform\\sia', checked: true, status: 'Approved', rev: 'r0.2', approved: 'r0.1', docs: 3, saved: '22 Dec 2026, Rajesh V' },
     { code: 'SDC', name: 'Software Development Center', about: 'Example project: teams order development work and follow it to delivery.', customer: 'AISMITH',
       primary: 'it', other: '', secondary: '', subs: ['Software development'], moreSubs: '', regions: ['IN'], data: ['personal'], packs: ['DPDP'], off: [], owner: '',
@@ -112,7 +116,7 @@
     else r.push(['Passed', at(parts(p.out)) ? 'SIA output folder: SIA can write here, and nowhere else.' : 'SIA output folder: not there yet. SIA creates it when you save.']);
     return r;
   }
-  const missing = p => [[p.about, 'a short description'], [p.customer, 'the customer'], [p.primary && (p.primary !== 'other' || p.other), 'the primary domain'], [p.regions.length, 'at least one region'], [p.data.length, 'the sensitive data types, or "None of these"'], [p.checked, 'a passed folder check']].filter(x => !x[0]).map(x => x[1]);
+  const missing = p => [[p.about, 'a short description'], [p.customer, 'the customer'], [p.primary, 'the primary domain'], [![p.primary, p.secondary].includes('other') || p.other, 'a description of the domain "Other"'], [p.regions.length, 'at least one region'], [p.data.length, 'the sensitive data types, or "None of these"'], [p.checked, 'a passed folder check']].filter(x => !x[0]).map(x => x[1]);
 
   window.ProjectScreens = function ({ common: shared, retry, noProject, asAdmin, render }) {
     const common = (st, what) => ['No permission', 'As team member'].includes(st) ? state({ title: 'This area is for project admins', text: 'Your role is team member. Ask a project admin to make the change or to give you access.', action: '<a class="btn" href="#/runs">Back to runs</a>' }) : shared(st, what);
@@ -155,26 +159,30 @@
     /* ---- One project ---- */
     let edit = null, key = '', folders = null;
     const opt = (map, chosen, none) => `<option value="">${none}</option>` + Object.entries(map).map(([id, n]) => `<option value="${id}" ${id === chosen ? 'selected' : ''}>${esc(Array.isArray(n) ? n[0] : n)}</option>`).join('');
-    const ticks = (name, map, on) => `<div class="ticks">${Object.entries(map).map(([id, n]) => `<label><input type="checkbox" name="${name}" value="${esc(id)}" ${on.includes(id) ? 'checked' : ''}><span>${esc(n)}</span></label>`).join('')}</div>`;
+    /* What is no longer offered is there only for a project that has it */
+    const saved = id => { const p = list.find(x => x.code === edit.code); return !!p && [...p.subs, ...p.packs].includes(id); };
+    const here = id => !GONE.includes(id) || saved(id);
+    const tag = text => `<span class="tag">${text}</span>`;
+    const ticks = (name, map, on) => `<div class="ticks">${Object.entries(map).filter(([id]) => here(id)).map(([id, n]) => `<label><input type="checkbox" name="${name}" value="${esc(id)}" ${on.includes(id) ? 'checked' : ''}><span>${esc(n)} ${GONE.includes(id) ? tag('No longer offered') : ''}</span></label>`).join('')}</div>`;
 
     function hintHtml() {
       const s = suggestDomains(edit);
       if (!edit.name && !edit.about) return '<p class="muted small">Enter a title and a description to get a suggestion.</p>';
       if (!s.length) return '<p class="muted small">No suggestion: the text does not point to a known domain. Choose one below.</p>';
-      const same = s[0].id === edit.primary && (s[1]?.id || '') === edit.secondary;
+      const same = s[0].id === edit.primary && (!s[1] || s[1].id === edit.secondary);
       return `<div class="note info" style="margin-bottom:12px"><div><b>Suggested: ${s.map((x, i) => `${esc(DOMAINS[x.id][0])} (${i ? 'secondary' : 'primary'})`).join(', ')}.</b> The text mentions ${s.flatMap(x => x.hits).map(h => `"${h}"`).join(', ')}.</div>${same ? '<span>In use</span>' : '<button type="button" id="use">Use suggestion</button>'}</div>`;
     }
     function subsHtml() {
-      const names = [...new Set([edit.primary, edit.secondary].filter(Boolean).flatMap(d => DOMAINS[d][1]))];
-      return names.length ? `<fieldset class="plain"><legend>Sub-domains</legend>${ticks('subs', Object.fromEntries(names.map(n => [n, n])), edit.subs)}</fieldset>` : '';
+      return [edit.primary, edit.secondary].filter(d => d && DOMAINS[d][1].length).map(d => `<fieldset class="plain"><legend>Sub-domains of ${esc(DOMAINS[d][0])}</legend>${ticks('subs', Object.fromEntries(DOMAINS[d][1].map(n => [n, n])), edit.subs)}</fieldset>`).join('');
     }
     function packsHtml() {
-      const s = suggestPacks(edit), ids = s.map(x => x.id), kept = edit.packs.filter(id => !ids.includes(id) && !GENERAL.includes(id));
-      const line = (id, text, tag = '') => `<label class="pick"><input type="checkbox" name="packs" value="${id}" ${edit.packs.includes(id) ? 'checked' : ''}><span><b>${esc(PACKS[id][0])}</b> ${tag}<br><span class="muted small">${esc(text)}</span></span></label>`;
+      const s = suggestPacks(edit).filter(x => !GONE.includes(x.id)), ids = s.map(x => x.id), before = list.find(x => x.code === edit.code)?.packs || [];
+      const kept = Object.keys(PACKS).filter(id => before.includes(id) && !ids.includes(id) && (GONE.includes(id) || !GENERAL.includes(id)));
+      const line = (id, text, check) => `<label class="pick"><input type="checkbox" name="packs" value="${id}" ${edit.packs.includes(id) ? 'checked' : ''}><span><b>${esc(PACKS[id][0])}</b> ${[GONE.includes(id) && 'No longer offered', !CONFIRMED[id] && 'Starter', check && 'check the region', edit.saved && edit.packs.includes(id) && !before.includes(id) && 'not saved yet'].filter(Boolean).map(tag).join(' ')}<br><span class="muted small">${esc(text)}${CONFIRMED[id] ? ` Confirmed by: ${CONFIRMED[id]}.` : ''}</span></span></label>`;
       const gaps = [edit.primary, edit.secondary].filter(d => GAPS[d]).map(d => GAPS[d]);
-      return `<h3>Suggested for this project</h3>${s.length ? s.map(x => line(x.id, x.reason, x.check ? '<span class="tag">check the region</span>' : '')).join('') : '<p class="muted small">Nothing yet. Choose a domain, a region and the data types first.</p>'}
-        ${kept.length ? `<h3 style="margin-top:12px">Chosen earlier, no longer suggested</h3>${kept.map(id => line(id, 'Remove the tick if it does not apply any more.')).join('')}` : ''}
-        <h3 style="margin-top:12px">For any project</h3>${GENERAL.map(id => line(id, 'Not tied to a domain or a region.')).join('')}
+      return `<h3>Suggested for this project</h3>${s.length ? s.map(x => line(x.id, `${x.reason}.`, x.check)).join('') : '<p class="muted small">Nothing yet. Choose a domain, a region and the data types first.</p>'}
+        ${kept.length ? `<h3 style="margin-top:12px">Chosen earlier, no longer suggested</h3>${kept.map(id => line(id, GONE.includes(id) ? 'It still counts for this project. Once you remove the tick and save, it cannot be chosen again.' : 'Remove the tick if it does not apply any more.')).join('')}` : ''}
+        <h3 style="margin-top:12px">For any project</h3>${GENERAL.filter(id => !GONE.includes(id)).map(id => line(id, 'Not tied to a domain or a region.')).join('')}
         ${gaps.length ? `<div class="note warn" style="margin:12px 0 0"><div><b>Not covered by a pack.</b> ${gaps.map(esc).join(' ')} Ask the compliance owner.</div></div>` : ''}`;
     }
     /* Suggested packs are ticked, unless the person removed the tick before */
@@ -216,13 +224,13 @@
         <section class="card"><h2>2. Business domain</h2><div id="hint" aria-live="polite">${hintHtml()}</div>
           <div class="two"><div class="field"><label for="primary">Primary domain</label><select id="primary" name="primary">${opt(DOMAINS, p.primary, 'Choose a domain')}</select></div>
           <div class="field"><label for="secondary">Secondary domain (optional)</label><select id="secondary" name="secondary">${opt(DOMAINS, p.secondary, 'None')}</select></div></div>
-          <div class="field" id="otherf" ${p.primary === 'other' ? '' : 'hidden'}><label for="other">Describe the domain</label><input id="other" name="other" maxlength="80" value="${esc(p.other)}"></div>
+          <div class="field" id="otherf" ${[p.primary, p.secondary].includes('other') ? '' : 'hidden'}><label for="other">Describe the domain</label><input id="other" name="other" maxlength="80" value="${esc(p.other)}"></div>
           <div id="subs">${subsHtml()}</div>
           <div class="field"><label for="moreSubs">Other sub-domains (optional)</label><input id="moreSubs" name="moreSubs" maxlength="200" value="${esc(p.moreSubs)}"></div></section>
         <section class="card"><h2>3. Regions, data and compliance</h2>
           <fieldset class="plain"><legend>Where will it be used?</legend>${ticks('regions', REGIONS, p.regions)}</fieldset>
           <fieldset class="plain"><legend>Which sensitive data will it hold?</legend>${ticks('data', DATA, p.data)}</fieldset>
-          <fieldset class="plain"><legend>Compliance packs</legend><p class="muted small" style="margin-bottom:8px">The rules of the chosen packs are added to the prompts. The packs are checklists, not legal advice.</p><div id="packs">${packsHtml()}</div></fieldset>
+          <fieldset class="plain"><legend>Compliance packs</legend><p class="muted small" style="margin-bottom:8px">The rules of the chosen packs are added to the prompts. The packs are checklists, not legal advice. "Starter" means that no expert has confirmed the pack yet.</p><div id="packs">${packsHtml()}</div></fieldset>
           <div class="field" style="margin-top:12px"><label for="owner">Compliance owner (optional)</label><input id="owner" name="owner" maxlength="80" value="${esc(p.owner)}" aria-describedby="ownerh"><span class="hint" id="ownerh">Name and position of the person who answers for the laws and standards. They do not need to sign in.</span></div></section>
         <section class="card"><h2>4. Folders</h2>
           <div id="folders">${foldersForm()}</div></section></fieldset></form>
@@ -234,7 +242,7 @@
     function foldersForm() {
       const p = edit;
       const field = (id, label, hint) => `<div class="field"><label for="${id}">${label}</label><div class="path"><input id="${id}" name="${id}" class="mono" value="${esc(p[id])}" aria-describedby="${id}h"><button type="button" data-pick="${id}" aria-label="Choose folder: ${label}">Choose folder</button></div><span class="hint" id="${id}h">${hint}</span></div>`;
-      return `<p class="muted small" style="margin-bottom:12px">Chosen once for the whole team. These are folders on the server, inside the workspace. SIA fills in a default from the customer and the title.</p>
+      return `<p class="muted small" style="margin-bottom:12px">Chosen once for the whole team. These are folders on the server, inside the workspace <span class="mono">${esc(AREA)}</span>. SIA fills in a default from the customer and the title.</p>
         ${field('repo', 'Application repository', 'Each application has its own repository. If the folder does not exist, SIA creates it with the standard folders.')}
         ${field('out', 'SIA output folder', 'SIA writes its documents here and nowhere else. It creates the folder if it does not exist.')}
         <button type="button" id="check">Check folders</button><div id="fold" aria-live="polite" style="margin-top:12px">${foldersHtml()}</div>`;
@@ -252,10 +260,10 @@
       if (!form) return;
       const stored = () => list.find(p => p.code === key);
       const send = () => { const b = q('#sendbox'); if (b) { b.innerHTML = sendHtml(missing(edit), fresh); on('#send', askSend); } };
-      const domain = () => { q('#hint').innerHTML = hintHtml(); q('#otherf').hidden = edit.primary !== 'other'; q('#subs').innerHTML = subsHtml(); refreshPacks(edit); q('#packs').innerHTML = packsHtml(); on('#use', use); };
+      const domain = () => { q('#hint').innerHTML = hintHtml(); q('#otherf').hidden = ![edit.primary, edit.secondary].includes('other'); q('#subs').innerHTML = subsHtml(); refreshPacks(edit); q('#packs').innerHTML = packsHtml(); on('#use', use); };
       const use = () => {
         const s = suggestDomains(edit);
-        edit.primary = s[0].id; edit.secondary = s[1]?.id || '';
+        edit.primary = s[0].id; edit.secondary = s[1]?.id || (edit.secondary === s[0].id ? '' : edit.secondary);
         q('#primary').value = edit.primary; q('#secondary').value = edit.secondary;
         setDirty(true); domain(); send(); q('#primary').focus();
       };

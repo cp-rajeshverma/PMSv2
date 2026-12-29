@@ -19,3 +19,10 @@ export function timeOf(text, now = new Date()) {
   if (day === dayAndClock(dayBefore)[0]) return `yesterday, ${clock}`;
   return `${day}, ${clock}`;
 }
+
+const days = new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+/** A day without a clock, for example 2026-12-01: 1 Dec 2026. It is the same day in every time zone. */
+export function dayOf(text) {
+  const of = Object.fromEntries(days.formatToParts(new Date(text)).map(({ type, value }) => [type, value]));
+  return `${of.day} ${of.month} ${of.year}`;
+}

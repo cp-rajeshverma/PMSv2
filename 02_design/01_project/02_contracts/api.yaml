@@ -52,7 +52,7 @@ paths:
     put:
       operationId: saveProject
       summary: Save the whole form
-      description: '"update" changes the current revision, or starts the next one when the current one is approved, and when an approved project gets other folders. "revision" always starts the next one. An "update" that changes nothing writes nothing. A repeat of the last save gets the saved project, not 409. A folder that no project can use is refused at its field. Missing folders are created after the save, and the answer says in `folders` how that went. Saving again tries it again. The folders of an approved project have to be created and to pass the check before they are saved.'
+      description: '"update" changes the current revision, or starts the next one when the current one is approved, and when an approved project gets other folders. "revision" always starts the next one. An "update" that changes nothing writes nothing. A repeat of the last save gets the saved project, not 409. A folder that no project can use is refused at its field. Missing folders are created after the save, and the answer says in `folders` how that went. Saving again tries it again. The folders of an approved project have to be created and to pass the check before they are saved. Every id has to exist, and has to be offered unless the current revision has it already. A pack that the project had and that is not in `packs` any more is kept as removed, also when `packs_removed` does not name it. A pack in both lists counts as chosen. The description of the other domain is kept only with the domain "other".'
       x-feature: project.update
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SaveProject' } } } }
       responses:
@@ -104,6 +104,7 @@ paths:
     get:
       operationId: getProjectOptions
       summary: What can be chosen in the form
+      description: 'In the order of the library. Also what is no longer offered, because a project can have it.'
       x-feature: project.prepare
       responses:
         '200': { description: The lists, content: { application/json: { schema: { $ref: '#/components/schemas/OptionsAnswer' } } } }
@@ -111,7 +112,7 @@ paths:
     post:
       operationId: suggest
       summary: Code, domains, packs and folders that fit what was entered so far. Saves nothing
-      description: 'The code is null when a project is named, because its code is fixed, and when no free code fits the title. The folders are the default (RULE-PRJ-09). They are empty when customer or title are missing, or when there is none that is free.'
+      description: 'The code is null when a project is named, because its code is fixed, and when no free code fits the title. The folders are the default (RULE-PRJ-09). They are empty when customer or title are missing, or when there is none that is free. A pack that is no longer offered is in the answer only when the named project has it.'
       x-feature: project.prepare
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SuggestionRequest' } } } }
       responses:
@@ -288,13 +289,25 @@ components:
               saved_at: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
               saved_by: { type: string }
               approved_at: { anyOf: [{ $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }, { type: 'null' }] }
+    Offered: { type: boolean, description: 'False: only a project that has it can keep it (RULE-CFG-16)' }
+    Confirmed:
+      description: 'Null: a starter that no expert has confirmed (RULE-CFG-05)'
+      anyOf:
+        - type: 'null'
+        - type: object
+          additionalProperties: false
+          required: [by, on]
+          properties:
+            by: { type: string, description: A position }
+            on: { type: string, pattern: '^\d{4}-\d\d-\d\d$' }
     Option:
       type: object
       additionalProperties: false
-      required: [id, name]
+      required: [id, name, offered]
       properties:
         id: { $ref: '#/components/schemas/Id' }
         name: { type: string }
+        offered: { $ref: '#/components/schemas/Offered' }
     OptionsAnswer:
       type: object
       additionalProperties: false
@@ -303,21 +316,36 @@ components:
         data:
           type: object
           additionalProperties: false
-          required: [domains, regions, data_types, workspace]
+          required: [domains, regions, data_types, packs, workspace]
           properties:
             domains:
               type: array
               items:
                 type: object
                 additionalProperties: false
-                required: [id, name, sub_domains]
+                required: [id, name, offered, sub_domains]
                 properties:
                   id: { $ref: '#/components/schemas/Id' }
                   name: { type: string }
+                  offered: { $ref: '#/components/schemas/Offered' }
                   sub_domains: { type: array, items: { $ref: '#/components/schemas/Option' } }
             regions: { type: array, items: { $ref: '#/components/schemas/Option' } }
             data_types: { type: array, items: { $ref: '#/components/schemas/Option' } }
-            workspace: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Path' }
+            packs:
+              type: array
+              description: 'Every pack, for the names of those that a project has. Which one fits is in the suggestions'
+              items:
+                type: object
+                additionalProperties: false
+                required: [id, short_name, name, revision, confirmed, offered]
+                properties:
+                  id: { $ref: '#/components/schemas/Id' }
+                  short_name: { type: string }
+                  name: { type: string }
+                  revision: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Revision' }
+                  confirmed: { $ref: '#/components/schemas/Confirmed' }
+                  offered: { $ref: '#/components/schemas/Offered' }
+            workspace: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Path', description: 'Empty while SIA cannot reach it' }
     SuggestionRequest:
       type: object
       additionalProperties: false
@@ -361,7 +389,7 @@ components:
               items:
                 type: object
                 additionalProperties: false
-                required: [id, name, group, reason, check_region, chosen]
+                required: [id, name, group, reason, check_region, chosen, confirmed, offered]
                 properties:
                   id: { $ref: '#/components/schemas/Id' }
                   name: { type: string }
@@ -369,6 +397,8 @@ components:
                   reason: { type: string }
                   check_region: { type: boolean }
                   chosen: { type: boolean, description: After the rules for preselecting (RULE-PRJ-05 and RULE-PRJ-07) }
+                  confirmed: { $ref: '#/components/schemas/Confirmed' }
+                  offered: { $ref: '#/components/schemas/Offered' }
             not_covered: { type: array, items: { type: string } }
             repository_folder: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Path' }
             output_folder: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Path' }

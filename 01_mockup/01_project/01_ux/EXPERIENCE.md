@@ -47,8 +47,9 @@ RAM has no screen for this capability. It shows an approved project after its fi
 | | Short description | Up to 500 characters |
 | | Customer | Used in the usage log |
 | | Project code | Three to six letters. SIA suggests three from the title. Unique. Fixed after the first save, because every document id starts with it |
-| 2. Business domain | Primary and secondary | Suggested, then chosen by a person. The secondary is optional and differs from the primary |
-| | Sub-domains | Ticks that belong to the chosen domains, and a field for others |
+| 2. Business domain | Primary and secondary | Suggested, then chosen by a person. The secondary is optional, and the list does not offer the primary there. While the page is open, a secondary domain and ticked sub-domains come back when the person only passed over another domain |
+| | Description of the domain | Only with the domain "Other", and then needed for the approval |
+| | Sub-domains | Ticks for each chosen domain, and a field for others |
 | 3. Regions, data and compliance | Regions, sensitive data | Any number. "None of these" clears the other data types |
 | | Compliance packs | See [Suggestions](#suggestions) |
 | | Compliance owner | Optional, up to 80 characters. A name and position, not an account. No approval step |
@@ -64,19 +65,29 @@ Only the title and code are needed to save, so an idea can be kept early.
 
 SIA suggests and a person decides. Every suggestion says why.
 
-- **Domain:** SIA looks for known words in the title and description, on the server and without a model. It names the words it found. Nothing changes until the person selects "Use suggestion".
+- **Domain:** SIA looks for known words in the title and description, on the server and without a model. It names the words it found. Nothing changes until the person selects "Use suggestion". When only one domain fits, a secondary domain that the person chose stays.
 - **Pack:** suggested when a domain or a data type matches, and the region matches. If no region is chosen yet, the pack is marked "check the region".
 - A suggested pack is ticked. If a person removes the tick, SIA does not set it again.
 - A saved pack that no longer matches stays ticked, under "Chosen earlier, no longer suggested".
 - ISO 27001, TOGAF and SAFe are offered to every project and are never ticked by SIA.
 - A notice names what no pack covers yet.
+- **"Starter"** stands next to a pack that no expert has confirmed yet. A confirmed pack names the position of the expert and the date.
+- **"No longer offered"** stands next to a domain, sub-domain, region, data type or pack that the project has and that nobody else can choose any more. It keeps counting for this project. Once it is removed and saved, it is gone from the page. Such a pack is always under "Chosen earlier, no longer suggested".
+- **"not saved yet"** stands next to a pack that SIA has ticked since the last save, for example because the library has a new one. It counts once the project is saved. A tick that only SIA made is no unsaved text.
+- When the suggestions cannot be loaded, the chosen packs are still there with their names, and the page offers "Try again". This also holds when an earlier suggestion worked: the list stays, with the message below it.
+- While the form can only be read, the packs have the ticks that are saved.
+
+## Configuration in force
+
+The page of a project names the revision of the profile, each saved pack with its current revision, and the compliance owner. A pack counts in its current revision, also when it changed after the project was saved. Models and routing follow with `08_configuration`.
 
 ## Default folders
 
 All project folders are on the server, inside one **workspace**, for example `D:\sdlcpipe\workspace`. In it, every customer has a folder, and every project has a folder inside that. A team does not work from folders on a person's own computer.
 
 - SIA fills in both folders once the customer and the title are known: "Shop Orders" for the customer AISMITH gives `D:\sdlcpipe\workspace\aismith\shop-orders`, with the output folder `sia` inside it.
-- They follow the customer and the title until the project is saved with folders, or the person chooses or types another folder. A folder that the person chose stays, and the output folder follows it. A repository field that is emptied stays empty until the customer or the title changes.
+- The page names the workspace. While SIA cannot reach it, the path is left out.
+- The folders follow the customer and the title until the project is saved with folders, or the person chooses or types another folder. A folder that the person chose stays, and the output folder follows it. A repository field that is emptied stays empty until the customer or the title changes.
 - A default that nobody typed is no unsaved text.
 - If SIA cannot reach the workspace, the page says why there is no default. The project can be saved without folders.
 - If the repository folder does not exist, SIA creates it when the project is saved, with the standard folders `01_mockup`, `02_design`, `03_coding` and `docs`. The check says so before that. SIA adds nothing to a repository that already has content.
@@ -127,7 +138,7 @@ Changing a path clears the result.
 | In review | Platform admin | "Approve project", or "Send back" with a comment |
 | Approved | Project admin | Change and save. The approved revision is locked, so the first save starts the next one |
 
-- Needed before sending: description, customer, primary domain, a region, the data types and a passed folder check. The page lists what is missing.
+- Needed before sending: description, customer, primary domain, with "Other" also its description, a region, the data types and a passed folder check. The page lists what is missing.
 - A project that is sent back is a draft again and shows the comment.
 - The platform admin sees the number of waiting projects in the navigation.
 
@@ -198,6 +209,8 @@ Made by Rajesh Verma on 25 December 2026.
 Changed on 28 December 2026 with story 17 of the coding lane: [the list](#the-list) with its filter, and the sentence under the title. The filter was asked for by Rajesh Verma with the story.
 
 Changed on 29 December 2026 with story 19 of the coding lane: when defaults follow, what the list leaves out, more cases of the check, and [what happens when saving](#folder-check).
+
+Changed on 29 December 2026 with story 21 of the coding lane: "Starter" and "No longer offered", as approved by Rajesh Verma with the design of `08_configuration`. With them: "not saved yet", sub-domains under the name of their domain, because two domains can have one with the same name, the description of "Other", and the path of the workspace. See [suggestions](#suggestions).
 
 ## Open questions
 

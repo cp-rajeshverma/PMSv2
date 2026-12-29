@@ -57,6 +57,7 @@ export const fits = ajv.compile({ $ref: 'https://x/project#/components/schemas/P
 export const fitsFolders = ajv.compile({ $ref: 'https://x/project#/components/schemas/FoldersAnswer' });
 export const fitsCheck = ajv.compile({ $ref: 'https://x/project#/components/schemas/FolderCheckAnswer' });
 export const fitsSuggestion = ajv.compile({ $ref: 'https://x/project#/components/schemas/SuggestionAnswer' });
+export const fitsOptions = ajv.compile({ $ref: 'https://x/project#/components/schemas/OptionsAnswer' });
 export const fitsList = ajv.compile({ $ref: 'https://x/project#/components/schemas/ProjectListAnswer' });
 
 /** address and pages: for a test in a browser. files: in the folder that also has the workspace, for example 'workspace/a/b.md'. */
@@ -69,8 +70,9 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {} } = {}) {
   const { database, change, now } = place;
   place.addOwner();
   const modules = modulesOf({ folders, database, now, settings: { ADDRESS: address, OWN_COMPANY: 'SOFTSMITH' } });
-  const { access, projects } = modules;
+  const { access, projects, library } = modules;
   const features = access.saveFeatures();
+  library.loadFirst(); // the real one, as a start does it
   const add = (table, row) => change((transaction) => insert(transaction, table, { ...TIMES, ...row }));
   add('organization', { id: 2, org_id: 2, code: 'aismith', name: 'AISMITH' });
   for (const [id, org_id, code, name] of USERS)
@@ -113,10 +115,17 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {} } = {}) {
   };
   /** Everything that can change, to see that a refused request changed nothing. */
   const all = () =>
-    ['project', 'project_revision', 'organization', 'user', 'user_role_map', 'activity', 'request_key'].map((table) =>
-      database.all(`SELECT * FROM ${table} ORDER BY id`).map((row) => ({ ...row })),
-    );
-  const entries = () => place.entries().filter(({ action }) => action !== 'feature_update');
+    [
+      'project',
+      'project_revision',
+      'project_choice',
+      'organization',
+      'user',
+      'user_role_map',
+      'activity',
+      'request_key',
+    ].map((table) => database.all(`SELECT * FROM ${table} ORDER BY id`).map((row) => ({ ...row })));
+  const entries = () => place.entries().filter(({ action }) => !['feature_update', 'library_load'].includes(action));
   const projectId = (code) => database.get('SELECT id FROM project WHERE code = ?', [code]).id;
 
   const lines = [];
@@ -131,7 +140,11 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {} } = {}) {
     now,
     apis: [accessApi(access), projectApi(projects)],
   });
-  t.after(() => server.close());
+  t.after(() => {
+    const closed = server.close();
+    server.server.closeAllConnections(); // otherwise an answer that a page never read keeps it open for a minute
+    return closed;
+  });
   const signIn = (user_id) => {
     const secret = String(user_id).repeat(43);
     const at = timeText(now());

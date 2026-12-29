@@ -36,6 +36,22 @@ test('the time until the browser shows a new page does not count for the page', 
   assert.match(wait.problem(), /The page had 21 seconds.*browser needed 30/);
 });
 
+test('while the browser starts another page, this one gets nothing done either', () => {
+  const { page, after } = clockOf();
+  const wait = page.start();
+  page.on('Network.responseReceived', { type: 'Document' }, 'second');
+  after(10);
+  page.on('Network.responseReceived', { type: 'Document' }, 'third');
+  after(10);
+  page.on('Page.frameNavigated', {}, 'second');
+  after(10);
+  page.closed('third'); // before the browser showed it
+  after(20);
+  assert.equal(wait.problem(), undefined);
+  after(1);
+  assert.match(wait.problem(), /The page had 21 seconds.*browser needed 30/);
+});
+
 test('loading scripts counts for the page, also when it goes on for ever', () => {
   const { page, after } = clockOf();
   after(0, 'Network.responseReceived', { type: 'Document' });
