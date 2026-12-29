@@ -63,7 +63,7 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 
 | No. | Story | Needed for | State |
 |---|---|---|---|
-| 25 | Tables, start, list and read a run. In `01_project`: `requireApproved`, `snapshot`, `onCustomerChange`, with `customerChanged` of the activity log. Server | BR-RUN-01, 02, RULE-RUN-01 to 06 | Open |
+| 25 | Tables, start, list and read a run. In `01_project`: `requireApproved`, `snapshot`, `onCustomerChange`, with `customerChanged` of the activity log. Server | BR-RUN-01, 02, RULE-RUN-01 to 06 | Done, `00c3438` |
 | 26 | Activate, deactivate, conflict and repeat, archiving a project, changed configuration, latest activity of a run (`ofRun`). Server | BR-RUN-03 to 05, 07, RULE-RUN-06, 09 to 11 | Open |
 | 27 | Project selector and the page Runs, with "New run", "Activate" and "Deactivate". Runs as first page, addresses with the project, link from an archived project | RUN-01 to 03, 08, 09, BR-PRJ-11, RULE-RUN-01, 02, 06, 09 | Open |
 | 28 | Save chunks, status, revisions and locks, with the test stage. Server | BR-RUN-01, 04 to 06, RULE-RUN-07, 08, 12 | Open |
@@ -224,6 +224,16 @@ On 29 December 2026, with the design check of `02_run`. Details are in its [desi
 | 31, 33 | After a restore a notice asks to publish again, and no run of the project is deleted before |
 | 33 | Deleting a run also removes its older files from the exchange folder, never the newest file of the project |
 | 35 | What needs vision, usage, models or a page of RAM is not tested with an invented one. The BRD names the capability that brings it |
+
+Decided while story 25 was built, on 29 December 2026, and reported to Rajesh Verma with it. Details are in the [design](../02_design/02_run/01_solution/solution.md#starting).
+
+| Story | Decided |
+|---|---|
+| 25 | The entry about a started run does not contain its purpose. The mockup of the activity log shows one |
+| 25 | A change of the active run that the person has not seen is refused with who changed it and when |
+| 25 | Until their stories come, a run has no documents, progress, publish, facts, notices or latest activity, and each of its buttons says "SIA cannot do this yet." |
+| 26, 28 | Until story 26 is there, archiving leaves the active run active. Starting is refused by the project itself. Story 28 asks `requireApproved` before it saves, too |
+| 30 | The page needs words for a pack that shows another revision and still says "Same", because only its confirmation is new |
 
 ## Open points
 

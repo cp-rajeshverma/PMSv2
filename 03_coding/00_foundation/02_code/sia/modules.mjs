@@ -1,4 +1,5 @@
 import { projectService } from '../../../01_project/02_code/sia/server/service.mjs';
+import { runService } from '../../../02_run/02_code/sia/server/service.mjs';
 import { activityService } from '../../../03_activity-log/02_code/sia/server/service.mjs';
 import { accessService } from '../../../04_user-access/02_code/packages/server/service.mjs';
 import { libraryService } from '../../../08_configuration/02_code/sia/server/service.mjs';
@@ -26,5 +27,6 @@ export function modulesOf({ database, now, settings, folders, exchange, jobs, lo
     ...{ database, now, activity, access, folders, exchange, jobs },
     library: library.current,
   });
-  return { access, projects, library };
+  const runs = runService({ database, now, activity, access, projects });
+  return { access, projects, library, runs };
 }

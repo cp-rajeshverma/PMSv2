@@ -8,7 +8,7 @@ import {
   SENTENCE,
   searchText,
 } from '../../packages/writing.mjs';
-import { addEntry } from './store.mjs';
+import { addEntry, changeOrganization } from './store.mjs';
 
 const STAGES = [
   'Initiation & Governance',
@@ -117,5 +117,11 @@ export function activityService({ now }) {
       });
       transaction.entryWritten();
     },
+    /**
+     * For 01_project, inside the change that gives a project another customer: its publishes and commits belong to that
+     * organization then. project, organization: ids. Entries have none, because they never change (RULE-ACT-03).
+     */
+    customerChanged: (transaction, project, organization) =>
+      changeOrganization(transaction, { project, org: organization }),
   };
 }

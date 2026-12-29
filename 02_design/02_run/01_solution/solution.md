@@ -89,8 +89,8 @@ All rules are in the service (ADR-010). The last column names the function that 
 
 | Rule | How | Where |
 |---|---|---|
-| 01 Approved projects only | `requireApproved` of the project service, inside the transaction. It also refuses an archived project | `startRun`, `activateRun`, `publishRun`, `deleteRun` |
-| 02 Purpose | Length in the contract; more than spaces; no request changes it | Contract, `startRun` |
+| 01 Approved projects only | `requireApproved` of the project service, inside the transaction. It also refuses an archived project. The list gives the same reason before anybody tries | `startRun`, `activateRun`, `publishRun`, `deleteRun` |
+| 02 Purpose | Length in the contract; one line with a letter or a number; no request changes it | Contract, `startRun` |
 | 03 Number | The highest number of the project plus 1. Deleted runs count, because their row stays | `startRun` |
 | 04 Starts empty | Starting writes no document | `startRun` |
 | 05 Configuration is recorded | One row for each part with the text people read and a mark. No function changes them | `startRun` |
@@ -129,6 +129,14 @@ All rules are in the service (ADR-010). The last column names the function that 
 - Runs is the first page of SIA for everybody with an approved project. Without one, project admins and platform admins get Project setup, and others read that no project is approved yet.
 - An archived project is not in the selector. Its runs open from its page in Project setup, or with their address, only to read.
 
+### Starting
+
+In one transaction: the role is looked up again, the project is approved and not archived, and `replaces` is still the active run. Then the active run is switched off, and the new one is saved with its configuration.
+
+- **When another run is active by now,** the answer is 409 and says who started, activated or deactivated which run, and when.
+- **Two entries** (RULE-ACT-01): "deactivated the run, because RUN-004 was started" for the earlier run, "started the run" for the new one. Both also have a sentence for RAM. The one about the earlier run does not name the new one there, because RAM shows nothing of a run that nobody published (RULE-ACT-18).
+- **The entry has no purpose.** An entry stays when the run is deleted, and the purpose does not.
+
 ### Repeats and archived projects
 
 - **A repeat** of activating or deactivating is one when the version is one higher than the page saw, the run has the wanted status, and the same person made the last change. It gets the run, not 409, as the steps in [`01_project`](../../01_project/01_solution/solution.md#steps-of-the-approval) do. A repeat of publishing is one when the newest publish is of this run, by this person and with the same `changes`, and has not failed.
@@ -153,8 +161,11 @@ The server can stop between writing the file and saving its hash. So the job sav
 | Part | Shown | Mark changes when |
 |---|---|---|
 | Project profile | `r0.2, saved 22 Dec 2026` | The project is saved. The mark is made from the revision, its content and the time of the save. The version of the project is not used, because archiving and restoring raise it too |
-| Compliance packs | `DPDP r0.1, ISO 27001 r0.1` | A pack is added, removed or revised |
+| Compliance packs | `DPDP r0.1, ISO 27001 r0.1`, or `None` | A pack is added or removed, or gets another text for prompts, see [`08_configuration`](../../08_configuration/01_solution/solution.md) |
 | Models and routing, with `08_configuration` | `r0.2` | They are saved |
+
+- The day is that of the clock of the server, because the text is stored. The page of a reader in another time zone can show another day for the same save.
+- A pack that was only confirmed has a new revision with the same text for prompts. The page then shows two revisions and "Same".
 
 ### Publishing
 
@@ -238,7 +249,7 @@ While a run is frozen, other requests wait. A quarter of a second in the largest
 |---|---|
 | Delete a run of 2,000 chunks | 11 ms |
 | Another customer for a project with 22 runs and 5,960 chunks | 0.6 s |
-| Look every night for rows that point to nothing | 43 ms |
+| Look every night for rows that point to nothing | 0.6 s, measured on 29 December 2026 on disk with 102,000 texts |
 
 Other requests wait while a project gets another customer. This is accepted, because it is rare and only possible while no user of the earlier customer has a role in the project.
 
@@ -285,6 +296,8 @@ Changed on 27 December 2026, as approved by Rajesh Verma with story 7 of the cod
 Changed on 28 December 2026, after decisions of Rajesh Verma on the database: tables without rules and with the common columns, the active run as `is_active`, the row of a deleted run stays, `run_counter` and `run_file_removal` are gone, and features instead of roles.
 
 Changed on 29 December 2026, after the design check before story 25, as approved by Rajesh Verma: addresses with the project, archived projects and repeats, locked features, the folder of each file and how its writing ended, a publish that hangs or fails, [after a restore](#after-a-restore), older files in the exchange folder, and what waits for other capabilities. In the contract: the status of a chunk when reading a document, no earlier revisions there, and the text for a missing purpose.
+
+Changed on 29 December 2026 with story 25: [starting](#starting), the day and the packs in the [configuration](#configuration), and the time of the nightly look. In the contract: 404 for starting a run, as every other route of a project has it.
 
 ## Open questions
 

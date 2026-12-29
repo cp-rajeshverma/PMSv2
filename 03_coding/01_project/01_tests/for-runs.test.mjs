@@ -1,0 +1,136 @@
+// What the module of the runs gets from the projects: whether work is possible, what counts now, and another customer.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { PEOPLE, refusal, siaOf } from './place.mjs';
+
+const { meera } = PEOPLE;
+const FULL = { description: 'Teams order.', customer: 'AISMITH', packs: ['dpdp'], regions: ['in'] };
+
+test('BR-PRJ-11, RULE-PRJ-20: only an approved project that is not archived is given for work', async (t) => {
+  const { create, projects, setProject, projectId } = await siaOf(t);
+  create({ customer: 'AISMITH' });
+  const ask = () => projects.requireApproved('SDC');
+  assert.deepEqual(refusal(ask), [422, 'not_approved', {}]);
+  setProject("status = 'in_review'");
+  assert.deepEqual(refusal(ask), [422, 'not_approved', {}]);
+  setProject("status = 'approved'");
+  assert.deepEqual(ask(), { id: projectId('SDC'), org_id: 2, code: 'SDC' });
+  setProject('is_active = 0');
+  assert.deepEqual(refusal(ask), [422, 'RULE-PRJ-20', {}]);
+  assert.deepEqual(
+    refusal(() => projects.requireApproved('NOPE')),
+    [404, 'not_found', {}],
+  );
+});
+
+test('BR-PRJ-13: a snapshot names the revision, when it was saved, and the packs with their revision', async (t) => {
+  const { create, projects } = await siaOf(t);
+  create({ ...FULL, packs: ['iso-27001', 'dpdp'] });
+  const { mark, packs, ...rest } = projects.snapshot('SDC');
+  assert.deepEqual(rest, { revision: 'r0.1', saved_at: '2026-12-27T10:00:00Z' });
+  assert.match(mark, /^[0-9a-f]{64}$/);
+  assert.deepEqual(packs.map(({ id, revision }) => [id, revision]).sort(), [
+    ['dpdp', 'r0.1'],
+    ['iso-27001', 'r0.1'],
+  ]);
+  for (const pack of packs) {
+    assert.deepEqual(Object.keys(pack), ['id', 'short_name', 'revision', 'mark']);
+    assert.ok(pack.short_name && pack.mark);
+  }
+});
+
+test('BR-PRJ-13: the mark of a snapshot changes with every save, whatever was saved', async (t) => {
+  const { create, projects, save, later, inside, database, person } = await siaOf(t);
+  create(FULL);
+  const seen = new Set([projects.snapshot('SDC').mark]);
+  const isNew = (what) => {
+    const { size } = seen;
+    seen.add(projects.snapshot('SDC').mark);
+    assert.equal(seen.size, size + 1, what);
+  };
+  let given = FULL;
+  // All within the same second: the content alone makes the difference.
+  for (const [field, value] of Object.entries({
+    ...{ title: 'Other', description: 'New', customer: 'SOFTSMITH', compliance_owner: 'Priya Das' },
+    ...{ primary_domain: 'other', other_domain: 'Farming', secondary_domain: 'banking', other_sub_domains: 'Loans' },
+    sub_domains: ['payments'],
+    ...{ regions: ['eu'], data_types: ['personal'], packs: [] },
+  })) {
+    given = { ...given, [field]: value };
+    save(given);
+    isNew(field);
+  }
+  save(given, { as: 'revision' });
+  isNew('a new revision without another word');
+  const folders = { repository_folder: inside('sdc'), output_folder: inside('sdc', 'sia') };
+  const { version } = database.get("SELECT version FROM project WHERE code = 'SDC'");
+  const profile = { ...projects.getProject(person(meera), 'SDC').data.profile, ...folders };
+  await projects.saveWithFolders(person(meera), 'SDC', { version, save: 'update', profile });
+  isNew('folders');
+  // Back to an earlier text, at another time.
+  save({ ...given, ...folders, title: 'Third' }, { folders });
+  isNew('a third title');
+  later(1);
+  save({ ...given, ...folders });
+  isNew('the second title again');
+});
+
+test('BR-PRJ-14: the mark stays the same when the project is archived and restored', async (t) => {
+  const { create, approve, projects, later, person } = await siaOf(t);
+  create(FULL);
+  const draft = projects.snapshot('SDC');
+  approve();
+  assert.deepEqual(projects.snapshot('SDC'), draft); // nobody saved anything
+  later(1);
+  projects.archiveProject(person(meera), 'SDC', { version: 2 });
+  assert.deepEqual(projects.snapshot('SDC'), draft);
+  later(1);
+  projects.restoreProject(person(meera), 'SDC', { version: 3 });
+  assert.deepEqual(projects.snapshot('SDC'), draft);
+});
+
+test('BR-PRJ-04: other modules are told about another customer once, inside the change', async (t) => {
+  const { create, projects, save, projectId, entries } = await siaOf(t);
+  create(FULL);
+  const told = [];
+  projects.onCustomerChange((transaction, given) => {
+    const { org_id } = transaction.get('SELECT org_id FROM project WHERE id = ?', [given.project.id]);
+    told.push({ ...given, inside: org_id });
+  });
+  save({ ...FULL, title: 'Other' });
+  save({ ...FULL, customer: 'aismith' });
+  assert.deepEqual(told, []);
+  const project = { id: projectId('SDC'), code: 'SDC' };
+  save({ ...FULL, customer: 'Quite New' });
+  save({ ...FULL, customer: '' }); // the owner of the platform, while there is none
+  save({ ...FULL, customer: 'SOFTSMITH' }); // which is the same organization
+  assert.deepEqual(told, [
+    { project: { ...project, org_id: 3 }, inside: 3 },
+    { project: { ...project, org_id: 1 }, inside: 1 },
+  ]);
+  const count = entries().length;
+  projects.onCustomerChange(async () => {
+    throw new Error('too late');
+  });
+  assert.throws(() => save({ ...FULL, customer: 'AISMITH' }), /onCustomerChange cannot be waited for/);
+  assert.equal(projects.findProject('SDC').org_id, 1);
+  assert.equal(entries().length, count);
+});
+
+test('BR-PRJ-04: what the activity log keeps about publishes and commits of the project gets the new customer', async (t) => {
+  const { create, save, add, projectId, database, person } = await siaOf(t);
+  create(FULL);
+  create({ code: 'OTHER', title: 'Second', customer: 'AISMITH' }, person(meera));
+  for (const code of ['SDC', 'OTHER']) {
+    const common = { org_id: 2, project_id: projectId(code) };
+    add('activity_publish', { ...common, sequence: 1, run_number: 1, last_activity_id: 1 });
+    add('repository_commit', { ...common, hash: 'a', committed_at: 'x', author_name: 'A', text: 'x' });
+  }
+  save({ ...FULL, customer: 'SOFTSMITH' });
+  for (const table of ['activity_publish', 'repository_commit'])
+    assert.deepEqual(
+      database.all(`SELECT org_id FROM ${table} ORDER BY id`).map(({ org_id }) => org_id),
+      [1, 2],
+      table,
+    );
+});

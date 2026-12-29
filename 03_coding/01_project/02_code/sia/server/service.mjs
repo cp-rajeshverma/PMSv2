@@ -21,6 +21,7 @@ import { FOLDERS, KINDS, problemText, ruleOf, savedLines } from './folder-texts.
 import { readProfile } from './profile.mjs';
 import { isUsed, projectFolders } from './project-folders.mjs';
 import { projectList } from './project-list.mjs';
+import { snapshotOf } from './snapshot.mjs';
 import * as store from './store.mjs';
 import { notCovered, suggestCode, suggestDomains, suggestPacks } from './suggest.mjs';
 
@@ -65,16 +66,9 @@ export function projectService({ database, now, activity, access, folders, excha
   access.declareFeatures(featuresOf(access.rolesInProject));
   const ofProjects = projectFolders(folders);
   const list = projectList({ database, now, access, exchange, jobs });
-  const whenArchived = [];
-  const onArchived = (...given) => {
-    for (const act of whenArchived) {
-      const result = act(...given);
-      if (typeof result?.then !== 'function') continue;
-      result.then(undefined, () => {}); // its own error would stop the server
-      throw new Error('What is done with onArchive cannot be waited for, so it has to be part of the change');
-    }
-  };
-  const steps = approvalSteps({ database, now, activity, access, list, onArchived });
+  const archiving = othersInChange('onArchive');
+  const customerChange = othersInChange('onCustomerChange');
+  const steps = approvalSteps({ database, now, activity, access, list, onArchived: archiving.tell });
   /** The project for this person, in its current revision or in another one. row: of findProject. from: where to read. */
   const answerOf = (row, person, from = database) => {
     const revision = row.number === row.revision ? undefined : row.revision_id;
@@ -232,8 +226,11 @@ export function projectService({ database, now, activity, access, folders, excha
         ...{ repositoryKey: repositoryKey(values.folders), passedAt: hasPassed ? stamp.at : null },
       });
     }
-    if (customer !== undefined) {
-      store.changeOrganization(transaction, { project: project.id, org: customer?.id ?? access.ownerId() });
+    const org = customer === undefined ? project.org_id : (customer?.id ?? access.ownerId());
+    if (org !== project.org_id) {
+      store.changeOrganization(transaction, { project: project.id, org });
+      activity.customerChanged(transaction, project.id, org);
+      customerChange.tell(transaction, { project: { id: project.id, org_id: org, code: project.code } });
     }
     return number;
   };
@@ -248,9 +245,31 @@ export function projectService({ database, now, activity, access, folders, excha
      * For modules that are built on this one, at their start: act(transaction, { project: { id, org_id, code }, person:
      * { id, name, role } }) runs inside the change that archives a project. When it throws, nothing is archived.
      */
-    onArchive(act) {
-      whenArchived.push(act);
+    onArchive: archiving.add,
+    /**
+     * The same for the change that gives a project another customer: act(transaction, { project: { id, org_id: the new
+     * customer, code } }). For the org_id of everything that belongs to the project (S04-4).
+     */
+    onCustomerChange: customerChange.add,
+    /**
+     * For modules that work in a project: { id, org_id, code }, or a refusal that says why nobody can work in it now
+     * (BR-PRJ-11). Inside a change it sees what the change sees.
+     */
+    requireApproved(code) {
+      const project = store.findProject(database, code);
+      if (!project) throw new Refusal(404, 'not_found', 'This project does not exist, or you cannot open it.');
+      if (project.is_active === 0) {
+        throw new Refusal(422, 'RULE-PRJ-20', 'The project is archived. Restore it first.');
+      }
+      if (project.status !== 'approved') throw new Refusal(422, 'not_approved', 'The project is not approved yet.');
+      return { id: project.id, org_id: project.org_id, code };
     },
+    /**
+     * What a run records when it starts: { revision, saved_at, mark, packs: [{ id, short_name, revision, mark }] }, packs in
+     * the order of the library. The mark is another one after every save, and the same after archiving and restoring. Times
+     * have whole seconds, so a save that is taken back within the same second gives the first mark again.
+     */
+    snapshot: (code) => snapshotOf(store.findProject(database, code), library().packs),
     /** For 04_user-access: { id, org_id: the customer }, or undefined. */
     findProject: (code) => store.findByCode(database, code),
     /** For 04_user-access: { code, title }, or undefined. */
@@ -571,6 +590,24 @@ export function projectService({ database, now, activity, access, folders, excha
     },
   };
   return service;
+}
+
+/** What other modules do inside a change of this one. name: of the function with which they say so. */
+function othersInChange(name) {
+  const acts = [];
+  return {
+    add: (act) => {
+      acts.push(act);
+    },
+    tell(...given) {
+      for (const act of acts) {
+        const result = act(...given);
+        if (typeof result?.then !== 'function') continue;
+        result.then(undefined, () => {}); // its own error would stop the server
+        throw new Error(`What is done with ${name} cannot be waited for, so it has to be part of the change`);
+      }
+    },
+  };
 }
 
 /** list: rows of the same table and column. */

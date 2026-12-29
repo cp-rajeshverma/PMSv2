@@ -53,7 +53,7 @@ The activity module calls no other capability. Every module uses it, so a call b
 | `ofPerson(person, projects, page)` | History of access | Both | `04_user-access` |
 | `freeze(transaction, publish)`, `addCommits(publish)` | The part for RAM, see [Publishing](#publishing) | SIA | `02_run` |
 | `replacePublished(transaction, project, part)` | Takes over what SIA published | RAM | Import |
-| `customerChanged(transaction, project, organization)` | Changes `org_id` of commits, publishes and, in RAM, published entries | Both | `01_project`, in RAM the import |
+| `customerChanged(transaction, project, organization)` | Changes `org_id` of commits, publishes and, in RAM, published entries. Built in SIA, in RAM it comes with the import | Both | `01_project`, in RAM the import |
 
 | Handed over at start | By | Until then |
 |---|---|---|
