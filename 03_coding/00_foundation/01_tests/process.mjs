@@ -6,20 +6,23 @@ import { folderWith } from './folder.mjs';
 
 export const code = resolve(import.meta.dirname, '../02_code');
 
-const running = new Set(); // the tests of this file run one after the other
+const running = new Set(); // every process that a test has started
 
 /** The settings of an installation of its own, in a temporary folder. */
 export function settings(t, app, changes = {}) {
+  let root;
   // Before the folder is removed: Windows keeps an open file, and a process that stays would keep this test open.
   t.after(() =>
     Promise.all(
-      [...running].map(({ child, ended }) => {
-        child.kill();
-        return ended;
-      }),
+      [...running]
+        .filter(({ env }) => Object.values(env).some((value) => value.startsWith(root)) || !env.DATABASE_FILE) // others run beside this test
+        .map(({ child, ended }) => {
+          child.kill();
+          return ended;
+        }),
     ),
   );
-  const root = folderWith(t, { 'data/.keep': '', 'backup/.keep': '', 'exchange/.keep': '', 'workspace/.keep': '' });
+  root = folderWith(t, { 'data/.keep': '', 'backup/.keep': '', 'exchange/.keep': '', 'workspace/.keep': '' });
   return {
     PORT: '0',
     ADDRESS: 'https://sia.example.com',
@@ -53,7 +56,7 @@ export function start(app, env, execArgv = [], file = `${code}/${app}/start.mjs`
     }
   });
   const ended = new Promise((done) => child.on('close', done));
-  const started = { child, ended };
+  const started = { child, ended, env };
   running.add(started);
   ended.then(() => running.delete(started));
   const line = (event, about = {}) =>

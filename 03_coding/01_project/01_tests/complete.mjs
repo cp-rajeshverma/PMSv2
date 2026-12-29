@@ -6,9 +6,9 @@ import { form, PEOPLE, siaOf } from './place.mjs';
 const { meera, rajesh } = PEOPLE;
 export const CHOICES = { primary_domain: 'retail', regions: ['in'], data_types: ['personal'], packs: ['dpdp'] };
 
-/** SDC, complete and with its folders, created by Rajesh, who is its project admin. Everybody is signed in. */
-export async function completeOf(t, given = {}) {
-  const sia = await siaOf(t);
+/** SDC, complete and with its folders, created by Rajesh, who is its project admin. Everybody is signed in. more: of siaOf. */
+export async function completeOf(t, given = {}, more = {}) {
+  const sia = await siaOf(t, more);
   const { send, signIn, inside, database, create, giveRole, projectId, projects, person, later } = sia;
   create({ code: 'OWN', title: 'Own' });
   giveRole(rajesh, 'project_admin', projectId('OWN'));

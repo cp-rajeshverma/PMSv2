@@ -188,6 +188,16 @@ Decided while story 23 was built, on 29 December 2026, and reported to Rajesh Ve
 | 23 | The list for RAM is also written every night at 03:00. So nobody has to repair it after the exchange folder was away. SIA never writes an empty one |
 | 23 | The page shows the newest 500 revisions. An older one opens with its address |
 
+Decided while story 24 was built, on 29 December 2026, and reported to Rajesh Verma with it.
+
+| Story | Decided |
+|---|---|
+| 24 | The key flow runs with SIA as a process of its own, in Edge and Chrome, only with the keyboard: once on a wide screen in light, once on a phone in dark |
+| 24 | In it the first person gets the link from the real command. The second one is written into the database while SIA is stopped, because nobody can be invited yet |
+| 24 | A change after the approval needs no other approval (RULE-PRJ-17), so the flow approves only once after sending back |
+| 24 | `npm run check` finds requirements and rules without a test, for each capability that is built completely. The first is `01_project` |
+| 24 | What needs a run, usage, the project selector or a page of RAM is not tested with an invented one. The [BRD](../01_mockup/01_project/02_brd/BRD.md#traceability) names the capability that brings it |
+
 ## Open points
 
 | Point | Decide with |

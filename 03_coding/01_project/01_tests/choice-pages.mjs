@@ -66,7 +66,7 @@ export const choicePageTests = (siteOf) => {
 
   return [
     [
-      'BR-PRJ-05, BR-PRJ-06: a new project takes the suggested domain, gets its packs with reasons, and is saved',
+      'BR-PRJ-05, BR-PRJ-06, RULE-PRJ-08: a new project takes the suggested domain, gets its packs with reasons, and is saved',
       async (t) => {
         const site = await onNew(t);
         const { type, until, text: textIn, texts, click, tick, packs, typedIn, tagsOf, groups, titled, ready } = site;
@@ -92,7 +92,11 @@ export const choicePageTests = (siteOf) => {
         await packs('wcag', 'dpdp');
         assert.equal(await tagsOf('dpdp'), 'Starter');
         assert.match(await textIn('[data-packs]'), /Personal data of people in India\./);
-        assert.match(await textIn('[data-packs] .note.warn'), /^Not covered by a pack\. .*e-commerce rules\. Ask the/);
+        assert.match(
+          await textIn('[data-packs] .note.warn'),
+          /^Not covered by a pack\. .*e-commerce rules\. Ask the compliance owner\.$/,
+        );
+        assert.match(await textIn('fieldset:has([data-packs])'), /The packs are checklists, not legal advice\./);
         assert.equal(await textIn('[data-packs-said]'), 'Suggested packs: DPDP Act (India), WCAG 2.2 (accessibility).');
         await tick('sub_domains', 'online-store');
         await tick('packs', 'iso-27001');

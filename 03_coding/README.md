@@ -223,12 +223,13 @@ database.change((transaction) => { ...; jobs.start(transaction, 'run_publish', {
 | Tests | S10-6 and AD-1 for the build, and every rule that has a test |
 | Contracts and examples | S03-10 for good answers and exchanged files, S05-1 in the contracts, and that every `contract.json` fits its contract |
 | Library | That the files in `library/` have no mistake, also compared with `library.json` on `main`, and that `library.json` and its schema fit them (ADR-009). A branch that left the library alone may be behind `main`. On `main` its last change is compared with what was there before, because two branches can bring the same version |
+| Requirements and tests | S09-2: in a capability that is built completely, every requirement (BR) and every rule (RULE) of its BRD has a test with the id at the beginning of its name. `COMPLETE` in `check/requirements.mjs` lists these capabilities, and the last story of a capability adds it. In all others only an id that no BRD has is a mistake. Whether the test really proves the rule is seen by the reviewer |
 | Links and words in documents | S12-2, S12-7 (links) |
 | Search for keys | S05-8 |
 
 An edited script (S04-6) and a route without a feature or schema, or with a feature that nobody declared (S05-1), stop the start of the server. Whether a table needs `version` (S04-4) is seen by the reviewer, because only the design says which tables people change.
 
-Other rules marked "Auto" are added by the story that builds what they are about: S05-7 and S11 with the first page, S09-2 with the first complete capability, and the test that goes through all declared actions (BR-ACT-01) with the first module that declares some. Until then the reviewer checks them.
+Other rules marked "Auto" are added by the story that builds what they are about: S05-7 and S11 with the first page, and the test that goes through all declared actions (BR-ACT-01) with the first module that declares some. Until then the reviewer checks them.
 
 ## Deviation
 
