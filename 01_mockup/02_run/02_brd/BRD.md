@@ -147,7 +147,7 @@ Owner: the platform admin for rules 03, 14 and 17 to 19; the project admin for t
 
 - **RULE-RUN-13 — What is published:** the active run as saved at that moment, including chunks that are not validated, each with its status.
 - **RULE-RUN-14 — One run in RAM:** RAM shows one run for each project, the one published last. Publishing another run replaces it.
-- **RULE-RUN-15 — Nothing to publish:** a run without a document, or without a change since its last publish, cannot be published.
+- **RULE-RUN-15 — Nothing to publish:** a run without a document, or without a change since its last publish, cannot be published. One exception: when RAM may show a later publish than SIA knows, for example after a restore, the same run can be published again without a change.
 - **RULE-RUN-16 — No minimum quality:** publishing needs no score and no completed review. RAM judges what it receives.
 - **RULE-RUN-17 — RAM not available:** when RAM is not deployed or cannot be reached, SIA works on. RAM shows the published records when it can read them.
 
@@ -238,3 +238,4 @@ None.
 |---|---|---|---|
 | Owner of the MVP scope | Rajesh Verma | Approved | 26 Dec 2026 |
 | Owner of the MVP scope | Rajesh Verma | RULE-RUN-05, 10, 18 and 19 made more precise after the design check | 29 Dec 2026 |
+| Owner of the MVP scope | Rajesh Verma | RULE-RUN-15: exception after a restore | 30 Dec 2026 |
