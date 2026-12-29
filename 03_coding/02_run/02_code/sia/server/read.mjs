@@ -126,7 +126,7 @@ export function reading({ database, activity, access, projects, published }) {
           active,
           documents,
           configuration,
-          published: published.ofRun(project, row),
+          published: published.ofRun(project, code, row),
           facts: [],
           notices: [
             ...noticesOfRun(code, run, active),

@@ -1,5 +1,6 @@
 // What needs more than one part: switching a run, saving into it, reading its documents and publishing it.
 import assert from 'node:assert/strict';
+import { renameSync } from 'node:fs';
 import { test } from 'node:test';
 import { PEOPLE } from '../../01_project/01_tests/place.mjs';
 import { LATER, NOT_ACTIVE, publishesOf } from './publishing.mjs';
@@ -141,9 +142,12 @@ test('RULE-RUN-13, RULE-RUN-07: RAM gets the text that people read at that momen
 test('RULE-RUN-18, RULE-RUN-11: the notices of a run come in one order: its status, publishing, the configuration', async (t) => {
   const place = await publishesOf(t, { count: 2 });
   const { published, putLater, runJobs, said, change, deactivate, step, listNotices } = place;
+  const isUnknown = async () => [(await said('RUN-001')).may_be_later, (await said('RUN-002')).may_be_later];
   await published();
+  assert.deepEqual(await isUnknown(), [false, false]);
   await putLater(6);
   await runJobs(); // the next start
+  assert.deepEqual(await isUnknown(), [true, true]);
   change((transaction) => transaction.run("UPDATE run_configuration SET mark = 'earlier' WHERE part = 'profile'"));
   const first = async (run) => (await said(run)).notices.map((text) => text.slice(0, 22));
   const [LATE, CHANGED] = [LATER.slice(0, 22), 'The configuration chan'];
@@ -165,4 +169,33 @@ test('BR-RUN-13: somebody without a role in the project reads no document, also 
   await published();
   assert.equal((await readDocument('RUN-001', DOCUMENT, { by: PEOPLE.elena })).status, 404);
   assert.equal((await readDocument('RUN-001', DOCUMENT, { by: tom })).status, 200);
+});
+
+test('RUN-07, RULE-RUN-14, RULE-RUN-20: a comparison says which run RAM shows, also after a failed publish, and gives the texts of now', async (t) => {
+  const place = await publishesOf(t, { count: 2, text: 'Published' });
+  const { save, activate, switched, published, accepted, runJobs, allAttempts, compare, outside, ofRam } = place;
+  const BOTH = 'RUN-001/RUN-002';
+  const inRam = async () => {
+    const { left, right } = (await compare(BOTH)).body.data;
+    return [left.in_ram, right.in_ram];
+  };
+  assert.deepEqual(await inRam(), [false, false]);
+  await accepted();
+  assert.deepEqual(await inRam(), [false, false]); // it is on its way
+  await runJobs();
+  assert.deepEqual(await inRam(), [false, true]);
+
+  save('A', 'Saved after that', { run: 'RUN-002' });
+  assert.equal((await ofRam()).documents[0].chunks[0].text, 'Published');
+  assert.equal((await compare(BOTH, { chunk: `${DOCUMENT}/A`, by: tom })).body.data.right, 'Saved after that');
+
+  await switched(activate, 'RUN-001');
+  save('A', 'The first');
+  renameSync(outside('exchange'), outside('gone'));
+  await accepted('RUN-001');
+  await allAttempts();
+  renameSync(outside('gone'), outside('exchange'));
+  assert.deepEqual(await inRam(), [false, true]); // the failed one replaced nothing
+  await published('RUN-001');
+  assert.deepEqual(await inRam(), [true, false]);
 });

@@ -33,9 +33,11 @@ export const whyNoPublish = (data, can) =>
 
 /**
  * "Not published yet" only when that is sure: RAM shows what was published last. So a run that started after it was never
- * published, and an earlier one can have been replaced.
+ * published, and an earlier one can have been replaced. After a restore SIA knows only its own last publish.
  */
-function lastPublished({ run, started_at, published: { in_ram, shown, changes_since: changes } }) {
+function lastPublished({ run, started_at, published: { in_ram, shown, may_be_later, changes_since: changes } }) {
+  if (may_be_later && !in_ram)
+    return `SIA does not know what RAM shows.${shown ? ` The last publish that it knows is of ${shown.run}.` : ''}`;
   if (!shown) return 'Not published yet. RAM shows nothing of this project.';
   if (!in_ram)
     return `${shown.at < started_at ? 'Not published yet' : `${run} is not in RAM`}. RAM shows ${shown.run}.`;
@@ -58,7 +60,8 @@ function unfinished({ progress: { chunks, validated }, not_validated: drafts }) 
     empty > 0 && `${count(empty, 'chunk')} ${empty === 1 ? 'has' : 'have'} no text yet.`,
   ].filter(Boolean);
 }
-function replacing({ in_ram, shown }) {
+function replacing({ in_ram, shown, may_be_later }) {
+  if (may_be_later) return 'RAM may show a later publish than SIA knows. This one replaces it.';
   if (!shown) return 'RAM shows nothing of this project yet.';
   if (!in_ram) return `It replaces ${shown.run} there.`;
   return `It replaces what was published ${timeOf(shown.at)}.`;

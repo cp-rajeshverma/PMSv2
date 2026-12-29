@@ -23,7 +23,13 @@ test('BR-RUN-09, RULE-RUN-13, RULE-RUN-16: publishing gives RAM the run as saved
   set('A', 'rework', { ...BRD, reason: 'Too short.' });
   later(1);
   const { data, can } = await accepted('RUN-001', { by: meera });
-  assert.deepEqual(data.published, { in_ram: false, shown: null, changes_since: null, state: 'waiting' });
+  assert.deepEqual(data.published, {
+    in_ram: false,
+    shown: null,
+    may_be_later: false,
+    changes_since: null,
+    state: 'waiting',
+  });
   assert.deepEqual(can.publish, { ok: false, why: 'The run is being published.' });
   assert.deepEqual(names(), []);
   await runJobs();
@@ -76,7 +82,12 @@ test('BR-RUN-09, RULE-RUN-13, RULE-RUN-16: publishing gives RAM the run as saved
     parts: {},
   });
   assert.deepEqual(await said(), {
-    ...{ in_ram: true, shown: { run: 'RUN-001', at: '2026-12-27T10:03:00Z', by: 'Meera Shah' }, changes_since: 0 },
+    ...{
+      in_ram: true,
+      shown: { run: 'RUN-001', at: '2026-12-27T10:03:00Z', by: 'Meera Shah' },
+      may_be_later: false,
+      changes_since: 0,
+    },
     ...{ state: 'idle', notices: [], publish: { ok: false, why: NO_CHANGE } },
   });
   const [{ id: _id, job_id, ...row }] = publishRows();
@@ -335,7 +346,9 @@ test('S03-4: a repeat whose answer was lost gets the run and writes nothing, bef
   await again();
   // Of somebody else it is no repeat.
   const other = await refused(() => publish('RUN-001', { ...seen, by: meera }));
-  assert.deepEqual(other.slice(0, 3), [422, 'publish_on_its_way', 'The run is being published.']);
+  assert.deepEqual(other.slice(0, 3), [
+    ...[409, 'changed', 'Rajesh V published RUN-001 in the meantime, so nothing was done.'],
+  ]);
   await runJobs();
   await again();
   assert.equal((await refused(() => publish('RUN-001', { ...seen, by: meera })))[0], 409);
@@ -349,10 +362,18 @@ test('BR-RUN-11: only one publish of a project is on its way, also of another ru
   await accepted();
   save('A', 'Two');
   const say = async (run) => (await refused(() => publish(run))).slice(0, 3);
-  assert.deepEqual(await say('RUN-001'), [422, 'publish_on_its_way', 'The run is being published.']);
+  assert.deepEqual(await say('RUN-001'), [
+    409,
+    'changed',
+    'You published RUN-001 in the meantime, so nothing was done.',
+  ]);
   await started('Second', 'RUN-001');
   save('A', 'Two', { run: 'RUN-002' });
-  assert.deepEqual(await say('RUN-002'), [422, 'publish_on_its_way', 'RUN-001 is being published.']);
+  assert.deepEqual(await say('RUN-002'), [
+    409,
+    'changed',
+    'You published RUN-001 in the meantime, so nothing was done.',
+  ]);
   const { state, publish: can } = await said('RUN-002');
   assert.deepEqual([state, can.why], ['waiting', 'RUN-001 is being published.']);
   await runJobs();
@@ -361,11 +382,15 @@ test('BR-RUN-11: only one publish of a project is on its way, also of another ru
   assert.deepEqual(numbers(), [1, 2]);
 });
 
-test('BR-RUN-11: two people publish at the same moment: one does, and the other reads why not', async (t) => {
+test('BR-RUN-11: two people publish at the same moment: one does, and the other reads who did', async (t) => {
   const { publish, publishRows } = await publishesOf(t);
   const seen = { version: 1, changes: 1, replaces: null };
   const answers = await Promise.all([rajesh, meera].map((by) => publish('RUN-001', { by, ...seen })));
-  assert.deepEqual(answers.map(({ status }) => status).sort(), [202, 422]);
+  assert.deepEqual(answers.map(({ status }) => status).sort(), [202, 409]);
+  const [first, second] = answers[0].status === 202 ? ['Rajesh V', answers[1]] : ['Meera Shah', answers[0]];
+  const { message, changed } = second.body;
+  assert.equal(message, `${first} published RUN-001 in the meantime, so nothing was done.`);
+  assert.equal(changed.by, first);
   assert.equal(publishRows().length, 1);
 });
 

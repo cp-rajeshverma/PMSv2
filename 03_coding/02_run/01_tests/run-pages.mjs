@@ -678,9 +678,21 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
         await click('[data-cancel]');
         await noDialog();
 
+        // Somebody else is faster, and the file is not written yet.
+        await click('[data-publish]');
+        await inDialog('Publish RUN-002?');
         await publishAs(site, meera, 'RUN-002');
+        await confirm();
+        const FASTER = /^Meera Shah published RUN-002 in the meantime, so nothing was done\. That was /;
+        await until("document.querySelector('[data-problem]')?.textContent.includes('Meera Shah published RUN-002')");
+        await noDialog();
         await runJobs();
+        await until("document.querySelector('#published').textContent.includes('no changes since')");
+        assert.match(await text('[data-problem]'), FASTER); // it is still true
+        assert.equal(publishesIn(site).length, 1);
         save('B', 'Third', { run: 'RUN-002' });
+        await site.again();
+        save('B', 'Fourth', { run: 'RUN-002' });
         await conflict('You changed a chunk of RUN-002');
         await click('[data-publish]');
         await inDialog('It replaces what was published today');
@@ -841,6 +853,21 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
         assert.deepEqual(await notices(), [LATER]);
         await goOn('/RUN-001', 'RUN-001');
         assert.deepEqual(await notices(), ['This run is not active.', LATER]);
+        const UNKNOWN = 'SIA does not know what RAM shows.';
+        assert.equal(await text('#published'), `${UNKNOWN} The last publish that it knows is of RUN-002.`);
+        await goOn('/RUN-002', 'RUN-002');
+        const asksFor = async (words) => {
+          await site.click('[data-publish]');
+          await site.inDialog(`chunks validated. ${words}`);
+          await site.press('Escape');
+          await site.noDialog();
+        };
+        await asksFor('RAM may show a later publish than SIA knows. This one replaces it.');
+        // A backup from before the first publish.
+        site.change((transaction) => transaction.run('UPDATE run_publish SET is_active = 0'));
+        await again();
+        assert.equal(await text('#published'), UNKNOWN);
+        await asksFor('RAM may show a later publish than SIA knows. This one replaces it.');
         assert.deepEqual(site.problems, []);
       },
     ],

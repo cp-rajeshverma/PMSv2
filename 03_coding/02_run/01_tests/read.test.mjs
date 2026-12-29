@@ -73,7 +73,7 @@ test('one run can be read, also an inactive one, and it names the active one', a
   // What later stories bring is empty, and not invented.
   assert.deepEqual(
     [data.documents, data.not_validated, data.facts, data.published],
-    [[], 0, [], { in_ram: false, shown: null, changes_since: null, state: 'idle' }],
+    [[], 0, [], { in_ram: false, shown: null, may_be_later: false, changes_since: null, state: 'idle' }],
   );
 });
 

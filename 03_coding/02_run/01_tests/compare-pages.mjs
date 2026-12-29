@@ -323,5 +323,48 @@ export const comparePageTests = ({ siteOf, people: { meera, rajesh, tom } }) => 
         assert.equal(await read("document.querySelectorAll('[data-all-same]').length"), 1);
       },
     ],
+    [
+      'RUN-07, RUN-11, RULE-RUN-14: after a publish on the page of a run, the comparison has "In RAM" at that run, and at the earlier one until then',
+      async (t) => {
+        const site = await onRuns(t, {
+          part: `${RUNS}/RUN-002`,
+          title: 'RUN-002',
+          async more({ activateRun, runs: service, person, runJobs }) {
+            activateRun('RUN-001');
+            const { version, changes } = service.getRun(person(meera), 'SDC', 'RUN-001').data;
+            await service.publishRun(person(meera), 'SDC', 'RUN-001', { version, changes, replaces: null });
+            await runJobs();
+            activateRun('RUN-002');
+          },
+        });
+        const { click, inDialog, confirm, said, goTo, titled, ready, pick, texts, text, runJobs } = site;
+        const status = () => texts('[data-glance] tbody tr:nth-child(2) td');
+        const compareBoth = async () => {
+          await goTo(RUNS);
+          await titled('Runs');
+          await ready();
+          await pick('RUN-001');
+          await pick('RUN-002');
+          await click('[data-compare]');
+          await titled(TITLE);
+          await ready();
+        };
+        await click('[data-publish]');
+        await inDialog('Publish RUN-002?');
+        assert.match(await text('dialog p'), /It replaces RUN-001 there\.$/);
+        await confirm();
+        await said('RUN-002 is being published.');
+        await compareBoth(); // while the file is not written yet
+        assert.deepEqual(await status(), ['○Inactive In RAM', '●Active']);
+        await runJobs();
+        await compareBoth();
+        assert.deepEqual(await status(), ['○Inactive', '●Active In RAM']);
+        await click('[data-glance] thead th:last-child a');
+        await titled('RUN-002');
+        await ready();
+        assert.match(await text('#published'), /no changes since/);
+        assert.deepEqual(site.problems, []);
+      },
+    ],
   ];
 };

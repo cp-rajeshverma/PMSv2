@@ -57,7 +57,7 @@ export function publishing(given) {
     return conflict(`${who} changed a chunk of ${runCode(row.number)}`, last.changed_at, name);
   };
 
-  /** RAM shows another run than the dialog named. shown: of the store, or undefined. */
+  /** Another publish since the dialog was opened: RAM shows it, or it is on its way. shown: of the store, or undefined. */
   const publishedSince = (shown, replaces, person) => {
     if (!shown) return new Refusal(409, 'changed', `RAM does not show ${replaces} any more, ${NOTHING}`);
     const { name, who } = whoDid(shown.created_by, person);
@@ -213,6 +213,9 @@ export function publishing(given) {
           if ((shown ? runCode(shown.number) : null) !== replaces) throw publishedSince(shown, replaces, person);
           const project = projects.requireApproved(code); // RULE-RUN-01, RULE-RUN-10
           const why = published.whyNot(found, code, row); // RULE-RUN-13, RULE-RUN-15
+          // The button is off while one is on its way, so the page of this person has not seen it.
+          if (why?.[0] === 'publish_on_its_way')
+            throw publishedSince(publishes.newestPublish(transaction, found.id), replaces, person);
           if (why) throw new Refusal(422, ...why);
           freeze(transaction, { project, run: row, person: { id: person.id, name: person.name, role } });
         });
