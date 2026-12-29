@@ -54,7 +54,7 @@ export const starting = ({ now, activity, access, projects, switching, reading }
         changed: [{ field: STATUS, before: '', after: 'Active' }],
         ...{ ramText: `${runCode(number)} was started`, ramItem: { kind: 'run', code: runCode(number) } },
       });
-      return reading.getRun(code, runCode(number));
+      return reading.getRun(person, code, runCode(number));
     });
   },
 });

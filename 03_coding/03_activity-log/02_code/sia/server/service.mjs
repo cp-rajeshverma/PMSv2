@@ -8,7 +8,7 @@ import {
   SENTENCE,
   searchText,
 } from '../../packages/writing.mjs';
-import { addEntry, changeOrganization } from './store.mjs';
+import { addEntry, changeOrganization, latestOfRun } from './store.mjs';
 
 const STAGES = [
   'Initiation & Governance',
@@ -73,8 +73,11 @@ function checkRamPart({ action, ramType }, entry) {
 
 const runCode = (number) => `RUN-${String(number).padStart(3, '0')}`;
 
+/** What stands in the place of the role when SIA acted without a person (RULE-ACT-05). */
+const BY_ITSELF = 'by itself';
+
 /** The activity log of SIA. The start makes one and hands it to the modules. */
-export function activityService({ now }) {
+export function activityService({ database, now }) {
   const actions = actionList({ parts: ['area', 'ramType'], check: checkDeclaration });
   return {
     /**
@@ -117,6 +120,14 @@ export function activityService({ now }) {
       });
       transaction.entryWritten();
     },
+    /**
+     * For the page of a run: its latest entries, the newest first, as [{ at, by, role, text }]. project: its id. run: its
+     * number. Inside a change it also gives the entries of that change.
+     */
+    ofRun: (project, run, count) =>
+      latestOfRun(database, { project, run, count }).map(({ created_at, user_name, role, text }) => ({
+        ...{ at: created_at, by: user_name, role: role ?? BY_ITSELF, text },
+      })),
     /**
      * For 01_project, inside the change that gives a project another customer: its publishes and commits belong to that
      * organization then. project, organization: ids. Entries have none, because they never change (RULE-ACT-03).

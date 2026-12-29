@@ -49,7 +49,7 @@ The activity module calls no other capability. Every module uses it, so a call b
 |---|---|---|---|
 | `declare(actions)` | Makes the actions of a module known at start, see [Writing](#writing) | Both | Every module |
 | `write(transaction, entry)` | Adds one entry | Both | `01_project` |
-| `ofRun(project, run, 8)` | The latest entries of a run, for its page | SIA | `02_run` |
+| `ofRun(project, run, count)` | The latest entries of a run, for its page, as `{ at, by, role, text }`. `project` is its id, `run` its number. An entry by SIA itself has the role "by itself" | SIA | `02_run` |
 | `ofPerson(person, projects, page)` | History of access | Both | `04_user-access` |
 | `freeze(transaction, publish)`, `addCommits(publish)` | The part for RAM, see [Publishing](#publishing) | SIA | `02_run` |
 | `replacePublished(transaction, project, part)` | Takes over what SIA published | RAM | Import |
@@ -224,7 +224,7 @@ These times are from the tables before 28 December. The indexes are the same, so
 ## Order of building
 
 1. Foundation, before the first story of `01_project`: tables, `declare`, `write`, and the change that needs an entry. SIA and RAM. Built, and changed to these tables by a new script.
-2. Activity in SIA: list, filters, pages, whole platform; latest entries on the run page.
+2. Activity in SIA: list, filters, pages, whole platform; latest entries on the run page (`ofRun` is built, with story 26).
 3. History for RAM without commits: freeze, contract, import, page in RAM.
 4. Commits.
 5. Working sessions, with `06_usage`.

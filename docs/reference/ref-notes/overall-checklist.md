@@ -21,6 +21,7 @@
 - [ ] **Prove the tests of a rule by breaking the code on purpose:** in a copy, never in the repository. A break that no test notices needs a test.
 - [ ] **Measure a speed that the design promises again as soon as the real tables exist:** at full size and on disk. The nightly look at the rows of runs was planned with 43 ms and first took 1.2 seconds.
 - [ ] **A test that loses an answer names the request whose answer is lost:** the page also sends requests by itself, for example for suggestions. On a slow moment one of them takes the lost answer, and the test fails without an error in the code.
+- [ ] **When agents work side by side, agree before the start who owns which file and which field:** two stories in one capability then gave only three small merge conflicts.
 - [ ] **Run both browser files of a capability before `npm run check`:** in Edge and in Chrome. They show a wrong test in a few minutes, and the full check is not started for nothing.
 - [ ] **Verify coding CLI hooks & versions:**
   - [ ] Confirm `antigravity` (`agy >= 1.1.3`), `claude` (`>= 2.1.78` if used, for `StopFailure` hook support), and/or `gemini` (`>= 0.46`) are installed on `PATH`.

@@ -41,10 +41,15 @@ flowchart LR
 
 | Function | Does | First used by |
 |---|---|---|
-| `requireActive(project)` | The active run, or an error with RULE-RUN-07 | Every stage |
-| `saveChunk(...)` | Saves a text. The first save of a document brings its code, type, title, stage and complete chunk list, which the stage owns, see [Saving a chunk](#saving-a-chunk) | Every stage |
-| `setStatus(chunk, status, reason)` | Changes the status and counts the change. "Validated" locks the text | `10_review`, stages |
+| `requireActive(code, run)` | The active run of a project, or an error with RULE-RUN-07. `run` is the one that the page shows, and can be left out | Every stage |
+| `readChunk(code, run, document, chunk)` | Text, status, reason, version of the chunk and revision of the document. Also of an inactive run. `null` when the run does not have the document yet | Every stage |
+| `configurationMarks(code)` | The marks of the configuration of now. The stage keeps them with a prompt and hands them back with the text | Every stage |
+| `change(work)` | The transaction in which a stage saves, together with something of its own, see [Repeats](#repeats-and-archived-projects) | Every stage |
+| `saveChunk(transaction, person, code, {...})` | Saves a text. The first save of a document brings its code, type, title, stage, position and complete chunk list, which the stage owns, see [Saving a chunk](#saving-a-chunk) | Every stage |
+| `setStatus(transaction, person, code, {...})` | Changes the status and counts the change. "Validated" locks the text. See [Status of a chunk](#status-of-a-chunk) | `10_review`, stages |
 | `register(...)` | Adds a later module, see below | `06_usage`, `10_review`, `15_quality` |
+
+The stage has a feature of its own for saving. So the stage looks up the role again inside the change and hands over the person with it. The run module does not check who may save.
 
 A module that is built later registers what it adds. The run module asks all of them and does not know who they are (S01-4).
 
@@ -95,12 +100,12 @@ All rules are in the service (ADR-010). The last column names the function that 
 | 04 Starts empty | Starting writes no document | `startRun` |
 | 05 Configuration is recorded | One row for each part with the text people read and a mark. No function changes them | `startRun` |
 | 06 One active run | Every other run of the project is switched off in the same transaction | `startRun`, `activateRun` |
-| 07 Where drafts go | `requireActive` in every save | `requireActive` |
+| 07 Where drafts go | `requireActive` in every save and every change of a status. The page names its run, so a text never gets into another one | `requireActive` |
 | 08 Unsaved text | The save is refused, the page keeps the text in `keep` (AD-12) | Page |
-| 09 Two people at once | `version`, and `replaces`: the run that the dialog named. If either is outdated, 409. A repeat by the same person whose answer was lost gets the run, see [Repeats](#repeats-and-archived-projects) | Every action on a run |
-| 10 Archived project | The run module registers with `onArchive` of the project service. Its entry gives the archiving as reason | `onArchive` |
+| 09 Two people at once | `version`, and `replaces`: the run that the dialog named. If either is outdated, 409 with who did what and when. A repeat by the same person whose answer was lost gets the run, see [Repeats](#repeats-and-archived-projects) | Every action on a run |
+| 10 Archived project | The run module registers with `onArchive` of the project service. Its entry says "deactivated the run, because the project was archived" | `archive`, called by `onArchive` |
 | 11 What counts | The mark changes with every save of that part | `getRun` |
-| 12 Effect | Each text keeps the marks it was built with | `saveChunk` |
+| 12 Effect | Each text keeps the marks it was built with. They are those of its prompt, because the project can change before the text is saved | `configurationMarks`, `saveChunk` |
 | 13 What is published | [Publishing](#publishing) freezes the run in the transaction | `publishRun` |
 | 14 One run in RAM | A publish replaces everything RAM showed for the project | Import in RAM |
 | 15 Nothing to publish | No document, or RAM shows this run and `changes` is the same | `publishRun` |
@@ -137,24 +142,53 @@ In one transaction: the role is looked up again, the project is approved and not
 - **Two entries** (RULE-ACT-01): "deactivated the run, because RUN-004 was started" for the earlier run, "started the run" for the new one. Both also have a sentence for RAM. The one about the earlier run does not name the new one there, because RAM shows nothing of a run that nobody published (RULE-ACT-18).
 - **The entry has no purpose.** An entry stays when the run is deleted, and the purpose does not.
 
+### Activating and deactivating
+
+In one transaction, in this order: the role is looked up again, the run exists, it is no [repeat](#repeats-and-archived-projects), `version` and `replaces` are what the page saw, the project is approved and not archived, and the run does not have the wanted status already. So a page that is outdated because of the archiving reads who deactivated the run, and not only that the project is archived.
+
+- **Activating the active run, or deactivating an inactive one,** is refused with 422 when the page was up to date.
+- **Two entries** when another run was active: "deactivated the run, because RUN-002 was activated" and "activated the run". Both have a sentence for RAM that names only their own run.
+- **`can`** gives the same reasons before anybody tries: first the role, then the project, then the status.
+
 ### Repeats and archived projects
 
-- **A repeat** of activating or deactivating is one when the version is one higher than the page saw, the run has the wanted status, and the same person made the last change. It gets the run, not 409, as the steps in [`01_project`](../../01_project/01_solution/solution.md#steps-of-the-approval) do. A repeat of publishing is one when the newest publish is of this run, by this person and with the same `changes`, and has not failed.
+- **A repeat** of activating or deactivating is one when the version is one higher than the page saw, the run has the wanted status, and the same person made the last change. It gets the run, not 409, as the steps in [`01_project`](../../01_project/01_solution/solution.md#steps-of-the-approval) do. This also holds when the same person made the last change in another way, for example by archiving the project. A repeat of publishing is one when the newest publish is of this run, by this person and with the same `changes`, and has not failed.
+- **A repeat of saving a chunk or setting its status** is one when the version of the chunk is one higher than the page saw, the same person made the last change, and text, marks and button, or status and reason, are the same. It gets the saved state. Nothing is written, also nothing that the stage saves in the same change. So a stage uses `change` of the run service. A person saves only one chunk, or sets one status, in each change: a second one would be lost with the repeat, without anybody knowing. SIA can mark other chunks as "Needs regeneration" in the same change.
 - **In an archived project** nothing about a run can change: no start, activation, publish or deletion, and no saved text. Everything can be read. A publish that was on its way when the project was archived is still written.
 
 ### Saving a chunk
 
-In one transaction: the run is active, the chunk has the version and the document the revision that the page saw, then
+In one transaction: the project is approved and not archived, the run of the page is active, the chunk has the version and the document the revision that the page saw, then
 
-1. "Save" writes into the current revision of the document. If the text of this chunk in that revision is locked, the document first gets the next revision.
+1. "Save" writes into the current revision of the document. If the text of this chunk in that revision is locked, the document first gets the next revision. That text can come from an earlier revision, when the chunk did not change since.
 2. "Save as revision" always starts the next revision.
 3. The chunk becomes a draft, `changes` goes up, the activity entry is written.
 
+- **The first save of a document** makes it with all its chunks. It starts with `r0.1`, whichever button was used. When two people do it at once, the second gets 409, also for another chunk.
+- **A save without a difference** is written and counts, because the stage may save something of its own with it.
+- **Text:** line breaks become one kind, and characters that nobody can see are removed. Spaces and tabs stay, because they mean something in Markdown. An empty text is refused. The contract of each stage sets the most characters.
+- **A wrong chunk list** is a mistake in the code of the stage, and not an answer to a person.
+- **The entry** of a save is never for RAM. It names the document, the chunk and the revision.
+
 After that, a job writes the file `runs/<run>/<document>-<revision>.md`. If the file on disk is not the one SIA wrote last, it is left alone and the document shows "changed by hand" (AD-5). Other line endings do not count, because Git can change them. A missing file is written again.
+
+Until story 29 writes files, every document says "waiting".
 
 **How writing ended** is kept in `document_file`: written, waiting, or `problem` with `failed` or `changed_by_hand`. The card of the document shows it. The next save of the document tries again, and so does a job every night at 04:00 for every file of an existing run that is not written, or is missing. The database stays the truth, so nothing is lost meanwhile.
 
 The server can stop between writing the file and saving its hash. So the job saves the new hash as `next_hash` before it writes, and moves it to `hash` after. When it finds a `next_hash` of an earlier attempt, it first looks which of the two the file has. Otherwise SIA would take its own file for a change by hand.
+
+### Status of a chunk
+
+| To | From | Reason | Type in RAM |
+|---|---|---|---|
+| Draft | Only by saving a text | Removes the earlier one | – |
+| In review | Draft | – | Status change |
+| Validated | Draft, in review | – | Review |
+| Rework | In review, validated | Needed | Review |
+| Needs regeneration, set by SIA | Draft, in review, validated, rework | Needed | Status change |
+
+Anything else is refused with 422, also every status for a chunk without a text. A validated text stays locked when it is sent back or needs regeneration.
 
 ### Configuration
 
@@ -251,6 +285,16 @@ While a run is frozen, other requests wait. A quarter of a second in the largest
 | Another customer for a project with 22 runs and 5,960 chunks | 0.6 s |
 | Look every night for rows that point to nothing | 0.6 s, measured on 29 December 2026 on disk with 102,000 texts |
 
+**Tried on 29 December 2026** with the code of story 28, on disk with 102,000 chunks of 4,000 characters:
+
+| Action | Middle value | Slowest |
+|---|---|---|
+| Save one chunk | 1.6 ms | 8.5 ms |
+| List of 20 runs with progress | 0.4 ms | 2.2 ms |
+| One run with 2,000 chunks | 2.6 ms | 5.2 ms |
+
+A save takes a little longer than in the first trial. This is accepted: nobody notices it.
+
 Other requests wait while a project gets another customer. This is accepted, because it is rare and only possible while no user of the earlier customer has a role in the project.
 
 ## Order of building
@@ -296,6 +340,10 @@ Changed on 27 December 2026, as approved by Rajesh Verma with story 7 of the cod
 Changed on 28 December 2026, after decisions of Rajesh Verma on the database: tables without rules and with the common columns, the active run as `is_active`, the row of a deleted run stays, `run_counter` and `run_file_removal` are gone, and features instead of roles.
 
 Changed on 29 December 2026, after the design check before story 25, as approved by Rajesh Verma: addresses with the project, archived projects and repeats, locked features, the folder of each file and how its writing ended, a publish that hangs or fails, [after a restore](#after-a-restore), older files in the exchange folder, and what waits for other capabilities. In the contract: the status of a chunk when reading a document, no earlier revisions there, and the text for a missing purpose.
+
+Changed on 29 December 2026 with story 28: what stages may call, [saving a chunk](#saving-a-chunk), [status of a chunk](#status-of-a-chunk), its repeats, and the measured speed.
+
+Changed on 29 December 2026 with story 26: [activating and deactivating](#activating-and-deactivating). In the contract: 422 for deactivating, and the text of the example of a conflict.
 
 Changed on 29 December 2026 with story 25: [starting](#starting), the day and the packs in the [configuration](#configuration), and the time of the nightly look. In the contract: 404 for starting a run, as every other route of a project has it.
 

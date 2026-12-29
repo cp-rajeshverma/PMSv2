@@ -21,7 +21,9 @@ test('BR-RUN-01, BR-RUN-02: the list has every run with its purpose, the newest 
   await started('Two', 'RUN-001');
   const { body } = await get('');
   const nothing = { in_ram: false, progress: { documents: 0, chunks: 0, validated: 0 } };
-  const can = { activate: NOT_YET, deactivate: NOT_YET, publish: NOT_YET, delete: NOT_YET };
+  const notYet = { publish: NOT_YET, delete: NOT_YET };
+  const ACTIVE = { ok: false, why: 'The run is already active.' };
+  const INACTIVE = { ok: false, why: 'The run is not active.' };
   assert.deepEqual(body.data, [
     {
       run: 'RUN-002',
@@ -30,7 +32,7 @@ test('BR-RUN-01, BR-RUN-02: the list has every run with its purpose, the newest 
       ...nothing,
       started_at: '2026-12-27T10:01:00Z',
       version: 1,
-      can,
+      can: { activate: ACTIVE, deactivate: { ok: true }, ...notYet },
     },
     {
       run: 'RUN-001',
@@ -39,7 +41,7 @@ test('BR-RUN-01, BR-RUN-02: the list has every run with its purpose, the newest 
       ...nothing,
       started_at: '2026-12-27T10:00:00Z',
       version: 2,
-      can,
+      can: { activate: { ok: true }, deactivate: INACTIVE, ...notYet },
     },
   ]);
   assert.deepEqual([body.active, body.more], ['RUN-002', false]);
@@ -69,8 +71,8 @@ test('one run can be read, also an inactive one, and it names the active one', a
   );
   // What later stories bring is empty, and not invented.
   assert.deepEqual(
-    [data.documents, data.not_validated, data.facts, data.notices, data.activity, data.published],
-    [[], 0, [], [], [], { in_ram: false, shown: null, changes_since: null, state: 'idle' }],
+    [data.documents, data.not_validated, data.facts, data.notices, data.published],
+    [[], 0, [], [], { in_ram: false, shown: null, changes_since: null, state: 'idle' }],
   );
 });
 

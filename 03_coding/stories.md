@@ -64,9 +64,9 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 | No. | Story | Needed for | State |
 |---|---|---|---|
 | 25 | Tables, start, list and read a run. In `01_project`: `requireApproved`, `snapshot`, `onCustomerChange`, with `customerChanged` of the activity log. Server | BR-RUN-01, 02, RULE-RUN-01 to 06 | Done, `00c3438` |
-| 26 | Activate, deactivate, conflict and repeat, archiving a project, changed configuration, latest activity of a run (`ofRun`). Server | BR-RUN-03 to 05, 07, RULE-RUN-06, 09 to 11 | Open |
+| 26 | Activate, deactivate, conflict and repeat, archiving a project, changed configuration, latest activity of a run (`ofRun`). Server | BR-RUN-03 to 05, 07, RULE-RUN-06, 09 to 11 | Done, `0d43bd8` |
 | 27 | Project selector and the page Runs, with "New run", "Activate" and "Deactivate". Runs as first page, addresses with the project, link from an archived project | RUN-01 to 03, 08, 09, BR-PRJ-11, RULE-RUN-01, 02, 06, 09 | Open |
-| 28 | Save chunks, status, revisions and locks, with the test stage. Server | BR-RUN-01, 04 to 06, RULE-RUN-07, 08, 12 | Open |
+| 28 | Save chunks, status, revisions and locks, with the test stage. Server | BR-RUN-01, 04 to 06, RULE-RUN-07, 08, 12 | Done, `571512a` |
 | 29 | Files of documents, only in the output folder, also after the project got another one. With `outputFolder`. Server | BR-PRJ-10, RULE-PRJ-13, AD-5 | Open |
 | 30 | Run page, and reading a document | RUN-04, 05, BR-RUN-06, 07, RULE-RUN-07, 11 | Open |
 | 31 | Publish: freeze, write the file, failure, after a restore. Server | BR-RUN-09, 11, RULE-RUN-13 to 17 | Open |
@@ -74,6 +74,16 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 | 33 | Delete a run, also from the output folder and the exchange folder. Server and page | RUN-10, BR-RUN-12, RULE-RUN-03, 18, 19 | Open |
 | 34 | Compare two runs. Server and page | RUN-07, BR-RUN-08, RULE-RUN-20, 21 | Open |
 | 35 | Key flow in Edge and Chrome, and every requirement and rule with its test. `02_run` joins the complete capabilities in `check/requirements.mjs` | S09-2, S09-3 | Open |
+
+**Order from story 27 on**, decided by Rajesh Verma on 29 December 2026:
+
+| Session | Stories | Why |
+|---|---|---|
+| 1 | 27 and 29 side by side | One is pages, the other is server |
+| 2 | 30 and 31 side by side | One is pages, the other is server |
+| 3 | 32 and 34 side by side | Different pages. 34 needs the page Runs from 27 |
+| 4 | 33 alone | Touches files, publishing and both pages |
+| 5 | 35 alone | Tests everything together |
 
 ## After the foundation
 
@@ -232,8 +242,24 @@ Decided while story 25 was built, on 29 December 2026, and reported to Rajesh Ve
 | 25 | The entry about a started run does not contain its purpose. The mockup of the activity log shows one |
 | 25 | A change of the active run that the person has not seen is refused with who changed it and when |
 | 25 | Until their stories come, a run has no documents, progress, publish, facts, notices or latest activity, and each of its buttons says "SIA cannot do this yet." |
-| 26, 28 | Until story 26 is there, archiving leaves the active run active. Starting is refused by the project itself. Story 28 asks `requireApproved` before it saves, too |
 | 30 | The page needs words for a pack that shows another revision and still says "Same", because only its confirmation is new |
+
+Decided while stories 26 and 28 were built, on 29 December 2026, and reported to Rajesh Verma with them. Details are in the [design](../02_design/02_run/01_solution/solution.md#activating-and-deactivating).
+
+| Story | Decided |
+|---|---|
+| 26 | Activating the active run, or deactivating an inactive one, is refused with 422. The contract got this answer for deactivating |
+| 26 | A page that is outdated because the project was archived reads who deactivated the run |
+| 26 | The sentence of an entry says why a run was deactivated: because of another run, or because the project was archived |
+| 26 | The notice about a changed configuration also stands on inactive runs |
+| 28 | The page names its run when it saves. When another run is active by now, nothing is saved, so a text never gets into the wrong run |
+| 28 | A repeat of a save gets the saved state and writes nothing, also nothing of the stage. So a stage saves inside `change` of the run service |
+| 28 | A person saves one chunk in each change. SIA can mark others as "Needs regeneration" in it |
+| 28 | A validated text is locked in every revision that shows it, also when it was written in an earlier one |
+| 28 | A stage gets the marks of the configuration with its prompt, and hands them back with the text |
+| 28 | Which status can follow which is in the [design](../02_design/02_run/01_solution/solution.md#status-of-a-chunk). Sending back and "Needs regeneration" need a reason |
+| 28 | Who may save is decided by the stage, with its own feature |
+| 28 | Until story 29, every document says that its file is waiting. No file, row or job is made |
 
 ## Open points
 

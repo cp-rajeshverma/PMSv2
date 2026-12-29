@@ -1,7 +1,7 @@
 // What is recorded about the configuration of a run, and when it counts as changed.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { comparedParts, partsOf } from '../02_code/sia/server/configuration.mjs';
+import { comparedParts, noticesOf, partsOf } from '../02_code/sia/server/configuration.mjs';
 
 const DPDP = { id: 'dpdp', short_name: 'DPDP', revision: 'r0.1', mark: 'a' };
 const ISO = { id: 'iso', short_name: 'ISO 27001', revision: 'r0.2', mark: 'b' };
@@ -16,4 +16,12 @@ test('RULE-RUN-05: a pack counts as changed with another text for prompts, and n
   assert.deepEqual(isChanged([DPDP, { ...ISO, revision: 'r0.3', mark: 'c' }]), [false, true]);
   // A confirmation gives a new revision with the same text for prompts.
   assert.deepEqual(isChanged([DPDP, { ...ISO, revision: 'r0.3' }]), [false, false]);
+});
+
+test('RULE-RUN-11, RULE-RUN-12: one changed part is enough for the notice, whichever it is', () => {
+  const noticeWith = (now) => noticesOf(comparedParts(parts([DPDP]), now)).map(({ kind }) => kind);
+  assert.deepEqual(noticeWith(parts([DPDP])), []);
+  assert.deepEqual(noticeWith(parts([ISO])), ['warn']);
+  const [profile, packs] = parts([DPDP]);
+  assert.deepEqual(noticeWith([{ ...profile, mark: 'n' }, packs]), ['warn']);
 });
