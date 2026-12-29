@@ -52,7 +52,7 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 | 18 | Project page with the part "Your idea" and a suggested code, unsaved text, and another person in the same browser | PRJ-01, PRJ-02, PRJ-11, PRJ-13, AD-12 | Done, `de6981f` |
 | 19 | Folders: default, choose, check, create | PRJ-06, PRJ-07, PRJ-15, PRJ-16 | Done, `bd1ef22` |
 | 20 | Library, loading part, of `08_configuration`. Its [design](../02_design/08_configuration/01_solution/solution.md) is approved. Server only | AD-14, stories 21 and 22 | Done, `9e459b8` |
-| 21 | Domains, regions, data types, packs and their suggestions | PRJ-03 to PRJ-05, PRJ-17 | Planned |
+| 21 | Domains, regions, data types, packs and their suggestions | PRJ-03 to PRJ-05, PRJ-17 | Done, `aa7754c` |
 | 22 | Send, withdraw, send back, approve, read earlier revisions | PRJ-12 | Planned |
 | 23 | Archive, restore, and the project list for RAM | PRJ-14 | Planned |
 | 24 | Key flow in Edge and Chrome, and every rule with its test | S09-2, S09-3 | Planned |
@@ -165,6 +165,7 @@ Decided while story 21 was built, on 29 December 2026, and reported to Rajesh Ve
 | 21 | The server remembers every removed pack, also when a request forgets it. Only choosing it again takes that back |
 | 21 | A pack that only SIA ticked is no unsaved text. Until the next save it says "not saved yet" |
 | 21 | "Other" needs its description before sending, also as secondary domain |
+| 21 | After a save the page loads the lists again only when the project has a pack that it does not know. So nobody waits for them |
 | 21 | "Configuration in force" shows profile, packs with their revision, and compliance owner. Models follow with their capability |
 
 ## Open points
