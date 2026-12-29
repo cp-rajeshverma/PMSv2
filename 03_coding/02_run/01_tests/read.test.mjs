@@ -122,3 +122,25 @@ test('reading changes nothing', async (t) => {
   await get('/RUN-001');
   assert.deepEqual(everything(), before);
 });
+
+test('RULE-RUN-01, RULE-RUN-10: the list says when no run is active, and when nobody can work in the project', async (t) => {
+  const { started, get, setProject, create, person, runs } = await runsOf(t);
+  const noticesFor = async (by, code) => {
+    const { notices, can, data } = (await get('', { by, code })).body;
+    return [notices.map(({ kind, text }) => [kind, text.split('. ')[0]]), can.start.why, data[0]?.can.activate.why];
+  };
+  await started('One');
+  assert.deepEqual((await noticesFor(rajesh))[0], []);
+  runs.deactivateRun(person(rajesh), 'SDC', 'RUN-001', { version: 1 });
+  const ask = ['Ask a project admin to start a run.', 'Ask a project admin to activate or deactivate a run.'];
+  assert.deepEqual(await noticesFor(tom), [[['warn', 'No run is active']], ...ask]);
+  assert.deepEqual(await noticesFor(rajesh), [[['warn', 'No run is active']], undefined, undefined]);
+  setProject('is_active = 0');
+  // For everybody the same: a project admin could not help either.
+  const ARCHIVED = 'The project is archived. Restore it first.';
+  for (const by of [tom, rajesh, meera])
+    assert.deepEqual(await noticesFor(by), [[['info', 'This project is archived']], ARCHIVED, ARCHIVED]);
+  create({ code: 'OTHER', title: 'Other' }, person(meera, 'Platform admin'));
+  const notYet = [[['info', 'This project is not approved yet']], 'The project is not approved yet.', undefined];
+  assert.deepEqual(await noticesFor(meera, 'OTHER'), notYet);
+});

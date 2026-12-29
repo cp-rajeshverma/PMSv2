@@ -56,7 +56,7 @@ async function siteOf(t, { isEmpty = false, files } = {}) {
     await press('Enter');
     await titled(title);
   };
-  const signedIn = async (id, title = SETUP, part = '') => {
+  const signedIn = async (id, title = SETUP, part = title === SETUP ? '#/setup' : '') => {
     await open(`${address}/${part}`);
     await enter(id, title);
     if (title === SETUP) await until("document.querySelector('.skel') === null");
@@ -77,12 +77,11 @@ async function siteOf(t, { isEmpty = false, files } = {}) {
 
 const tests = [
   [
-    'PRJ-10: the first page of a platform admin is the list of all projects, archived ones last',
+    'PRJ-10: a platform admin sees the list of all projects, archived ones last',
     async (t) => {
       const { goTo, titled, signedIn, codes, texts, text, menu, read, problems } = await siteOf(t);
       await signedIn(meera);
-      assert.equal(await read('location.hash'), '#/setup');
-      assert.deepEqual(await menu(), [SETUP, 'Your account']);
+      assert.deepEqual(await menu(), ['Runs', SETUP, 'Your account']);
       assert.equal(await text('.side [aria-current] .t'), SETUP);
       assert.deepEqual(await texts('.crumb li'), ['Configuration', SETUP]);
       assert.deepEqual(await codes(), ['SDC', 'OCP', 'OWN', 'OLD']);
@@ -98,7 +97,7 @@ const tests = [
       assert.equal(await text('[data-count]'), '4 projects');
       const links = await read("[...document.querySelectorAll('#view a')].map((one) => one.getAttribute('href'))");
       assert.deepEqual(links, ['#/setup/new', '#/setup/SDC', '#/setup/OCP', '#/setup/OWN', '#/setup/OLD']);
-      await goTo('#/no-project'); // only for somebody without a role
+      await goTo('#/no-project'); // only while no project is approved
       await titled('Page not found');
       assert.deepEqual(problems, []);
     },
@@ -132,21 +131,21 @@ const tests = [
     },
   ],
   [
-    'team members and reviewers get "Your account", and the address of the setup says whom to ask',
+    'team members and reviewers get no Project setup, and its address says whom to ask',
     async (t) => {
       const { signedIn, menu, goTo, titled, until, text, giveRole, projectId, read } = await siteOf(t);
       giveRole(tom, 'team_member', projectId('SDC'));
       giveRole(tom, 'architect', projectId('OCP'));
-      await signedIn(tom, 'Your account');
-      assert.deepEqual(await menu(), ['Your account']);
+      await signedIn(tom, 'Runs');
+      assert.deepEqual(await menu(), ['Runs', 'Your account']);
       await goTo('#/setup');
       await titled(SETUP);
       await until("document.querySelector('.state') !== null");
       assert.equal(await text('.state h2'), 'This area is for project admins');
       assert.equal(await text('.state p'), 'Ask a project admin to make a change, or to give you access.');
-      assert.equal(await read("document.body.textContent.includes('Capability')"), false);
+      assert.equal(await read("document.querySelector('#view').textContent.includes('Capability')"), false);
       await read("document.querySelector('.state button').click()");
-      await titled('Your account');
+      await titled('Runs');
     },
   ],
   [
@@ -169,11 +168,12 @@ const tests = [
     },
   ],
   [
-    'an initiator without a project gets "Your account"',
+    'an initiator without a project reads that none is approved yet',
     async (t) => {
-      const { signedIn, menu, giveRole } = await siteOf(t);
+      const { signedIn, menu, giveRole, text } = await siteOf(t);
       giveRole(paul, 'initiator');
-      await signedIn(paul, 'Your account');
+      await signedIn(paul, 'No approved project');
+      assert.equal(await text('.state h2'), 'No project is approved yet');
       assert.deepEqual(await menu(), ['Your account']);
     },
   ],
@@ -346,7 +346,7 @@ const tests = [
       await until("document.querySelector('.state h2')?.textContent === 'This area is for project admins'");
       assert.equal(await text('table'), undefined);
       await read("document.querySelector('.state button').click()");
-      await titled('Your account'); // still a team member in SDC
+      await titled('No approved project'); // still a team member in SDC
       assert.deepEqual(await menu(), ['Your account']);
     },
   ],

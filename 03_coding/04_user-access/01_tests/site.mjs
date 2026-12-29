@@ -5,6 +5,7 @@ import Ajv from 'ajv/dist/2020.js';
 import { readContracts } from '../../00_foundation/02_code/contract-files.mjs';
 import { createLog } from '../../00_foundation/02_code/packages/log.mjs';
 import { createServer } from '../../00_foundation/02_code/packages/server.mjs';
+import projectContract from '../../01_project/02_code/sia/server/contract.json' with { type: 'json' };
 import { accessApi } from '../02_code/sia/server/service.mjs';
 import { peopleOf } from './place.mjs';
 
@@ -38,6 +39,15 @@ const PROJECTS = new Map([
   [2, { code: 'SDC', title: 'Software Development Center' }],
 ]);
 
+/** The pages of SIA ask for the approved projects before the first one. Here none is approved. */
+const { listProjects } = projectContract.operations;
+const noProjects = {
+  contract: { ...projectContract, operations: { listProjects: { ...listProjects, feature: 'signed_in' } } },
+  handlers: {
+    listProjects: () => ({ data: [], more: false, waiting: 0, can: { create: { ok: false, why: 'Not here.' } } }),
+  },
+};
+
 /**
  * The server of SIA with eight people. Everybody who has signed up has the same password.
  * origin and pages: for a test in a browser.
@@ -57,7 +67,7 @@ export async function siteOf(t, { origin: address = ORIGIN, pages } = {}) {
     features: access.saveFeatures(),
     database,
     now,
-    apis: [accessApi(access)],
+    apis: [accessApi(access), noProjects],
   });
   t.after(() => server.close());
   const send = async (method, url, { body, cookie, network = '192.0.2.7', origin = ORIGIN } = {}) => {

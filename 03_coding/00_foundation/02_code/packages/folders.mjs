@@ -25,8 +25,11 @@ const TIME_FOR_PLACE = 1000; // milliseconds
 const PAUSE_AFTER_PROBLEM = 60_000;
 const STANDARD = ['01_mockup', '02_design', '03_coding', 'docs'];
 
-/** Git can change the line endings of a file in the repository. That is no change by a person. */
-const hashOf = (text) => createHash('sha256').update(text.replaceAll('\r\n', '\n')).digest('hex');
+/**
+ * The hash of a text as "read" and "write" give it. Git can change the line endings of a file in the repository. That is
+ * no change by a person.
+ */
+export const hashOf = (text) => createHash('sha256').update(text.replaceAll('\r\n', '\n')).digest('hex');
 
 /**
  * Where a folder of the platform is. It can be on a computer that is switched off, and project folders have to work then

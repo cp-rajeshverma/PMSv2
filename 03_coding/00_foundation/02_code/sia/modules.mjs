@@ -27,6 +27,6 @@ export function modulesOf({ database, now, settings, folders, exchange, jobs, lo
     ...{ database, now, activity, access, folders, exchange, jobs },
     library: library.current,
   });
-  const runs = runService({ database, now, activity, access, projects });
+  const runs = runService({ database, now, activity, access, projects, folders, jobs });
   return { access, projects, library, runs };
 }

@@ -1,5 +1,6 @@
 // The runs of SIA. Every rule about them is in this folder (ADR-010). Other modules use only this file.
 import contract from './contract.json' with { type: 'json' };
+import { documentFiles } from './document-files.mjs';
 import { featuresOf } from './features.mjs';
 import { reading as readingOf } from './read.mjs';
 import { SAVE_ACTIONS, saving } from './save.mjs';
@@ -9,9 +10,9 @@ import { SWITCH_ACTIONS, switching as switchingOf } from './switch.mjs';
 
 /**
  * Each kind of action has a file of its own, and gets the parts that it needs. projects: the service of 01_project.
- * access: the one of 04_user-access.
+ * access: the one of 04_user-access. folders: the project folders. jobs. A command has neither of these two.
  */
-export function runService({ database, now, activity, access, projects }) {
+export function runService({ database, now, activity, access, projects, folders, jobs }) {
   activity.declare([...START_ACTIONS, ...SWITCH_ACTIONS, ...SAVE_ACTIONS]);
   access.declareFeatures(featuresOf(access.rolesInProject));
   projects.onCustomerChange((transaction, { project }) => {
@@ -20,13 +21,14 @@ export function runService({ database, now, activity, access, projects }) {
   const reading = readingOf({ database, activity, access, projects });
   const switching = switchingOf({ database, now, activity, access, projects, reading });
   projects.onArchive(switching.archive);
+  const files = documentFiles({ database, now, projects, folders, jobs });
   return {
     ...reading, // listRuns, getRun
     ...starting({ now, activity, access, projects, switching, reading }), // startRun
     activateRun: switching.activateRun,
     deactivateRun: switching.deactivateRun,
     // For the stages: requireActive, change, configurationMarks, readChunk, saveChunk, setStatus
-    ...saving({ database, now, activity, access, projects }),
+    ...saving({ database, now, activity, access, projects, files }),
 
     /** Every night: rows in use that point to nothing (S04-2). Gives [{ table, column, rows }]. */
     lostRows() {

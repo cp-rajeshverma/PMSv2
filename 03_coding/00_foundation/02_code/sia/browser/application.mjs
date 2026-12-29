@@ -1,15 +1,19 @@
 // SIA for somebody who is signed in.
 import {
+  askApproved,
   askWaiting,
+  loadApproved,
   newProjectPage,
   projectListPage,
   projectPage,
   revisionPage,
   revisionsPage,
+  whenApprovedChange,
 } from '../../../../01_project/02_code/sia/browser/pages.mjs';
+import { projectSelector, runsHome, runsPage, startSelector } from '../../../../02_run/02_code/sia/browser/pages.mjs';
 import { accountPage, signInAgain, signOut } from '../../../../04_user-access/02_code/packages/browser/pages.mjs';
 import { ask, askOnce, belongsTo, whenSessionEnds } from '../../packages/browser/api.mjs';
-import { coverPage, isPageCovered, openFrame } from '../../packages/browser/frame.mjs';
+import { coverPage, goHome, isPageCovered, openFrame, refreshNavigation } from '../../packages/browser/frame.mjs';
 import { html } from '../../packages/browser/html.mjs';
 import { leaving, startUnsaved } from '../../packages/browser/unsaved.mjs';
 
@@ -21,17 +25,17 @@ const roleOf = ({ platform_admin, initiator, organization }) => {
   if (platform_admin) return 'Platform admin';
   return initiator ? `Initiator, ${organization.name}` : organization.name;
 };
-/** The first page depends on the person. Team members and reviewers get another one with 02_run. */
-function homeOf({ data, can }) {
-  if (can.setup.ok) return '#/setup';
-  const hasRole = data.platform_admin || data.initiator || data.projects.length > 0;
-  return hasRole ? '#/account' : NO_PROJECT;
-}
-const noProjectPage = () => ({
-  title: 'Welcome to SIA',
+const hasRole = ({ platform_admin, initiator, projects }) => platform_admin || initiator || projects.length > 0;
+/** Runs, once a project is approved. Before that whoever can prepare one does so, and the others read what is missing. */
+const homeOf = ({ can }) => runsHome() ?? (can.setup.ok ? '#/setup' : NO_PROJECT);
+const noProjectPage = (data) => ({
+  title: hasRole(data) ? 'No approved project' : 'Welcome to SIA',
   crumbs: ['Welcome'],
-  content: html`<div class="state"><h2>You are not in a project yet.</h2>
-    <p>Ask a project admin or a platform admin.</p></div>`,
+  content: hasRole(data)
+    ? html`<div class="state"><h2>No project is approved yet</h2>
+        <p>Work can start once a platform admin approves a project. Runs is your first page then.</p></div>`
+    : html`<div class="state"><h2>You are not in a project yet.</h2>
+        <p>Ask a project admin or a platform admin.</p></div>`,
 });
 /** This page does not show who it is, and not whose page it was. */
 const OTHER_PERSON = {
@@ -70,26 +74,37 @@ try {
     // By itself, so it does not keep the session alive. Any other problem is said when the person does something.
     askOnce('/account', undefined, 'GET', { unattended: '1' }).catch(() => {});
     if (can.setup.ok) askWaiting();
+    if (hasRole(data)) askApproved();
   });
+  startSelector(data.user);
+  if (hasRole(data)) await loadApproved();
   const links = [{ href: '#/account', label: 'Your account' }];
   const setup = { label: 'Configuration', items: [{ href: '#/setup', label: 'Project setup' }] };
-  const home = homeOf(account);
-  // Kept in the address from the time before the first role.
-  if (location.hash === NO_PROJECT && home !== NO_PROJECT) history.replaceState(history.state, '', home);
+  const home = () => homeOf(account);
+  const isDone = () => location.hash === NO_PROJECT && home() !== NO_PROJECT;
+  // Kept in the address from the time before the first role, or before the first approved project.
+  if (isDone()) history.replaceState(history.state, '', home());
+  whenApprovedChange(() => {
+    if (isDone()) goHome();
+    else refreshNavigation();
+  });
+  const work = () => (runsHome() ? [{ label: 'Work', items: [{ href: runsHome(), label: 'Runs' }] }] : []);
   openFrame({
     ...SIA,
     user: { name: data.name, role: roleOf(data) },
-    nav: [...(can.setup.ok ? [setup] : []), { label: 'You', items: links }],
+    nav: () => [...work(), ...(can.setup.ok ? [setup] : []), { label: 'You', items: links }],
+    selector: projectSelector,
     account: { links, signOut },
     ...{ home, leaving },
     routes: [
+      [/^\/projects\/([A-Z]{3,6})\/runs$/, runsPage],
       [/^\/setup(?:\/status=(\w*))?$/, projectListPage],
       [/^\/setup\/new$/, newProjectPage],
       [/^\/setup\/([A-Z]{3,6})$/, projectPage],
       [/^\/setup\/([A-Z]{3,6})\/revisions$/, revisionsPage],
       [/^\/setup\/([A-Z]{3,6})\/(r0\.[1-9]\d*)$/, revisionPage],
       [/^\/account$/, accountPage],
-      ...(home === NO_PROJECT ? [[/^\/no-project$/, noProjectPage]] : []),
+      [/^\/no-project$/, () => (home() === NO_PROJECT ? noProjectPage(data) : undefined)],
     ],
   });
   if (can.setup.ok) askWaiting();

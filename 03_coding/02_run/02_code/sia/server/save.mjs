@@ -153,7 +153,8 @@ function writeText(transaction, row, { text, builtWith, startsNext }, stamp) {
 
 const notThere = () => new Refusal(404, 'not_found', 'This chunk does not exist, or you cannot open it.');
 
-export function saving({ database, now, activity, access, projects }) {
+/** files: of document-files.mjs. */
+export function saving({ database, now, activity, access, projects, files }) {
   /** The changes in which a person has saved a chunk or set a status. */
   const used = new WeakSet();
 
@@ -309,6 +310,7 @@ export function saving({ database, now, activity, access, projects }) {
       // A new document starts with r0.1, whichever button was used.
       const startsNext = !isNew && (as === 'revision' || isLocked(row));
       const revision = writeText(transaction, row, { text, builtWith, startsNext }, stamp);
+      files.saved(transaction, { document: row.document_id, revision, at: stamp.at });
       const [before, after] = [revisionText(row.revision), revisionText(revision)];
       const where = startsNext ? `as the new revision ${after}` : `in ${after}`;
       finish(transaction, {

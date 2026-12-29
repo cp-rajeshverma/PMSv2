@@ -359,7 +359,7 @@ Changed on 29 December 2026 with story 23: [archive and restore](#archive-and-re
 
 Changed on 29 December 2026 with story 21: [suggesting domains and packs](#suggesting-domains-and-packs), [saving choices](#saving-choices), [choices on the page](#choices-on-the-page), ticks of a new revision, and rules 07, 14 and CFG-16. In the contract: `offered`, `confirmed`, the list `packs`, and an empty `workspace` while SIA cannot reach it, as approved by Rajesh Verma with the design of `08_configuration`.
 
-Changed on 29 December 2026 with the design check of `02_run`, as approved by Rajesh Verma: what `requireApproved` and `snapshot` give. Both, `outputFolder` and `onCustomerChange` are built with the stories of `02_run`. Story 25 built all of them except `outputFolder`.
+Changed on 29 December 2026 with the design check of `02_run`, as approved by Rajesh Verma: what `requireApproved` and `snapshot` give. Both, `outputFolder` and `onCustomerChange` are built with the stories of `02_run`. Story 25 built all of them except `outputFolder`, which came with story 29.
 
 ## Approval
 

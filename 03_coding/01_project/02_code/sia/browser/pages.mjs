@@ -8,6 +8,7 @@ import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.
 import { ADDRESS, MOST, noPermission, PAGE } from './states.mjs';
 import { showWaiting } from './waiting.mjs';
 
+export { approvedProjects, askApproved, loadApproved, whenApprovedChange } from './approved.mjs';
 export { newProjectPage, projectPage } from './project.mjs';
 export { revisionPage, revisionsPage } from './revisions.mjs';
 export { askWaiting } from './waiting.mjs';

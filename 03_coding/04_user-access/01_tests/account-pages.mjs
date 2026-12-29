@@ -19,7 +19,7 @@ async function signedIn(t, code = 'tom-berg') {
     await titled('Your account');
     await until("document.querySelector('[data-elsewhere]') !== null");
   };
-  await open(`${address}/`);
+  await open(`${address}/#/account`);
   await enter();
   const said = (part) => until(`document.querySelector('#message').textContent.includes('${part}')`);
   const inDialog = (part) => until(`document.querySelector('dialog[open]')?.textContent.includes('${part}')`);
@@ -55,7 +55,7 @@ export const accountTests = [
     async (t) => {
       const { signIn, address, open, titled, until, text, read, said, isIn } = await signedIn(t);
       const other = await signIn('tom-berg', PASSWORD, { origin: address });
-      await open(`${address}/`);
+      await open(`${address}/#/account`);
       await titled('Your account');
       await until("document.querySelector('[data-elsewhere]')?.disabled === false");
       assert.match(await text('section > .above'), /One other browser, since (today|yesterday)/);
@@ -153,6 +153,8 @@ export const accountTests = [
       await type('password', NEW);
       await type('repeated', NEW);
       await submit();
+      await titled('No approved project');
+      await read("location.hash = '#/account'");
       await titled('Your account');
       await until("document.querySelector('[name=current]') !== null");
       await type('current', NEW);
@@ -166,7 +168,7 @@ export const accountTests = [
       await type('email', 'nina-park@softsmith.example');
       await type('password', `${NEW} and one`);
       await submit();
-      await titled('Your account');
+      await titled('No approved project');
       const actions = entries().map(({ action }) => action);
       assert.deepEqual(actions.slice(-2), ['user_accept_invitation', 'user_set_password']);
     },
@@ -205,7 +207,7 @@ export const accountTests = [
       const place = await signedIn(t);
       const { signIn, address, open, until, read, type, press, offline, later, inDialog, said, typedIn } = place;
       await signIn('tom-berg', PASSWORD, { origin: address });
-      await open(`${address}/`);
+      await open(`${address}/#/account`);
       await until("document.querySelector('[data-elsewhere]')?.disabled === false");
       await type('new', NEW);
       const signOutOthers = () => read("document.querySelector('[data-elsewhere]').click()");
@@ -295,7 +297,7 @@ export const accountTests = [
       );
       for (const width of [320, 768, 1280]) {
         await size(width);
-        await open(`${address}/`);
+        await open(`${address}/#/account`);
         await until("document.querySelector('.kv') !== null");
         assert.equal(await read(FITS), true, String(width));
       }

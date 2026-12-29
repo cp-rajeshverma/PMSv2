@@ -382,7 +382,7 @@ export const projectPageTests = (siteOf) => {
           (await stored()).map(({ person }) => person),
           ['tom-berg'],
         );
-        await enter(meera, 'Project setup');
+        await enter(meera, 'Runs');
       },
     ],
     [
@@ -790,7 +790,7 @@ export const projectPageTests = (siteOf) => {
         const { signedIn, goTo, titled, until, text, giveRole, projectId, change, has, texts, read, open } = site;
         giveRole(tom, 'team_member', projectId('SDC'));
         giveRole(paul, 'project_admin', projectId('SDC'));
-        await signedIn(tom, 'Your account');
+        await signedIn(tom, 'Your account', '#/account');
         for (const page of ['new', 'SDC']) {
           await goTo(`#/setup/${page}`);
           await until("document.querySelector('.state h2')?.textContent === 'This area is for project admins'");
