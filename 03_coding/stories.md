@@ -75,6 +75,16 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 | 34 | Compare two runs. Server and page | RUN-07, BR-RUN-08, RULE-RUN-20, 21 | Open |
 | 35 | Key flow in Edge and Chrome, and every requirement and rule with its test. `02_run` joins the complete capabilities in `check/requirements.mjs` | S09-2, S09-3 | Open |
 
+**Order from story 27 on**, decided by Rajesh Verma on 29 December 2026:
+
+| Session | Stories | Why |
+|---|---|---|
+| 1 | 27 and 29 side by side | One is pages, the other is server |
+| 2 | 30 and 31 side by side | One is pages, the other is server |
+| 3 | 32 and 34 side by side | Different pages. 34 needs the page Runs from 27 |
+| 4 | 33 alone | Touches files, publishing and both pages |
+| 5 | 35 alone | Tests everything together |
+
 ## After the foundation
 
 The order inside a capability is in its design. The capabilities after these follow the build order in the [feature list](../docs/feature-list.md#capabilities).
