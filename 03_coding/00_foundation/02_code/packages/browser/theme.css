@@ -60,7 +60,8 @@ h3:not(:first-child) {
 .kv dd,
 .pick > span,
 .ticks span,
-.above {
+.above,
+.diff > summary {
   min-width: 0;
   overflow-wrap: anywhere;
 }

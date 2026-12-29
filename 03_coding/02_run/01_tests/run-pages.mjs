@@ -799,7 +799,7 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
         const site = await onRun(t, { before: ({ save }) => save('A', 'Text', { run: 'RUN-002' }) });
         const { goOn, notices, again, texts, text, runJobs, later, outside, exchange, runs, buttons } = site;
         const publish = () => publishAs(site, rajesh, 'RUN-002');
-        const inRam = () => texts('tbody tr:has(.tag) td:first-child');
+        const inRam = () => texts('tbody tr:has(.tag) a');
         await publish();
         await goOn('', 'Runs');
         assert.deepEqual(await inRam(), []); // it is on its way

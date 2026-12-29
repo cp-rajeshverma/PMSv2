@@ -23,6 +23,7 @@ const [fitsRun, fitsList] = ['RunAnswer', 'RunListAnswer'].map(schemaOf);
 const fitsError = ajv.compile({ $ref: 'https://x/common#/components/schemas/Error' });
 
 const fitsDocument = schemaOf('DocumentAnswer');
+const [fitsComparison, fitsChunkPair] = ['ComparisonAnswer', 'ChunkPairAnswer'].map(schemaOf);
 
 /** Every table of this capability. */
 export const TABLES = [
@@ -74,6 +75,14 @@ export async function runsOf(t) {
     assert.ok(fits(answer.body), JSON.stringify(fits.errors));
     return answer;
   };
+  /** Two runs side by side. runs: 'RUN-001/RUN-002'. chunk: 'SDC-VISION-001/A' for both texts of it. */
+  const compare = async (runs, { chunk, by = rajesh, code = 'SDC' } = {}) => {
+    const part = chunk ? `/documents/${chunk.replace('/', '/chunks/')}` : '';
+    const answer = await send('GET', `/projects/${code}/run-comparisons/${runs}${part}`, { cookie: cookies[by] });
+    const fits = answer.status !== 200 ? fitsError : chunk ? fitsChunkPair : fitsComparison;
+    assert.ok(fits(answer.body), JSON.stringify(fits.errors));
+    return answer;
+  };
   const rows = (table) => {
     assert.ok(TABLES.includes(table));
     return database.all(`SELECT * FROM ${table} ORDER BY id`).map((row) => ({ ...row }));
@@ -92,5 +101,5 @@ export async function runsOf(t) {
     rows('run')
       .filter((row) => row.project_id === projectId(code) && row.is_active === 1)
       .map(({ number }) => number);
-  return { ...sia, cookies, start, started, get, readDocument: read, rows, everything, refused, activeRuns };
+  return { ...sia, cookies, start, started, get, readDocument: read, compare, rows, everything, refused, activeRuns };
 }

@@ -5,9 +5,10 @@ import { html } from '../../../../00_foundation/02_code/packages/browser/html.mj
 import { approvedProjects } from '../../../../01_project/02_code/sia/browser/pages.mjs';
 
 export const RUNS = 'Runs';
-const runsAddress = (code) => `#/projects/${code}/runs`;
+export const runsAddress = (code) => `#/projects/${code}/runs`;
 export const runAddress = (code, run) => `${runsAddress(code)}/${run}`;
 export const documentAddress = (code, run, document) => `${runAddress(code, run)}/read/${document}`;
+export const compareAddress = (code, one, other) => `${runsAddress(code)}/compare/${one}/${other}`;
 
 /**
  * more: what comes after the project. An archived project is not in the list of approved ones, so it has only its code
