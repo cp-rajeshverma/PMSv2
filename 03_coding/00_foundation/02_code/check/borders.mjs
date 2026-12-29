@@ -62,7 +62,10 @@ function placeOf(file) {
 function borderProblem(from, to, order) {
   if (!to.capability) return 'S01-3 only code in 02_code may be imported';
   const isApp = (part) => part === 'sia' || part === 'ram';
-  if (isApp(to.part) && from.part !== to.part) return 'S01-5 the other application, or an application from shared code';
+  // A tool that is not delivered may use the code of its own capability, for example to check a file with the same rules.
+  const isOwnTool = from.capability === to.capability && !DELIVERED.includes(from.part);
+  if (isApp(to.part) && from.part !== to.part && !isOwnTool)
+    return 'S01-5 the other application, or an application from shared code';
   if (DELIVERED.includes(from.part) && !DELIVERED.includes(to.part)) return 'code that is not delivered';
   if (from.capability === to.capability) return undefined;
   if (to.capability === FOUNDATION) {

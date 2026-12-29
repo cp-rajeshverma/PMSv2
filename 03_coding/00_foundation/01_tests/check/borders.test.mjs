@@ -102,6 +102,20 @@ test('every way to import is seen: several lines, export and at run time', (t) =
   assert.match(check(t, { [code('00_foundation', 'sia/a.mjs')]: 'await import(name);' }).join(), /cannot be checked/);
 });
 
+test('S01-5: a tool may use the code of its own capability, and what is delivered may not use the tool', (t) => {
+  const service = { [code('01_project', 'sia/server/check.mjs')]: 'export const check = 1;' };
+  const line = (path) => `import { check } from '${path}';\ncheck();`;
+  const tool = code('01_project', 'tool.mjs');
+  assert.deepEqual(check(t, { ...service, [tool]: line('./sia/server/check.mjs') }), []);
+  const other = check(t, {
+    ...service,
+    [code('02_run', 'tool.mjs')]: line('../../01_project/02_code/sia/server/check.mjs'),
+  });
+  assert.match(other.join(), /S01-5/);
+  const back = { [tool]: 'export const check = 1;', [code('01_project', 'sia/a.mjs')]: line('../tool.mjs') };
+  assert.match(check(t, back).join(), /not delivered/);
+});
+
 test('S02-7: an export that nobody uses is reported', (t) => {
   const found = check(t, { [code('00_foundation', 'packages/a.mjs')]: 'export function lonely() {}' });
   assert.equal(found.length, 1);

@@ -16,7 +16,9 @@ Node.js 26.15.1 is needed (`.nvmrc`). Run the commands in this folder.
 | `npm run test:browser` | The tests in Edge and Chrome, `*.browser-test.mjs` |
 | `npm run sia`, `npm run ram` | Makes the pages of SIA and starts the application from the source, with the settings in `.env.sia` or `.env.ram` in this folder. Git ignores these files. Ctrl+C stops it |
 | `npm run sia:first-person -- --email ... --name "..."` | Makes the first platform admin and shows a link once, see [below](#first-person) |
+| `npm run sia:library` | Shows what the library of this build would change, and imports it, see [below](#library) |
 | `npm run contracts` | Writes `contract.json` next to the code, from the approved contracts. Run it after a contract changed |
+| `npm run library-file` | Checks the files in `library/` and writes them into `library.json` next to the code, with their schema. Run it after a file there changed |
 | `npm run theme` | Copies the theme from the mockup, without the parts that only the mockup needs. Run it after the theme changed |
 | `npm run format` | Corrects the format |
 | `npm run build` | Writes `dist/sia` and `dist/ram`. `npm run build -- sia` builds only one |
@@ -64,6 +66,31 @@ The two dashes ` -- ` before the first value are needed, and double quotation ma
 **After a typing mistake:** the command shows name, email, organization and database, so compare them at once. The command cannot take back a wrong account. While nobody has used the new installation, stop SIA, move the database file away together with the files of the same name that end with `-wal` and `-shm`, and run the command again.
 
 The link is shown only in the console, and not stored. Each use is in the activity log, with its reason. Whoever may use this command can become platform admin, so only those who run the server have access to it.
+
+## Library
+
+The domains, regions, kinds of data and compliance packs that projects choose from. How it works is in the [design](../02_design/08_configuration/01_solution/solution.md).
+
+**To change it:** edit the files in `library/`, raise `version` in `library.yaml`, run `npm run library-file`, and commit both. The command names every mistake, also compared with the branch `main`. Run `git fetch` before, because it compares with the `main` that this computer knows.
+
+**In an installation** SIA loads the library by itself at the first start after the command for the first person. After that a start changes nothing. A newer library in a build waits until somebody imports it, while SIA is stopped:
+
+```text
+npm run sia:library                                         shows what would change
+npm run sia:library -- --import --reason "DPDP rules confirmed. Decided by the platform admin"
+npm run library                                             the same two in a build, with the same environment variables as the server
+```
+
+A platform admin decides, and the reason should say who it was. It is in the activity log, with every changed item. To take an import back, deliver the earlier content with a higher version, with three differences: what the import added stays, with `offered: false`, a rule that it removed comes back with a new id, and a pack whose text it changed needs a new confirmation or `confirmed: null`.
+
+| Line in the server log | Meaning |
+|---|---|
+| `library_waiting` | The build has a newer version. Import it, or leave it on purpose |
+| `library_differs` | The build has other content with the same version. It was not raised |
+| `library_older` | An earlier build runs |
+| `library_wrong` | The library of the build has mistakes, all named. When nothing is loaded yet, SIA does not start |
+
+In all of them SIA goes on with what is loaded. Other modules get the lists with `current()` of the library service.
 
 ## Backup
 
@@ -192,6 +219,7 @@ database.change((transaction) => { ...; jobs.start(transaction, 'run_publish', {
 | Tables and SQL | S04-1, S04-4, S04-5, S04-8, AD-2 for scripts that change a table of another module and for SQL that names one, RULE-ACT-03 for SQL, also in scripts, that changes, replaces or removes entries of the activity log, ADR-001. It also lists every use of `housekeeping`. The search for SQL that is put together knows texts that begin with a word like `SELECT`, `WHERE` or `AND` in capital letters. Other forms, and rows that a script writes into a table of another module, are seen by the reviewer |
 | Tests | S10-6 and AD-1 for the build, and every rule that has a test |
 | Contracts and examples | S03-10 for good answers and exchanged files, S05-1 in the contracts, and that every `contract.json` fits its contract |
+| Library | That the files in `library/` have no mistake, also compared with `library.json` on `main`, and that `library.json` and its schema fit them (ADR-009). A branch that left the library alone may be behind `main`. On `main` its last change is compared with what was there before, because two branches can bring the same version |
 | Links and words in documents | S12-2, S12-7 (links) |
 | Search for keys | S05-8 |
 

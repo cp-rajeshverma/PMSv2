@@ -1,0 +1,65 @@
+// What the command shows: each item that an import changes, with its fields and rules (RULE-CFG-13).
+import { changesOfRules } from './compare.mjs';
+import { hashOf, KINDS, revisionText, titleOf } from './items.mjs';
+
+const FIRST = 20;
+const SECOND = 26;
+const NAMES = ['name', 'short_name'];
+
+/** preview: what previewLibrary or importLibrary gave. */
+export function previewText({ loaded, delivered, isSame, changes }) {
+  if (isSame) return `Nothing to import. Version ${loaded} is loaded already.`;
+  const { added, changed, withdrawn, offeredAgain, unchanged, reordered } = changes;
+  const orders = KINDS.filter(({ kind }) => reordered.includes(kind)).map(({ many }) => many);
+  const groups = [
+    ['Changed', changed.flatMap(linesOfChange)],
+    ['New', added.map(({ item }) => (item.offered ? titleOf(item) : columns(titleOf(item), 'not offered')))],
+    ['No longer offered', withdrawn.map(({ item }) => columns(titleOf(item), 'projects that have it keep it'))],
+    ['Offered again', offeredAgain.map(({ item }) => titleOf(item))],
+    ['Other order', orders.length > 0 ? [orders.join(', ')] : []],
+    ['Unchanged', loaded === null ? [] : [`${unchanged} ${unchanged === 1 ? 'item' : 'items'}`]],
+  ];
+  const lines = groups.flatMap(([name, list]) =>
+    list.map((line, index) => `${(index === 0 ? name : '').padEnd(FIRST)}${line}`),
+  );
+  const start = loaded === null ? 'Nothing is loaded yet' : `Loaded is version ${loaded}`;
+  return [`${start}, delivered is version ${delivered}.`, '', ...lines].join('\n');
+}
+
+const columns = (title, more) => `${title.padEnd(SECOND - 1)} ${more}`;
+
+function linesOfChange({ item, before }) {
+  const fields = [...new Set([before, item].flatMap(({ content }) => Object.keys(content)))];
+  const texts = fields.map((field) => fieldText(field, { item, before })).filter(Boolean);
+  const revisions = `${revisionText(before.revision)} -> ${revisionText(before.revision + 1)}`;
+  return [columns(titleOf(item), revisions), ...texts.map((text) => `  ${text}`)];
+}
+
+/** What changed in one field, or undefined. */
+function fieldText(field, { item, before }) {
+  const [now, then] = [item, before].map(({ content }) => content[field]);
+  if (hashOf([now]) === hashOf([then])) return undefined; // in a list, because a field can be missing
+  if (field === 'rules') return ruleText({ item, before }) || 'other order of the rules';
+  if (field === 'confirmed')
+    return now ? `confirmed by: ${now.by}, ${now.on}` : 'not confirmed any more, a starter again';
+  const name = field.replaceAll('_', ' ');
+  if (NAMES.includes(field)) return `${name}: ${then} -> ${now}`;
+  if (field === 'for_any_project') return now ? 'for any project now, never suggested' : 'not for any project any more';
+  if (!Array.isArray(now ?? then)) return `${name} changed`;
+  const [list, earlier] = [now ?? [], then ?? []];
+  const parts = [
+    ...list.filter((one) => !earlier.includes(one)).map((one) => `${one} new`),
+    ...earlier.filter((one) => !list.includes(one)).map((one) => `${one} removed`),
+  ];
+  return `${name}: ${parts.join(', ') || 'other order'}`;
+}
+
+function ruleText(pair) {
+  const { added, changed, removed } = changesOfRules(pair);
+  const words = [
+    [changed, 'changed'],
+    [added, 'new'],
+    [removed, 'removed'],
+  ];
+  return words.flatMap(([ids, word]) => ids.map((id) => `rule ${id} ${word}`)).join(', ');
+}

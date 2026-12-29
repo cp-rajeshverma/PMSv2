@@ -1,0 +1,78 @@
+export const lastImport = (database) =>
+  database.get('SELECT version, content_hash FROM library_import ORDER BY version DESC LIMIT 1');
+
+/** Every item with what it says now, in the order of the files. */
+export const currentItems = (database) =>
+  database.all(
+    `SELECT i.id, i.kind, i.code, i.revision, i.sort_order, i.is_offered, r.content, r.content_hash
+     FROM library_item i JOIN library_item_revision r ON r.item_id = i.id AND r.number = i.revision
+     ORDER BY i.sort_order, i.id`,
+  );
+
+/** What the items of one kind said in all their revisions. */
+export const allRevisions = (database, kind) =>
+  database.all(
+    `SELECT i.code, r.content FROM library_item_revision r JOIN library_item i ON i.id = r.item_id
+     WHERE i.kind = ? ORDER BY i.id, r.number`,
+    [kind],
+  );
+
+export const addImport = (transaction, { org, version, hash, at }) =>
+  Number(
+    transaction.run(
+      `INSERT INTO library_import (org_id, version, content_hash, created_at, changed_at)
+       VALUES (:org, :version, :hash, :at, :at)`,
+      [{ org, version, hash, at }],
+    ).lastInsertRowid,
+  );
+
+export const addItem = (transaction, { org, kind, code, order, offered, at }) =>
+  Number(
+    transaction.run(
+      `INSERT INTO library_item (org_id, kind, code, sort_order, is_offered, created_at, changed_at)
+       VALUES (:org, :kind, :code, :order, :offered, :at, :at)`,
+      [{ org, kind, code, order, offered: +offered, at }],
+    ).lastInsertRowid,
+  );
+
+export const updateItem = (transaction, { id, revision, order, offered, at }) =>
+  transaction.run(
+    `UPDATE library_item SET revision = :revision, sort_order = :order, is_offered = :offered,
+       changed_at = :at, changed_by = NULL
+     WHERE id = :id`,
+    [{ id, revision, order, offered: +offered, at }],
+  );
+
+export const addRevision = (transaction, { org, item, brought, number, content, hash, at }) =>
+  transaction.run(
+    `INSERT INTO library_item_revision (
+       org_id, item_id, import_id, number, content, content_hash, created_at, changed_at
+     ) VALUES (:org, :item, :brought, :number, :content, :hash, :at, :at)`,
+    [{ org, item, brought, number, content, hash, at }],
+  );
+
+/** The organizations that the rows name. They belong to another module: [{ table, id, rows }]. */
+export const organizations = (database) =>
+  database.all(
+    `WITH used AS (
+       SELECT 'library_item' AS name, org_id FROM library_item WHERE is_active = 1
+       UNION ALL SELECT 'library_item_revision', org_id FROM library_item_revision WHERE is_active = 1
+       UNION ALL SELECT 'library_import', org_id FROM library_import WHERE is_active = 1
+     )
+     SELECT name AS "table", org_id AS id, count(*) AS rows FROM used GROUP BY name, org_id ORDER BY name, org_id`,
+  );
+
+/** Active rows whose id of another table exists nowhere (S04-2). */
+export const lostRows = (database) =>
+  database.all(
+    `WITH lost AS (
+       SELECT 'library_item' AS name, 'revision' AS part FROM library_item i
+         WHERE i.is_active = 1
+           AND NOT EXISTS (SELECT 1 FROM library_item_revision r WHERE r.item_id = i.id AND r.number = i.revision)
+       UNION ALL SELECT 'library_item_revision', 'item_id' FROM library_item_revision
+         WHERE is_active = 1 AND item_id NOT IN (SELECT id FROM library_item)
+       UNION ALL SELECT 'library_item_revision', 'import_id' FROM library_item_revision
+         WHERE is_active = 1 AND import_id NOT IN (SELECT id FROM library_import)
+     )
+     SELECT name AS "table", part AS "column", count(*) AS rows FROM lost GROUP BY name, part ORDER BY name, part`,
+  );

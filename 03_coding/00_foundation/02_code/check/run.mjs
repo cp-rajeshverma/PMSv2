@@ -57,6 +57,8 @@ const parts = {
     const problems = contracts({ root, files });
     return problems.length > 0 ? problems : outdatedContracts(root); // which needs contracts that can be read
   },
+  // A program of its own: the foundation uses no other module (S01-4).
+  Library: () => program('08_configuration/02_code/library-file.mjs', '--check'),
   'Links in documents': () => links({ root, files }),
   'Words in documents': () => earlierApplications({ root, files }),
   'Search for keys': () => secrets({ root, files }),

@@ -9,6 +9,7 @@ import { buildPages } from './pages.mjs';
 
 const APPS = ['sia', 'ram'];
 const FIRST_PERSON = '00_foundation/02_code/sia/first-person.mjs';
+const LIBRARY = '00_foundation/02_code/sia/library.mjs';
 const START = (app) => `00_foundation/02_code/${app}/start.mjs`;
 
 /** For example 20261227-090507-2dd07d0. "changed": files were not committed, so nobody can build it again. */
@@ -43,7 +44,8 @@ export function build({ coding, app, number, files, dist = join(coding, 'dist'),
     engines,
     scripts: {
       start: `node ${START(app)}`,
-      ...(app === 'sia' ? { 'first-person': `node ${FIRST_PERSON}` } : {}), // RAM gets it with its sign-in
+      // RAM gets the first one with its sign-in. It has no library.
+      ...(app === 'sia' ? { 'first-person': `node ${FIRST_PERSON}`, library: `node ${LIBRARY}` } : {}),
     },
   };
   writeJson(join(unfinished, 'package.json'), description);

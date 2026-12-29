@@ -1,13 +1,14 @@
 import { projectService } from '../../../01_project/02_code/sia/server/service.mjs';
 import { activityService } from '../../../03_activity-log/02_code/sia/server/service.mjs';
 import { accessService } from '../../../04_user-access/02_code/packages/server/service.mjs';
+import { libraryService } from '../../../08_configuration/02_code/sia/server/service.mjs';
 
 /**
  * The modules of SIA, with the features of all of them declared but not saved. For the server and for
  * commands: a module that is missing here would lose its features when a command saves them.
- * folders: the project folders. Only the server has them.
+ * folders: the project folders. log: the server log. Only the server has them.
  */
-export function modulesOf({ database, now, settings, folders }) {
+export function modulesOf({ database, now, settings, folders, log }) {
   const activity = activityService({ now });
   const { ADDRESS: address, OWN_COMPANY: organization } = settings;
   // User access asks for projects, and the project module asks who somebody is. Neither imports the other's code
@@ -21,5 +22,6 @@ export function modulesOf({ database, now, settings, folders }) {
     mayOpenSetup: (person) => projects.mayOpenSetup(person),
   });
   projects = projectService({ database, now, activity, access, folders });
-  return { access, projects };
+  const library = libraryService({ database, now, activity, access, log });
+  return { access, projects, library };
 }
