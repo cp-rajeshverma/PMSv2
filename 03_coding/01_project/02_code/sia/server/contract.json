@@ -631,7 +631,8 @@
           "comment": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 1000
+            "maxLength": 1000,
+            "x-text": "Say what has to change."
           }
         }
       }

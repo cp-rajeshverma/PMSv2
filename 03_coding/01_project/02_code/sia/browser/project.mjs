@@ -7,6 +7,7 @@ import { say } from '../../../../00_foundation/02_code/packages/browser/message.
 import { badge } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
 import { textOf } from '../../../../00_foundation/02_code/packages/browser/unsaved.mjs';
+import { approvalNotice, sendCard, startSending, startSteps } from './approval.mjs';
 import {
   CHOICE_LABELS,
   complianceCard,
@@ -21,6 +22,7 @@ import { FOLDER_LABELS, FOLDER_NAMES, foldersCard, lookOfPath, startFolders } fr
 import { ADDRESS, noPermission, notAllowed, PAGE } from './states.mjs';
 
 const NEW = 'New project';
+const FIRST_REVISION = 'r0.1';
 const WAIT = 300; // milliseconds after the last key, before SIA is asked for suggestions
 /** The whole profile. */
 const LABELS = {
@@ -83,7 +85,7 @@ export const newProjectPage = () =>
     failed: noPermission,
   });
 
-const optionsNow = async () => (await ask('/project-options')).data;
+export const optionsNow = async () => (await ask('/project-options')).data;
 /** The library can have been updated while the page was open. Without a pack that is new nobody waits for the lists. */
 const optionsFor = async ({ data }, options) => {
   const isKnown = data.profile.packs.every((id) => options.packs.some((pack) => pack.id === id));
@@ -154,6 +156,7 @@ function startNew(view, showPage, { text, values: first, options, earlier }) {
       if (isSent) return;
       if (!isOwnCode && code.value === '' && found.code) {
         code.value = found.code;
+        if (document.activeElement === code) code.select(); // what the person types now replaces it, and is not added
         code.dispatchEvent(new CustomEvent('input', { bubbles: true, detail: 'suggested' })); // takes the error away
       }
       folders.follow(found);
@@ -251,7 +254,8 @@ function onlyLetters(input) {
 /* ---- One project ---- */
 const itemOf = (code) => `project/${code}`;
 
-export const projectPage = (code) =>
+/** typed: see openedPage. */
+export const projectPage = (code, typed) =>
   loadPage({
     title: code,
     crumbs: crumbsOf(code),
@@ -259,11 +263,11 @@ export const projectPage = (code) =>
       const [answer, options] = await Promise.all([ask(`/projects/${code}`), optionsNow()]);
       return { answer, options };
     },
-    page: ({ answer, options }) => openedPage(answer, options),
+    page: ({ answer, options }) => openedPage(answer, options, typed),
     failed: (error) => (error.status === 404 ? notFound : noPermission(error)),
   });
 
-const notFound = {
+export const notFound = {
   title: 'Project not found',
   crumbs: crumbsOf('Not found'),
   content: html`<div class="state"><h2>This project does not exist, or you cannot open it</h2>
@@ -273,11 +277,11 @@ const notFound = {
 
 /**
  * The project with the text that this person typed before, if there is any.
- * typed: after a conflict, { text: of this page, values, base: what was saved when the person began, version, message,
+ * typed: after a conflict or a step of the approval, { text: of this page, values, base: what was saved when the person began, version, message,
  * sent: the names of changed fields in a save without an answer, isSent: whether nothing changed since then,
  * own: what the person chose where SIA suggests, see ownOf }.
  */
-function openedPage(answer, options, typed) {
+export function openedPage(answer, options, typed) {
   const { data, can } = answer;
   const text = typed?.text ?? textOf(itemOf(data.code)); // the store can have the text of another tab by now
   const { at, value } = text.earlier ?? {};
@@ -308,35 +312,69 @@ function openedPage(answer, options, typed) {
   return conflictPage({ answer, options, text, mine, own, different, message });
 }
 
-/** notice: above the form. mine: what the person typed, if it is not saved. own, sent, isSent: see openedPage. isClosed: only to read for now. */
-function formPage({ answer, options, text, mine, own, sent = [], isSent, notice, isClosed = false, after = () => {} }) {
+/** notice: above the form. mine: what the person typed, if it is not saved. own, sent, isSent: see openedPage. isClosed: only to read for now, and waiting is then what the person typed. */
+function formPage({
+  answer,
+  options,
+  text,
+  mine,
+  own,
+  sent = [],
+  isSent,
+  notice,
+  isClosed,
+  waiting,
+  after = () => {},
+}) {
   const { data, can } = answer;
   const { title } = data.profile;
   const isFixed = isClosed || !can.save.ok;
   const values = mine ?? data.profile;
   const isSame = FOLDER_NAMES.every((name) => values[name] === data.profile[name]);
-  const code = field({
-    ...{ name: 'code', label: 'Project code', isCode: true, value: data.code, isFixed: true },
-    hint: 'Every document id starts with it. It cannot be changed.',
-  });
+  const code = fixedCode(data);
   return {
     title,
     crumbs: crumbsOf(title),
-    intro: html`<span class="row">${badge(data.status)}<span><span class="mono">${data.code}</span> ${data.revision} · saved ${timeOf(data.saved_at)}, ${data.saved_by}</span></span>`,
-    content: html`${!can.save.ok && closedNotice(answer)}${notice}<form novalidate>
+    actions:
+      data.revision !== FIRST_REVISION && html`<a class="btn" href="${ADDRESS}/${data.code}/revisions">Revisions</a>`,
+    intro: html`<span class="row">${badge(data.status)}<span><span class="mono">${data.code}</span> ${data.revision}${approvedIn(data)} · saved ${timeOf(data.saved_at)}, ${data.saved_by}</span></span>`,
+    content: html`${approvalNotice(answer)}${!can.save.ok && data.status !== 'in_review' && closedNotice(answer)}${notice}<form novalidate>
       <fieldset class="plain"><legend class="sr">Project details</legend>${partsOf(values, code, { options, saved: data.profile, lines: isSame ? data.folders : [], isFixed })}</fieldset>
       ${noticePlace}${!isFixed && savePair(data)}</form>
       ${inForce(data, options)}
-      ${can.save.ok && data.missing.length > 0 && stillNeeded(data.missing)}`,
+      ${!isFixed && data.status === 'draft' && sendCard(data)}`,
     after(view, showPage) {
       text.open({ isUnsaved: can.save.ok && mine !== undefined });
       after(view, showPage);
+      startSteps(view, answer, {
+        done(next) {
+          // A step changes nothing in the form, so the text belongs to the new version too.
+          const typed = waiting && { ...waiting, version: next.data.version };
+          if (typed) text.keep(nameOf(data), typed);
+          showPage(openedPage(next, options, typed && { text, ...typed }));
+        },
+        reload: () => showPage(projectPage(data.code, waiting && { text, ...waiting })),
+      });
       if (isFixed) return startReading(view, { data, options });
       startDiscard(view, text, () => showPage(formPage({ answer, options, text })));
       startSave(view, showPage, { answer, options, text, values, sent, isSent, own: ownOf(own) });
     },
   };
 }
+
+const fixedCode = ({ code }) =>
+  field({
+    ...{ name: 'code', label: 'Project code', isCode: true, value: code, isFixed: true },
+    hint: 'Every document id starts with it. It cannot be changed.',
+  });
+const approvedIn = ({ status, last_step: last }) => status === 'approved' && last && ` · approved in ${last.revision}`;
+/** The whole form of one revision, only to read. data: of the answer. */
+export const readOnlyForm = (data, options) =>
+  html`<form novalidate><fieldset class="plain"><legend class="sr">Project details</legend>${partsOf(
+    data.profile,
+    fixedCode(data),
+    { options, saved: data.profile, lines: data.folders, isFixed: true },
+  )}</fieldset></form>`;
 
 /** Nothing can be changed. The suggestions say why a pack fits, and what is not covered. */
 function startReading(view, { data, options }) {
@@ -355,17 +393,24 @@ function startReading(view, { data, options }) {
   suggest(0);
 }
 
-function startSave(view, showPage, { answer: { data }, options, text, values: first, own, ...earlier }) {
+function startSave(view, showPage, { answer: before, options, text, values: first, own, ...earlier }) {
   const element = view.querySelector('form');
+  const { data } = before;
   const base = only(NAMES, data.profile);
   const { version } = data;
+  const tellSending = startSending(view, before);
   let { sent, isSent = false } = earlier; // as for a new project, a repeat has to be the same
   // They follow customer and title until the project is saved with folders (RULE-PRJ-09).
   const isFollowing = FOLDER_NAMES.every((name) => base[name] === '');
   if (!isFollowing) for (const name of FOLDER_NAMES) own[name] = true;
   const choices = startChoices(element, { options, values: first, saved: data.profile, own });
+  /** Also what only SIA has filled in or ticked is not saved yet. */
+  const isAsSaved = (values) => NAMES.every((name) => areSame(values[name], base[name]));
+  let isAsking = false; // for suggestions, which can tick a pack
+  const tell = (values = valuesOf(element, choices)) => tellSending({ isAsSaved: isAsSaved(values), isAsking });
   const keep = () => {
     const values = valuesOf(element, choices);
+    tell(values);
     const isUnchanged = (name) => areSame(values[name], base[name]) || own[name] === false;
     if (sent.length === 0 && NAMES.every(isUnchanged)) text.drop();
     else text.keep(nameOf(data), { values, base, version, sent, isSent, own });
@@ -377,11 +422,19 @@ function startSave(view, showPage, { answer: { data }, options, text, values: fi
     more: () => ({ code: data.code, ...folders.chosen() }),
     use(found) {
       if (isSending || !element.isConnected) return;
-      if (!found) return choices.failed(() => suggest(0, ask));
-      choices.use(found, valuesOf(element, choices), { keepsTicks: isSent });
-      if (!isSent) folders.follow(found);
+      isAsking = false;
+      if (found) {
+        choices.use(found, valuesOf(element, choices), { keepsTicks: isSent });
+        if (!isSent) folders.follow(found);
+      } else choices.failed(() => look(0, ask));
+      tell();
     },
   });
+  const look = (...how) => {
+    isAsking = true;
+    tell();
+    suggest(...how);
+  };
   element.addEventListener('input', ({ target, detail }) => {
     if (detail === 'suggested') return; // nobody typed this
     const isOther = choices.typed(target);
@@ -390,11 +443,11 @@ function startSave(view, showPage, { answer: { data }, options, text, values: fi
     if (isAboutFolders) folders.clear(target);
     if (isAboutFolders || isOther) {
       isSent = false;
-      suggest();
+      look();
     }
     keep();
   });
-  suggest(0);
+  look(0);
   startForm(view, {
     async send(_values, button) {
       const values = valuesOf(element, choices);
@@ -412,7 +465,7 @@ function startSave(view, showPage, { answer: { data }, options, text, values: fi
         view.querySelector(`[data-save="${save}"]`)?.focus({ preventScroll: true });
       } catch (error) {
         isSending = false;
-        suggest(); // it can have come while the form was sent
+        look(); // it can have come while the form was sent
         // Without a clear answer nobody knows what is saved now.
         if (error.status === 0 || error.status >= 500) {
           isSent = true;
@@ -450,8 +503,9 @@ function conflictPage({ answer, options, text, mine, own, different, message }) 
       )}</tbody></table></div>
     <div class="row under"><button type="button" data-use-saved>Use the saved version</button>
       ${can.save.ok && html`<button type="button" class="primary" data-keep-mine>Keep my text</button>`}</div></section>`;
+  const waiting = { values: mine, base: only(NAMES, data.profile), version: data.version, own };
   return formPage({
-    ...{ answer, options, text, mine: undefined, notice, isClosed: true },
+    ...{ answer, options, text, notice, isClosed: true, waiting },
     after(view, showPage) {
       text.name = nameOf(data);
       // While nobody can save, the text stays stored and leaving asks nothing.
@@ -463,7 +517,7 @@ function conflictPage({ answer, options, text, mine, own, different, message }) 
       const keepMine = view.querySelector('[data-keep-mine]');
       if (!keepMine) return;
       keepMine.onclick = () => {
-        text.keep(nameOf(data), { values: mine, base: only(NAMES, data.profile), version: data.version, own });
+        text.keep(nameOf(data), waiting);
         showPage(formPage({ answer, options, text, mine, own }));
       };
     },
@@ -533,9 +587,6 @@ const savePair = ({ revision, next_revision, locked }) => html`<div class="save"
   <button class="primary" data-save="update" aria-describedby="why">Save</button>
   <button data-save="revision" aria-describedby="why">Save as revision</button></div>`;
 
-const stillNeeded = (missing) => html`<section class="card"><h2>Still needed for the approval</h2>
-  <ul class="list">${missing.map((text) => html`<li>${text[0].toUpperCase()}${text.slice(1)}</li>`)}</ul></section>`;
-
 const closedNotice = ({ data: { archived }, can }) =>
   html`<div class="note info"><div><b>${
     archived ? `Archived ${timeOf(archived.at)}, by ${archived.by}.` : 'This page can only be read.'
@@ -543,7 +594,7 @@ const closedNotice = ({ data: { archived }, can }) =>
 
 const backNotice = (
   at,
-) => html`<div class="note info"><div><b>Your text from ${timeOf(at)} is back.</b> It is not saved yet.</div>
+) => html`<div class="note info"><div><b>Your text${at && ` from ${timeOf(at)}`} is back.</b> It is not saved yet.</div>
   <button type="button" data-discard>Discard</button></div>`;
 function startDiscard(view, text, showSaved) {
   const button = view.querySelector('[data-discard]');

@@ -64,19 +64,19 @@
     },
     "send": {
       "ok": false,
-      "why": "The project is already approved."
+      "why": "This is an earlier revision."
     },
     "withdraw": {
       "ok": false,
-      "why": "The project is not in review."
+      "why": "This is an earlier revision."
     },
     "approve": {
       "ok": false,
-      "why": "The project is not in review."
+      "why": "This is an earlier revision."
     },
     "send_back": {
       "ok": false,
-      "why": "The project is not in review."
+      "why": "This is an earlier revision."
     },
     "archive": {
       "ok": false,
@@ -84,7 +84,7 @@
     },
     "restore": {
       "ok": false,
-      "why": "The project is not archived."
+      "why": "This is an earlier revision."
     }
   }
 }

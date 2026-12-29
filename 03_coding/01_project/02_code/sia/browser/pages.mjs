@@ -6,8 +6,11 @@ import { loadPage } from '../../../../00_foundation/02_code/packages/browser/loa
 import { badge, statusName } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
 import { ADDRESS, noPermission, PAGE } from './states.mjs';
+import { showWaiting } from './waiting.mjs';
 
 export { newProjectPage, projectPage } from './project.mjs';
+export { revisionPage, revisionsPage } from './revisions.mjs';
+export { askWaiting } from './waiting.mjs';
 
 const STATUSES = ['draft', 'in_review', 'approved', 'archived'];
 const MOST = 500; // the most that the server gives at once
@@ -39,7 +42,10 @@ const listPage = (answer, status) => ({
               html`<option value="${one}"${one === status && html` selected`}>${one ? statusName(one) : 'All'}</option>`,
           )}</select></div></div>
         <p class="above" role="status" data-count>${countOf(answer)}</p><div data-list>${listOf(answer, status)}</div>`,
-  after: startFilter,
+  after(view, showPage) {
+    showWaiting(answer.waiting);
+    startFilter(view, showPage);
+  },
 });
 
 const newProject = ({ can }) => can.create.ok && html`<a class="btn primary" href="${ADDRESS}/new">New project</a>`;
@@ -102,6 +108,7 @@ function startFilter(view, showPage) {
       const answer = await projects(status);
       if (mine !== latest) return; // another status was chosen meanwhile
       show(waiting, html`${waitingFor(answer.waiting)}`);
+      showWaiting(answer.waiting);
       content = listOf(answer, status);
       line = countOf(answer);
     } catch (error) {

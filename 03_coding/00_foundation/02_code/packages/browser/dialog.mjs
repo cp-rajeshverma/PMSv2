@@ -50,7 +50,7 @@ export function openDialog({ title, content, confirm, isDanger = false, check, s
     });
     dialog.showModal();
     // Not a field that only a password manager reads.
-    dialog.querySelector('input:not([aria-hidden])')?.focus();
+    dialog.querySelector('input:not([aria-hidden]), textarea')?.focus();
     start(dialog);
   });
 }

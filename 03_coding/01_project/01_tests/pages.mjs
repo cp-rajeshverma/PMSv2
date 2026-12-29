@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { browserTests, CONTRAST, FITS } from '../../00_foundation/01_tests/browser.mjs';
 import { freePort } from '../../04_user-access/01_tests/pages.mjs';
 import { cheapHash, PASSWORD } from '../../04_user-access/01_tests/site.mjs';
+import { approvalPageTests } from './approval-pages.mjs';
 import { choicePageTests } from './choice-pages.mjs';
 import { folderPageTests } from './folder-pages.mjs';
 import { PEOPLE, siaOf } from './place.mjs';
@@ -69,7 +70,7 @@ async function siteOf(t, { isEmpty = false, files } = {}) {
       `[...document.querySelectorAll('tbody .mono')].map((one) => one.textContent).join() === '${wanted.join()}' && !document.querySelector('[aria-busy]')`,
     );
   const goTo = async (hash) => read(`location.hash = '${hash}'`);
-  const menu = () => texts('.side a');
+  const menu = () => texts('.side a .t');
   return { ...sia, ...page, address, titled, text, texts, enter, signedIn, codes, choose, listed, goTo, menu };
 }
 
@@ -81,7 +82,7 @@ const tests = [
       await signedIn(meera);
       assert.equal(await read('location.hash'), '#/setup');
       assert.deepEqual(await menu(), [SETUP, 'Your account']);
-      assert.equal(await text('.side [aria-current]'), SETUP);
+      assert.equal(await text('.side [aria-current] .t'), SETUP);
       assert.deepEqual(await texts('.crumb li'), ['Configuration', SETUP]);
       assert.deepEqual(await codes(), ['SDC', 'OCP', 'OWN', 'OLD']);
       const names = ['Project', 'Code', 'Customer', 'Domain', 'Status', 'Revision', 'Last saved'];
@@ -194,13 +195,13 @@ const tests = [
         assert.equal(await text('[data-count]'), '1 project');
       }
       assert.equal(await read('document.activeElement.id'), 'status');
-      assert.equal(await text('.side [aria-current]'), SETUP);
+      assert.equal(await text('.side [aria-current] .t'), SETUP);
       await press('ArrowUp');
       await listed('OCP');
       await open(`${address}/#/setup/status=draft`);
       await listed('OWN');
       assert.equal(await read("document.querySelector('#status').value"), 'draft');
-      assert.equal(await text('.side [aria-current]'), SETUP);
+      assert.equal(await text('.side [aria-current] .t'), SETUP);
       await goTo('#/setup/status=deleted'); // one that does not exist is ignored
       await listed('SDC', 'OCP', 'OWN', 'OLD');
       await goTo('#/setup/sdc');
@@ -438,4 +439,5 @@ const run = (name, some) =>
  * Each test starts programs for its pages, and Windows can take seconds to check each of them.
  */
 export const projectTests = (name) => run(name, [...tests, ...projectPageTests(siteOf)]);
-export const projectPartTests = (name) => run(name, [...folderPageTests(siteOf), ...choicePageTests(siteOf)]);
+export const projectPartTests = (name) =>
+  run(name, [...folderPageTests(siteOf), ...choicePageTests(siteOf), ...approvalPageTests(siteOf)]);

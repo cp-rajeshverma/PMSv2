@@ -157,6 +157,7 @@ Browser code is in a folder `browser` of each part. `pages.mjs` makes the pages 
 | History of the browser | The frame keeps the place of each page in `history.state`. Whoever calls `replaceState` hands on `history.state` |
 | Forms | With `form.mjs`: labels, lists (`choice`), ticks (`ticks` with a `hintPlace`), a button beside a field, errors at their field, sending only once, no typing while it is sent. `dialog.mjs` shows one on top of the page, and `start` makes its own content work |
 | First page and menu | `application.mjs` chooses them by `can` of the own account. An entry of the menu is hidden only when the server also refuses what its page asks for |
+| Number in the menu | `countInNavigation` of `frame.mjs`, with the address of the entry. A module asks for its own number, as `waiting.mjs` of `01_project` does |
 | Status | With `badge` of `status.mjs`: colour, symbol and word |
 | Answers of the server | With `ask` of `api.mjs`. It names the person of the page in each request. When the session ended, it lets the person sign in again and repeats the request. When somebody else is signed in, the page is covered. `loadPage` shows grey bars until the answer is there |
 | Messages | `say` of `message.mjs`, only for something that went well |

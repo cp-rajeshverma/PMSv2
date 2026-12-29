@@ -20,7 +20,23 @@ const TRIES = {
     const folders = { repository_folder: inside('a'), output_folder: inside('a', 'sia') };
     await projects.createWithFolders(person(PEOPLE.meera, 'Platform admin'), form(folders), database.change);
   },
+  project_send: (place) => sent(place),
+  project_withdraw: async (place) => place.projects.withdrawProject(await sent(place), 'SDC', { version: 2 }),
+  project_send_back: async (place) =>
+    place.projects.sendProjectBack(await sent(place), 'SDC', { version: 2, comment: 'Name the owner.' }),
+  project_approve: async (place) => place.projects.approveProject(await sent(place), 'SDC', { version: 2 }),
 };
+/** A complete project in review. Gives who sent it. */
+async function sent({ projects, person, database, inside }) {
+  const meera = person(PEOPLE.meera, 'Platform admin');
+  const complete = {
+    ...{ description: 'x', customer: 'AISMITH', primary_domain: 'it', regions: ['in'], data_types: ['none'] },
+    ...{ repository_folder: inside('a'), output_folder: inside('a', 'sia') },
+  };
+  await projects.createWithFolders(meera, form(complete), database.change);
+  await projects.sendProject(meera, 'SDC', { version: 1 });
+  return meera;
+}
 
 test('BR-ACT-01: each declared action has a try, and gives one entry', async (t) => {
   const { access } = await siaOf(t);

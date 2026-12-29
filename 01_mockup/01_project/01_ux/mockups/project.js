@@ -192,6 +192,31 @@
       ids.forEach(id => { if (!p.packs.includes(id) && !p.off.includes(id)) p.packs.push(id); });
     }
 
+    /* Earlier revisions: a list, and each of them to read */
+    function revisionsPage({ params: [code], state: st }) {
+      const p = seen(st).find(p => p.code === code);
+      if (!p) return null;
+      const page = { crumbs: ['Configuration', ['Project setup', '#/setup'], [p.name, `#/setup/${code}`], 'Revisions'], title: `Revisions of ${p.name}`, intro: 'Newest first. An approved revision never changes.', after: retry };
+      page.html = common(st, 'Revisions');
+      if (page.html) return page;
+      const rows = Array.from({ length: +p.rev.slice(3) }, (_, i) => `r0.${i + 1}`).reverse();
+      page.html = `<div class="card"><div class="scroll" tabindex="0" role="region" aria-label="Revisions"><table><thead><tr><th>Revision</th><th>Last saved</th><th>Approved</th></tr></thead>
+        <tbody>${rows.map(r => `<tr><td><a href="#/setup/${code}${r === p.rev ? '' : `/${r}`}"><b>${r}</b></a> ${r === p.rev ? tag('Current') : ''}</td><td>${esc(r === p.rev ? p.saved : '30 Nov 2026, Rajesh V')}</td><td>${r === p.approved ? '30 Nov 2026' : '<span class="muted">Not approved</span>'}</td></tr>`).join('')}</tbody></table></div></div>`;
+      return page;
+    }
+    function revisionPage({ params: [code, rev], state: st }) {
+      const p = seen(st).find(p => p.code === code);
+      if (!p || +rev.slice(3) >= +p.rev.slice(3)) return null;
+      const page = { crumbs: ['Configuration', ['Project setup', '#/setup'], [p.name, `#/setup/${code}`], ['Revisions', `#/setup/${code}/revisions`], rev], title: `${p.name}, ${rev}`, intro: `${code} ${rev}${rev === p.approved ? ' · approved 30 Nov 2026' : ''} · saved 30 Nov 2026, Rajesh V`, after: retry };
+      page.html = common(st, 'The revision');
+      if (page.html) return page;
+      const line = (name, text) => `<dt>${name}</dt><dd>${esc(text) || 'Empty'}</dd>`;
+      /* The built page shows the whole form here, which can only be read */
+      page.html = `<div class="note info"><div><b>This is an earlier revision.</b> It can only be read. Names of domains and packs are those of today.</div><a class="btn" href="#/setup/${code}">Go to ${p.rev}</a></div>
+        <section class="card"><h2>1. Your idea</h2><dl class="kv">${line('Title', p.name)}${line('Short description', p.about)}${line('Customer', p.customer)}</dl></section>`;
+      return page;
+    }
+
     function projectPage({ params: [code], state: st }) {
       const fresh = code === 'new', saved = fresh ? blank() : seen(st).find(p => p.code === code);
       if (!saved) return null;
@@ -203,11 +228,11 @@
       const p = edit, archived = p.status === 'Archived', locked = archived || p.status === 'In review', admin = asAdmin(st);
       if (!fresh) page.intro = `<span class="row">${badge(p.status)}<span>${p.code} ${p.rev}${p.approved ? ` · approved in ${p.approved}` : ''} · saved ${esc(p.saved)}</span></span>`;
       const need = missing(p);
-      if (!fresh && !locked) page.actions = '<button id="archive">Archive project</button>';
+      if (!fresh) page.actions = `${p.rev === 'r0.1' ? '' : `<a class="btn" href="#/setup/${p.code}/revisions">Revisions</a>`}${locked ? '' : '<button id="archive">Archive project</button>'}`;
       const top = archived ? `<div class="note info"><div><b>Archived on ${p.archived}.</b> Its records are kept. It is not in the project list and cannot be changed.</div><button id="restore">Restore project</button></div>` : locked
-        ? (admin ? `<div class="note info"><div><b>Rajesh V, project admin, sent this project for approval on ${p.sent}.</b> Approving adds it to the project list.</div><button id="back">Send back</button><button id="approve" class="primary">Approve project</button></div>`
+        ? (admin ? `<div class="note info"><div><b>Rajesh V sent this project for approval on ${p.sent}.</b> Work in it can start once you approve it.</div><button id="withdraw">Withdraw</button><button id="back">Send back</button><button id="approve" class="primary">Approve project</button></div>`
           : `<div class="note info"><div><b>Waiting for a platform admin since ${p.sent}.</b> The project cannot be changed until it is approved or you withdraw it.</div><button id="withdraw">Withdraw</button></div>`)
-        : p.comment ? `<div class="note bad"><div><b>Sent back by Meera Shah, platform admin.</b> ${esc(p.comment)}</div></div>` : '';
+        : p.comment ? `<div class="note bad"><div><b>Sent back by Meera Shah.</b> ${esc(p.comment)}</div></div>` : '';
       /* What a person typed before and did not save */
       const back = !locked && st === 'Unsaved text is back' ? '<div class="note info"><div><b>Your text from today, 10:12 is back.</b> It is not saved yet.</div><button type="button" data-retry>Discard</button></div>' : '';
       /* Somebody else saved in the meantime. The form can be changed again after the choice */
@@ -251,7 +276,7 @@
     const foldersHtml = () => folders ? linesHtml(folders, folders.every(r => r[0] === 'Passed') && 'The result counts for the approval once the project is saved.')
       : edit.checked ? linesHtml([['Passed', 'Application repository: found. SIA may only read it.'], ['Passed', 'SIA output folder: SIA can write here, and nowhere else.']], 'Checked when the project was saved.')
       : '<p class="muted small">Not checked yet.</p>';
-    const sendHtml = (need, fresh) => `<h2>Send for approval</h2><p class="small" style="margin-bottom:12px">${need.length ? `Still needed: ${need.join(', ')}.` : isDirty() || fresh ? 'Everything is filled in. Save first, then send.' : 'Everything is filled in and saved. A platform admin approves the project.'}</p><button id="send" ${need.length || isDirty() || fresh ? 'disabled' : ''}>Send for approval</button>`;
+    const sendHtml = (need, fresh) => `<h2>Send for approval</h2><p class="small" style="margin-bottom:12px">${need.length ? `Still needed: ${need.join(', ')}. ${isDirty() || fresh ? 'Save first. Then SIA looks again at what is missing.' : 'Fill it in and save. Then the project can be sent.'}` : isDirty() || fresh ? 'Save first, then send.' : 'Everything is filled in and saved. A platform admin approves the project.'}</p><button id="send" ${need.length || isDirty() || fresh ? 'disabled' : ''}>Send for approval</button>`;
 
     function events(v, st, fresh) {
       retry(v);
@@ -364,7 +389,7 @@
       on('#withdraw', () => { stored().status = 'Draft'; render(); toast(`${edit.name} withdrawn. You can change it again.`); });
       on('#archive', () => dialog({ title: `Archive ${stored().name}?`, confirm: 'Archive project', body: `<p>It leaves the project list of SIA and RAM, and its active run is deactivated. All records and files are kept. You can restore it later.</p>${isDirty() ? '<p>The changes on this page are not saved and will be lost.</p>' : ''}`, onConfirm: () => { const p = stored(); setDirty(false); Object.assign(p, { before: p.status, status: 'Archived', archived: `${today} by ${asAdmin(st) ? 'Meera Shah' : 'Rajesh V'}` }); render(); toast(`${p.name} archived.`); } }));
       on('#restore', () => { const p = stored(); p.status = p.before; render(); toast(p.status === 'Approved' ? `${p.name} restored. It is in the project list again.` : `${p.name} restored as a draft.`); });
-      on('#approve', () => dialog({ title: `Approve ${edit.name}?`, confirm: 'Approve project', body: `<p>It appears in the project list of SIA. RAM shows it after the first publish. ${edit.rev} is locked.</p>`, onConfirm: () => { Object.assign(stored(), { status: 'Approved', approved: edit.rev }); render(); toast(`${edit.name} approved. It is now in the project list.`); } }));
+      on('#approve', () => dialog({ title: `Approve ${edit.name}?`, confirm: 'Approve project', body: `<p>Work in it can start then. ${edit.rev} is locked, and the next change starts a new revision.</p>`, onConfirm: () => { Object.assign(stored(), { status: 'Approved', approved: edit.rev }); render(); toast(`${edit.name} approved.`); } }));
       on('#back', () => dialog({ title: `Send ${edit.name} back?`, confirm: 'Send back',
         body: '<div class="field"><label for="cm">What has to change?</label><textarea id="cm" name="cm" aria-describedby="cmh"></textarea><span class="hint" id="cmh">The project admin sees this on the project page.</span></div>',
         onConfirm: (f, d) => {
@@ -374,6 +399,6 @@
         } }));
     }
 
-    return { list, waiting, routes: [[/^\/setup(?:\/status=(\w*))?$/, listPage], [/^\/setup\/([A-Z]{3,6}|new)$/, projectPage]] };
+    return { list, waiting, routes: [[/^\/setup(?:\/status=(\w*))?$/, listPage], [/^\/setup\/([A-Z]{3,6}|new)$/, projectPage], [/^\/setup\/([A-Z]{3,6})\/revisions$/, revisionsPage], [/^\/setup\/([A-Z]{3,6})\/(r0\.[1-9]\d*)$/, revisionPage]] };
   };
 })();

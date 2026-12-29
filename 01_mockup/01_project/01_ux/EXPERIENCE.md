@@ -25,6 +25,8 @@ The look and shared behaviour come from the [foundation](../../00_foundation/EXP
 | Project list | `#/setup` | Every project with code, customer, domain, status, revision and last save; "New project". See [The list](#the-list) | PRJ-10, PRJ-12 |
 | Project page | `#/setup/<code>` | One form for the whole project, its approval and the configuration in force | PRJ-01 to PRJ-09, PRJ-11 to PRJ-17 |
 | New project | `#/setup/new` | The same form, empty | PRJ-10 |
+| Revisions | `#/setup/<code>/revisions` | Every revision, newest first, with who saved it and when it was approved | PRJ-08 |
+| Earlier revision | `#/setup/<code>/r0.1` | The form as it was, only to read | PRJ-08, PRJ-09 |
 | Project selector | Left navigation | Approved projects only | PRJ-12 |
 
 RAM has no screen for this capability. It shows an approved project after its first publish.
@@ -57,7 +59,7 @@ RAM has no screen for this capability. It shows an approved project after its fi
 
 Only the title and code are needed to save, so an idea can be kept early.
 
-- A code that the person typed is not replaced by a suggestion. Small letters become capital ones.
+- A code that the person typed is not replaced by a suggestion. A suggestion that arrives while the person is in that field is selected, so typing replaces it. Small letters become capital ones.
 - An address with a project that does not exist, or that this person may not open, says the same for both.
 - The page shows the status, the revision, who saved last and what is still missing.
 
@@ -135,12 +137,25 @@ Changing a path clears the result.
 |---|---|---|
 | Draft | Project admin | Change, save, "Send for approval" once everything is filled in and saved |
 | In review | Project admin | "Withdraw". The form is locked |
-| In review | Platform admin | "Approve project", or "Send back" with a comment |
+| In review | Platform admin | "Approve project", or "Send back" with a comment. Also "Withdraw", because a platform admin may do everything that a project admin does |
 | Approved | Project admin | Change and save. The approved revision is locked, so the first save starts the next one |
 
 - Needed before sending: description, customer, primary domain, with "Other" also its description, a region, the data types and a passed folder check. The page lists what is missing.
-- A project that is sent back is a draft again and shows the comment.
-- The platform admin sees the number of waiting projects in the navigation.
+- A project that is sent back is a draft again and shows the comment, until it is sent again.
+- Sending is possible only when the page shows exactly what is saved. A pack that is ticked and not saved yet counts as a difference too. Otherwise something else would be approved than what the person sees. The button also waits while SIA looks for packs that fit. A line above it always says what to do next.
+- Sending, approving and sending back ask first. "Withdraw" does not, because sending again takes it back.
+- The folders are checked again when the project is sent. If they do not pass any more, it stays a draft, and the page says what is wrong.
+- The platform admin sees the number of waiting projects in the navigation. It is asked for when SIA is opened, when the person comes back to this tab, and after each step.
+- When somebody else was faster, nothing happens, and the page then shows the project as it is now. The same after "Cancel" when the server did not answer.
+- The comment of "Send back" stays while SIA is open in this tab, also when the dialog is closed.
+- Typed text that is not saved yet stays when a step is taken. If the project can be changed after it, the text is in the form again.
+
+## Earlier revisions
+
+- "Revisions" stands next to the title once there is more than one. It leads to a list, and from there to each revision.
+- An earlier revision shows the whole form, only to read, with the packs that were chosen. SIA suggests nothing there.
+- Names of domains, regions and packs are those of today. Who approved the revision and when stands under the title.
+- The address of the current revision leads to the page of the project.
 
 ## Archive
 
@@ -211,6 +226,8 @@ Changed on 28 December 2026 with story 17 of the coding lane: [the list](#the-li
 Changed on 29 December 2026 with story 19 of the coding lane: when defaults follow, what the list leaves out, more cases of the check, and [what happens when saving](#folder-check).
 
 Changed on 29 December 2026 with story 21 of the coding lane: "Starter" and "No longer offered", as approved by Rajesh Verma with the design of `08_configuration`. With them: "not saved yet", sub-domains under the name of their domain, because two domains can have one with the same name, the description of "Other", and the path of the workspace. See [suggestions](#suggestions).
+
+Changed on 29 December 2026 with story 22 of the coding lane: [earlier revisions](#earlier-revisions), and when sending is possible, what asks first, and the number of waiting projects, see [approval](#approval).
 
 ## Open questions
 

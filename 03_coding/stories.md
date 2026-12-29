@@ -168,6 +168,16 @@ Decided while story 21 was built, on 29 December 2026, and reported to Rajesh Ve
 | 21 | After a save the page loads the lists again only when the project has a pack that it does not know. So nobody waits for them |
 | 21 | "Configuration in force" shows profile, packs with their revision, and compliance owner. Models follow with their capability |
 
+Decided while story 22 was built, on 29 December 2026, and reported to Rajesh Verma with it. Details are in the [design](../02_design/01_project/01_solution/solution.md#steps-of-the-approval).
+
+| Story | Decided |
+|---|---|
+| 22 | Sending is possible only while the page shows exactly what is saved, also when only SIA has ticked a pack |
+| 22 | When the folders do not pass any more at sending, the result is kept, and the next save tries it again |
+| 22 | "Withdraw" asks nothing first. A platform admin may withdraw too |
+| 22 | Earlier revisions have a list and a page of their own, without suggestions |
+| 22 | A platform admin sees the number of waiting projects after opening SIA, coming back to the tab, and each step. Nothing asks in between |
+
 ## Open points
 
 | Point | Decide with |
