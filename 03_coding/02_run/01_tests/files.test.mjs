@@ -439,6 +439,56 @@ test('S08-2: an output folder that does not answer is asked once a night, and wh
   assert.deepEqual([jobsOf(CHECK).at(-1).status, jobsOf(CHECK).at(-1).last_error], ['failed', 'no answer']);
 });
 
+test('AD-5, S08-2: a file changed by hand still says so when the output folder does not answer', async (t) => {
+  const { save, runJobs, later, night, folders, said, type, read, jobsOf } = await filesOf(t);
+  save('A', 'One');
+  await runJobs();
+  type('Mine');
+  night();
+  await runJobs();
+  assert.equal(await said(), 'changed_by_hand');
+  const { kept } = folders;
+  folders.kept = async () => {
+    throw new Error('no answer');
+  };
+  night();
+  for (const minutes of [1, 5, 1]) {
+    await runJobs();
+    later(minutes);
+  }
+  assert.deepEqual([jobsOf(CHECK).at(-1).status, await said(), read()], ['failed', 'changed_by_hand', 'Mine']);
+  folders.kept = kept;
+});
+
+test('S08-2: the server does other work while a whole project is marked as failed at night', async (t) => {
+  const { save, runJobs, later, night, folders, said, database, change } = await filesOf(t);
+  for (let count = 0; count < 20; count += 1) save('A', `Text ${count}`, { as: 'revision' });
+  // Only the nightly job is left, and the folder does not answer. So no file is read, and nothing makes it wait.
+  change((transaction) => transaction.run('DELETE FROM job WHERE kind = ?', [WRITE]));
+  folders.kept = async () => {
+    throw new Error('no answer');
+  };
+  night();
+  for (const minutes of [1, 5]) {
+    await runJobs();
+    later(minutes);
+  }
+  const failed = () => database.get("SELECT count(*) AS n FROM document_file WHERE problem = 'failed'").n;
+  assert.equal(failed(), 0);
+  const seen = new Set();
+  let isOver = false;
+  const look = () => {
+    if (isOver) return;
+    seen.add(failed());
+    setImmediate(look);
+  };
+  look();
+  await runJobs();
+  isOver = true;
+  assert.deepEqual([await said(), failed()], ['failed', 20]);
+  assert.ok(seen.size > 10, `seen in between: ${[...seen]}`);
+});
+
 test('BR-PRJ-10: after the project got another output folder, new files go there and earlier ones stay', async (t) => {
   const { save, read, said, runJobs, night, useOutput, fileRows, inside, jobsOf } = await filesOf(t);
   const other = ['sdc', 'other'];

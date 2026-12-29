@@ -1,10 +1,13 @@
 // The project selector and the page Runs in a real browser, with the real modules of SIA. One file for each browser uses it.
 import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
 import { browserTests, CONTRAST, FITS } from '../../00_foundation/01_tests/browser.mjs';
 import { PEOPLE, siaOf } from '../../01_project/01_tests/place.mjs';
 import { toolsOf } from '../../01_project/01_tests/project-pages.mjs';
 import { freePort } from '../../04_user-access/01_tests/pages.mjs';
 import { cheapHash, PASSWORD } from '../../04_user-access/01_tests/site.mjs';
+import { treeOf } from './filing.mjs';
+import { stageOf } from './stage.mjs';
 
 const { meera, rajesh, elena, tom } = PEOPLE;
 const HASH = cheapHash(PASSWORD);
@@ -160,6 +163,64 @@ const tests = [
       await open(`${address}/`);
       await ready();
       assert.deepEqual((await texts('tbody tr:first-child td')).slice(4, 6), ['1', '2 of 3']);
+      assert.deepEqual(site.problems, []);
+    },
+  ],
+  [
+    'BR-RUN-01, BR-RUN-06, BR-PRJ-10: the page counts what was saved, and starting and activating a run leaves the files of the others alone',
+    async (t) => {
+      const site = await siteOf(t, { runs: 1 });
+      const { signedIn, listed, click, type, confirm, said, pressSwitch, texts, inside, change, runJobs, projectId } =
+        site;
+      const { save, set } = stageOf(site);
+      const output = inside('sdc', 'sia');
+      mkdirSync(output, { recursive: true });
+      change((transaction) =>
+        transaction.run('UPDATE project_revision SET output_folder = ? WHERE project_id = ?', [
+          output,
+          projectId('SDC'),
+        ]),
+      );
+      const numbers = async (row) => (await texts(`tbody tr:nth-child(${row}) td`)).slice(4, 6);
+      save('A', 'First');
+      save('B', 'Second');
+      set('A', 'validated');
+      await runJobs();
+      const first = treeOf(output);
+      assert.ok(first['runs/RUN-001/SDC-VISION-001-r0.1.md'].includes('First'));
+      await signedIn(rajesh);
+      assert.deepEqual(await numbers(1), ['1', '1 of 3']);
+
+      await click('[data-new]');
+      await type('purpose', 'Another approach');
+      await confirm();
+      await said('RUN-002 started.');
+      await listed(['RUN-002', 'Another approach', ACTIVE], ['RUN-001', 'Attempt 1', INACTIVE]);
+      assert.deepEqual(
+        [await numbers(1), await numbers(2)],
+        [
+          ['0', 'None yet'],
+          ['1', '1 of 3'],
+        ],
+      ); // RULE-RUN-04
+      save('A', 'Elsewhere', { run: 'RUN-002' });
+      await runJobs();
+      const both = treeOf(output);
+      assert.ok(both['runs/RUN-002/SDC-VISION-001-r0.1.md'].includes('Elsewhere'));
+      for (const [path, content] of Object.entries(first)) assert.equal(both[path], content, path);
+
+      await pressSwitch('activate', 'RUN-001');
+      await confirm();
+      await listed(['RUN-002', 'Another approach', INACTIVE], ['RUN-001', 'Attempt 1', ACTIVE]);
+      assert.deepEqual(
+        [await numbers(1), await numbers(2)],
+        [
+          ['1', '0 of 3'],
+          ['1', '1 of 3'],
+        ],
+      );
+      await runJobs();
+      assert.deepEqual(treeOf(output), both);
       assert.deepEqual(site.problems, []);
     },
   ],
@@ -610,16 +671,52 @@ const tests = [
       await signIn(tom, 'No approved project');
       assert.equal(await text('.state h2'), 'No project is approved yet');
       assert.deepEqual([await isOff(), await menu()], [true, ['Your account']]);
-      // As soon as one is approved, Runs is the first page, without a reload.
+      // As soon as one is approved, Runs is the first page, without a reload, in the same place of the history.
+      const { place } = await read('history.state');
       setProject("status = 'approved'", 'SDC');
       await read("document.dispatchEvent(new Event('visibilitychange'))");
       await titled('Runs');
       await until("document.querySelector('.state h2')?.textContent === 'No runs yet'");
       assert.equal(await text('.state p'), 'Ask a project admin to start a run.');
       assert.equal(await isOff(), false);
+      assert.deepEqual(
+        [await read('history.state.place'), await read('document.activeElement.tagName')],
+        [place, 'H1'],
+      );
       await listed();
       await goTo('#/no-project');
       await titled('Page not found');
+      assert.deepEqual(site.problems, []);
+    },
+  ],
+  [
+    'S11-7: with the arrow keys the selector goes through all projects, and opens one only with Enter',
+    async (t) => {
+      const site = await siteOf(t, { runs: 0 });
+      const { signedIn, approve, read, press, chosen, until, text, isChosen } = site;
+      approve('NEW');
+      await signedIn(rajesh);
+      const names = [SDC, OCP, 'Not yet'];
+      assert.deepEqual(await site.options(), names);
+      await site.size(1280); // on a narrow one the selector is in the closed drawer
+      const focus = () => read("document.querySelector('#project').focus()");
+      await focus();
+      for (const name of names.slice(1)) {
+        await press('ArrowDown');
+        await isChosen(name);
+        assert.deepEqual([await read('location.hash'), await text('[data-enter]')], [RUNS, 'Press Enter to open it.']);
+      }
+      // Going on without Enter opens nothing, and the list says again where the person is.
+      await press('Tab');
+      await isChosen(SDC);
+      assert.deepEqual([await read('location.hash'), await text('[data-enter]')], [RUNS, '']);
+      await focus();
+      await press('ArrowDown');
+      await press('ArrowDown');
+      await press('Enter');
+      await until("location.hash === '#/projects/NEW/runs'");
+      await isChosen('Not yet');
+      assert.equal(await chosen(), 'Not yet');
       assert.deepEqual(site.problems, []);
     },
   ],

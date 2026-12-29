@@ -131,8 +131,13 @@ All rules are in the service (ADR-010). The last column names the function that 
 
 - Every page of a project has its code in the address: `#/projects/SDC/runs/RUN-003`. Each project has a RUN-003, so an address without the code could open the wrong one.
 - The project selector shows approved projects that this person may see, from `listProjects` with `status=approved`. It follows the address. The last choice is kept in the browser as a setting.
-- Runs is the first page of SIA for everybody with an approved project. Without one, project admins and platform admins get Project setup, and others read that no project is approved yet.
-- An archived project is not in the selector. Its runs open from its page in Project setup, or with their address, only to read.
+- Runs is the first page of SIA for everybody with an approved project. Without one, whoever may open Project setup gets that, and others read that no project is approved yet. Then the menu has no "Runs".
+- The kept choice belongs to one person. Another person in the same browser starts with a choice of their own. When the project is not approved any more, the first one in the list takes its place.
+- SIA asks for the approved projects again when Runs opens, after each save or step on a page of a project, and when somebody comes back to the tab. When they cannot be loaded at the start, SIA says so and does not guess a first page.
+- An archived project is not in the selector, which then says "Choose a project". Its runs open from its page in Project setup, or with their address, only to read. The link is there once the project was approved.
+- **With the keyboard:** an arrow key or a letter only moves through the closed selector. The project opens with Enter, so everybody can reach each one. Leaving the selector without Enter opens nothing.
+- **Notices of the list** come from the server: the project is archived, it is not approved yet, or no run is active.
+- **After a conflict** the page shows the runs as they are now, and above them who did what and when. "New run" stays open with its purpose and names the run that it would replace now. When only the answer was lost, nothing in it changes, so sending it again starts no second run.
 
 ### Starting
 
@@ -148,7 +153,7 @@ In one transaction, in this order: the role is looked up again, the run exists, 
 
 - **Activating the active run, or deactivating an inactive one,** is refused with 422 when the page was up to date.
 - **Two entries** when another run was active: "deactivated the run, because RUN-002 was activated" and "activated the run". Both have a sentence for RAM that names only their own run.
-- **`can`** gives the same reasons before anybody tries: first the role, then the project, then the status.
+- **`can`** gives the same reasons before anybody tries: first the project, then the role, then the status. While a project is archived, "Ask a project admin" would help nobody. The action itself looks at the role first.
 
 ### Repeats and archived projects
 
@@ -172,7 +177,17 @@ In one transaction: the project is approved and not archived, the run of the pag
 
 After that, a job writes the file `runs/<run>/<document>-<revision>.md`. If the file on disk is not the one SIA wrote last, it is left alone and the document shows "changed by hand" (AD-5). Other line endings do not count, because Git can change them. A missing file is written again.
 
-Until story 29 writes files, every document says "waiting".
+**What a file contains:** the title, then id, revision and run, then each chunk with its code, its title and exactly the saved text. A chunk without a text says so. The status of a chunk is not there, because it changes without a save.
+
+**Two jobs:** `run_file_write` starts in the transaction of the save. It writes every revision of the document that is not written yet, each with its own text. `run_file_check` runs every night. They take turns, one file at a time.
+
+- **The older text never wins.** A save empties `written_at` of its revision. After writing, the job compares the file with the text of now, and only when they are the same it counts as written. Otherwise the job of the later save writes again.
+- **The output folder of now counts.** A file that was written into an earlier one stays there, counts as written and is not copied. One that was not written there goes into the current folder.
+- **Inactive runs and archived projects** still get their files, because the text was saved before.
+- **"Failed"** comes after the third attempt. Before it is "waiting". A folder that cannot be reached does not change what is written there.
+- **"Changed by hand"** stays when the folder cannot be reached. It is also found at night. It ends when the file is as SIA wrote it, or is gone.
+- **After a restore** a file can be newer than the database. SIA then takes it for a change by hand and leaves it alone.
+- How writing ended has no activity entry, like the state of a job.
 
 **How writing ended** is kept in `document_file`: written, waiting, or `problem` with `failed` or `changed_by_hand`. The card of the document shows it. The next save of the document tries again, and so does a job every night at 04:00 for every file of an existing run that is not written, or is missing. The database stays the truth, so nothing is lost meanwhile.
 
@@ -340,6 +355,10 @@ Changed on 27 December 2026, as approved by Rajesh Verma with story 7 of the cod
 Changed on 28 December 2026, after decisions of Rajesh Verma on the database: tables without rules and with the common columns, the active run as `is_active`, the row of a deleted run stays, `run_counter` and `run_file_removal` are gone, and features instead of roles.
 
 Changed on 29 December 2026, after the design check before story 25, as approved by Rajesh Verma: addresses with the project, archived projects and repeats, locked features, the folder of each file and how its writing ended, a publish that hangs or fails, [after a restore](#after-a-restore), older files in the exchange folder, and what waits for other capabilities. In the contract: the status of a chunk when reading a document, no earlier revisions there, and the text for a missing purpose.
+
+Changed on 29 December 2026 with story 29: what a file contains, its jobs and which folder counts, in [saving a chunk](#saving-a-chunk).
+
+Changed on 29 December 2026 with story 27: the first page, the selector, notices and conflicts in [pages](#pages-and-the-project-selector), and the order of the reasons in `can`.
 
 Changed on 29 December 2026 with story 28: what stages may call, [saving a chunk](#saving-a-chunk), [status of a chunk](#status-of-a-chunk), its repeats, and the measured speed.
 

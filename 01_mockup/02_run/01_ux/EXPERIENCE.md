@@ -104,6 +104,7 @@ The bar at the bottom of the mockup switches between them.
 | Empty | "No runs yet", with "New run". A team member reads that a project admin starts it |
 | Loading, load error, no approved project | As in the foundation |
 | No active run | A notice on Runs; the save pair on every draft is off |
+| Project not approved yet | Only with its address: a notice that its first run can start after the approval. Not drawn in the mockup |
 | No-go in RAM | A notice on the active run |
 | Publish failed | A red notice on the active run |
 | RAM may show a later publish than SIA knows, after a restore | A notice on Runs and on every run: "Publish again." Until then no run of the project can be deleted. Not drawn in the mockup |

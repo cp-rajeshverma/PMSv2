@@ -65,9 +65,9 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 |---|---|---|---|
 | 25 | Tables, start, list and read a run. In `01_project`: `requireApproved`, `snapshot`, `onCustomerChange`, with `customerChanged` of the activity log. Server | BR-RUN-01, 02, RULE-RUN-01 to 06 | Done, `00c3438` |
 | 26 | Activate, deactivate, conflict and repeat, archiving a project, changed configuration, latest activity of a run (`ofRun`). Server | BR-RUN-03 to 05, 07, RULE-RUN-06, 09 to 11 | Done, `0d43bd8` |
-| 27 | Project selector and the page Runs, with "New run", "Activate" and "Deactivate". Runs as first page, addresses with the project, link from an archived project | RUN-01 to 03, 08, 09, BR-PRJ-11, RULE-RUN-01, 02, 06, 09 | Open |
+| 27 | Project selector and the page Runs, with "New run", "Activate" and "Deactivate". Runs as first page, addresses with the project, link from an archived project | RUN-01 to 03, 08, 09, BR-PRJ-11, RULE-RUN-01, 02, 06, 09 | Done, `91e92af` |
 | 28 | Save chunks, status, revisions and locks, with the test stage. Server | BR-RUN-01, 04 to 06, RULE-RUN-07, 08, 12 | Done, `571512a` |
-| 29 | Files of documents, only in the output folder, also after the project got another one. With `outputFolder`. Server | BR-PRJ-10, RULE-PRJ-13, AD-5 | Open |
+| 29 | Files of documents, only in the output folder, also after the project got another one. With `outputFolder`. Server | BR-PRJ-10, RULE-PRJ-13, AD-5 | Done, `e48cb1d` |
 | 30 | Run page, and reading a document | RUN-04, 05, BR-RUN-06, 07, RULE-RUN-07, 11 | Open |
 | 31 | Publish: freeze, write the file, failure, after a restore. Server | BR-RUN-09, 11, RULE-RUN-13 to 17 | Open |
 | 32 | Publish on the run page | RUN-06, 11, BR-RUN-10, RULE-RUN-13 to 15 | Open |
@@ -261,6 +261,23 @@ Decided while stories 26 and 28 were built, on 29 December 2026, and reported to
 | 28 | Who may save is decided by the stage, with its own feature |
 | 28 | Until story 29, every document says that its file is waiting. No file, row or job is made |
 
+Decided while stories 27 and 29 were built, on 29 December 2026, and reported to Rajesh Verma with them. Details are in the [design](../02_design/02_run/01_solution/solution.md#pages-and-the-project-selector).
+
+| Story | Decided |
+|---|---|
+| 27 | The kept project belongs to one person. When it is not approved any more, the first one in the list takes its place |
+| 27 | Somebody who has a role but no approved project reads "No project is approved yet" instead of getting "Your account" |
+| 27 | On the pages of an archived project the selector says "Choose a project". The link to its runs is there once it was approved |
+| 27 | After a conflict "New run" stays open with its purpose and names the run that it would replace now. The other questions close, and the page says who did what and when |
+| 27 | While a project is archived, `can` says that first, and not "Ask a project admin" |
+| 27 | With the arrow keys the selector goes through the projects, and opens one only with Enter |
+| 29 | A file has the title, id, revision and run, and each chunk with its saved text. It has no status, because that changes without a save |
+| 29 | A file that was written into an earlier output folder counts as written and is not copied |
+| 29 | Inactive runs and archived projects still get the files of what was saved before |
+| 29 | "Failed" comes after the third attempt. "Changed by hand" ends when the file is put back or removed |
+| 29 | After a restore a newer file counts as changed by hand and is left alone |
+| 30 | `getRun` has no notice about an archived project yet. The run page needs it |
+
 ## Open points
 
 | Point | Decide with |
@@ -270,7 +287,7 @@ Decided while stories 26 and 28 were built, on 29 December 2026, and reported to
 | A project gets another customer in SIA while people of the earlier one still have a role in RAM. RAM then refuses the import (RULE-ACC-04), each time again | `04_user-access`, step 6 |
 | A page that is open while the name of a customer is corrected sends the earlier name with its next save. SIA would then make a new customer with it | `updateOrganization` |
 | Somebody with `project.update` but without `project.read` gets the whole project as the answer to a save. Today both belong to the same roles | The page for the features of a role |
-| The menu and the first page are chosen when SIA is opened. When somebody gets or loses a role meanwhile, the server counts it at once, but the menu shows it only after a reload | The first page on which roles are changed |
+| Which parts of the menu a role gives is decided when SIA is opened. Approved projects are asked for again meanwhile. When somebody gets or loses a role, the server counts it at once, but Project setup comes or goes in the menu only after a reload | The first page on which roles are changed |
 | On the development computer the start of any program is slow: 0.2 seconds for the smallest one, more than a second while browsers run, and up to 48 seconds for a page of a browser. Two security programs are installed, and they are the likely reason, which was not proven. An exception for the folder of the project would make `npm run check` faster | Whoever manages the computer |
 | Tests in Firefox (S11-8). It is not installed on the development computer, and the helper of the tests controls only Edge and Chrome. Decided by Rajesh Verma on 28 December 2026: later | Before go-live |
 | The dialog "Sign in again" says "Your session has ended. This page stays as it is." and shows the email. The mockup says "after a time without use", which is not always the reason. The mockup gets the new text | With the other texts of user access, before step 2 |

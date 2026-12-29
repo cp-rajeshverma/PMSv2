@@ -93,7 +93,7 @@ Decisions and risks (DEC-04) are recorded in a dialog opened from any stage page
 - Every page has its own address, so it can be bookmarked and linked. Back and forward work. The address of a page that belongs to a project has its code: `#/projects/SDC/runs/RUN-003`. The mockups leave it out.
 - The application switch always reads SIA, then RAM, at the same place in both.
 - The project selector lists approved projects only. A project in draft or in review is opened from Project setup in SIA.
-- Changing the project opens the first page of that project.
+- Changing the project opens the first page of that project. With the arrow keys it opens only after Enter.
 - A menu entry that a role may not use is hidden. The server also refuses it (ACC-01).
 - A dialog never opens another dialog.
 

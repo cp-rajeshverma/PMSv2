@@ -1,5 +1,6 @@
 // The files of documents in the output folder of their project (AD-5, RULE-PRJ-13). The database stays the truth: a file
 // is a copy for people, written by a job after each save (AD-10).
+import { setImmediate as pause } from 'node:timers/promises';
 import { timeText } from '../../../../00_foundation/02_code/packages/database.mjs';
 import { hashOf } from '../../../../00_foundation/02_code/packages/folders.mjs';
 import { runCode } from './codes.mjs';
@@ -109,11 +110,11 @@ export function documentFiles({ database, now, projects, folders, jobs }) {
     }
   };
 
-  /** After the last attempt. A file that is there with its text stays "written". */
+  /** After the last attempt. What was written stays so, and a change by hand is no failure of SIA. */
   const setFailed = (id, revision) =>
     database.housekeeping((transaction) => {
       const seen = lookAt(transaction, id, revision);
-      if (!seen || seen.state === 'written') return;
+      if (!seen || ['written', CHANGED].includes(seen.state)) return;
       const at = timeText(now());
       const { id: row, hash, next_hash: nextHash } = rowIn(transaction, seen, revision, at);
       store.setFile(transaction, { id: row, hash, nextHash, problem: 'failed', writtenAt: null, at });
@@ -142,7 +143,9 @@ export function documentFiles({ database, now, projects, folders, jobs }) {
     for (const { id, revision } of files) {
       if (signal.aborted) throw signal.reason;
       const hasFailed = isClosed || (await inTurn(() => bring(id, revision)).then(() => false, failed));
-      if (hasFailed && lastAttempt) setFailed(id, revision);
+      if (!hasFailed || !lastAttempt) continue;
+      await pause(); // a whole project can fail at once, and the server has other work too
+      setFailed(id, revision);
     }
     return problem;
   };
@@ -153,10 +156,11 @@ export function documentFiles({ database, now, projects, folders, jobs }) {
   const writeDocument = async ({ input, ...attempt }) => {
     const document = store.findDocument(database, input.document);
     if (!document) return;
-    const isOpen = ({ id, revision }) => {
-      const seen = lookAt(database, id, revision);
-      return seen !== undefined && seen.state !== 'written';
-    };
+    const output = projects.outputFolder(projects.projectWithId(document.project_id).code);
+    if (!output) return;
+    // Read once for all revisions, because there can be hundreds.
+    const files = Map.groupBy(store.filesOfDocument(database, document.id), (file) => file.revision);
+    const isOpen = ({ revision }) => fileState(files.get(revision) ?? [], output) !== 'written';
     const problem = await bringAll(revisionsOf(document).filter(isOpen), attempt, async () => {});
     if (problem) throw problem;
   };

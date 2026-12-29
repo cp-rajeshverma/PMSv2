@@ -108,12 +108,21 @@ export function openFrame({
     scrollTo(0, 0);
     focusTitle();
   });
+  showHome = () => {
+    if (isCovered) return;
+    history.replaceState(history.state, '', home());
+    render();
+    focusTitle();
+  };
   render();
   const message = takeMessage();
   // A moment later: screen readers read only what changes in a place that they know already.
   if (message) setTimeout(() => say(message), 100);
 }
 
+let showHome = () => {};
+/** Puts the first page in the place of the one that is open, which has no meaning any more. */
+export const goHome = () => showHome();
 let showNavigation = () => {};
 /** For what the menu and the selector depend on: shows them as they are now, on the same page. */
 export const refreshNavigation = () => showNavigation();
@@ -216,7 +225,7 @@ const selectorOf = ({
     value === undefined && html`<option value="" selected>${options.length === 0 ? none : ask}</option>`
   }${options.map(
     ({ href, name }) => html`<option value="${href}"${href === value && html` selected`}>${name}</option>`,
-  )}</select></div>`;
+  )}</select><p class="small muted" role="status" data-enter></p></div>`;
 
 const navigationOf = (groups, path) => {
   const isHere = (href) => href === `#${path}` || (href !== '#/' && `#${path}`.startsWith(`${href}/`));
@@ -257,12 +266,39 @@ function startNavigation() {
     reset();
     if (wasDrawer) $('#view h1').focus(); // the link that had the focus is hidden now
   });
-  $('#side').addEventListener('change', ({ target }) => {
-    const wanted = target.value;
+  // An arrow key or a letter changes a closed list at once. Then the page opens only with Enter, so everybody can reach
+  // every project. While the list is open, the browser gives no keys to the page.
+  let isByKey = false;
+  const showWhereWeAre = (list) => {
+    list.value = [...list.options].find((one) => one.defaultSelected).value;
+    $('[data-enter]').textContent = '';
+  };
+  const choose = (list) => {
+    const wanted = list.value;
     // Until the other page is there it says where the person is, because leaving can ask first.
-    target.value = [...target.options].find((one) => one.defaultSelected).value;
+    showWhereWeAre(list);
     reset();
     if (wanted) location.hash = wanted;
+  };
+  const isList = ({ id }) => id === 'project';
+  const isHeld = (list) => $('[data-enter]').textContent !== '' && list.value !== '';
+  $('#side').addEventListener('pointerdown', () => {
+    isByKey = false;
+  });
+  $('#side').addEventListener('keydown', (event) => {
+    const { target, key, altKey } = event;
+    if (!isList(target)) return;
+    isByKey = !altKey && key !== ' ' && (key.length === 1 || /^(Arrow|Page|Home|End)/.test(key));
+    if (key !== 'Enter' || !isHeld(target)) return;
+    event.preventDefault();
+    choose(target);
+  });
+  $('#side').addEventListener('change', ({ target }) => {
+    if (isByKey) $('[data-enter]').textContent = 'Press Enter to open it.';
+    else choose(target);
+  });
+  $('#side').addEventListener('focusout', ({ target }) => {
+    if (isList(target) && target.isConnected && isHeld(target)) showWhereWeAre(target);
   });
   document.addEventListener('keydown', ({ key }) => {
     if (key !== 'Escape' || !classList.contains('nav-open')) return;

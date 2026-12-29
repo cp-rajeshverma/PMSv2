@@ -130,6 +130,8 @@ Folders are compared by their real paths. The same folder under a network name, 
 
 A path on another computer is refused without looking there, except on the share of `WORKSPACE_DIR`.
 
+SIA writes each document of a run to `runs/<run>/<document>-<revision>.md` in the output folder, with the job `run_file_write` after a save and `run_file_check` every night at 04:00 ([design](../02_design/02_run/01_solution/solution.md#saving-a-chunk)). A file that a person changed is left alone. To let SIA write it again, put it back or remove it.
+
 Two installations, for example test and live, never share an exchange folder. Only the accounts of the two servers may open it.
 
 ## Folders
@@ -158,7 +160,8 @@ Browser code is in a folder `browser` of each part. `pages.mjs` makes the pages 
 | Text that is not saved | A page with a form takes `textOf('project/SDC')` of `unsaved.mjs`: `open` once it is shown, `keep` with every change, `drop` after saving. Leaving, closing and signing out then ask by themselves |
 | History of the browser | The frame keeps the place of each page in `history.state`. Whoever calls `replaceState` hands on `history.state` |
 | Forms | With `form.mjs`: labels, lists (`choice`), ticks (`ticks` with a `hintPlace`), a button beside a field, errors at their field, sending only once, no typing while it is sent. `dialog.mjs` shows one on top of the page, and `start` makes its own content work |
-| First page and menu | `application.mjs` chooses them by `can` of the own account. An entry of the menu is hidden only when the server also refuses what its page asks for |
+| First page and menu | `application.mjs` chooses them by the approved projects and `can` of the own account. Runs is the first page once a project is approved. `home`, `nav` and `selector` of `openFrame` are functions, and `refreshNavigation` shows them as they are now. An entry of the menu is hidden only when the server also refuses what its page asks for |
+| Approved projects | `approvedProjects` of `01_project`. A page that changes one calls `askApproved` afterwards |
 | Number in the menu | `countInNavigation` of `frame.mjs`, with the address of the entry. A module asks for its own number, as `waiting.mjs` of `01_project` does |
 | Status | With `badge` of `status.mjs`: colour, symbol and word |
 | Answers of the server | With `ask` of `api.mjs`. It names the person of the page in each request. When the session ended, it lets the person sign in again and repeats the request. When somebody else is signed in, the page is covered. `loadPage` shows grey bars until the answer is there |

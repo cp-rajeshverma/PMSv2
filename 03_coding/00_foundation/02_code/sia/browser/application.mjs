@@ -13,7 +13,7 @@ import {
 import { projectSelector, runsHome, runsPage, startSelector } from '../../../../02_run/02_code/sia/browser/pages.mjs';
 import { accountPage, signInAgain, signOut } from '../../../../04_user-access/02_code/packages/browser/pages.mjs';
 import { ask, askOnce, belongsTo, whenSessionEnds } from '../../packages/browser/api.mjs';
-import { coverPage, isPageCovered, openFrame, refreshNavigation } from '../../packages/browser/frame.mjs';
+import { coverPage, goHome, isPageCovered, openFrame, refreshNavigation } from '../../packages/browser/frame.mjs';
 import { html } from '../../packages/browser/html.mjs';
 import { leaving, startUnsaved } from '../../packages/browser/unsaved.mjs';
 
@@ -85,7 +85,7 @@ try {
   // Kept in the address from the time before the first role, or before the first approved project.
   if (isDone()) history.replaceState(history.state, '', home());
   whenApprovedChange(() => {
-    if (isDone()) location.replace(home());
+    if (isDone()) goHome();
     else refreshNavigation();
   });
   const work = () => (runsHome() ? [{ label: 'Work', items: [{ href: runsHome(), label: 'Runs' }] }] : []);
