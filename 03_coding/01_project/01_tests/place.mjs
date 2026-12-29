@@ -13,6 +13,7 @@ import { createJobs } from '../../00_foundation/02_code/packages/jobs.mjs';
 import { createLog } from '../../00_foundation/02_code/packages/log.mjs';
 import { createServer } from '../../00_foundation/02_code/packages/server.mjs';
 import { modulesOf } from '../../00_foundation/02_code/sia/modules.mjs';
+import { runApi } from '../../02_run/02_code/sia/server/service.mjs';
 import { emptyOf, insert } from '../../04_user-access/01_tests/place.mjs';
 import { accessApi } from '../../04_user-access/02_code/sia/server/service.mjs';
 import { projectApi } from '../02_code/sia/server/service.mjs';
@@ -81,7 +82,7 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {} } = {}) {
   const exchange = exchangeOf('sia');
   const settings = { ADDRESS: address, OWN_COMPANY: 'SOFTSMITH' };
   const modules = modulesOf({ folders, database, now, jobs, exchange, settings });
-  const { access, projects, library } = modules;
+  const { access, projects, library, runs } = modules;
   const features = access.saveFeatures();
   library.loadFirst(); // the real one, as a start does it
   const add = (table, row) => change((transaction) => insert(transaction, table, { ...TIMES, ...row }));
@@ -164,7 +165,7 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {} } = {}) {
     features,
     database,
     now,
-    apis: [accessApi(access), projectApi(projects)],
+    apis: [accessApi(access), projectApi(projects), runApi(runs)],
   });
   t.after(() => {
     const closed = server.close();
@@ -208,7 +209,7 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {} } = {}) {
     signIn,
     send,
   };
-  return { ...place, ...tools, access, projects, server, lines };
+  return { ...place, ...tools, access, projects, runs, server, lines };
 }
 
 /** What a refused action says: [status, code, the wrong fields]. */

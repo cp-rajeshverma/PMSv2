@@ -1,0 +1,122 @@
+// The list of runs and one run, through the API.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { PEOPLE } from '../../01_project/01_tests/place.mjs';
+import { runsOf } from './place.mjs';
+
+const { meera, rajesh, elena, paul, tom } = PEOPLE;
+const NOT_YET = { ok: false, why: 'SIA cannot do this yet.' };
+
+test('an approved project without a run has an empty list, and says that one can be started', async (t) => {
+  const { get } = await runsOf(t);
+  const { status, body } = await get('');
+  assert.equal(status, 200);
+  assert.deepEqual(body, { data: [], more: false, active: null, notices: [], can: { start: { ok: true } } });
+});
+
+test('BR-RUN-01, BR-RUN-02: the list has every run with its purpose, the newest first', async (t) => {
+  const { started, get, later } = await runsOf(t);
+  await started('One');
+  later(1);
+  await started('Two', 'RUN-001');
+  const { body } = await get('');
+  const nothing = { in_ram: false, progress: { documents: 0, chunks: 0, validated: 0 } };
+  const can = { activate: NOT_YET, deactivate: NOT_YET, publish: NOT_YET, delete: NOT_YET };
+  assert.deepEqual(body.data, [
+    {
+      run: 'RUN-002',
+      purpose: 'Two',
+      status: 'active',
+      ...nothing,
+      started_at: '2026-12-27T10:01:00Z',
+      version: 1,
+      can,
+    },
+    {
+      run: 'RUN-001',
+      purpose: 'One',
+      status: 'inactive',
+      ...nothing,
+      started_at: '2026-12-27T10:00:00Z',
+      version: 2,
+      can,
+    },
+  ]);
+  assert.deepEqual([body.active, body.more], ['RUN-002', false]);
+});
+
+test('S03-7: the list has a limit, and says when there is more', async (t) => {
+  const { started, get } = await runsOf(t);
+  for (const number of [1, 2, 3]) await started(`Run ${number}`, number === 1 ? null : `RUN-00${number - 1}`);
+  const codes = async (query) => {
+    const { body } = await get(query);
+    return [body.data.map(({ run }) => run), body.more, body.active];
+  };
+  assert.deepEqual(await codes('?limit=2'), [['RUN-003', 'RUN-002'], true, 'RUN-003']);
+  assert.deepEqual(await codes('?limit=3'), [['RUN-003', 'RUN-002', 'RUN-001'], false, 'RUN-003']);
+  for (const limit of [0, 501, 'x']) assert.equal((await get(`?limit=${limit}`)).status, 400);
+});
+
+test('one run can be read, also an inactive one, and it names the active one', async (t) => {
+  const { started, get } = await runsOf(t);
+  await started('One');
+  const second = await started('Two', 'RUN-001');
+  assert.deepEqual((await get('/RUN-002')).body, second);
+  const { data } = (await get('/RUN-001')).body;
+  assert.deepEqual(
+    [data.run, data.purpose, data.status, data.version, data.active],
+    ['RUN-001', 'One', 'inactive', 2, 'RUN-002'],
+  );
+  // What later stories bring is empty, and not invented.
+  assert.deepEqual(
+    [data.documents, data.not_validated, data.facts, data.notices, data.activity, data.published],
+    [[], 0, [], [], [], { in_ram: false, shown: null, changes_since: null, state: 'idle' }],
+  );
+});
+
+test('S03-8: a run that does not exist, or of another project, answers 404', async (t) => {
+  const { started, get, create, approve, person } = await runsOf(t);
+  create({ code: 'OTHER', title: 'Other' }, person(meera, 'Platform admin'));
+  approve('OTHER');
+  await started('One');
+  for (const [path, code] of [
+    ['/RUN-002', 'SDC'],
+    ['/RUN-0001', 'SDC'],
+    ['/RUN-99999999999999999999999', 'SDC'],
+    ['/RUN-1', 'SDC'],
+    ['/RUN-001', 'OTHER'],
+  ]) {
+    const { status, body } = await get(path, { by: meera, code });
+    assert.deepEqual([status, body.code], [404, 'not_found'], `${code} ${path}`);
+  }
+});
+
+test('S05-2, S03-8: everybody with a role in the project reads runs, and nobody else', async (t) => {
+  const { started, get, send, giveRole, projectId } = await runsOf(t);
+  await started('One');
+  giveRole(paul, 'sponsor', projectId('SDC'));
+  for (const path of ['', '/RUN-001']) {
+    for (const by of [meera, rajesh, tom, paul]) assert.equal((await get(path, { by })).status, 200);
+    const [hidden, missing] = [await get(path, { by: elena }), await get(path, { by: elena, code: 'NOPE' })];
+    assert.equal(hidden.status, 404);
+    assert.deepEqual([hidden.body.code, hidden.body.message], [missing.body.code, missing.body.message]);
+    assert.equal((await send('GET', `/projects/SDC/runs${path}`)).status, 401);
+  }
+});
+
+test('the runs of an archived project can still be read', async (t) => {
+  const { started, get, setProject } = await runsOf(t);
+  await started('One');
+  setProject('is_active = 0');
+  assert.equal((await get('', { by: tom })).body.data.length, 1);
+  assert.equal((await get('/RUN-001', { by: tom })).body.data.purpose, 'One');
+});
+
+test('reading changes nothing', async (t) => {
+  const { started, get, everything } = await runsOf(t);
+  await started('One');
+  const before = everything();
+  await get('');
+  await get('/RUN-001');
+  assert.deepEqual(everything(), before);
+});

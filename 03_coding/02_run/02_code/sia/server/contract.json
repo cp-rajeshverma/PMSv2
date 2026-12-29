@@ -1,0 +1,454 @@
+{
+  "source": "02_design/02_run/02_contracts/api.yaml",
+  "operations": {
+    "listRuns": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/runs",
+      "feature": "run.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "default": 100
+          }
+        }
+      }
+    },
+    "startRun": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/runs",
+      "feature": "run.start",
+      "status": 201,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "requestKey": {
+        "type": "string",
+        "minLength": 16,
+        "maxLength": 64
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "purpose",
+          "replaces"
+        ],
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "x-text": "Say what the run is for."
+          },
+          "replaces": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^RUN-[0-9]{3,}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The active run that the dialog named. 409 when it is another one by now"
+          }
+        }
+      }
+    },
+    "getRun": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/runs/:run",
+      "feature": "run.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "deleteRun": {
+      "method": "DELETE",
+      "address": "/api/v1/projects/:code/runs/:run",
+      "feature": "run.delete",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          }
+        }
+      },
+      "body": {
+        "type": "null"
+      }
+    },
+    "activateRun": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/runs/:run/activate",
+      "feature": "run.activate",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "replaces"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          },
+          "replaces": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^RUN-[0-9]{3,}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "deactivateRun": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/runs/:run/deactivate",
+      "feature": "run.activate",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          }
+        }
+      }
+    },
+    "publishRun": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/runs/:run/publish",
+      "feature": "run.publish",
+      "status": 202,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "changes",
+          "replaces"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          },
+          "changes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "What the dialog described. 409 when someone saved since (BR-RUN-10)"
+          },
+          "replaces": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^RUN-[0-9]{3,}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The run that RAM shows, as the dialog named it"
+          }
+        }
+      }
+    },
+    "readDocument": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/runs/:run/documents/:document",
+      "feature": "run.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run",
+          "document"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "document": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}(-[A-Z0-9]+)+$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "compareRuns": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/run-comparisons/:left/:right",
+      "feature": "run.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "left",
+          "right"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "left": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "right": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "compareChunk": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/run-comparisons/:left/:right/documents/:document/chunks/:chunk",
+      "feature": "run.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "left",
+          "right",
+          "document",
+          "chunk"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "left": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "right": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "document": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}(-[A-Z0-9]+)+$"
+          },
+          "chunk": {
+            "type": "string",
+            "pattern": "^[A-Z0-9][A-Z0-9-]{0,19}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    }
+  }
+}

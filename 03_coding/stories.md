@@ -225,6 +225,16 @@ On 29 December 2026, with the design check of `02_run`. Details are in its [desi
 | 33 | Deleting a run also removes its older files from the exchange folder, never the newest file of the project |
 | 35 | What needs vision, usage, models or a page of RAM is not tested with an invented one. The BRD names the capability that brings it |
 
+Decided while story 25 was built, on 29 December 2026, and reported to Rajesh Verma with it. Details are in the [design](../02_design/02_run/01_solution/solution.md#starting).
+
+| Story | Decided |
+|---|---|
+| 25 | The entry about a started run does not contain its purpose. The mockup of the activity log shows one |
+| 25 | A change of the active run that the person has not seen is refused with who changed it and when |
+| 25 | Until their stories come, a run has no documents, progress, publish, facts, notices or latest activity, and each of its buttons says "SIA cannot do this yet." |
+| 26, 28 | Until story 26 is there, archiving leaves the active run active. Starting is refused by the project itself. Story 28 asks `requireApproved` before it saves, too |
+| 30 | The page needs words for a pack that shows another revision and still says "Same", because only its confirmation is new |
+
 ## Open points
 
 | Point | Decide with |

@@ -9,3 +9,9 @@ export const addEntry = (transaction, row) =>
      )`,
     [row],
   );
+
+export function changeOrganization(transaction, { project, org }) {
+  const values = [{ project, org }];
+  transaction.run('UPDATE activity_publish SET org_id = :org WHERE project_id = :project', values);
+  transaction.run('UPDATE repository_commit SET org_id = :org WHERE project_id = :project', values);
+}

@@ -213,20 +213,20 @@ The design lane filled in the design column. The test and ticket columns follow 
 
 | Requirement | Rules | Feature | UX | Design | Test | Ticket |
 |---|---|---|---|---|---|---|
-| BR-RUN-01 | 01, 03, 04 | RUN-01, RUN-02 | [Run rules](../01_ux/EXPERIENCE.md#run-rules) | [Data](../../../02_design/02_run/01_solution/solution.md#data) | | |
-| BR-RUN-02 | 02 | RUN-01 | [Run rules](../01_ux/EXPERIENCE.md#run-rules) | [Rules](../../../02_design/02_run/01_solution/solution.md#how-each-rule-is-kept) | | |
-| BR-RUN-03 | 06, 09 | RUN-03 | [Run rules](../01_ux/EXPERIENCE.md#run-rules) | [Rules](../../../02_design/02_run/01_solution/solution.md#how-each-rule-is-kept) | | |
+| BR-RUN-01 | 01, 03, 04 | RUN-01, RUN-02 | [Run rules](../01_ux/EXPERIENCE.md#run-rules) | [Data](../../../02_design/02_run/01_solution/solution.md#data) | [start](../../../03_coding/02_run/01_tests/start.test.mjs), [read](../../../03_coding/02_run/01_tests/read.test.mjs) | Story 25. That saving in one run changes no other: story 28 |
+| BR-RUN-02 | 02 | RUN-01 | [Run rules](../01_ux/EXPERIENCE.md#run-rules) | [Rules](../../../02_design/02_run/01_solution/solution.md#how-each-rule-is-kept) | [start](../../../03_coding/02_run/01_tests/start.test.mjs), [read](../../../03_coding/02_run/01_tests/read.test.mjs) | Story 25 |
+| BR-RUN-03 | 06, 09 | RUN-03 | [Run rules](../01_ux/EXPERIENCE.md#run-rules) | [Rules](../../../02_design/02_run/01_solution/solution.md#how-each-rule-is-kept) | [start](../../../03_coding/02_run/01_tests/start.test.mjs) | Story 25: starting. Activating: story 26 |
 | BR-RUN-04 | 06, 07, 08 | RUN-08, RUN-09 | [Runs](../01_ux/EXPERIENCE.md#runs) | [Data](../../../02_design/02_run/01_solution/solution.md#data) | | |
 | BR-RUN-05 | 06, 07, 10 | RUN-09 | [States](../01_ux/EXPERIENCE.md#states) | [Rules](../../../02_design/02_run/01_solution/solution.md#how-each-rule-is-kept) | | |
 | BR-RUN-06 | 07 | RUN-02, RUN-04 | [Run page](../01_ux/EXPERIENCE.md#run-page) | [Data](../../../02_design/02_run/01_solution/solution.md#data) | | |
-| BR-RUN-07 | 05, 11, 12 | RUN-05 | [Run page](../01_ux/EXPERIENCE.md#run-page) | [Configuration](../../../02_design/02_run/01_solution/solution.md#configuration) | | |
+| BR-RUN-07 | 05, 11, 12 | RUN-05 | [Run page](../01_ux/EXPERIENCE.md#run-page) | [Configuration](../../../02_design/02_run/01_solution/solution.md#configuration) | [start](../../../03_coding/02_run/01_tests/start.test.mjs), [configuration](../../../03_coding/02_run/01_tests/configuration.test.mjs) | Story 25: what a run started with. The warning: story 26 |
 | BR-RUN-08 | 20, 21 | RUN-07 | [Comparing](../01_ux/EXPERIENCE.md#comparing) | [Comparing](../../../02_design/02_run/01_solution/solution.md#comparing) | | |
 | BR-RUN-09 | 13, 14, 16 | RUN-06, RUN-11 | [Publishing](../01_ux/EXPERIENCE.md#publishing) | [Publishing](../../../02_design/02_run/01_solution/solution.md#publishing) | | |
 | BR-RUN-10 | 13, 14, 15 | RUN-11 | [Publishing](../01_ux/EXPERIENCE.md#publishing) | [Publishing](../../../02_design/02_run/01_solution/solution.md#publishing) | | |
 | BR-RUN-11 | 14, 17 | RUN-11 | [Publishing](../01_ux/EXPERIENCE.md#publishing) | [Publishing](../../../02_design/02_run/01_solution/solution.md#publishing) | | |
 | BR-RUN-12 | 03, 18, 19 | RUN-10 | [Deleting](../01_ux/EXPERIENCE.md#deleting) | [Deleting](../../../02_design/02_run/01_solution/solution.md#deleting) | | |
-| BR-RUN-13 | 09 | RUN-01, RUN-08, RUN-09, RUN-10, RUN-11, ACC-01 | [Who can do what](../01_ux/EXPERIENCE.md#who-can-do-what) | [Misuse](../../../02_design/02_run/01_solution/solution.md#what-could-be-misused) | | |
-| BR-RUN-14 | 19 | ACT-01 | [Run page](../01_ux/EXPERIENCE.md#run-page) | [Deleting](../../../02_design/02_run/01_solution/solution.md#deleting) | | |
+| BR-RUN-13 | 09 | RUN-01, RUN-08, RUN-09, RUN-10, RUN-11, ACC-01 | [Who can do what](../01_ux/EXPERIENCE.md#who-can-do-what) | [Misuse](../../../02_design/02_run/01_solution/solution.md#what-could-be-misused) | [start](../../../03_coding/02_run/01_tests/start.test.mjs), [declared](../../../03_coding/02_run/01_tests/declared.test.mjs) | Story 25: starting, and the locked features. Each other action with its story |
+| BR-RUN-14 | 19 | ACT-01 | [Run page](../01_ux/EXPERIENCE.md#run-page) | [Deleting](../../../02_design/02_run/01_solution/solution.md#deleting) | [start](../../../03_coding/02_run/01_tests/start.test.mjs), [declared](../../../03_coding/02_run/01_tests/declared.test.mjs) | Story 25: starting. Each other action with its story |
 
 ## Open questions
 

@@ -1,0 +1,52 @@
+// The runs of SIA. Every rule about them is in this folder (ADR-010). Other modules use only this file.
+import contract from './contract.json' with { type: 'json' };
+import { featuresOf } from './features.mjs';
+import { reading as readingOf } from './read.mjs';
+import { START_ACTIONS, starting } from './start.mjs';
+import * as store from './store.mjs';
+import { SWITCH_ACTIONS, switching as switchingOf } from './switch.mjs';
+
+/**
+ * Each kind of action has a file of its own, and gets the parts that it needs. projects: the service of 01_project.
+ * access: the one of 04_user-access.
+ */
+export function runService({ database, now, activity, access, projects }) {
+  activity.declare([...START_ACTIONS, ...SWITCH_ACTIONS]);
+  access.declareFeatures(featuresOf(access.rolesInProject));
+  projects.onCustomerChange((transaction, { project }) => {
+    store.changeOrganization(transaction, { project: project.id, org: project.org_id });
+  });
+  const reading = readingOf({ database, access, projects });
+  const switching = switchingOf({ activity, access });
+  return {
+    ...reading, // listRuns, getRun
+    ...starting({ now, activity, access, projects, switching, reading }), // startRun
+
+    /** Every night: rows in use that point to nothing (S04-2). Gives [{ table, column, rows }]. */
+    lostRows() {
+      const isThere = {
+        org_id: (id) => access.nameOfOrganization(id) !== undefined,
+        project_id: (id) => projects.projectWithId(id) !== undefined,
+        created_by: (id) => access.nameOfUser(id) !== undefined,
+        changed_by: (id) => access.nameOfUser(id) !== undefined,
+      };
+      const lost = store.idsOfOthers(database).filter(({ column, id }) => !isThere[column](id));
+      const places = Map.groupBy(lost, ({ table, column }) => `${table} ${column}`);
+      const sums = [...places.values()].map((list) => ({
+        ...{ table: list[0].table, column: list[0].column },
+        rows: list.reduce((sum, { rows }) => sum + rows, 0),
+      }));
+      return [...sums, ...store.lostRows(database).map((row) => ({ ...row }))];
+    },
+  };
+}
+
+/** The routes of the runs. An operation without a handler is not built yet. */
+export const runApi = (runs) => ({
+  contract,
+  handlers: {
+    listRuns: ({ person, path, query }) => runs.listRuns(person, path.code, query),
+    startRun: ({ person, path, body, change }) => runs.startRun(person, path.code, body, change),
+    getRun: ({ path }) => runs.getRun(path.code, path.run),
+  },
+});
