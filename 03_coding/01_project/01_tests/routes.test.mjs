@@ -86,6 +86,8 @@ test('S03-2, RULE-PRJ-02, RULE-PRJ-04: the contract refuses wrong codes, long te
   assert.deepEqual(await fieldsOf(form({ description: 'x'.repeat(501) })), ['description']);
   assert.deepEqual(await fieldsOf(form({ org_id: 2 })), ['org_id']);
   assert.deepEqual(all(), before);
+  const longest = form({ code: 'ABCDEF', title: 'x'.repeat(80), description: 'x'.repeat(500) });
+  assert.equal((await send('POST', '/projects', { body: longest, cookie, key: KEY })).status, 201);
 });
 
 test('"Your account" shows the new project with the role in it', async (t) => {

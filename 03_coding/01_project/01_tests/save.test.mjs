@@ -296,7 +296,7 @@ test('RULE-ACT-04: the entry names the role that allows the save now, not the on
   assert.equal(entries().at(-1).role, 'Platform admin');
 });
 
-test('S04-4: with another customer every row of the project changes, and only org_id in earlier ones', async (t) => {
+test('BR-PRJ-04, S04-4: with another customer every row of the project changes, and only org_id in earlier ones', async (t) => {
   const { save, by, approve, add, projectId, revisions, database, create, access, projects } = await saved(t);
   create({ code: 'OTHER', title: 'Second', customer: 'AISMITH' });
   approve();

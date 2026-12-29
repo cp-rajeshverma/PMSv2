@@ -137,6 +137,20 @@ test('BR-PRJ-05, RULE-PRJ-05: domains are found by whole words, with the words t
   assert.deepEqual(idsOf(await domainsOf('Hotel, factory, school, clinic')), ['healthcare', 'education']);
 });
 
+test('RULE-PRJ-05: SIA ticks a pack that it suggests, and a person can remove it', async (t) => {
+  const site = await siaOf(t);
+  const given = { primary_domain: 'retail', data_types: ['personal'], regions: ['in'] };
+  const ticks = async (more) =>
+    packsOf(await suggestFor(site, { ...given, ...more })).map(({ id, chosen, reason }) => [id, chosen, reason !== '']);
+  assert.deepEqual(await ticks({}), [
+    ['dpdp', true, true],
+    ['wcag', true, true],
+  ]);
+  site.create({ ...given, packs: ['dpdp'], packs_removed: ['wcag'] });
+  const { packs, packs_removed } = site.projects.getProject(site.person(meera), 'SDC').data.profile;
+  assert.deepEqual([packs, packs_removed], [['dpdp'], ['wcag']]);
+});
+
 test('RULE-PRJ-07: a removed pack is not ticked again, and a ticked one for any project stays', async (t) => {
   const site = await siaOf(t);
   const given = { primary_domain: 'retail', data_types: ['personal'], regions: ['in'] };

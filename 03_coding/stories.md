@@ -55,7 +55,7 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 | 21 | Domains, regions, data types, packs and their suggestions | PRJ-03 to PRJ-05, PRJ-17 | Done, `aa7754c` |
 | 22 | Send, withdraw, send back, approve, read earlier revisions | PRJ-12 | Done, `f9cf04e` |
 | 23 | Archive, restore, and the project list for RAM | PRJ-14 | Done, `869f30a` |
-| 24 | Key flow in Edge and Chrome, and every rule with its test | S09-2, S09-3 | Planned |
+| 24 | Key flow in Edge and Chrome, and every rule with its test | S09-2, S09-3 | Done, `56ee59e` |
 
 ## After the foundation
 
@@ -187,6 +187,16 @@ Decided while story 23 was built, on 29 December 2026, and reported to Rajesh Ve
 | 23 | A project that was never approved starts no list for RAM, because it is not in it |
 | 23 | The list for RAM is also written every night at 03:00. So nobody has to repair it after the exchange folder was away. SIA never writes an empty one |
 | 23 | The page shows the newest 500 revisions. An older one opens with its address |
+
+Decided while story 24 was built, on 29 December 2026, and reported to Rajesh Verma with it.
+
+| Story | Decided |
+|---|---|
+| 24 | The key flow runs with SIA as a process of its own, in Edge and Chrome, only with the keyboard: once on a wide screen in light, once on a phone in dark |
+| 24 | In it the first person gets the link from the real command. The second one is written into the database while SIA is stopped, because nobody can be invited yet |
+| 24 | A change after the approval needs no other approval (RULE-PRJ-17), so the flow approves only once after sending back |
+| 24 | `npm run check` finds requirements and rules without a test, for each capability that is built completely. The first is `01_project` |
+| 24 | What needs a run, usage, the project selector or a page of RAM is not tested with an invented one. The [BRD](../01_mockup/01_project/02_brd/BRD.md#traceability) names the capability that brings it |
 
 ## Open points
 

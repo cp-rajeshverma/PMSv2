@@ -241,10 +241,18 @@ test('BR-PRJ-15, RULE-ACT-01: one entry about the project, and one about the new
   assert.deepEqual(JSON.parse(role.changed), [['Roles', '', 'Project admin']]);
 });
 
-test('the longest texts are saved too, with every kind of letter', async (t) => {
-  const { create } = await siaOf(t);
+test('RULE-PRJ-01, RULE-PRJ-04: the longest texts are saved, with every kind of letter, and longer ones are not', async (t) => {
+  const { create, all } = await siaOf(t);
   const long = '𝒜'.repeat(80); // each takes two places in JavaScript
-  assert.equal(create({ title: long, customer: long, compliance_owner: long }).data.profile.title, long);
+  const longest = '𝒜'.repeat(500);
+  const { profile } = create({ title: long, description: longest, customer: long, compliance_owner: long }).data;
+  assert.deepEqual([profile.title, profile.description], [long, longest]);
+  // The contract counts these as one letter each, and SIA saves them as two.
+  const [title, description] = ['\u0958'.repeat(41), '\u0958'.repeat(251)];
+  const before = all();
+  const [status, , fields] = refusal(() => create({ code: 'NEW', title, description }));
+  assert.deepEqual([status, Object.keys(fields)], [400, ['title', 'description']]);
+  assert.deepEqual(all(), before);
 });
 
 test('AD-8: when the role cannot be given, there is no project either', async (t) => {

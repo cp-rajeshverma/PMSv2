@@ -91,7 +91,7 @@ The lines show meaning. They are not foreign keys. `organization` belongs to `04
 
 ## How each rule is kept
 
-All rules are in the service (ADR-010). The last column names the function that decides. Each has a test that sends the forbidden request.
+All rules are in the service (ADR-010). The last column names the function that decides. Each has a test that sends the forbidden request, and `npm run check` finds a rule without a test.
 
 | Rule | How | Where |
 |---|---|---|

@@ -9,6 +9,7 @@ import { browserCode } from './browser.mjs';
 import { contracts } from './contracts.mjs';
 import { earlierApplications, links } from './documents.mjs';
 import { fileAccess } from './files.mjs';
+import { requirements } from './requirements.mjs';
 import { secrets } from './secrets.mjs';
 import { housekeepingUses, tables } from './tables.mjs';
 import { versions } from './versions.mjs';
@@ -59,6 +60,7 @@ const parts = {
   },
   // A program of its own: the foundation uses no other module (S01-4).
   Library: () => program('08_configuration/02_code/library-file.mjs', '--check'),
+  'Requirements and tests': () => requirements({ root, files }),
   'Links in documents': () => links({ root, files }),
   'Words in documents': () => earlierApplications({ root, files }),
   'Search for keys': () => secrets({ root, files }),
