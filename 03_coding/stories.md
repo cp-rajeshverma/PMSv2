@@ -63,7 +63,7 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 
 | No. | Story | Needed for | State |
 |---|---|---|---|
-| 25 | Tables, start, list and read a run. In `01_project`: `requireApproved`, `snapshot`, `onCustomerChange`, with `customerChanged` of the activity log. Server | BR-RUN-01, 02, RULE-RUN-01 to 06 | Open |
+| 25 | Tables, start, list and read a run. In `01_project`: `requireApproved`, `snapshot`, `onCustomerChange`, with `customerChanged` of the activity log. Server | BR-RUN-01, 02, RULE-RUN-01 to 06 | Done, `00c3438` |
 | 26 | Activate, deactivate, conflict and repeat, archiving a project, changed configuration, latest activity of a run (`ofRun`). Server | BR-RUN-03 to 05, 07, RULE-RUN-06, 09 to 11 | Open |
 | 27 | Project selector and the page Runs, with "New run", "Activate" and "Deactivate". Runs as first page, addresses with the project, link from an archived project | RUN-01 to 03, 08, 09, BR-PRJ-11, RULE-RUN-01, 02, 06, 09 | Open |
 | 28 | Save chunks, status, revisions and locks, with the test stage. Server | BR-RUN-01, 04 to 06, RULE-RUN-07, 08, 12 | Open |
