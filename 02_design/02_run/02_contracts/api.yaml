@@ -111,10 +111,8 @@ paths:
       - { $ref: '#/components/parameters/Document' }
     get:
       operationId: readDocument
-      summary: The text of one document, to read. Also for an inactive run
+      summary: The text of one document in its current revision, to read. Also for an inactive run
       x-feature: run.read
-      parameters:
-        - { name: revision, in: query, description: The current one if left out, schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Revision' } }
       responses:
         '200': { description: The document, content: { application/json: { schema: { $ref: '#/components/schemas/DocumentAnswer' } } } }
         '404': { $ref: '#/components/responses/Error' }
@@ -176,7 +174,7 @@ components:
       additionalProperties: false
       required: [purpose, replaces]
       properties:
-        purpose: { type: string, minLength: 1, maxLength: 200 }
+        purpose: { type: string, minLength: 1, maxLength: 200, x-text: 'Say what the run is for.' }
         replaces: { $ref: '#/components/schemas/RunOrNone', description: The active run that the dialog named. 409 when it is another one by now }
     ActivateRun:
       type: object
@@ -211,7 +209,7 @@ components:
     RunListAnswer:
       type: object
       additionalProperties: false
-      required: [data, more, active, can]
+      required: [data, more, active, notices, can]
       properties:
         data:
           type: array
@@ -230,6 +228,7 @@ components:
               can: { $ref: '#/components/schemas/RunCan' }
         more: { type: boolean }
         active: { $ref: '#/components/schemas/RunOrNone' }
+        notices: { $ref: '#/components/schemas/Notices' }
         can: { type: object, additionalProperties: false, required: [start], properties: { start: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' } } }
     RunAnswer:
       type: object
@@ -277,6 +276,7 @@ components:
                         reason: { type: string }
             configuration:
               type: array
+              description: Without models until 08_configuration has them
               items:
                 type: object
                 additionalProperties: false
@@ -301,9 +301,10 @@ components:
                 changes_since: { type: [integer, 'null'], minimum: 0 }
                 state: { enum: [idle, waiting, failed], description: 'State of the newest publish. While it is waiting, the page asks again every 2 seconds' }
             facts: { $ref: '#/components/schemas/Facts' }
-            notices: { type: array, items: { type: object, additionalProperties: false, required: [kind, text], properties: { kind: { enum: [info, warn, bad] }, text: { type: string } } } }
+            notices: { $ref: '#/components/schemas/Notices' }
             activity: { type: array, maxItems: 8, items: { type: object, additionalProperties: false, required: [at, by, role, text], properties: { at: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }, by: { type: string }, role: { type: string }, text: { type: string } } } }
         can: { $ref: '#/components/schemas/RunCan' }
+    Notices: { type: array, items: { type: object, additionalProperties: false, required: [kind, text], properties: { kind: { enum: [info, warn, bad] }, text: { type: string } } } }
     Facts: { type: array, description: 'Added by later capabilities, for example tokens and cost. Only what this person may see', items: { type: object, additionalProperties: false, required: [name, value], properties: { name: { type: string }, value: { type: string } } } }
     DeletedAnswer:
       type: object
@@ -319,14 +320,13 @@ components:
         data:
           type: object
           additionalProperties: false
-          required: [run, code, title, revision, revisions, chunks]
+          required: [run, code, title, revision, chunks]
           properties:
             run: { $ref: '#/components/schemas/RunCode' }
             code: { $ref: '#/components/schemas/DocumentCode' }
             title: { type: string }
             revision: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Revision' }
-            revisions: { type: array, items: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Revision' } }
-            chunks: { type: array, items: { type: object, additionalProperties: false, required: [code, title, text], properties: { code: { $ref: '#/components/schemas/ChunkCode' }, title: { type: string }, text: { type: [string, 'null'] } } } }
+            chunks: { type: array, items: { type: object, additionalProperties: false, required: [code, title, status, text], properties: { code: { $ref: '#/components/schemas/ChunkCode' }, title: { type: string }, status: { $ref: '#/components/schemas/ChunkStatus' }, text: { type: [string, 'null'] } } } }
     ComparisonAnswer:
       type: object
       additionalProperties: false

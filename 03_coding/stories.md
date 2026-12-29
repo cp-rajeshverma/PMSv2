@@ -57,6 +57,24 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 | 23 | Archive, restore, and the project list for RAM | PRJ-14 | Done, `869f30a` |
 | 24 | Key flow in Edge and Chrome, and every rule with its test | S09-2, S09-3 | Done, `56ee59e` |
 
+## Runs
+
+`02_run`, for SIA. It follows the [order of building](../02_design/02_run/01_solution/solution.md#order-of-building). Every story that changes something also serves BR-RUN-13 and BR-RUN-14. Pages are tested in Edge and Chrome.
+
+| No. | Story | Needed for | State |
+|---|---|---|---|
+| 25 | Tables, start, list and read a run. In `01_project`: `requireApproved`, `snapshot`, `onCustomerChange`, with `customerChanged` of the activity log. Server | BR-RUN-01, 02, RULE-RUN-01 to 06 | Open |
+| 26 | Activate, deactivate, conflict and repeat, archiving a project, changed configuration, latest activity of a run (`ofRun`). Server | BR-RUN-03 to 05, 07, RULE-RUN-06, 09 to 11 | Open |
+| 27 | Project selector and the page Runs, with "New run", "Activate" and "Deactivate". Runs as first page, addresses with the project, link from an archived project | RUN-01 to 03, 08, 09, BR-PRJ-11, RULE-RUN-01, 02, 06, 09 | Open |
+| 28 | Save chunks, status, revisions and locks, with the test stage. Server | BR-RUN-01, 04 to 06, RULE-RUN-07, 08, 12 | Open |
+| 29 | Files of documents, only in the output folder, also after the project got another one. With `outputFolder`. Server | BR-PRJ-10, RULE-PRJ-13, AD-5 | Open |
+| 30 | Run page, and reading a document | RUN-04, 05, BR-RUN-06, 07, RULE-RUN-07, 11 | Open |
+| 31 | Publish: freeze, write the file, failure, after a restore. Server | BR-RUN-09, 11, RULE-RUN-13 to 17 | Open |
+| 32 | Publish on the run page | RUN-06, 11, BR-RUN-10, RULE-RUN-13 to 15 | Open |
+| 33 | Delete a run, also from the output folder and the exchange folder. Server and page | RUN-10, BR-RUN-12, RULE-RUN-03, 18, 19 | Open |
+| 34 | Compare two runs. Server and page | RUN-07, BR-RUN-08, RULE-RUN-20, 21 | Open |
+| 35 | Key flow in Edge and Chrome, and every requirement and rule with its test. `02_run` joins the complete capabilities in `check/requirements.mjs` | S09-2, S09-3 | Open |
+
 ## After the foundation
 
 The order inside a capability is in its design. The capabilities after these follow the build order in the [feature list](../docs/feature-list.md#capabilities).
@@ -64,7 +82,6 @@ The order inside a capability is in its design. The capabilities after these fol
 | Capability | Stories |
 |---|---|
 | `04_user-access`, the rest | [Order of building](../02_design/04_user-access/01_solution/solution.md#order-of-building), steps 2 to 6 |
-| `02_run` | Written when the capability starts |
 | `03_activity-log`, the rest | [Order of building](../02_design/03_activity-log/01_solution/solution.md#order-of-building), steps 2 to 5 |
 
 ## Agreed for the stories to come
@@ -197,6 +214,16 @@ Decided while story 24 was built, on 29 December 2026, and reported to Rajesh Ve
 | 24 | A change after the approval needs no other approval (RULE-PRJ-17), so the flow approves only once after sending back |
 | 24 | `npm run check` finds requirements and rules without a test, for each capability that is built completely. The first is `01_project` |
 | 24 | What needs a run, usage, the project selector or a page of RAM is not tested with an invented one. The [BRD](../01_mockup/01_project/02_brd/BRD.md#traceability) names the capability that brings it |
+
+On 29 December 2026, with the design check of `02_run`. Details are in its [design](../02_design/02_run/01_solution/solution.md).
+
+| Story | Agreed |
+|---|---|
+| 25 to 35 | They come before `05_vision`. Until then only tests write documents, through a small test stage that is never in a build |
+| 27 | The address of every page of a project has its code. This also holds for Activity |
+| 31, 33 | After a restore a notice asks to publish again, and no run of the project is deleted before |
+| 33 | Deleting a run also removes its older files from the exchange folder, never the newest file of the project |
+| 35 | What needs vision, usage, models or a page of RAM is not tested with an invented one. The BRD names the capability that brings it |
 
 ## Open points
 

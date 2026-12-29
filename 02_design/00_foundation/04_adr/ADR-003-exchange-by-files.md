@@ -28,7 +28,7 @@ It is the simplest way that keeps both sides independent. In a trial, one proces
 ## Consequences
 
 - RAM shows a publish after a few seconds, not at once.
-- Files are kept. The last 20 for each project stay, and the last 20 project lists. Older ones are removed by the side that wrote them, right after it wrote a new one.
+- Files are kept. The last 20 for each project stay, and the last 20 project lists. Older ones are removed by the side that wrote them, right after it wrote a new one. When a run is deleted, SIA also removes the older files of that run, never the newest file of the project (29 December 2026).
 - Renaming would replace an existing file without a word. So the finished file gets its name as a hard link, which fails when the name is taken (27 December 2026).
 - After a restore, the database can be behind the folder. The next number is therefore higher than in both. The same number with the same content counts as written.
 - When the folder was lost, numbers can start lower. The reader compares number, size and time of the newest file with the one it copied last. It copies every other one, and a lower number is a warning in its log.

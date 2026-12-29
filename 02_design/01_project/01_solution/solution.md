@@ -43,8 +43,8 @@ flowchart LR
 
 | Function | Gives | First used by |
 |---|---|---|
-| `requireApproved(code)` | The project, or an error | `02_run` |
-| `snapshot(code)` | Revision, its version, when it was saved, packs with their revisions | `02_run`, to record the configuration of a run |
+| `requireApproved(code)` | The project, or an error, also when it is archived | `02_run` |
+| `snapshot(code)` | Revision, when it was saved, a mark that changes with every save and not with archiving or restoring, packs with their revisions and marks | `02_run`, to record the configuration of a run |
 | `outputFolder(code)` | The checked path | Every stage that writes documents |
 | `onArchive(fn)` | Calls `fn(transaction, { project: { id, org_id, code }, person })` inside the archiving transaction, for each archiving once. If it throws, nothing is archived. It cannot wait for anything, because a change cannot | `02_run`, to deactivate the active run |
 | `onCustomerChange(fn)` | Calls `fn` inside the transaction that gives a project another customer | `02_run` and `03_activity-log`, to change `org_id` in their rows |
@@ -358,6 +358,8 @@ Changed on 29 December 2026 with story 22: [steps of the approval](#steps-of-the
 Changed on 29 December 2026 with story 23: [archive and restore](#archive-and-restore), [the project list for RAM](#project-list-for-ram) when something goes wrong, and the limit of the list of [revisions](#earlier-revisions). In the contract: `limit` and `more` for the revisions, and 400 and 403 for archiving and restoring.
 
 Changed on 29 December 2026 with story 21: [suggesting domains and packs](#suggesting-domains-and-packs), [saving choices](#saving-choices), [choices on the page](#choices-on-the-page), ticks of a new revision, and rules 07, 14 and CFG-16. In the contract: `offered`, `confirmed`, the list `packs`, and an empty `workspace` while SIA cannot reach it, as approved by Rajesh Verma with the design of `08_configuration`.
+
+Changed on 29 December 2026 with the design check of `02_run`, as approved by Rajesh Verma: what `requireApproved` and `snapshot` give. Both, `outputFolder` and `onCustomerChange` are built with the stories of `02_run`.
 
 ## Approval
 

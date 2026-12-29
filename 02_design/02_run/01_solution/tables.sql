@@ -16,12 +16,12 @@ CREATE TABLE run (
   is_active   INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),  -- 1: the active run of its project
   created_at  TEXT NOT NULL,
   created_by  INTEGER,                                   -- user
-  changed_at  TEXT NOT NULL,
+  changed_at  TEXT NOT NULL,                             -- of the last switch, not of a saved chunk
   changed_by  INTEGER                                    -- user
 ) STRICT;
 CREATE UNIQUE INDEX run_number ON run (project_id, number);
 
--- One part of the configuration when the run started
+-- One part of the configuration when the run started. No row for models until 08_configuration has them
 CREATE TABLE run_configuration (
   id          INTEGER PRIMARY KEY,
   org_id      INTEGER NOT NULL,
@@ -101,17 +101,19 @@ CREATE TABLE document_file (
   run_id       INTEGER NOT NULL,                         -- run
   document_id  INTEGER,                                  -- document. Null once its run was deleted
   revision     INTEGER NOT NULL,
-  path         TEXT NOT NULL,                            -- inside the output folder
+  output_folder  TEXT NOT NULL,                          -- the real path that was used. A project can get another one later
+  path         TEXT NOT NULL,                            -- inside that folder
   hash         TEXT,                                     -- of what was written last, with even line endings
   next_hash    TEXT,                                     -- saved before writing, so that a stop in between is no change by hand
+  problem      TEXT CHECK (problem IN ('failed', 'changed_by_hand')),  -- null: written, or waiting while next_hash is filled or hash is empty
   written_at   TEXT,
-  is_active    INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),  -- 0: its run was deleted, the job removes the file and then this row
+  is_active    INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),  -- 0: its run was deleted, the job removes the file and then this row. The row stays when the file was changed by hand
   created_at   TEXT NOT NULL,
   created_by   INTEGER,
   changed_at   TEXT NOT NULL,
   changed_by   INTEGER
 ) STRICT;
-CREATE UNIQUE INDEX document_file_revision ON document_file (document_id, revision);
+CREATE UNIQUE INDEX document_file_revision ON document_file (document_id, revision, output_folder);
 CREATE INDEX document_file_run ON document_file (run_id);
 
 -- One publish of a run
@@ -123,7 +125,8 @@ CREATE TABLE run_publish (
   sequence    INTEGER NOT NULL,                          -- number of the file in the exchange folder
   changes     INTEGER NOT NULL,                          -- run.changes at that moment
   state       TEXT NOT NULL CHECK (state IN ('waiting', 'written', 'failed')),
-  content     TEXT,                                      -- the file to write, removed once it is written
+  content     TEXT,                                      -- the file to write, removed once it is written or has failed
+  job_id      INTEGER,                                   -- job that writes it. Waiting without an open job: failed
   written_at  TEXT,
   is_active   INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
   created_at  TEXT NOT NULL,

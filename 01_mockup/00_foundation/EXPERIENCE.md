@@ -1,7 +1,7 @@
 ---
 name: SIARAM
 status: final
-updated: 2026-12-26
+updated: 2026-12-29
 sources:
   - ../../docs/feature-list.md
 ---
@@ -90,7 +90,7 @@ Decisions and risks (DEC-04) are recorded in a dialog opened from any stage page
 
 - The stages have the same numbers, names and order in both applications.
 - In SIA a stage opens to show its screens. The stage of the current page is open.
-- Every page has its own address, so it can be bookmarked and linked. Back and forward work.
+- Every page has its own address, so it can be bookmarked and linked. Back and forward work. The address of a page that belongs to a project has its code: `#/projects/SDC/runs/RUN-003`. The mockups leave it out.
 - The application switch always reads SIA, then RAM, at the same place in both.
 - The project selector lists approved projects only. A project in draft or in review is opened from Project setup in SIA.
 - Changing the project opens the first page of that project.
@@ -232,7 +232,7 @@ Every screen designed later covers the states that apply to it.
 |---|---|---|
 | Loading | Grey bars in the shape of the content | Same |
 | Empty | What is missing, and the one action that fills it | What is missing, and a link to SIA if its address is set |
-| No approved project | The project selector is off. The page links to Project setup | Same, with a link to SIA if its address is set |
+| No approved project | The project selector is off. The first page is Project setup for those who may open it. Others read that no project is approved yet | Same, with a link to SIA if its address is set |
 | Stopped by a no-go | Page shows the decision, with "Go back to stage 2" and "Continue with a caveat" | – |
 | Nothing published | – | "Nothing published yet", with how to publish |
 | Load error | Red notice with the cause and "Try again" | Same |
