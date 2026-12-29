@@ -10,7 +10,7 @@ import { libraryService } from '../../../08_configuration/02_code/sia/server/ser
  * folders: the project folders. exchange: the folder shared with RAM. jobs. log: the server log. Only the server has them.
  */
 export function modulesOf({ database, now, settings, folders, exchange, jobs, log }) {
-  const activity = activityService({ now });
+  const activity = activityService({ database, now });
   const { ADDRESS: address, OWN_COMPANY: organization } = settings;
   // User access asks for projects, and the project module asks who somebody is. Neither imports the other's code
   // for it: these functions are called only after the start.

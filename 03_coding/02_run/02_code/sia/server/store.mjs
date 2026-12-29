@@ -37,10 +37,11 @@ export const addConfiguration = (transaction, { org, run, part, shown, mark, at,
 export const configurationOf = (database, run) =>
   database.all('SELECT part, shown, mark FROM run_configuration WHERE run_id = ?', [run]);
 
-export const switchOff = (transaction, { run, at, by }) =>
+/** isActive: 1 or 0. */
+export const setActive = (transaction, { run, isActive, at, by }) =>
   transaction.run(
-    'UPDATE run SET is_active = 0, version = version + 1, changed_at = :at, changed_by = :by WHERE id = :run',
-    [{ run, at, by }],
+    'UPDATE run SET is_active = :isActive, version = version + 1, changed_at = :at, changed_by = :by WHERE id = :run',
+    [{ run, isActive, at, by }],
   );
 
 /** Every row of the runs of a project, also of deleted ones. Only org_id: the other columns say who entered what. */

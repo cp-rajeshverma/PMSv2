@@ -11,6 +11,9 @@ function dayOf(text) {
   return `${of.day} ${of.month} ${of.year}`;
 }
 
+const CHANGED =
+  'The configuration changed after this run started. New prompts use the latest one. Saved drafts keep what they were built with.';
+
 /** The order of the packs says nothing, so another order in the library is no change. */
 const markOfPacks = (packs) =>
   createHash('sha256')
@@ -36,3 +39,6 @@ export const comparedParts = (started, now) =>
       ...{ part: current.part, name: NAMES[current.part] },
       ...{ at_start: first.shown, now: current.shown, changed: first.mark !== current.mark },
     }));
+
+/** RULE-RUN-11, RULE-RUN-12. parts: of comparedParts. */
+export const noticesOf = (parts) => (parts.some(({ changed }) => changed) ? [{ kind: 'warn', text: CHANGED }] : []);

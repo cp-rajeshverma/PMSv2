@@ -12,6 +12,12 @@ const TRIES = {
     await started('One');
     await started('Two', 'RUN-001');
   },
+  run_activate: async ({ started, send, cookies }) => {
+    await started('One');
+    await started('Two', 'RUN-001');
+    const body = { version: 2, replaces: 'RUN-002' };
+    await send('POST', '/projects/SDC/runs/RUN-001/activate', { cookie: cookies[PEOPLE.rajesh], body });
+  },
 };
 
 test('BR-ACT-01, BR-RUN-14: each declared action has a try, and gives an entry', async (t) => {

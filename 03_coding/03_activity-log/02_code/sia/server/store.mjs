@@ -10,6 +10,14 @@ export const addEntry = (transaction, row) =>
     [row],
   );
 
+/** The newest ones first. Their order is the id: two can have the same time (RULE-ACT-16). */
+export const latestOfRun = (database, { project, run, count }) =>
+  database.all(
+    `SELECT created_at, user_name, role, text FROM activity WHERE project_id = ? AND run_number = ?
+     ORDER BY id DESC LIMIT ?`,
+    [project, run, count],
+  );
+
 export function changeOrganization(transaction, { project, org }) {
   const values = [{ project, org }];
   transaction.run('UPDATE activity_publish SET org_id = :org WHERE project_id = :project', values);
