@@ -15,6 +15,8 @@
   - [ ] Node.js 26.15.1: `D:\RV\Tools\Node\node-v26.15.1-win-x64\node.exe`
   - [ ] Python 3.14: `C:\Program Files\Python314\python.exe` (3.13 is also installed, in `C:\Program Files\Python313`, and not used)
 - [ ] **Run `git fetch` before `npm run library-file` and before `npm run check`:** both compare the library with the `main` that this computer knows.
+- [ ] **Before `npm run check`, look for test processes left over from earlier sessions:** they can slow the tests down or change code. End only those that you started, and ask about the others.
+- [ ] **When a browser test times out, measure how long programs take to start before changing code:** usually 0.25 seconds on this computer, at times 17 to 19, and the whole browser waits meanwhile.
 - [ ] **Verify coding CLI hooks & versions:**
   - [ ] Confirm `antigravity` (`agy >= 1.1.3`), `claude` (`>= 2.1.78` if used, for `StopFailure` hook support), and/or `gemini` (`>= 0.46`) are installed on `PATH`.
   - [ ] Complete one-time interactive trust/authentication per CLI (`agy`, `claude`, `gemini`) so headless/spawned sessions do not hang on first-run dialogs.
