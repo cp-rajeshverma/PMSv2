@@ -4,7 +4,7 @@ template: brd
 capability: 02_run
 status: final
 created: 2026-12-25
-updated: 2026-12-25
+updated: 2026-12-29
 sources:
   - ../01_ux/EXPERIENCE.md
   - ../../00_foundation/EXPERIENCE.md
@@ -128,7 +128,7 @@ Owner: the platform admin for rules 03, 14 and 17 to 19; the project admin for t
 - **RULE-RUN-02 — Purpose:** needed, up to 200 characters. It is not changed later.
 - **RULE-RUN-03 — Number:** RUN-001, RUN-002 and so on, counted for each project. The number of a deleted run is never used again.
 - **RULE-RUN-04 — Starts empty:** no document is taken over from another run.
-- **RULE-RUN-05 — Configuration is recorded:** the project profile, the compliance packs, and the models and routing in force at the start are kept with the run.
+- **RULE-RUN-05 — Configuration is recorded:** the project profile, the compliance packs, and the models and routing in force at the start are kept with the run. Models and routing are kept as soon as they can be configured.
 
 **Active and inactive**
 
@@ -136,7 +136,7 @@ Owner: the platform admin for rules 03, 14 and 17 to 19; the project admin for t
 - **RULE-RUN-07 — Where drafts go:** drafts and reviews are saved into the active run only. Documents of an inactive run can be read, not changed.
 - **RULE-RUN-08 — Unsaved text:** text that a person typed when the run was deactivated is not lost. It stays in that person's browser and can be saved when the run is active again.
 - **RULE-RUN-09 — Two people at once:** an action based on an outdated status is not carried out. The person sees who changed the run and when.
-- **RULE-RUN-10 — Archived project:** archiving deactivates the active run. Restoring does not activate it.
+- **RULE-RUN-10 — Archived project:** archiving deactivates the active run. Restoring does not activate it. While the project is archived its runs can be read, and nothing about them changes.
 
 **Configuration changes**
 
@@ -153,8 +153,8 @@ Owner: the platform admin for rules 03, 14 and 17 to 19; the project admin for t
 
 **Deleting**
 
-- **RULE-RUN-18 — What can be deleted:** a run that is not active and that RAM does not show. It cannot be undone.
-- **RULE-RUN-19 — What goes and what stays:** documents and reviews go, also from the output folder. Activity, usage and the number stay, and usage still counts for the project.
+- **RULE-RUN-18 — What can be deleted:** a run that is not active and that RAM does not show. It cannot be undone. When RAM may show a publish that SIA does not know, for example after a restore, nothing is deleted before the next publish.
+- **RULE-RUN-19 — What goes and what stays:** documents and reviews go, also from the output folder and from earlier published files in the exchange folder. A file that a person changed by hand stays. Activity, usage and the number stay, and usage still counts for the project.
 
 **Comparing**
 
@@ -237,3 +237,4 @@ None.
 | Role | Name | Decision | Date |
 |---|---|---|---|
 | Owner of the MVP scope | Rajesh Verma | Approved | 26 Dec 2026 |
+| Owner of the MVP scope | Rajesh Verma | RULE-RUN-05, 10, 18 and 19 made more precise after the design check | 29 Dec 2026 |

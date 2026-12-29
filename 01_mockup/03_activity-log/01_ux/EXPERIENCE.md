@@ -50,10 +50,10 @@ The same event can be in both. "Validated journey UJ-02" is an entry in SIA at o
 
 | Screen | Address | Who | Covers |
 |---|---|---|---|
-| Activity in SIA | `#/activity` | Every role of the project | ACT-01, ACT-02 |
+| Activity in SIA | `#/projects/<code>/activity` | Every role of the project | ACT-01, ACT-02 |
 | Activity of the whole platform, in SIA | `#/activity/scope=all` | Platform admin | ACT-01, ACT-02 |
-| Activity in RAM | `#/activity` | Every role of the project | ACT-03 |
-| Recent activity on the run page | `#/runs/<run>` | Every role of the project | ACT-01 |
+| Activity in RAM | `#/projects/<code>/activity` | Every role of the project | ACT-03 |
+| Recent activity on the run page | `#/projects/<code>/runs/<run>` | Every role of the project | ACT-01 |
 
 ## One entry
 

@@ -162,7 +162,7 @@ Changing a path clears the result.
 
 - "Archive project" is next to the title of a draft or approved project, for those who may archive. It asks first and says what happens: nobody can select or change the project any more, and its active run is deactivated.
 - While a project is in review there is no such button. It is withdrawn or decided first.
-- An archived project is last in the project list. Its page can be read, not changed. A notice above the form says when and by whom it was archived, and offers "Restore project".
+- An archived project is last in the project list. Its page can be read, not changed. A notice above the form says when and by whom it was archived, and offers "Restore project". A link leads to its runs, which can be read.
 - "Restore project" does not ask first, because archiving again takes it back. It returns the earlier status. The run stays inactive.
 - Typed text that is not saved yet stays when a project is archived. The question says so, the page shows it next to the saved text, and after restoring it is in the form again.
 - When somebody else was faster, or the server did not answer, the same happens as with a step of the [approval](#approval).

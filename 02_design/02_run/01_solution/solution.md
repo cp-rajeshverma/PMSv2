@@ -4,7 +4,7 @@ template: solution-design
 capability: 02_run
 status: final
 created: 2026-12-26
-updated: 2026-12-28
+updated: 2026-12-29
 sources:
   - ../../../01_mockup/02_run/02_brd/BRD.md
   - ../../../01_mockup/02_run/01_ux/EXPERIENCE.md
@@ -42,7 +42,7 @@ flowchart LR
 | Function | Does | First used by |
 |---|---|---|
 | `requireActive(project)` | The active run, or an error with RULE-RUN-07 | Every stage |
-| `saveChunk(...)` | Saves a text, see [Saving a chunk](#saving-a-chunk) | Every stage |
+| `saveChunk(...)` | Saves a text. The first save of a document brings its code, type, title, stage and complete chunk list, which the stage owns, see [Saving a chunk](#saving-a-chunk) | Every stage |
 | `setStatus(chunk, status, reason)` | Changes the status and counts the change. "Validated" locks the text | `10_review`, stages |
 | `register(...)` | Adds a later module, see below | `06_usage`, `10_review`, `15_quality` |
 
@@ -50,12 +50,13 @@ A module that is built later registers what it adds. The run module asks all of 
 
 | It can add | Example |
 |---|---|
+| The address of the page of a chunk. Without it the chunk card is no link | Vision canvas |
 | Facts on the run page and in the comparison | Tokens and cost, only for internal roles |
 | Notices on the run page | No-go in RAM |
 | A part of a publish, with its own schema. It may have a [second step](#publishing) | Reviews, open questions, [activity](../../03_activity-log/01_solution/solution.md#publishing) |
 | Work inside the deleting transaction | Reviews go with the run |
 
-Until `06_usage` exists, a run shows no usage.
+Until `06_usage` exists, a run shows no usage. Until `08_configuration` has models, a run has no part "Models and routing". Runs that started before then never get one.
 
 ## Data
 
@@ -75,10 +76,10 @@ The lines show meaning. They are not foreign keys. `project` belongs to `01_proj
 - **The active run is the one with `is_active` = 1.** There is no second column for it.
 - **The row of a deleted run stays,** with `deleted_at` and an empty purpose. So the next number is always the highest one plus 1, and no counter is needed.
 - **`org_id`** is the customer of the project. When the project gets another customer, the project service calls the run module in the same transaction (`onCustomerChange`).
-
 - **Revisions belong to the document.** `chunk_text` holds a row only for a revision in which that chunk changed. The document in `r0.4` is the newest text of each chunk up to `r0.4`. Unchanged chunks are not copied.
-- **Two counters on a run.** `version` goes up when the status changes and protects the actions on the run. `changes` goes up with every saved text and chunk status, and says what was not published yet. So a colleague who saves a chunk does not stop someone from deactivating the run.
-- **What RAM shows** is the newest row of `run_publish` that was written. It is not stored a second time.
+- **Two counters on a run.** `version` goes up when the status changes and protects the actions on the run. `changes` goes up with every saved text and chunk status, and says what was not published yet. So a colleague who saves a chunk does not stop someone from deactivating the run. `changed_at` and `changed_by` of the run also change only with its status. Otherwise a conflict would name the person who saved a chunk last.
+- **What RAM shows** is the newest row of `run_publish` that was written. It is not stored a second time. SIA knows that it wrote the file, not that RAM has read it.
+- **A file belongs to a folder.** An approved project can get another output folder. So `document_file` keeps the folder that was used. New files go to the current one, and files in an earlier one stay there. Deleting a run finds both.
 
 **Personal data (S04-9):** who started, changed or published a run (internal number). A published run contains the names of the person who started it and the person who published it, because readers of RAM need someone to ask. Document text can contain names and is treated as confidential.
 
@@ -88,16 +89,16 @@ All rules are in the service (ADR-010). The last column names the function that 
 
 | Rule | How | Where |
 |---|---|---|
-| 01 Approved projects only | `requireApproved` of the project service, inside the transaction | `startRun` |
+| 01 Approved projects only | `requireApproved` of the project service, inside the transaction. It also refuses an archived project | `startRun`, `activateRun`, `publishRun`, `deleteRun` |
 | 02 Purpose | Length in the contract; more than spaces; no request changes it | Contract, `startRun` |
 | 03 Number | The highest number of the project plus 1. Deleted runs count, because their row stays | `startRun` |
 | 04 Starts empty | Starting writes no document | `startRun` |
-| 05 Configuration is recorded | Three rows with the text people read and a mark. No function changes them | `startRun` |
+| 05 Configuration is recorded | One row for each part with the text people read and a mark. No function changes them | `startRun` |
 | 06 One active run | Every other run of the project is switched off in the same transaction | `startRun`, `activateRun` |
 | 07 Where drafts go | `requireActive` in every save | `requireActive` |
 | 08 Unsaved text | The save is refused, the page keeps the text in `keep` (AD-12) | Page |
-| 09 Two people at once | `version`, and `replaces`: the run that the dialog named. If either is outdated, 409 | Every action on a run |
-| 10 Archived project | The run module registers with `onArchive` of the project service | `onArchive` |
+| 09 Two people at once | `version`, and `replaces`: the run that the dialog named. If either is outdated, 409. A repeat by the same person whose answer was lost gets the run, see [Repeats](#repeats-and-archived-projects) | Every action on a run |
+| 10 Archived project | The run module registers with `onArchive` of the project service. Its entry gives the archiving as reason | `onArchive` |
 | 11 What counts | The mark changes with every save of that part | `getRun` |
 | 12 Effect | Each text keeps the marks it was built with | `saveChunk` |
 | 13 What is published | [Publishing](#publishing) freezes the run in the transaction | `publishRun` |
@@ -105,7 +106,7 @@ All rules are in the service (ADR-010). The last column names the function that 
 | 15 Nothing to publish | No document, or RAM shows this run and `changes` is the same | `publishRun` |
 | 16 No minimum quality | No check | – |
 | 17 RAM not available | SIA only writes a file. It never waits for RAM | Exchange job |
-| 18 What can be deleted | Service. A publish on its way counts too | `deleteRun` |
+| 18 What can be deleted | Service. A publish on its way counts too, and [a later one that SIA does not know](#after-a-restore) | `deleteRun` |
 | 19 What goes and what stays | [Deleting](#deleting) | `deleteRun` |
 | 20 Two runs of one project | One project in the address, two different numbers. Reading only | `compareRuns` |
 | 21 Same or different | [Comparing](#comparing). Usage is a fact for internal roles | `compareRuns` |
@@ -117,13 +118,25 @@ All rules are in the service (ADR-010). The last column names the function that 
 | Feature | Who has it at first | Locked |
 |---|---|---|
 | `run.read` | Every role in a project, platform admin | |
-| `run.start`, `run.activate`, `run.publish`, `run.delete` | Project admin, platform admin | |
+| `run.start`, `run.activate`, `run.publish`, `run.delete` | Project admin, platform admin | BR-RUN-13 |
 
 `run.read` covers list, page, document and comparison. `run.activate` covers activating and deactivating.
 
+### Pages and the project selector
+
+- Every page of a project has its code in the address: `#/projects/SDC/runs/RUN-003`. Each project has a RUN-003, so an address without the code could open the wrong one.
+- The project selector shows approved projects that this person may see, from `listProjects` with `status=approved`. It follows the address. The last choice is kept in the browser as a setting.
+- Runs is the first page of SIA for everybody with an approved project. Without one, project admins and platform admins get Project setup, and others read that no project is approved yet.
+- An archived project is not in the selector. Its runs open from its page in Project setup, or with their address, only to read.
+
+### Repeats and archived projects
+
+- **A repeat** of activating or deactivating is one when the version is one higher than the page saw, the run has the wanted status, and the same person made the last change. It gets the run, not 409, as the steps in [`01_project`](../../01_project/01_solution/solution.md#steps-of-the-approval) do. A repeat of publishing is one when the newest publish is of this run, by this person and with the same `changes`, and has not failed.
+- **In an archived project** nothing about a run can change: no start, activation, publish or deletion, and no saved text. Everything can be read. A publish that was on its way when the project was archived is still written.
+
 ### Saving a chunk
 
-In one transaction: the run is active, the chunk has the version the page saw, then
+In one transaction: the run is active, the chunk has the version and the document the revision that the page saw, then
 
 1. "Save" writes into the current revision of the document. If the text of this chunk in that revision is locked, the document first gets the next revision.
 2. "Save as revision" always starts the next revision.
@@ -131,15 +144,17 @@ In one transaction: the run is active, the chunk has the version the page saw, t
 
 After that, a job writes the file `runs/<run>/<document>-<revision>.md`. If the file on disk is not the one SIA wrote last, it is left alone and the document shows "changed by hand" (AD-5). Other line endings do not count, because Git can change them. A missing file is written again.
 
+**How writing ended** is kept in `document_file`: written, waiting, or `problem` with `failed` or `changed_by_hand`. The card of the document shows it. The next save of the document tries again, and so does a job every night at 04:00 for every file of an existing run that is not written, or is missing. The database stays the truth, so nothing is lost meanwhile.
+
 The server can stop between writing the file and saving its hash. So the job saves the new hash as `next_hash` before it writes, and moves it to `hash` after. When it finds a `next_hash` of an earlier attempt, it first looks which of the two the file has. Otherwise SIA would take its own file for a change by hand.
 
 ### Configuration
 
 | Part | Shown | Mark changes when |
 |---|---|---|
-| Project profile | `r0.2, saved 22 Dec 2026` | The project is saved |
+| Project profile | `r0.2, saved 22 Dec 2026` | The project is saved. The mark is made from the revision, its content and the time of the save. The version of the project is not used, because archiving and restoring raise it too |
 | Compliance packs | `DPDP r0.1, ISO 27001 r0.1` | A pack is added, removed or revised |
-| Models and routing | `r0.2` | They are saved |
+| Models and routing, with `08_configuration` | `r0.2` | They are saved |
 
 ### Publishing
 
@@ -160,18 +175,31 @@ sequenceDiagram
 - The request carries what the dialog described. If a chunk was saved since, SIA answers 409 and the dialog shows the new numbers. Nobody publishes something they did not see.
 - The content is frozen, so work can go on while the file is written.
 - The number is one higher than the highest in `run_publish` and in the exchange folder. After a restore the database can be behind. If the folder cannot be reached, the number of the database is used. If it turns out to be taken, the publish is "failed", and "Try again" takes a new one.
-- After three failed attempts the publish is "failed" and the page offers "Try again". RAM still shows the earlier data. A failed number is not used again; RAM only looks for the highest.
-- One publish of a project is on its way at a time.
-- The activity entry is written before the run is frozen, so the published history contains it.
+- After three failed attempts the publish is "failed" and the page offers "Try again". RAM still shows the earlier data. SIA writes an entry of its own about the failure, without a person, because the log already says "published the run". It never goes to RAM. A failed number is not used again; RAM only looks for the highest.
+- One publish of a project is on its way at a time. When the server ends during the last attempt, only the job is marked as failed. So SIA looks at its start and every night for a publish that waits without an open job, and marks it as failed. Otherwise nobody could publish or delete any more.
+- The frozen content is removed when the publish was written, and also when it failed. "Try again" freezes the run anew.
+- The activity entry is written before the run is frozen, so the published history contains it. The history itself is the part `activity`, which comes with step 3 of `03_activity-log`. Until then the file is complete without it.
 - Freezing a part gets the earlier publishes that were written, with their run and number.
 - A part may have a second step for something slow, for example reading commits. The job runs it before it writes the file. If it fails, the file is written without its result, and a notice on the run page says so.
 - "Published" in SIA means that the file is written. RAM shows it some seconds later, or when it runs again.
+
+### After a restore
+
+A restored database can be behind the exchange folder. RAM then shows a publish that SIA does not know. SIA notices it when the highest number in the folder is above the highest one that it has as written, and nothing is on its way. It looks at its start, every night, and before each deletion.
+
+- **Notice** on Runs and on the page of each run: "RAM may show a later publish than SIA knows. Publish again."
+- **No run of this project can be deleted** until the next publish was written. That one gets a higher number and replaces the unknown one.
+- **When the folder cannot be reached,** a deletion is refused with this reason, because nobody can know what RAM shows. Everything else works on.
+- The same happens when a file was written but the server ended before SIA noted it.
 
 ### Deleting
 
 1. SIA compares the files of the run with what it wrote last.
 2. In one transaction, the service deletes texts, chunks, documents, the configuration and what later modules registered, in this order. The row of the run stays, marked as deleted. The paths and hashes of the files stay in `document_file`, switched off and without the id of the document. The entry in the activity log stays and names the run.
-3. A job deletes the files, then the folder of the run if it is empty, and then the rows. A file that someone changed by hand stays, and the page names it.
+3. A job deletes the files, then the folder of the run if it is empty, and then the rows. A file that someone changed by hand stays, and the page names it. Its row stays too, so a repeat gives the same answer.
+4. The same job removes the older files of this run from the own half of the exchange folder. They hold the whole text. The newest file of the project is never removed: it is of another run, otherwise the run could not be deleted. The exchange module gets a function for it.
+
+Backups keep the text for up to 30 days. A copy that somebody made is not found.
 
 ### Comparing
 
@@ -216,12 +244,26 @@ Other requests wait while a project gets another customer. This is accepted, bec
 
 ## Order of building
 
-1. Start, list, activate, deactivate; configuration; activity entries; the conflict check.
-2. Saving a chunk, revisions, locks, files. A small test stage stands in for the vision canvas.
+1. Start, list, activate, deactivate; configuration; activity entries; the conflict check; the project selector and the page Runs.
+2. Saving a chunk, revisions, locks, files. A small test stage stands in for the vision canvas. It is only in the tests and never in a build.
 3. Run page with progress, and reading a document.
 4. Publishing.
 5. Deleting.
 6. Comparing.
+7. The key flow in Edge and Chrome.
+
+The [stories](../../../03_coding/stories.md#runs) follow this order.
+
+**What waits for another capability**
+
+| Capability | Brings |
+|---|---|
+| `05_vision` | The first documents outside of tests, the link from a chunk to its page, and the page part of RULE-RUN-08: typed text stays when the run was deactivated |
+| `06_usage` | Tokens and cost on the run page and in the comparison |
+| `07_dashboard` | RAM reads the file and shows the run. "Open in RAM", with the address of RAM |
+| `08_configuration` | "Models and routing" |
+| `03_activity-log`, the rest | The link to all activity of a run, and the history in a publish |
+| `13_artifact` | Reading earlier revisions of a document |
 
 ## Decisions
 
@@ -231,6 +273,9 @@ Made by Rajesh Verma on 26 December 2026.
 |---|---|
 | Every document of a run has a "Read" link that opens its text, also in an inactive run | `readDocument` in the [API](../02_contracts/api.yaml) |
 | A file that someone changed by hand stays when its run is deleted, and the page names it | [Deleting](#deleting) |
+| On 29 December 2026: the address of a page has the code of its project | [Pages](#pages-and-the-project-selector) |
+| On 29 December 2026: deleting a run also removes its older files from the exchange folder | [Deleting](#deleting) |
+| On 29 December 2026: after a restore a notice asks to publish again, and nothing is deleted before | [After a restore](#after-a-restore) |
 | The run module holds the documents of all stages | [ADR-007](../../00_foundation/04_adr/ADR-007-run-module-holds-documents.md) |
 
 Changed after approval, on 26 December 2026, as approved by Rajesh Verma with the design of `03_activity-log`: the second step of a part, and what freezing a part gets.
@@ -239,11 +284,11 @@ Changed on 27 December 2026, as approved by Rajesh Verma with story 7 of the cod
 
 Changed on 28 December 2026, after decisions of Rajesh Verma on the database: tables without rules and with the common columns, the active run as `is_active`, the row of a deleted run stays, `run_counter` and `run_file_removal` are gone, and features instead of roles.
 
+Changed on 29 December 2026, after the design check before story 25, as approved by Rajesh Verma: addresses with the project, archived projects and repeats, locked features, the folder of each file and how its writing ended, a publish that hangs or fails, [after a restore](#after-a-restore), older files in the exchange folder, and what waits for other capabilities. In the contract: the status of a chunk when reading a document, no earlier revisions there, and the text for a missing purpose.
+
 ## Open questions
 
-| Question | Owner | Until then |
-|---|---|---|
-| After a restore, RAM can show a publish that SIA no longer knows. How does the run page notice it, and what does it say? RULE-RUN-18 depends on what RAM shows | Rajesh Verma, before publishing is built | The next publish gets a higher number and replaces it |
+None.
 
 ## Approval
 
@@ -251,3 +296,4 @@ Changed on 28 December 2026, after decisions of Rajesh Verma on the database: ta
 |---|---|---|---|
 | Owner of the MVP scope | Rajesh Verma | Approved | 26 Dec 2026 |
 | Owner of the MVP scope | Rajesh Verma | Changes of 28 December approved | 28 Dec 2026 |
+| Owner of the MVP scope | Rajesh Verma | Changes of 29 December approved | 29 Dec 2026 |

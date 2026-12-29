@@ -164,6 +164,7 @@ This list grows with each capability. A capability is finished only when its act
 | | Send for approval, withdraw, approve, send back, archive, restore | Status change |
 | Runs | Start, activate, deactivate, publish | Status change |
 | | Delete | – (a run that RAM shows cannot be deleted) |
+| | Publishing failed, set by SIA | – |
 | Stages | Save a chunk, save as revision | – |
 | | Send for review, approve a document, complete a stage; "Needs regeneration", set by SIA | Status change |
 | | Validate, send back | Review |
