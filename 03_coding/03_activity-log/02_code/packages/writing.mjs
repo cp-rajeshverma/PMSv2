@@ -34,7 +34,8 @@ export function refuseLong(entry, part, most) {
   const { action } = entry;
   const value = entry[part];
   if (typeof value !== 'string') throw new Error(`The action ${action} needs the part "${part}" as text`);
-  if (value.length > most)
+  // Characters as the contracts count them: many emoji are two for the computer.
+  if ([...value].length > most)
     throw new Error(`The action ${action} has a part "${part}" with more than ${most} characters`);
 }
 

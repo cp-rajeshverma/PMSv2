@@ -1,5 +1,12 @@
 // SIA for somebody who is signed in.
-import { newProjectPage, projectListPage, projectPage } from '../../../../01_project/02_code/sia/browser/pages.mjs';
+import {
+  askWaiting,
+  newProjectPage,
+  projectListPage,
+  projectPage,
+  revisionPage,
+  revisionsPage,
+} from '../../../../01_project/02_code/sia/browser/pages.mjs';
 import { accountPage, signInAgain, signOut } from '../../../../04_user-access/02_code/packages/browser/pages.mjs';
 import { ask, askOnce, belongsTo, whenSessionEnds } from '../../packages/browser/api.mjs';
 import { coverPage, isPageCovered, openFrame } from '../../packages/browser/frame.mjs';
@@ -62,6 +69,7 @@ try {
     if (document.hidden) return;
     // By itself, so it does not keep the session alive. Any other problem is said when the person does something.
     askOnce('/account', undefined, 'GET', { unattended: '1' }).catch(() => {});
+    if (can.setup.ok) askWaiting();
   });
   const links = [{ href: '#/account', label: 'Your account' }];
   const setup = { label: 'Configuration', items: [{ href: '#/setup', label: 'Project setup' }] };
@@ -78,10 +86,13 @@ try {
       [/^\/setup(?:\/status=(\w*))?$/, projectListPage],
       [/^\/setup\/new$/, newProjectPage],
       [/^\/setup\/([A-Z]{3,6})$/, projectPage],
+      [/^\/setup\/([A-Z]{3,6})\/revisions$/, revisionsPage],
+      [/^\/setup\/([A-Z]{3,6})\/(r0\.[1-9]\d*)$/, revisionPage],
       [/^\/account$/, accountPage],
       ...(home === NO_PROJECT ? [[/^\/no-project$/, noProjectPage]] : []),
     ],
   });
+  if (can.setup.ok) askWaiting();
 } catch (error) {
   if (error.status !== 401) only('SIA could not be loaded', `${error.message} Nothing you saved is lost.`);
   // The session ended just now, so the server gives the pages for signing in. Once, and not without an end.

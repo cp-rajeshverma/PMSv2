@@ -169,7 +169,12 @@ function pageOf(send, problems, { time, shown }) {
     const waiting = time.start();
     while (!(await condition())) {
       const problem = waiting.problem();
-      if (problem) throw new Error(`${wanted} ${problem}. The browser says: ${problems.join('; ') || 'nothing'}`);
+      if (problem) {
+        // For example an error, because a request took longer than the page waits.
+        const seen = await read("document.querySelector('main')?.innerText.slice(0, 300)").catch(() => undefined);
+        const says = problems.join('; ') || 'nothing';
+        throw new Error(`${wanted} ${problem}. The browser says: ${says}. The page shows: ${seen ?? 'nothing'}`);
+      }
       await soon();
     }
   };

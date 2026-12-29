@@ -3,7 +3,8 @@ import { timeText } from '../../../../00_foundation/02_code/packages/database.mj
 import { isSame, pathKey } from '../../../../00_foundation/02_code/packages/folders.mjs';
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
 import { keyOf } from '../../../../00_foundation/02_code/packages/text.mjs';
-import { customerName, lockOf, projectAnswer, projectRows, revisionText } from './answer.mjs';
+import { customerName, lockOf, projectAnswer, projectRows, revisionNumber, revisionText } from './answer.mjs';
+import { approvalSteps, STEP_ACTIONS } from './approval.mjs';
 import {
   areSameChoices,
   CHOICE_FIELDS,
@@ -29,6 +30,7 @@ const PREPARE_FOLDERS = 'project_prepare_folders';
 const CREATE_FEATURE = 'project.create';
 const READ_FEATURE = 'project.read';
 const SAVE_FEATURE = 'project.update';
+const SEND_FEATURE = 'project.send';
 const CUSTOMER = 'Customer';
 const NEW_CUSTOMER = 'New customer';
 const TITLE = 'Title';
@@ -43,6 +45,7 @@ const ACTIONS = [
   { action: SAVE, area: 'setup', fields: SAVED },
   { action: SAVE_REVISION, area: 'setup', fields: SAVED },
   { action: PREPARE_FOLDERS, area: 'setup', fields: [FOLDER_CHECK] },
+  ...STEP_ACTIONS,
 ];
 const FIRST_REVISION = 1;
 const TITLE_TAKEN = ['RULE-PRJ-01', 'Another project already has this title.'];
@@ -60,6 +63,12 @@ export function projectService({ database, now, activity, access, folders, libra
   activity.declare(ACTIONS);
   access.declareFeatures(featuresOf(access.rolesInProject));
   const ofProjects = projectFolders(folders);
+  const steps = approvalSteps({ database, now, activity, access });
+  /** The project for this person, in its current revision or in another one. row: of findProject. from: where to read. */
+  const answerOf = (row, person, from = database) => {
+    const revision = row.number === row.revision ? undefined : row.revision_id;
+    return projectAnswer(row, store.lastStep(from, row.id, revision), person, access);
+  };
 
   /**
    * The folders to save, inside the change: { repository: { path } or { problem }, output, isOther }. found: what "find"
@@ -112,16 +121,22 @@ export function projectService({ database, now, activity, access, folders, libra
    */
   const prepareFolders = async (person, code, role) => {
     const project = store.findProject(database, code);
-    const { repository_folder: repository, output_folder: output, revision: number, title } = project;
+    const { repository_folder: repository, output_folder: output } = project;
     if (!repository || !output || project.folders_passed_at || project.approved_at || lockOf(project)) return;
     const problems = await ofProjects.prepare({ repository, output });
     const isSameResult = KINDS.every((kind) => problems[kind] === project[`${kind}_problem`]);
-    const hasPassed = !problems.repository && !problems.output;
-    if (isSameResult && !hasPassed) return;
+    if (isSameResult && !hasPassed(problems)) return;
+    keepFolderCheck(person, project, problems, role);
+  };
+  const hasPassed = ({ repository, output }) => !repository && !output;
+  /** How the check of these folders ended. Nothing when the project has other ones by now, or was sent meanwhile. */
+  const keepFolderCheck = (person, project, problems, role) => {
+    const { code, repository_folder: repository, output_folder: output, revision: number, title } = project;
     const at = timeText(now());
     try {
       database.change((transaction) => {
-        const result = { repository, output, passedAt: hasPassed ? at : null, problems };
+        if (lockOf(store.findProject(transaction, code))) throw NOTHING_TO_SAVE; // nothing changes in review (RULE-PRJ-15)
+        const result = { repository, output, passedAt: hasPassed(problems) ? at : null, problems };
         if (!store.setFolderCheck(transaction, { project: project.id, number, ...result })) throw NOTHING_TO_SAVE;
         activity.write(transaction, {
           action: PREPARE_FOLDERS,
@@ -135,7 +150,7 @@ export function projectService({ database, now, activity, access, folders, libra
         });
       });
     } catch (error) {
-      if (error !== NOTHING_TO_SAVE) throw error; // somebody else has saved other folders meanwhile
+      if (error !== NOTHING_TO_SAVE) throw error;
     }
   };
 
@@ -299,7 +314,7 @@ export function projectService({ database, now, activity, access, folders, libra
             : [],
         });
         access.addProjectAdmin(transaction, { id, org_id: org, code }, { id: person.id, name: person.name, role });
-        return projectAnswer(store.findProject(transaction, code), person, access);
+        return answerOf(store.findProject(transaction, code), person, transaction);
       });
     },
 
@@ -370,12 +385,12 @@ export function projectService({ database, now, activity, access, folders, libra
               customerField: customer?.isNew ? NEW_CUSTOMER : CUSTOMER,
             }),
           });
-          return projectAnswer(after, person, access);
+          return answerOf(after, person, transaction);
         });
       } catch (error) {
         if (error === ONLY_TRIED) return undefined;
         if (error !== NOTHING_TO_SAVE) throw error;
-        return projectAnswer(store.findProject(database, code), person, access);
+        return service.getProject(person, code);
       }
     },
 
@@ -451,7 +466,61 @@ export function projectService({ database, now, activity, access, folders, libra
     },
 
     /** One project in its current revision. The check has found it already. */
-    getProject: (person, code) => projectAnswer(store.findProject(database, code), person, access),
+    getProject: (person, code) => answerOf(store.findProject(database, code), person),
+
+    /** The project as it was in one revision, for example r0.1. Its names are those of today. */
+    getRevision(person, code, revision) {
+      const row = store.findProject(database, code, revisionNumber(revision));
+      if (!row) throw new Refusal(404, 'not_found', 'This revision does not exist.');
+      return answerOf(row, person);
+    },
+
+    /** All revisions, newest first (BR-PRJ-13). */
+    listRevisions: (code) => ({
+      data: store.listRevisions(database, code).map(({ number, changed_at, changed_by, approved_at }) => ({
+        revision: revisionText(number),
+        saved_at: changed_at,
+        saved_by: access.nameOfUser(changed_by),
+        approved_at,
+      })),
+    }),
+
+    /**
+     * Sends a complete draft for approval. Its folders are made and checked again first, because nobody checks them
+     * after the approval (RULE-PRJ-14). given: { version }.
+     */
+    async sendProject(person, code, given) {
+      const isRepeat = steps.take(person, code, 'sent', given, { isTry: true });
+      if (!isRepeat) {
+        const project = store.findProject(database, code);
+        const { repository_folder: repository, output_folder: output } = project;
+        const problems = await ofProjects.prepare({ repository, output });
+        if (!hasPassed(problems)) {
+          // The disk can be slow. When the project has changed meanwhile, that is the answer, and not the folders of before.
+          if (steps.take(person, code, 'sent', given, { isTry: true })) return service.getProject(person, code);
+          keepFolderCheck(person, project, problems, access.roleWith(person.id, SEND_FEATURE, project) ?? person.role);
+          const lines = savedLines({ repository_problem: problems.repository, output_problem: problems.output });
+          const texts = lines.filter(({ result }) => result === 'blocking').map(({ text }) => text);
+          throw new Refusal(422, 'RULE-PRJ-14', `The folder check does not pass any more. ${texts.join(' ')}`);
+        }
+        steps.take(person, code, 'sent', given);
+      }
+      return service.getProject(person, code);
+    },
+    withdrawProject(person, code, given) {
+      steps.take(person, code, 'withdrawn', given);
+      return service.getProject(person, code);
+    },
+    /** RULE-PRJ-17: the revision never changes from then on. */
+    approveProject(person, code, given) {
+      steps.take(person, code, 'approved', given);
+      return service.getProject(person, code);
+    },
+    /** given: { version, comment }. */
+    sendProjectBack(person, code, given) {
+      steps.sendBack(person, code, given);
+      return service.getProject(person, code);
+    },
 
     /** Every night: rows in use that point to nothing (S04-2). Gives [{ table, column, rows }]. */
     lostRows() {
@@ -557,6 +626,12 @@ export const projectApi = (projects) => ({
     listProjects: ({ person, query }) => projects.listProjects(person, query),
     saveProject: ({ person, path, body }) => projects.saveWithFolders(person, path.code, body),
     getProject: ({ person, path }) => projects.getProject(person, path.code),
+    getRevision: ({ person, path }) => projects.getRevision(person, path.code, path.revision),
+    listRevisions: ({ path }) => projects.listRevisions(path.code),
+    sendProject: ({ person, path, body }) => projects.sendProject(person, path.code, body),
+    withdrawProject: ({ person, path, body }) => projects.withdrawProject(person, path.code, body),
+    approveProject: ({ person, path, body }) => projects.approveProject(person, path.code, body),
+    sendProjectBack: ({ person, path, body }) => projects.sendProjectBack(person, path.code, body),
     getProjectOptions: () => projects.getProjectOptions(),
     suggest: ({ person, body }) => projects.suggest(person, body),
     listFolders: ({ person, query }) => projects.listFolders(person, query.near),

@@ -54,6 +54,7 @@ const ajv = new Ajv({ strict: false });
 ajv.addSchema({ $id: 'https://x/common', ...JSON.parse(asText('02_design/00_foundation/05_contracts/common.yaml')) });
 ajv.addSchema({ $id: 'https://x/project', ...JSON.parse(asText('02_design/01_project/02_contracts/api.yaml')) });
 export const fits = ajv.compile({ $ref: 'https://x/project#/components/schemas/ProjectAnswer' });
+export const fitsRevisions = ajv.compile({ $ref: 'https://x/project#/components/schemas/RevisionListAnswer' });
 export const fitsFolders = ajv.compile({ $ref: 'https://x/project#/components/schemas/FoldersAnswer' });
 export const fitsCheck = ajv.compile({ $ref: 'https://x/project#/components/schemas/FolderCheckAnswer' });
 export const fitsSuggestion = ajv.compile({ $ref: 'https://x/project#/components/schemas/SuggestionAnswer' });
@@ -100,8 +101,14 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {} } = {}) {
     return projects.saveProject(by, code, { version: seen, save: as, profile: form(given).profile });
   };
   /** Sets columns of a project, as the stories to come will do it. */
-  const setProject = (set, code = 'SDC') =>
+  const setProject = (set, code = 'SDC') => {
     change((transaction) => transaction.run(`UPDATE project SET ${set} WHERE code = ?`, [code]));
+    if (!set.includes("'in_review'")) return;
+    // In review there is always somebody who has sent it.
+    const { id, org_id } = projects.findProject(code);
+    const revision = database.get('SELECT max(id) AS id FROM project_revision WHERE project_id = ?', [id]).id;
+    add('project_approval', { org_id, project_id: id, revision_id: revision, step: 'sent', created_by: PEOPLE.rajesh });
+  };
   /** Approves the current revision, without the rules of approving. */
   const approve = (code = 'SDC') => {
     setProject("status = 'approved', version = version + 1", code);
@@ -119,6 +126,7 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {} } = {}) {
       'project',
       'project_revision',
       'project_choice',
+      'project_approval',
       'organization',
       'user',
       'user_role_map',

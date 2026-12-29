@@ -312,7 +312,7 @@ test('BR-ACT-03: a sentence that is missing or too long is refused, and the mess
   }
   assert.throws(() => write({ ...VALIDATE, ramText: long }), /review_validate.*ramText.*300/);
   assert.deepEqual(entries(), []);
-  write({ ...SAVE, text: 'x'.repeat(300), reason: 'x'.repeat(1000) }, { ...VALIDATE, ramText: 'x'.repeat(300) });
+  write({ ...SAVE, text: 'x'.repeat(300), reason: '😀'.repeat(1000) }, { ...VALIDATE, ramText: 'x'.repeat(300) });
 });
 
 test('BR-ACT-03: what does not belong together is refused', async (t) => {

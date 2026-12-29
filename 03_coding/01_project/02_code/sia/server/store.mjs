@@ -45,30 +45,68 @@ export const countInReview = (database, ids) =>
 
 const asList = (ids) => (ids === 'all' ? null : JSON.stringify(ids));
 
-/** With its current revision and the ticks of it, in the order of their ids. changed_at and changed_by are of the revision. */
-export function findProject(database, code) {
+/**
+ * With one revision and the ticks of it, in the order of their ids. number: of the revision, the current one without it.
+ * changed_at and changed_by are of the revision. Undefined when there is none.
+ */
+export function findProject(database, code, number = null) {
   const row = database.get(
     `SELECT p.id, p.org_id, p.code, p.status, p.is_active, p.revision, p.version,
-       p.changed_at AS project_changed_at, p.changed_by AS project_changed_by, r.created_at, r.title, r.description, r.customer_id,
+       p.created_by AS project_created_by, r.number, p.changed_at AS project_changed_at, p.changed_by AS project_changed_by, r.created_at, r.title, r.description, r.customer_id,
        r.primary_domain, r.other_domain, r.secondary_domain, r.other_sub_domains, r.compliance_owner,
        r.repository_folder, r.output_folder, r.folders_passed_at, r.repository_problem, r.output_problem,
        r.approved_at, r.changed_at, r.changed_by, r.id AS revision_id
-     FROM project p JOIN project_revision r ON r.project_id = p.id AND r.number = p.revision
-     WHERE p.code = ?`,
-    [code],
+     FROM project p JOIN project_revision r ON r.project_id = p.id AND r.number = coalesce(:number, p.revision)
+     WHERE p.code = :code`,
+    [{ code, number }],
   );
   if (!row) return undefined;
-  const { revision_id, ...project } = row;
   const ticks = database.all(
     'SELECT kind, value FROM project_choice WHERE revision_id = ? AND is_active = 1 ORDER BY value',
-    [revision_id],
+    [row.revision_id],
   );
   const lists = Object.entries(KINDS).map(([name, wanted]) => [
     name,
     ticks.filter(({ kind }) => kind === wanted).map(({ value }) => value),
   ]);
-  return { ...project, ...Object.fromEntries(lists) };
+  return { ...row, ...Object.fromEntries(lists) };
 }
+
+/** Newest first: [{ number, changed_at, changed_by, approved_at }]. */
+export const listRevisions = (database, code) =>
+  database.all(
+    `SELECT r.number, r.changed_at, r.changed_by, r.approved_at
+     FROM project_revision r JOIN project p ON p.id = r.project_id WHERE p.code = ? ORDER BY r.number DESC`,
+    [code],
+  );
+
+/** The newest step of the approval, of the whole project or of one revision, or undefined. */
+export const lastStep = (database, project, revision = null) =>
+  database.get(
+    `SELECT a.step, a.comment, a.created_at, a.created_by, r.number
+     FROM project_approval a JOIN project_revision r ON r.id = a.revision_id
+     WHERE a.project_id = :project AND a.is_active = 1 AND (:revision IS NULL OR a.revision_id = :revision)
+     ORDER BY a.id DESC LIMIT 1`,
+    [{ project, revision }],
+  );
+
+export const setStatus = (transaction, { project, status, at, by }) =>
+  transaction.run(
+    'UPDATE project SET status = :status, version = version + 1, changed_at = :at, changed_by = :by WHERE id = :project',
+    [{ project, status, at, by }],
+  );
+
+/** Nobody entered anything, so changed_at and changed_by stay. Who approved it is in the step. */
+export const approveRevision = (transaction, { revision, at }) =>
+  transaction.run('UPDATE project_revision SET approved_at = ? WHERE id = ?', [at, revision]);
+
+export const addStep = (transaction, { org, project, revision, step, comment, at, by }) =>
+  transaction.run(
+    `INSERT INTO project_approval (
+       org_id, project_id, revision_id, step, comment, created_at, created_by, changed_at, changed_by
+     ) VALUES (:org, :project, :revision, :step, :comment, :at, :by, :at, :by)`,
+    [{ org, project, revision, step, comment, at, by }],
+  );
 
 /** except: the id of a project that does not count, or null. */
 export const hasTitle = (database, key, except = null) =>

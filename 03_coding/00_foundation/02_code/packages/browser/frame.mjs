@@ -98,6 +98,18 @@ export function openFrame({ name, longName, user, nav = [], account, home = '#/'
   if (message) setTimeout(() => say(message), 100);
 }
 
+const counts = new Map(); // by the address of the entry: { count, words }
+const countOf = (href) => {
+  const { count, words } = counts.get(href) ?? {};
+  return count > 0 && html`<span class="count">${count}<span class="sr"> ${words}</span></span>`;
+};
+/** Shows how much waits behind an entry of the navigation. words: what it is, after the number. */
+export function countInNavigation(href, count, words) {
+  counts.set(href, { count, words });
+  const place = $(`#side a[href="${href}"] [data-waits]`);
+  if (place) show(place, html`${countOf(href)}`);
+}
+
 let isCovered = false;
 /** For what would still open something on top of it. */
 export const isPageCovered = () => isCovered;
@@ -163,7 +175,7 @@ const paletteChoices = () =>
 const navigationOf = (groups, path) => {
   const isHere = (href) => href === `#${path}` || (href !== '#/' && `#${path}`.startsWith(`${href}/`));
   const link = ({ href, label }) =>
-    html`<li><a href="${href}"${isHere(href) && html` aria-current="page"`}><span class="t">${label}</span></a></li>`;
+    html`<li><a href="${href}"${isHere(href) && html` aria-current="page"`}><span class="t">${label}</span><span data-waits>${countOf(href)}</span></a></li>`;
   return html`${groups.map(
     ({ label, items }, index) =>
       html`<div class="grp" id="group${index}">${label}</div><ul aria-labelledby="group${index}">${items.map(link)}</ul>`,

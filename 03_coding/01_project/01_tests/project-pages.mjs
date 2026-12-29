@@ -85,7 +85,7 @@ export const projectPageTests = (siteOf) => {
         await titled(NEW);
         await site.formThere();
         assert.deepEqual(await texts('.crumb li'), ['Configuration', 'Project setup', NEW]);
-        assert.equal(await text('.side [aria-current]'), 'Project setup');
+        assert.equal(await text('.side [aria-current] .t'), 'Project setup');
         assert.equal(await read('document.activeElement.tagName'), 'H1');
         await press('Tab');
         assert.equal(await read('document.activeElement.name'), 'title');
@@ -269,6 +269,19 @@ export const projectPageTests = (siteOf) => {
         await titled('Open Capability Platform');
         await formThere();
         assert.equal(await has('[data-discard]'), false);
+      },
+    ],
+    [
+      'BR-PRJ-02: a code that SIA suggests while the person is in that field is replaced by what they type',
+      async (t) => {
+        const { signedIn, formThere, type, read, until, typedIn } = await place(t);
+        await signedIn(meera, NEW, '#/setup/new');
+        await formThere();
+        await type('title', 'Shop Orders');
+        await read("document.querySelector('#code').focus()");
+        await until("document.querySelector('#code').value !== ''");
+        await read("document.execCommand('insertText', false, 'MINE')"); // where the cursor is, as a person types
+        assert.equal(await typedIn('code'), 'MINE');
       },
     ],
     [
@@ -806,6 +819,19 @@ export const projectPageTests = (siteOf) => {
         );
         assert.equal(await has('.save'), false);
         assert.equal(await read("document.querySelector('#title').readOnly"), true);
+        // Sent back: the comment, and still why nothing can be changed.
+        change((transaction) =>
+          transaction.run(
+            `INSERT INTO project_approval (org_id, project_id, revision_id, step, comment, is_active, created_at, created_by, changed_at, changed_by)
+             SELECT org_id, project_id, id, 'sent_back', 'Name the owner.', 1, created_at, created_by, changed_at, changed_by
+             FROM project_revision WHERE project_id = ${site.projectId('SDC')}`,
+          ),
+        );
+        await open(await read('location.href'));
+        await until("document.querySelectorAll('.note').length === 2");
+        const [sentBack, closed] = await texts('.note');
+        assert.match(sentBack, /^Sent back by .* Name the owner\.$/);
+        assert.match(closed, /^This page can only be read\. /);
       },
     ],
     [
@@ -815,7 +841,7 @@ export const projectPageTests = (siteOf) => {
         const { signedIn, goTo, titled, text, has, read, type, click, setProject, until, cells, formThere } = site;
         const { typedIn, stored, noDialog, address } = site;
         await signedIn(meera, SDC, '#/setup/SDC');
-        assert.match(await text('.note.info'), /^This page can only be read\. The project is in review\. /);
+        assert.match(await text('.note.info'), /^Rajesh V sent this project for approval /);
         assert.equal(await has('.save, [data-save]'), false);
         assert.ok(await read("document.querySelector('#title').readOnly"));
         await goTo('#/setup/OLD');
@@ -1046,7 +1072,7 @@ export const projectPageTests = (siteOf) => {
         await goTo('#/setup/SDC');
         await titled(SDC);
         await until("document.querySelector('#title') !== null");
-        await press('Tab');
+        await read("document.querySelector('#title').focus()"); // the buttons of the approval come before it
         await press('Tab');
         assert.equal(await read('document.activeElement.name'), 'description');
         await type('description', 'x');

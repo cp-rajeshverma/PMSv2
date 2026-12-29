@@ -225,12 +225,12 @@ test('RULE-ACC-18, RULE-ACC-20: the started SIA signs in and out, removes ended 
     assert.ok(!JSON.stringify(sia.lines).includes(text), text);
 });
 
-test('BR-PRJ-02, BR-PRJ-09: in the started SIA a new project is there after a restart, and its creator has the role', async (t) => {
+test('BR-PRJ-02, BR-PRJ-09, BR-PRJ-11: in the started SIA a new project is approved and there after a restart, and its creator has the role', async (t) => {
   const password = 'correct horse battery';
   const env = settings(t, 'sia');
   await withAna(env, password);
   const profile = {
-    ...{ title: 'Shop Orders', description: '', customer: 'AISMITH', compliance_owner: '' },
+    ...{ title: 'Shop Orders', description: 'A web shop.', customer: 'AISMITH', compliance_owner: '' },
     ...{ primary_domain: 'retail', other_domain: '', secondary_domain: null, sub_domains: ['online-store'] },
     ...{ other_sub_domains: '', regions: ['in'], data_types: ['personal'], packs: ['dpdp'], packs_removed: ['wcag'] },
     ...{ repository_folder: '', output_folder: '' },
@@ -263,6 +263,9 @@ test('BR-PRJ-02, BR-PRJ-09: in the started SIA a new project is there after a re
     ['wcag', false],
   ]);
   assert.deepEqual(readdirSync(join(workspace, 'shop')), ['01_mockup', '02_design', '03_coding', 'docs', 'sia']);
+  const step = async (name, version) =>
+    (await (await post(`/projects/SHO/${name}`, { version }, { cookie })).json()).data.status;
+  assert.deepEqual([await step('send', 1), await step('approve', 2)], ['in_review', 'approved']);
   first.child.send('stop');
   assert.equal(await first.ended, 0);
 
@@ -271,6 +274,7 @@ test('BR-PRJ-02, BR-PRJ-09: in the started SIA a new project is there after a re
   const read = async (path) => (await (await fetch(`${again}/api/v1${path}`, { headers: { cookie } })).json()).data;
   const saved = await read('/projects/SHO');
   assert.deepEqual([saved.profile, saved.folders.map(({ result }) => result)], [profile, ['passed', 'passed']]);
+  assert.deepEqual([saved.status, saved.last_step.step, saved.last_step.by], ['approved', 'approved', 'Ana Ruiz']);
   assert.deepEqual((await read('/account')).projects, [
     { project: 'SHO', title: 'Shop Orders', roles: [{ role: 'project_admin', name: 'Project admin' }] },
   ]);

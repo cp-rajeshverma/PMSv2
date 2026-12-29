@@ -16,6 +16,19 @@ const cleanText = (text) =>
     .trim()
     .normalize('NFC');
 
+const LONGEST_COMMENT = 1000;
+/** What has to change, when a project is sent back (BR-PRJ-12). */
+export function readComment(given) {
+  const comment = cleanText(given);
+  const wrong = [
+    [!comment, 'Say what has to change.'],
+    // Another way to write the same letters can be longer than what the contract has counted.
+    [[...comment].length > LONGEST_COMMENT, `This has more than ${LONGEST_COMMENT} characters.`],
+  ].find(([isWrong]) => isWrong)?.[1];
+  if (wrong) throw new Refusal(422, 'wrong_comment', wrong, { fields: { comment: wrong } });
+  return comment;
+}
+
 /** Gives the whole profile. The ids of the library are not looked up here. */
 export function readProfile(given) {
   const values = {

@@ -172,9 +172,26 @@ First letters of the words, then the next consonants of the last word, up to thr
 - With each change of customer or title a default disappears until the new one is there, like the suggested code. So an early save cannot keep the folder of an earlier title.
 - Without the workspace there is no default. `folders_problem` says why, and code and everything else still work.
 
-### Sending back
+### Steps of the approval
 
-The comment needs more than spaces. `sendProjectBack` refuses it otherwise, with the message at the field.
+Send, withdraw, send back and approve go the same way, in one transaction: the role again (403), a repeat, the version (409), the status and what is missing (422). Then the status, one row in `project_approval` and one entry. The version of the project goes up by one.
+
+- **A repeat** gets the project, not 409. It is one when the version is one higher than the page saw, and the same person took this step as the last change, with the same comment. With 409 nothing was done, and the page then shows the project as it is now.
+- **Sending** makes missing folders and checks both, before the transaction, because a change cannot wait for the disk. Who may not send, or an incomplete draft, is refused before any folder is touched. If the check does not pass, its result is kept with the revision as after a save, the project stays a draft, and the answer names the folder. "Save" then tries it again. The disk can be slow: when the project has changed meanwhile, the answer is 409 or, for a repeat, the project. A check that ends late never changes a project that is in review or approved.
+- **Approving** fills `approved_at` of the current revision. Nobody entered anything, so `changed_at` and `changed_by` of the revision stay. Who approved it is in the step.
+- **Sending back:** the comment needs more than spaces. `sendProjectBack` refuses it otherwise, with the message at the field. It is cleaned like the description, and is the reason of the entry.
+- **The entry of an own project** ends with "an own project". Own is a project that this person created.
+- The page offers "Send for approval" only while it shows exactly what is saved. The server cannot know that. So this is help for the person, and no rule.
+
+### Earlier revisions
+
+- `getRevision` gives the profile, the folder check and the last step of that revision. Status, version and "archived" are those of the project now. Everything in `can` is refused.
+- Names of domains, regions and packs are those of today. The page shows no suggestions, because those would be about today.
+- The current revision gets the same answer as `getProject`.
+
+### The number in the navigation
+
+It comes with `listProjects` as `waiting`. The page asks when SIA is opened, when the person comes back to the tab, and after each step. It asks as something that happens by itself, so it does not keep the session alive.
 
 ### Saving
 
@@ -273,6 +290,7 @@ The folder of another project is recognized before anything in it is read, also 
 | A folder is replaced by a link after the check | The same: checked again before every write |
 | A network address makes SIA contact a computer of the person's choice | Refused before anything is contacted, except the share of the workspace |
 | Trying titles, codes or folders to find out about other projects | The answer only says "already used", without a name. This remains visible and is accepted |
+| After a project moved to another customer, somebody of that customer reads earlier revisions, with the name of the earlier customer, the description and the folders of that time | Only people with a role in this project can open them. An earlier revision stays as it was (RULE-PRJ-17). This is accepted for now. Whoever moves a project to another customer has to know it |
 | Script text in a title or description | Shown as text everywhere (S05-6) |
 | Instructions for a model hidden in the description | The prompt marks project text as data (S05-9) |
 
@@ -317,6 +335,8 @@ Changed on 28 December 2026 with story 17: `for_setup`, `can.setup` and `mayOpen
 Changed on 28 December 2026 with story 18: details of [suggesting a code](#suggesting-a-code), characters that nobody can see, [text that is not saved yet](#text-that-is-not-saved-yet), and the texts for a missing title and a wrong code, which are in the contract (`x-text`).
 
 Changed on 29 December 2026 with story 19: [default folders](#default-folders), [saving](#saving), [creating folders](#creating-folders), [the check](#checking-the-output-folder) and [the list](#the-list-of-folders), folders of earlier revisions (rule 10), and two columns for what is wrong. In the contract: `chosen_code` and `repository_folder` for a suggestion, and `folders_problem` in its answer.
+
+Changed on 29 December 2026 with story 22: [steps of the approval](#steps-of-the-approval), [earlier revisions](#earlier-revisions) and [the number in the navigation](#the-number-in-the-navigation). In the contract: descriptions, and the text for a missing comment.
 
 Changed on 29 December 2026 with story 21: [suggesting domains and packs](#suggesting-domains-and-packs), [saving choices](#saving-choices), [choices on the page](#choices-on-the-page), ticks of a new revision, and rules 07, 14 and CFG-16. In the contract: `offered`, `confirmed`, the list `packs`, and an empty `workspace` while SIA cannot reach it, as approved by Rajesh Verma with the design of `08_configuration`.
 
