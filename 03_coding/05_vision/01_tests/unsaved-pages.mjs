@@ -17,6 +17,10 @@ export const unsavedPageTests = ({ siteOf }) => {
       answers: { Q01: 'One', Q02: 'Two', Q03: 'Three' },
       figures: { 'VOL-01': [330, null], 'VOL-02': [60, 200] },
     });
+  const withLater = async ({ saveAs, addLater }) => {
+    await saveAs(rajesh, { answers: { Q01: 'One' } });
+    await addLater(rajesh, [['5', 'By when?', 'In March']]);
+  };
   /** [what differs, the saved one, the own one] of each row. */
   const rowsOf = async ({ inPage }) => {
     const cells = await inPage('[data-differs] tbody tr', '[...one.cells].map((cell) => cell.textContent)');
@@ -184,7 +188,7 @@ export const unsavedPageTests = ({ siteOf }) => {
           /The volumes differ\. Your text is still here\.$/,
         );
         assert.deepEqual(await rowsOf(site), [
-          ['VOL-02 Users at the same time', 'Normal: 60\nBusiest: 300', 'Normal: 70\nBusiest: 200'],
+          ['VOL-02 Users at the same time', 'Normal: 60', 'Normal: 70'],
           ['VOL-03 Customers served', 'What: Customers served', 'Removed'],
           ['New row Invoices', 'Not there', 'What: Invoices\nNormal: 5'],
         ]);
@@ -192,6 +196,7 @@ export const unsavedPageTests = ({ siteOf }) => {
         await until("document.querySelector('[data-differs]') === null");
         await save('Answers saved in r0.1.');
         const { volumes } = (await visionNow()).data;
+        assert.equal(volumes[1].busiest, 300); // of the colleague: only "Normal" was typed here
         assert.deepEqual(
           volumes.map(({ id, normal }) => [id, normal]),
           [
@@ -215,6 +220,140 @@ export const unsavedPageTests = ({ siteOf }) => {
         assert.deepEqual(await rowsOf(site), [['Growth in a year, in %', '30', '20']]);
         await click('[data-use-saved]');
         await until("document.querySelector('#growth')?.value === '30'");
+      },
+    ],
+    [
+      'RULE-VIS-04, BR-VIS-03: a typed answer to a later question that a colleague removed is shown to copy, never sent, and stays until the person dismisses it',
+      async (t) => {
+        const site = await at(t, 'later', { before: withLater });
+        const { type, click, until, text, saveAs, has, save, visionNow, typedIn, stored, reload, goOn, atQuestion } =
+          site;
+        const LOST = 'In April, agreed with the board';
+        const keptGone = async () => (await stored())[0]?.value.gone?.['LA-01'].text;
+        await type('LA-01', LOST);
+        await click('nav [data-go=Q01]');
+        await atQuestion('Q01');
+        await type('answer', 'Mine');
+        await saveAs(meera, { drop: ['LA-01'] });
+        await click('[data-save=update]');
+        await until("document.querySelector('[data-differs]') !== null");
+        assert.match(
+          await text('[aria-labelledby=differs] [role=alert]'),
+          /Q01 and LA-01 differ\. Your text is still here\.$/,
+        );
+        assert.deepEqual((await rowsOf(site)).at(-1), ['LA-01 By when?', 'Removed', LOST]);
+        assert.match(
+          await text('[data-no-place]'),
+          /^LA-01 .*cannot be saved there any more\. Copy your text to another place/,
+        );
+        await click('[data-keep-mine]');
+        await until("document.querySelector('[data-differs]') === null");
+        assert.equal(await typedIn('gone-LA-01'), LOST);
+        await save('Answers saved in r0.1.');
+        const { data } = await visionNow();
+        assert.deepEqual([data.later, data.steps[0].questions[0].answer], [[], 'Mine']);
+        assert.deepEqual([await typedIn('gone-LA-01'), await keptGone()], [LOST, LOST]); // the save did not take it away
+        await goOn(`${PROJECT}/runs`, 'Runs'); // and nobody is asked, because it comes back
+        await goOn(`${VISION}/questions/Q02`, 'Questions');
+        await atQuestion('Q02');
+        await reload('Questions');
+        assert.equal(await typedIn('gone-LA-01'), LOST);
+        // Something new is typed, so leaving asks again. Discarding that leaves the other text alone.
+        await type('answer', 'New');
+        await site.goTo(`${PROJECT}/runs`);
+        await site.inDialog('Leave without saving?');
+        await click('[data-cancel]');
+        await site.noDialog();
+        await reload('Questions');
+        await click('[data-discard]');
+        await until("document.querySelector('[data-back]') === null");
+        assert.deepEqual([await typedIn('answer'), await typedIn('gone-LA-01')], ['', LOST]);
+        await click('[data-dismiss=LA-01]');
+        await until("document.querySelector('[data-dismiss]') === null");
+        assert.deepEqual([await stored(), await has('[data-gone]')], [[], false]);
+      },
+    ],
+    [
+      'RULE-VIS-04, BR-VIS-03: a typed later answer whose question is gone comes back after a reload, on the overview and where SIA asks what is missing',
+      async (t) => {
+        const site = await at(t, 'later', { before: withLater });
+        const { type, saveAs, reload, texts, stored, click, until, read, atQuestion } = site;
+        await type('LA-01', 'In April');
+        await saveAs(meera, { drop: ['LA-01'] });
+        const overview = await site.openTab(VISION, CANVAS);
+        assert.match(await overview.text('[data-back]'), /: LA-01\./);
+        assert.equal(await overview.has('[data-discard]'), false); // the text is not on this page
+        await overview.click('[data-back] a');
+        await overview.atQuestion('Q01');
+        assert.deepEqual(await overview.texts('[data-differs] td'), ['Removed', 'In April']);
+        const missing = await site.openTab(`${VISION}/missing`, 'Ask me what is missing');
+        assert.match(await missing.text('[data-back]'), /LA-01/);
+        assert.equal(await missing.has('#prompt'), true); // it can never be saved, so it stops nobody
+        assert.equal((await stored()).length, 1);
+        await reload('Questions');
+        await atQuestion('Q01'); // "Answered later" is empty, so its address is gone
+        assert.deepEqual(await texts('[data-differs] td'), ['Removed', 'In April']);
+        assert.equal(await read("document.querySelector('#message').textContent"), '');
+        await click('[data-use-saved]');
+        await until("document.querySelector('[data-differs]') === null");
+        assert.deepEqual(await stored(), []);
+      },
+    ],
+    [
+      'RULE-VIS-04: what the person removed too is no conflict',
+      async (t) => {
+        const site = await at(t, 'later', { before: withLater });
+        await site.click('[data-remove-later=LA-01]');
+        await site.saveAs(meera, { drop: ['LA-01'] });
+        await site.click('[data-save=update]');
+        await site.said('Your text is saved already.');
+        assert.deepEqual([await site.has('[data-differs]'), await site.stored()], [false, []]);
+      },
+    ],
+    [
+      'BR-VIS-03: a save that ends after the person has left changes neither the address nor the store',
+      async (t) => {
+        const site = await at(t, 'later', { before: withLater });
+        const {
+          type,
+          rule,
+          click,
+          isHeld,
+          release,
+          goTo,
+          inDialog,
+          titled,
+          ready,
+          read,
+          stored,
+          said,
+          visionNow,
+          until,
+          goOn,
+        } = site;
+        const leave = async (index) => {
+          await click('[data-save=update]');
+          await isHeld(index + 1);
+          await goTo(`${VISION}/missing`);
+          await inDialog('Leave without saving?');
+          await click('dialog .danger');
+          await titled('Ask me what is missing');
+          await ready();
+        };
+        await click('[data-remove-later=LA-01]'); // with the last one its place goes too
+        await rule('hold', 'PUT', '/answers$');
+        await leave(0);
+        await release();
+        await said('Answers saved in r0.1.');
+        assert.equal(await read('location.hash'), `${VISION}/missing`);
+        assert.equal((await visionNow()).data.version, 3);
+        await goOn(`${VISION}/questions/Q01`, 'Questions');
+        await type('answer', 'Given up again');
+        await read("window.rules.push({ how: 'hold-and-fail', method: 'PUT', left: 1, pattern: /answers$/ })");
+        await leave(1);
+        await release(1);
+        await until('window.lost === 1');
+        assert.deepEqual([await stored(), await read('location.hash')], [[], `${VISION}/missing`]);
       },
     ],
     [
@@ -257,7 +396,7 @@ export const unsavedPageTests = ({ siteOf }) => {
         const { data } = await visionNow();
         assert.deepEqual([data.version, data.revision, await stored()], [1, 'r0.1', []]);
 
-        // A new row whose save had no answer is not there twice, and going back to the first text is a change too.
+        // A new row whose save had no answer is not there twice, also when it was changed since, and going back to the first text is a change too.
         await type('answer', 'Second');
         await goOnTo(site, 'volumes');
         await site.choose('Add a row');
@@ -265,18 +404,21 @@ export const unsavedPageTests = ({ siteOf }) => {
         await rule('lose', 'PUT', '/answers$');
         await click('[data-save=update]');
         await noticed('The server did not answer.');
+        await type('normal-7', '5');
         await goOnTo(site, 'Q01');
         await type('answer', 'Kept');
         await reload('Questions');
         await until("document.querySelector('[data-differs]') !== null");
         assert.deepEqual(await rowsOf(site), [
           ['Q01 In one or two sentences, what do you want to build?', 'Second', 'Kept'],
+          ['VOL-08 Invoices', 'Normal: empty', 'Normal: 5'],
         ]);
         await click('[data-keep-mine]');
         await until("document.querySelector('[data-differs]') === null");
         await save('Answers saved in r0.1.');
         assert.deepEqual(await answersNow(), { Q01: 'Kept' });
-        assert.equal((await visionNow()).data.volumes.length, 8);
+        const { volumes } = (await visionNow()).data;
+        assert.deepEqual([volumes.length, volumes.at(-1).what, volumes.at(-1).normal], [8, 'Invoices', 5]);
       },
     ],
     [

@@ -9,7 +9,7 @@ import { badge } from '../../../../00_foundation/02_code/packages/browser/status
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
 import { textOf } from '../../../../00_foundation/02_code/packages/browser/unsaved.mjs';
 import { isUnclear, notFound, textOfRefusal } from '../../../../02_run/02_code/sia/browser/pages.mjs';
-import { answersText, canvasOf, unsavedParts } from './canvas.mjs';
+import { answersText, canvasOf, hasGone, placeOfPart, unsavedParts } from './canvas.mjs';
 import { sectionOf } from './later.mjs';
 import {
   apiOf,
@@ -34,25 +34,26 @@ export const missingPage = (code, run, problem) =>
     crumbs: crumbs(code, run),
     async load() {
       const vision = await readVision(code, run);
-      const unsaved = unsavedIn(code, vision);
-      if (!vision.can.ask.ok || unsaved.length > 0) return { vision, unsaved };
+      const canvas = typedIn(code, vision);
+      if (!vision.can.ask.ok || unsavedParts(canvas).length > 0) return { vision, canvas };
       const prompt = await ask(`${apiOf(code, run)}/prompts/missing`).catch((error) => {
         if (![403, 422].includes(error.status)) throw error;
         return { refused: error.message }; // it changed between the two requests
       });
-      return { vision, unsaved, prompt };
+      return { vision, canvas, prompt };
     },
     page: (loaded) => openedPage(code, run, loaded, problem),
     failed: notFound(code, 'run', problem),
   });
 
 /** The prompt is made from what is saved, so typed answers would be missing in it. */
-const unsavedIn = (code, answer) => {
+const typedIn = (code, answer) => {
   const text = answersText(code, answer.data.run);
-  return unsavedParts(canvasOf({ code, run: answer.data.run, answer, text, typed: text.earlier?.value }));
+  return canvasOf({ code, run: answer.data.run, answer, text, typed: text.earlier?.value });
 };
 
-function openedPage(code, run, { vision, unsaved, prompt }, problem) {
+function openedPage(code, run, { vision, canvas, prompt }, problem) {
+  const unsaved = unsavedParts(canvas);
   const { data, can } = vision;
   const text = textOfPage(code, run);
   const page = {
@@ -60,11 +61,12 @@ function openedPage(code, run, { vision, unsaved, prompt }, problem) {
     crumbs: crumbs(code, run),
     intro: `Copy the prompt, paste the answer, and decide about each question. ${run}.`,
   };
-  const above = html`<div role="status">${noticesOf(code, data, problem)}</div>`;
+  const above = html`<div role="status">${noticesOf(code, data, problem)}</div>${hasGone(canvas) && goneNotice({ code, run }, canvas)}`;
   const why = can.ask.ok ? prompt?.refused : can.ask.why;
   if (why || unsaved.length > 0) {
-    const instead = why ? cannotAsk({ code, run }, vision, why) : saveFirst({ code, run }, unsaved);
-    const isKept = text.earlier !== undefined;
+    const instead = why ? cannotAsk({ code, run }, vision, why) : saveFirst({ code, run }, unsaved, data);
+    const { pasted, found } = text.earlier?.value ?? {};
+    const isKept = Boolean(pasted || found);
     return { ...page, content: html`${above}${instead}${isKept && KEPT}`, after: () => openText(text) };
   }
   const state = stateOf(text.earlier?.value, data.version);
@@ -76,13 +78,15 @@ function openedPage(code, run, { vision, unsaved, prompt }, problem) {
       openText(text);
       const reload = (refused) => showPage(missingPage(code, run, refused));
       const work = { view, code, run, text, state, reload, madeFrom: prompt.data.made_from };
-      startPrompt(view, prompt.data);
+      startPrompt(work, prompt.data);
       startReading(work);
       if (state.found) showFound(work);
       const discard = view.querySelector('[data-discard]');
       if (discard)
         discard.onclick = () => {
-          text.drop();
+          // The prompt that was copied can still be answered.
+          Object.assign(state, { pasted: '', made_from: undefined, found: undefined });
+          keepState(work);
           reload();
         };
     },
@@ -101,9 +105,13 @@ const cannotAsk = ({ code, run }, { data: { steps, revision } }, why) => {
   return html`<div class="state"><h2>${isEmpty ? 'Nothing to ask about yet' : 'Nothing can be asked now'}</h2><p>${why}</p>
     <div class="row centred">${steps.length > 0 && html`<a class="btn" href="${questionAddress(code, run, steps[0].questions[0].id)}">Open the questions</a>`}${backToCanvas(code, run)}</div></div>`;
 };
-const saveFirst = ({ code, run }, parts) => html`<div class="state"><h2>Save your answers first</h2>
+/** It can never be saved, so asking goes on without it. */
+const goneNotice = ({ code, run }, { gone, data }) =>
+  html`<div class="note info" data-back><div><b>Some of your text has no place any more:</b> ${listOf(Object.keys(gone))}. You can still copy it.</div>
+    <a class="btn" href="${questionAddress(code, run, placeOfPart(Object.keys(gone)[0], data))}">Open the questions</a></div>`;
+const saveFirst = ({ code, run }, parts, data) => html`<div class="state"><h2>Save your answers first</h2>
   <p>The prompt is made from your saved answers. Not saved yet: ${listOf(parts)}.</p>
-  <a class="btn primary" href="${questionAddress(code, run, /^Q/.test(parts[0]) ? parts[0] : 'volumes')}">Open the questions</a></div>`;
+  <a class="btn primary" href="${questionAddress(code, run, placeOfPart(parts[0], data))}">Open the questions</a></div>`;
 
 const backNotice = (
   at,
@@ -118,12 +126,20 @@ const promptCard = ({ text, characters }) => html`<section class="card" data-car
   <p class="small muted under" id="leaves">Run it in the assistant of your choice. What you copy leaves SIA, so use only an assistant that your company allows.</p>
   <details class="under"><summary>Read the prompt</summary><textarea id="prompt" class="tall under" readonly aria-label="Prompt">\n${text}</textarea></details></section>`;
 
-function startPrompt(view, { text }) {
+/** The answer that comes back belongs to the prompt that was copied last, also when SIA makes another one meanwhile. */
+function startPrompt(work, { text, made_from }) {
+  const { view, state } = work;
+  const copied = () => {
+    state.copied = made_from;
+    keepState(work);
+  };
+  view.querySelector('#prompt').oncopy = copied; // with the keyboard or the mouse
   const line = view.querySelector('[data-copied]');
   view.querySelector('[data-copy]').onclick = async () => {
     line.textContent = '';
     try {
       await navigator.clipboard.writeText(text); // there is none without HTTPS
+      copied();
       say('Prompt copied.');
     } catch {
       const prompt = view.querySelector('#prompt');
@@ -137,27 +153,33 @@ function startPrompt(view, { text }) {
 
 /* ---- 2. Answer ---- */
 /**
- * What the page keeps: the pasted answer with the marks of its prompt, and once it was read what was found, the answers
+ * What the page keeps: "copied", the marks of the prompt that was copied last, the pasted answer with the marks of its
+ * prompt, and once it was read what was found, the answers
  * as they stand in the fields, and what belongs to sending them.
  */
 function stateOf(kept, version) {
   const isText = (value) => typeof value === 'string';
+  const copied = isMarks(kept?.copied) ? kept.copied : undefined;
   const isKept =
     isText(kept?.pasted) &&
-    typeof kept.made_from === 'object' &&
+    isMarks(kept.made_from) &&
     (kept.found === undefined ||
       (Array.isArray(kept.found?.checks) &&
         Array.isArray(kept.found.questions) &&
         Array.isArray(kept.answers) &&
         kept.answers.every(isText) &&
         isText(kept.key)));
-  if (!isKept) return { isBack: false, pasted: '', version };
+  if (!isKept) return { isBack: false, pasted: '', version, copied };
   // Sent without an answer: the same again has to be the same, also its version (S03-5).
-  return { ...structuredClone(kept), isBack: true, version: kept.isSent ? kept.version : version };
+  return { ...structuredClone(kept), copied, isBack: true, version: kept.isSent ? kept.version : version };
 }
+const isMarks = (value) => typeof value === 'object' && value !== null;
 const keepState = ({ text, state, code, run }) => {
   const { isBack: _isBack, ...kept } = state;
-  text.keep(`${code}, answer about what is missing in ${run}`, kept);
+  const hasText = state.pasted.trim() !== '' || state.found !== undefined;
+  if (!hasText && !state.copied) return text.drop();
+  // Marks alone have no name: nobody typed them, so signing out does not ask about them.
+  text.keep(hasText ? `${code}, answer about what is missing in ${run}` : '', kept);
 };
 
 const answerCard = (pasted) => html`<section class="card" data-card="answer"><h2>2. Answer</h2>${noticePlace}
@@ -170,11 +192,12 @@ function startReading(work) {
   const { view, code, run, text, state, reload, madeFrom } = work;
   const card = view.querySelector('[data-card=answer]');
   const input = card.querySelector('#pasted');
-  input.oninput = () => {
+  input.oninput = ({ inputType }) => {
+    // Correcting a pasted answer does not make it one of another prompt.
+    const isOther = state.pasted.trim() === '' || ['insertFromPaste', 'insertFromDrop'].includes(inputType);
+    if (isOther || !state.made_from) state.made_from = state.copied ?? madeFrom;
     state.pasted = input.value;
-    state.made_from = madeFrom;
-    if (input.value.trim() === '' && !state.found) text.drop();
-    else keepState(work);
+    keepState(work);
   };
   startForm(card, {
     check: ({ pasted }) => (pasted.trim() === '' ? { pasted: 'Paste the answer first.' } : {}),
@@ -254,6 +277,7 @@ function startUsing(work, place) {
     state.answers[Number(target.name.slice(nameOf('').length))] = target.value;
     keepState(work);
   };
+  const form = place.querySelector('form'); // of this page: another answer brings another one
   const chosen = () =>
     questions
       .map(({ section, question }, index) => ({ section, question, answer: state.answers[index], index }))
@@ -274,11 +298,11 @@ function startUsing(work, place) {
       try {
         await ask(`${apiOf(code, run)}/later-answers`, body, 'POST', { 'request-key': state.key });
       } catch (error) {
-        throw await afterProblem(work, error, answers);
+        throw await afterProblem(work, error, answers, () => form.isConnected);
       }
       text.drop();
       say(`${answers.length} ${answers.length === 1 ? 'answer' : 'answers'} added.`);
-      if (place.isConnected) reload();
+      if (form.isConnected) reload();
     },
     failed(error) {
       if (error.isFull) show(place.querySelector('[data-notice]'), fullNotice(error, work));
@@ -288,7 +312,7 @@ function startUsing(work, place) {
 }
 
 /** What was typed stays in every case. Gives the error for the form. */
-async function afterProblem(work, error, answers) {
+async function afterProblem(work, error, answers, isShown) {
   const { code, run, state } = work;
   if (isUnclear(error) || error.status === 401) return error; // the same can be sent again, with the same key
   state.isSent = false;
@@ -310,7 +334,7 @@ async function afterProblem(work, error, answers) {
     const isOther = error.isClosed || error.code === 'request_key_used' || wrong.length > 0;
     error.isFull = error.status === 422 && !isOther && now.data.later.length > 0;
   }
-  keepState(work);
+  if (isShown()) keepState(work); // otherwise the person can have discarded it
   if (error.code === 'changed') error.message += ' Your answers are still here, and you can send them again.';
   return error;
 }

@@ -192,6 +192,80 @@ export const missingPageTests = ({ siteOf }) => {
       },
     ],
     [
+      'BR-VIS-05: when only a later answer is not saved, "Open the questions" leads to it',
+      async (t) => {
+        const site = await onPage(t, {
+          part: `${VISION}/questions/later`,
+          title: 'Questions',
+          before: ({ addLater }) => addLater(rajesh, [['5', 'By when?', 'In March']]),
+        });
+        await site.type('LA-01', 'In April');
+        const tab = await site.openTab(`${VISION}/missing`, TITLE);
+        assert.equal(await tab.text('.state p'), 'The prompt is made from your saved answers. Not saved yet: LA-01.');
+        await tab.click('.state a');
+        await tab.atQuestion('later');
+        assert.equal(await tab.typedIn('LA-01'), 'In April');
+      },
+    ],
+    [
+      'RULE-VIS-27, BR-VIS-05: a pasted answer belongs to the prompt that was copied last, also when the page was left or discarded meanwhile',
+      async (t) => {
+        const site = await onPage(t);
+        const { read, click, goOn, saveAs, readAnswer, texts, has, stored, until } = site;
+        const CHANGED = (id) => `◆WarningThe answers to ${id} changed since this prompt was made.`;
+        const back = async () => {
+          await goOn(VISION, CANVAS);
+          await goOn(`${VISION}/missing`, TITLE);
+        };
+        const warnings = async () => (await texts('.checks li')).filter((one) => one.includes('changed since'));
+        const byButton = async () => {
+          await read(
+            "Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { window.copies = (window.copies ?? 0) + 1; } } })",
+          );
+          const before = await read('window.copies ?? 0');
+          await click('[data-copy]');
+          await until(`window.copies === ${before + 1}`);
+        };
+        await byButton();
+        await saveAs(rajesh, { answers: { Q02: 'By hand' } });
+        await back();
+        assert.equal(await has('[data-back]'), false); // nothing was pasted, so nothing is back
+        await readAnswer(pasted(TWO));
+        assert.deepEqual(await warnings(), [CHANGED('Q02')]);
+        // What is pasted keeps its marks, and "Discard" takes only that away: the copied prompt is still on its way.
+        await back();
+        await click('[data-discard]');
+        await until(
+          "document.querySelector('[data-back]') === null && document.querySelector('#pasted')?.value === ''",
+        );
+        await readAnswer(pasted(TWO));
+        assert.deepEqual(await warnings(), [CHANGED('Q02')]);
+        // Copied again, this time by selecting it, so the answer belongs to the prompt of now.
+        await read(
+          "{ const one = document.querySelector('#prompt'); one.select(); one.dispatchEvent(new ClipboardEvent('copy', { bubbles: true })); }",
+        );
+        await read(
+          `{ const one = document.querySelector('#pasted'); one.value = ${JSON.stringify(pasted(TWO))}; one.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' })); }`,
+        );
+        await site.choose('Read the answer');
+        await until("document.activeElement.id === 'check'");
+        assert.deepEqual(await warnings(), []);
+        await site.use();
+        await site.said('2 answers added.');
+        await until("document.querySelector('#pasted')?.value === ''");
+        assert.deepEqual(await stored(), []);
+        // Only marks are kept, so signing out has nothing to ask about.
+        await byButton();
+        assert.deepEqual(
+          (await stored()).map(({ name }) => name),
+          [''],
+        );
+        await click('[data-sign-out]');
+        await site.titled('Sign in to SIA');
+        assert.deepEqual(await stored(), []);
+      },
+    ],
+    [
       'BR-VIS-05, RULE-VIS-12: half an answer is refused with what to do, "Nothing important is missing" leads back, and nothing pasted is said at its field',
       async (t) => {
         const site = await onPage(t);

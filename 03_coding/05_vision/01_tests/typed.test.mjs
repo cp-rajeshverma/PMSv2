@@ -7,6 +7,7 @@ import {
   changedIn,
   differencesOf,
   figureOf,
+  goneIn,
   growthOf,
   isTyped,
   mergedOnto,
@@ -24,7 +25,7 @@ const dataOf = ({ answers = {}, volumes = [row(1), row(2)], growth = 15, later =
   steps: [
     {
       questions: ['Q01', 'Q02', 'Q03'].map((id) => ({
-        ...{ id, answer: answers[id] ?? '', does_not_apply: answers[id] === null },
+        ...{ id, text: `Text of ${id}`, answer: answers[id] ?? '', does_not_apply: answers[id] === null },
       })),
     },
   ],
@@ -136,15 +137,69 @@ test('RULE-VIS-04: only what a person touched stays on top of what somebody else
 test('RULE-VIS-04: after a save without an answer its fields count as touched, and a new row is not there twice', () => {
   const base = saved({ answers: { Q01: 'One' } });
   const values = structuredClone(base);
-  values.rows.push(newRow('new-1', 'Invoices'));
-  const now = saved({ answers: { Q01: 'Sent' }, volumes: [row(1), row(2), row(3, null, { what: 'Invoices' })] });
-  assert.deepEqual(changedIn({ values, base, sent: ['Q01'] }), ['new-1', 'Q01']);
-  const merged = mergedOnto(now, { values, base, sent: ['Q01', 'new-1'] });
+  values.rows.push(newRow('new-1', 'Invoices'), newRow('new-2', ''), newRow('new-3', ''));
+  const sentRows = structuredClone(values.rows.slice(2));
+  const now = saved({
+    answers: { Q01: 'Sent' },
+    volumes: [
+      row(1),
+      row(2),
+      row(3, null, { what: 'Invoices' }),
+      row(4, null, { what: '' }),
+      row(5, null, { what: '' }),
+    ],
+  });
+  assert.deepEqual(changedIn({ values, base, sent: ['Q01'] }), ['new-1', 'new-2', 'new-3', 'Q01']);
+  const typed = { values, base, sent: ['Q01', 'new-1', 'new-2', 'new-3'], sentRows };
+  const merged = mergedOnto(now, typed);
   assert.equal(merged.answers.Q01.text, 'One'); // the person has gone back to it
   assert.deepEqual(
     merged.rows.map(({ key }) => key),
-    ['VOL-01', 'VOL-02', 'VOL-03'],
+    ['VOL-01', 'VOL-02', 'VOL-03', 'VOL-04', 'VOL-05'],
   );
+  // Changed, and removed, since it was sent.
+  values.rows[2].normal = '5';
+  values.rows.splice(3, 1);
+  assert.deepEqual(
+    mergedOnto(now, typed)
+      .rows.map(({ key, what, normal }) => [key, what, normal])
+      .slice(2),
+    [
+      ['VOL-03', 'Invoices', '5'],
+      ['VOL-05', '', ''],
+    ],
+  );
+});
+
+test('RULE-VIS-04, AD-9: a row that both still have is put together cell by cell, and a removed one is one decision', () => {
+  const base = saved({ volumes: [row(1, 330, { busiest: 330 }), row(2, 2)] });
+  const values = structuredClone(base);
+  values.rows[0].normal = '340';
+  values.rows.splice(1, 1);
+  const now = saved({ volumes: [row(1, 500, { busiest: 600, who: 'Staff' }), row(2, 3)] });
+  const typed = { values, base, sent: [], sentRows: [] };
+  assert.deepEqual(mergedOnto(now, typed).rows, [{ ...now.rows[0], normal: '340' }]);
+  // Sent without an answer and typed back: SIA can have the 340 by now, so the 330 counts.
+  values.rows[0].normal = '330';
+  const again = { ...typed, sent: ['VOL-01'], sentRows: [{ ...base.rows[0], normal: '340' }] };
+  assert.deepEqual(mergedOnto(now, again).rows, [{ ...now.rows[0], normal: '330' }]);
+});
+
+test('RULE-VIS-04, BR-VIS-03: typed text whose question is gone is given back, with its question', () => {
+  const later = ['LA-01', 'LA-02', 'LA-03'].map((id) => ({ id, section: '5', question: `${id}?`, answer: 'Yes' }));
+  const base = saved({ answers: { Q01: 'One' }, later });
+  const values = structuredClone(base);
+  values.later['LA-01'].text = 'Typed';
+  values.later['LA-02'].removed = true;
+  values.answers.Q03.text = 'Also typed';
+  const now = dataOf({ answers: { Q01: 'One' } });
+  now.steps[0].questions.pop(); // Q03 left the library
+  const typed = { values, base, sent: [], sentRows: [] };
+  assert.deepEqual(goneIn(valuesOf(now), typed), {
+    Q03: { text: 'Also typed', question: 'Text of Q03' },
+    'LA-01': { text: 'Typed', question: 'LA-01?' },
+  });
+  assert.deepEqual(goneIn(base, typed), {});
 });
 
 test('BR-VIS-03: what is sent has every answer, figures as numbers, null for nothing, and no removed later answer', () => {
