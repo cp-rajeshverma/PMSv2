@@ -63,6 +63,7 @@ export const openQuestionPageTests = ({ siteOf }) => {
         await press('Enter');
         await said('OQ-002 saved.');
         await noDialog();
+        await site.says('[data-question=OQ-002]', 'Meera Shah');
         assert.equal((await rowOf('OQ-002'))[4], 'Meera Shah');
         assert.equal(await read('document.activeElement.dataset.change'), 'OQ-002'); // the keyboard is where it was
 
