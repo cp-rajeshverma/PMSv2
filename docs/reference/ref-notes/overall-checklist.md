@@ -19,11 +19,13 @@
 - [ ] **When a browser test times out, measure how long programs take to start before changing code:** usually 0.25 seconds on this computer, at times 17 to 19, and the whole browser waits meanwhile.
 - [ ] **Slow work looks at the current state again before it writes its result:** a folder check, for example, can end after somebody has sent or approved the project. Its late result must not change that.
 - [ ] **A page never says more than the server knows:** when the server is not sure, its answer has a field for that, and the page does not guess from other fields. After a restore, for example, SIA does not know what RAM shows.
+- [ ] **A page that keeps typed text also keeps it when somebody else removed the item it belongs to:** the review of story 37 found that such a text was deleted while the page said it was saved.
 - [ ] **Prove the tests of a rule by breaking the code on purpose:** in a copy, never in the repository. A break that no test notices needs a test.
 - [ ] **Measure a speed that the design promises again as soon as the real tables exist:** at full size and on disk. The nightly look at the rows of runs was planned with 43 ms and first took 1.2 seconds.
 - [ ] **Measure a speed with the real settings of the database:** SIA overwrites deleted text and waits for the disk. Deleting a run was planned with 11 ms and takes about 100.
 - [ ] **A test that loses an answer names the request whose answer is lost:** the page also sends requests by itself, for example for suggestions. On a slow moment one of them takes the lost answer, and the test fails without an error in the code.
 - [ ] **When agents work side by side, agree before the start who owns which file and which field:** two stories in one capability then gave only three small merge conflicts.
+- [ ] **When agents work side by side, give each one its own git worktree, and join the work in a third:** nobody tests the half-finished code of the other, and the main folder stays as it is. `npm ci --offline` makes one ready in about 10 seconds.
 - [ ] **A test that starts jobs or a timer also ends them when it fails:** otherwise the whole test run never ends.
 - [ ] **Run the short parts of `npm run check` before the review:** format, SQL and module borders. Otherwise a broken rule is found only after the browser tests, and the full check runs twice.
 - [ ] **Run both browser files of a capability before `npm run check`:** in Edge and in Chrome. They show a wrong test in a few minutes, and the full check is not started for nothing.
@@ -31,6 +33,7 @@
 - [ ] **A browser test never waits for something that the page shows only for a moment, and does steps that belong together in one go:** on a slow computer the moment is over before the test looks. Two full checks of story 35 failed that way, although the pages were right.
 - [ ] **Commit and push only after reading the result of the full check itself:** the exit code of a command that is chained after it says nothing about the check. The design of `05_vision` was pushed once with a failed check that way.
 - [ ] **After changing an approved contract, run the tests of its capability before the review:** the contract check alone does not find a reference that the tests cannot follow.
+- [ ] **Test an update with an installation that the code on `main` made, not with a rebuilt one:** only that has the tables and the library that real installations have.
 - [ ] **Verify coding CLI hooks & versions:**
   - [ ] Confirm `antigravity` (`agy >= 1.1.3`), `claude` (`>= 2.1.78` if used, for `StopFailure` hook support), and/or `gemini` (`>= 0.46`) are installed on `PATH`.
   - [ ] Complete one-time interactive trust/authentication per CLI (`agy`, `claude`, `gemini`) so headless/spawned sessions do not hang on first-run dialogs.

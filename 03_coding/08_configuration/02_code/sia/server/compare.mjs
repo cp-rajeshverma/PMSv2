@@ -24,7 +24,12 @@ export function mistakeOfVersion(earlier, delivered, where) {
  * packs: what the packs said before, [{ code, content }] in the order of their revisions. As many as are known.
  */
 export function mistakesAgainst(earlier, delivered, packs) {
-  return [...goneItems(earlier, delivered), ...usedRules(earlier, delivered, packs), ...oldDates(delivered, packs)];
+  return [
+    ...goneItems(earlier, delivered),
+    ...goneChunks(earlier, delivered),
+    ...usedRules(earlier, delivered, packs),
+    ...oldDates(delivered, packs),
+  ];
 }
 
 /** RULE-CFG-11: a project that has the item would lose it, or could not be saved any more. */
@@ -38,6 +43,18 @@ function goneItems(earlier, delivered) {
       `${placeOf(item)}: has to stay in the domain ${domain}. Write "offered: false" there, and add one with a new id`,
     ];
   });
+}
+
+/** Saved documents have the chunks of their template. */
+function goneChunks(earlier, delivered) {
+  return [...earlier.items.values()]
+    .filter(({ kind }) => kind === 'template')
+    .flatMap((template) => {
+      const now = delivered.items.get(keyOf(template))?.content.chunks.map(({ code }) => code);
+      return template.content.chunks
+        .filter(({ code }) => now && !now.includes(code))
+        .map(({ code }) => `${placeOf(template)}, chunk ${code}: has to stay, because saved documents have it`);
+    });
 }
 
 export const packsOf = ({ items }) => [...items.values()].filter(({ kind }) => kind === 'pack');

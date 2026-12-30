@@ -1,6 +1,7 @@
 // Everything that can be wrong in one library. The tool, the check command, the first loading and an import use the same.
 import Ajv from 'ajv/dist/2020.js';
 import { hasHidden } from '../../../../00_foundation/02_code/packages/text.mjs';
+import { wrongTemplates } from './check-templates.mjs';
 import { KINDS, nameOfKind } from './items.mjs';
 import schema from './library.schema.json' with { type: 'json' };
 
@@ -33,12 +34,16 @@ export function mistakesIn(library, now, fits = ownCheck) {
       ...wrongFixedItems(library),
       ...wrongConditions(library),
       ...wrongDates(library, now),
+      ...wrongTemplates(library),
     ]),
   ];
 }
 
 const LABELS = { ...Object.fromEntries(KINDS.map(({ list, name }) => [list, name])), rules: 'rule' };
 LABELS.sub_domains = 'sub-domain'; // named after its domain
+Object.assign(LABELS, { steps: 'step', questions: 'question', volumes: 'row', chunks: 'chunk' });
+
+const idOf = (item) => item?.id ?? item?.code; // a chunk has a code
 
 /** ['packs', 0, 'rules', 2, 'text'] is "Pack dpdp, rule DPDP-03, text". */
 function placeIn(library, steps) {
@@ -54,7 +59,7 @@ function placeIn(library, steps) {
     const label = LABELS[steps[index - 1]];
     const isItem = label && !(CONDITIONS.includes(steps[index - 1]) && index > 1);
     const number = Number(step) + 1;
-    if (isItem) names.splice(-1, 1, value?.id ? `${label} ${value.id}` : `${label} number ${number}`);
+    if (isItem) names.splice(-1, 1, idOf(value) ? `${label} ${idOf(value)}` : `${label} number ${number}`);
     else names.push(`entry ${number}`);
   }
   return names.join(', ') || 'The library';
@@ -104,12 +109,23 @@ function wrongForm(library, fits) {
   });
 }
 
+/** The two prompts of a template and the text of a chunk come from files of their own. */
+const mayHaveLines = ([list, , field, , part]) =>
+  list === 'templates' && (['missing', 'draft'].includes(field) || (field === 'chunks' && part === 'text'));
+
 /** Characters that nobody can see could hide something in a prompt, and make two names look the same (S05-9). */
 function wrongTexts(library) {
   const found = [];
   const walk = (value, steps) => {
     if (typeof value === 'string') {
       const place = placeIn(library, steps);
+      if (mayHaveLines(steps)) {
+        value.split('\n').forEach((line, index) => {
+          if (hasHidden(line)) found.push(`${place}, line ${index + 1}: has characters that nobody can see`);
+        });
+        if (value !== value.trim()) found.push(`${place}: has spaces or empty lines at an end`);
+        return;
+      }
       // Seen from the file it is one line, so the general text would not help.
       if (value.endsWith('\n') && !hasHidden(value.trimEnd())) {
         found.push(`${place}: ends with a line break. After ">" YAML adds one, after ">-" it does not`);

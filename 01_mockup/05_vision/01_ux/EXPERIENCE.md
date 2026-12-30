@@ -26,7 +26,7 @@ Every address begins with `#/projects/<code>/runs/<run>`, because the answers an
 | Screen | Address | Purpose | Covers |
 |---|---|---|---|
 | Vision canvas | `/vision` | How far everything is, the next step, and the open questions | VIS-01, VIS-04 |
-| Questions | `/vision/questions` or `/vision/questions/Q12` | One question at a time, and the volume table | VIS-01, VIS-02 |
+| Questions | `/vision/questions`, `/vision/questions/Q12`, `/vision/questions/volumes` or `/vision/questions/later` | One question at a time, the volume table, and what was answered later | VIS-01, VIS-02 |
 | What is missing | `/vision/missing` | Prompt, answer, and up to 4 questions with recommended answers | VIS-03 |
 | Chunk | `/vision/A` to `/vision/E` | Prompt, answer, check, questions, text, save | VIS-04 |
 | For the next stage | `/vision/context` | What stage 1 gets from the vision | VIS-05 |
@@ -80,6 +80,7 @@ The overview shows these steps from top to bottom, each with what is done and on
 - "Nothing important is missing" is a result too, and leads to the draft.
 - The prompt is made from the saved answers. With unsaved ones the page asks to save first.
 - Earlier answers can be corrected or removed at the end of the questions, under "Answered later". Not drawn in the mockup.
+- What was pasted and typed here stays in the browser until it is used or discarded. Leaving the page asks nothing, so a person can look something up in the answers and come back.
 
 ## The draft
 
@@ -139,6 +140,7 @@ The bar at the bottom of the mockup switches between them.
 | The run was deactivated while somebody typed | The same notice. The typed text stays in the browser and can be saved when the run is active again |
 | This run is not the active one, or the project is archived | The same as on the page of the run. Everything can be read. Not drawn in the mockup |
 | Cannot save here | A role that only reads. The fields can be read, not changed |
+| Nothing can be saved now, and nothing was typed | The same. Text that was typed before can be typed on |
 | No vision template | An installation that has not imported the library yet. The page says who can do it |
 | Some answers are still missing | A chunk page names them, each with a link |
 | Chunk B or C has no text | Chunk C or E says which one comes first. Not drawn in the mockup |
@@ -148,6 +150,7 @@ The bar at the bottom of the mockup switches between them.
 | Save failed | A red notice. The text stays |
 | Unsaved text is back | A notice with its time and "Discard" |
 | Changed by someone else | Nothing is saved. The page names person and the answers that differ, with "Use the saved version" and "Keep my text" |
+| Somebody else removed what was changed here | The page names it as "Removed". The typed text stays above the questions as "Text without a place", to be copied to another place, until the person removes it |
 
 ## Phone and keyboard
 

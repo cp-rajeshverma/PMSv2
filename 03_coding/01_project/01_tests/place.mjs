@@ -14,8 +14,11 @@ import { createLog } from '../../00_foundation/02_code/packages/log.mjs';
 import { createServer } from '../../00_foundation/02_code/packages/server.mjs';
 import { modulesOf } from '../../00_foundation/02_code/sia/modules.mjs';
 import { runApi } from '../../02_run/02_code/sia/server/service.mjs';
+import { activityService } from '../../03_activity-log/02_code/sia/server/service.mjs';
 import { emptyOf, insert } from '../../04_user-access/01_tests/place.mjs';
 import { accessApi } from '../../04_user-access/02_code/sia/server/service.mjs';
+import { visionApi } from '../../05_vision/02_code/sia/server/service.mjs';
+import { libraryService } from '../../08_configuration/02_code/sia/server/service.mjs';
 import { projectApi } from '../02_code/sia/server/service.mjs';
 
 const ADDRESS = 'https://sia.example.com';
@@ -65,8 +68,11 @@ export const fitsSuggestion = ajv.compile({ $ref: 'https://x/project#/components
 export const fitsOptions = ajv.compile({ $ref: 'https://x/project#/components/schemas/OptionsAnswer' });
 export const fitsList = ajv.compile({ $ref: 'https://x/project#/components/schemas/ProjectListAnswer' });
 
-/** address and pages: for a test in a browser. files: in the folder that also has the workspace, for example 'workspace/a/b.md'. */
-export async function siaOf(t, { address = ADDRESS, pages, files = {} } = {}) {
+/**
+ * address and pages: for a test in a browser. newMark: of modulesOf. earlierLibrary: the content of an earlier library.json,
+ * for an installation that has not imported the one of this build. files: in the folder that also has the workspace, for example 'workspace/a/b.md'.
+ */
+export async function siaOf(t, { address = ADDRESS, pages, files = {}, newMark, earlierLibrary } = {}) {
   const place = await emptyOf(t);
   const ofPlatform = { 'platform/sia.db': 'data', 'exchange/.keep': '' };
   const root = realpathSync.native(folderWith(t, { 'workspace/.keep': '', ...ofPlatform, ...files }));
@@ -82,10 +88,14 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {} } = {}) {
   const exchangeOf = (app) => createExchange({ folder: outside('exchange'), app, log });
   const exchange = exchangeOf('sia');
   const settings = { ADDRESS: address, OWN_COMPANY: 'SOFTSMITH' };
-  const modules = modulesOf({ folders, database, now, jobs, exchange, settings, log });
-  const { access, projects, library, runs } = modules;
+  const modules = modulesOf({ folders, database, now, jobs, exchange, settings, log, newMark });
+  const { access, projects, library, runs, vision } = modules;
   const features = access.saveFeatures();
-  library.loadFirst(); // the real one, as a start does it
+  if (earlierLibrary) {
+    const activity = activityService({ now });
+    libraryService({ database, now, activity, access, log, library: earlierLibrary }).loadFirst();
+  }
+  library.loadFirst(); // the real one, as a start does it. It changes nothing when an earlier one is loaded
   const add = (table, row) => change((transaction) => insert(transaction, table, { ...TIMES, ...row }));
   add('organization', { id: 2, org_id: 2, code: 'aismith', name: 'AISMITH' });
   for (const [id, org_id, code, name] of USERS)
@@ -166,7 +176,7 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {} } = {}) {
     features,
     database,
     now,
-    apis: [accessApi(access), projectApi(projects), runApi(runs)],
+    apis: [accessApi(access), projectApi(projects), runApi(runs), visionApi(vision)],
   });
   t.after(() => {
     const closed = server.close();
@@ -210,7 +220,7 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {} } = {}) {
     signIn,
     send,
   };
-  return { ...place, ...tools, access, projects, runs, server, lines };
+  return { ...place, ...tools, access, projects, library, runs, vision, server, lines };
 }
 
 /** What a refused action says: [status, code, the wrong fields]. */

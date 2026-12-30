@@ -1,0 +1,826 @@
+{
+  "source": "02_design/05_vision/02_contracts/api.yaml",
+  "operations": {
+    "readVision": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/runs/:run/vision",
+      "feature": "run.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "saveAnswers": {
+      "method": "PUT",
+      "address": "/api/v1/projects/:code/runs/:run/vision/answers",
+      "feature": "vision.save",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "seen",
+          "as",
+          "answers",
+          "volumes",
+          "growth",
+          "later"
+        ],
+        "properties": {
+          "seen": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "revision",
+                  "version"
+                ],
+                "properties": {
+                  "revision": {
+                    "type": "string",
+                    "pattern": "^r0\\.[1-9][0-9]*$"
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "The version the page saw (AD-9)"
+                  }
+                }
+              }
+            ],
+            "description": "Revision and version the page saw. Null: there were no saved answers"
+          },
+          "as": {
+            "enum": [
+              "update",
+              "revision"
+            ],
+            "description": "The button: Save, or Save as revision"
+          },
+          "answers": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "text",
+                "does_not_apply"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^Q[0-9]{2}$"
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 4000,
+                  "x-text": "This has more than 4,000 characters."
+                },
+                "does_not_apply": {
+                  "type": "boolean",
+                  "description": "Then the text is empty"
+                }
+              }
+            },
+            "description": "What is left out has no answer"
+          },
+          "volumes": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "what",
+                "who",
+                "normal",
+                "busiest",
+                "when"
+              ],
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^VOL-[0-9]{2,3}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Null: a new row. SIA gives the number"
+                },
+                "what": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "who": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "normal": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 1000000000000,
+                  "x-text": "Enter a whole number.",
+                  "description": "Null when nothing was typed"
+                },
+                "busiest": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 1000000000000,
+                  "x-text": "Enter a whole number.",
+                  "description": "Null when nothing was typed"
+                },
+                "when": {
+                  "type": "string",
+                  "maxLength": 200
+                }
+              }
+            }
+          },
+          "growth": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 500,
+            "x-text": "Enter a whole number from 0 to 500."
+          },
+          "later": {
+            "type": "array",
+            "maxItems": 40,
+            "description": "Answers that were given later and stay. One that is left out is removed",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "answer"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^LA-[0-9]{2,3}$"
+                },
+                "answer": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000,
+                  "x-text": "Write an answer of up to 2,000 characters."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "takeOverAnswers": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/runs/:run/vision/answers/take-over",
+      "feature": "vision.save",
+      "status": 201,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "requestKey": {
+        "type": "string",
+        "minLength": 16,
+        "maxLength": 64
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$",
+            "description": "The run that the question named. 409 when it is another one by now"
+          }
+        }
+      }
+    },
+    "addLaterAnswers": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/runs/:run/vision/later-answers",
+      "feature": "vision.save",
+      "status": 201,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "requestKey": {
+        "type": "string",
+        "minLength": 16,
+        "maxLength": 64
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "answers"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          },
+          "answers": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "section",
+                "question",
+                "answer"
+              ],
+              "properties": {
+                "section": {
+                  "type": "string",
+                  "pattern": "^[0-9]{1,2}$",
+                  "description": "Number of a section: 5 is shown as §5"
+                },
+                "question": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                },
+                "answer": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000,
+                  "x-text": "Write an answer of up to 2,000 characters."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "calculateFiveYears": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/runs/:run/vision/five-years",
+      "feature": "run.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "growth",
+          "figures"
+        ],
+        "properties": {
+          "growth": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 500,
+            "x-text": "Enter a whole number from 0 to 500."
+          },
+          "figures": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1000000000000,
+              "x-text": "Enter a whole number.",
+              "description": "Null when nothing was typed"
+            },
+            "description": "The normal figure of each row"
+          }
+        }
+      }
+    },
+    "readPrompt": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/runs/:run/vision/prompts/:prompt",
+      "feature": "vision.save",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run",
+          "prompt"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "prompt": {
+            "enum": [
+              "missing",
+              "A",
+              "B",
+              "C",
+              "D",
+              "E"
+            ]
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "checkAnswer": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/runs/:run/vision/prompts/:prompt/check",
+      "feature": "vision.save",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run",
+          "prompt"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "prompt": {
+            "enum": [
+              "missing",
+              "A",
+              "B",
+              "C",
+              "D",
+              "E"
+            ]
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "content",
+          "made_from"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "answer",
+              "text"
+            ],
+            "description": "answer: pasted, with its beginning and end. text: the sections alone, corrected by hand"
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200000,
+            "x-text": "Paste the answer first. It can have up to 200,000 characters."
+          },
+          "made_from": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "What a prompt was made from. The page hands it back with the text",
+            "required": [
+              "answers",
+              "inputs",
+              "template",
+              "configuration"
+            ],
+            "properties": {
+              "answers": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Version of the saved answers"
+              },
+              "inputs": {
+                "type": "object",
+                "maxProperties": 150,
+                "propertyNames": {
+                  "pattern": "^(Q[0-9]{2}|LA-[0-9]{2,3}|volumes|goals|users|features)$"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "description": "A hash for each thing that the prompt used"
+              },
+              "template": {
+                "type": "string",
+                "pattern": "^r0\\.[1-9][0-9]*$",
+                "description": "Of the template in the library"
+              },
+              "configuration": {
+                "type": "object",
+                "minProperties": 1,
+                "maxProperties": 5,
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "description": "Marks of the run module"
+              }
+            }
+          }
+        }
+      }
+    },
+    "readVisionChunk": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/runs/:run/vision/chunks/:chunk",
+      "feature": "run.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run",
+          "chunk"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "chunk": {
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E"
+            ]
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "saveVisionChunk": {
+      "method": "PUT",
+      "address": "/api/v1/projects/:code/runs/:run/vision/chunks/:chunk",
+      "feature": "vision.save",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run",
+          "chunk"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "chunk": {
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E"
+            ]
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "as",
+          "seen",
+          "text",
+          "made_from",
+          "open_questions"
+        ],
+        "properties": {
+          "as": {
+            "enum": [
+              "update",
+              "revision"
+            ],
+            "description": "The button: Save, or Save as revision"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "revision",
+                  "version"
+                ],
+                "properties": {
+                  "revision": {
+                    "type": "string",
+                    "pattern": "^r0\\.[1-9][0-9]*$"
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "The version the page saw (AD-9)"
+                  }
+                }
+              }
+            ],
+            "description": "Null: the run had no vision document yet"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60000,
+            "x-text": "Write a text of up to 60,000 characters."
+          },
+          "made_from": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "What a prompt was made from. The page hands it back with the text",
+            "required": [
+              "answers",
+              "inputs",
+              "template",
+              "configuration"
+            ],
+            "properties": {
+              "answers": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Version of the saved answers"
+              },
+              "inputs": {
+                "type": "object",
+                "maxProperties": 150,
+                "propertyNames": {
+                  "pattern": "^(Q[0-9]{2}|LA-[0-9]{2,3}|volumes|goals|users|features)$"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "description": "A hash for each thing that the prompt used"
+              },
+              "template": {
+                "type": "string",
+                "pattern": "^r0\\.[1-9][0-9]*$",
+                "description": "Of the template in the library"
+              },
+              "configuration": {
+                "type": "object",
+                "minProperties": 1,
+                "maxProperties": 5,
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "description": "Marks of the run module"
+              }
+            }
+          },
+          "open_questions": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "section",
+                "question",
+                "answer"
+              ],
+              "properties": {
+                "section": {
+                  "type": "string",
+                  "pattern": "^[0-9]{1,2}$",
+                  "description": "Number of a section: 5 is shown as §5"
+                },
+                "question": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                },
+                "answer": {
+                  "type": "string",
+                  "maxLength": 1000,
+                  "description": "Used for now"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "readVisionContext": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/runs/:run/vision/context",
+      "feature": "run.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    }
+  }
+}

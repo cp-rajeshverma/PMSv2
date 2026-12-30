@@ -69,7 +69,9 @@ The link is shown only in the console, and not stored. Each use is in the activi
 
 ## Library
 
-The domains, regions, kinds of data and compliance packs that projects choose from. How it works is in the [design](../02_design/08_configuration/01_solution/solution.md).
+The domains, regions, kinds of data and compliance packs that projects choose from, and the questions, templates and prompts of the stages. How it works is in the [design](../02_design/08_configuration/01_solution/solution.md).
+
+**A stage** has a folder in `library/templates/`: `questions.yaml`, `template.yaml`, the text of each chunk in `<code>.md`, and the prompts `missing.md` and `draft.md`. Until version 2 is imported, the pages of the vision say that the questions are not loaded yet. Everything else works.
 
 **To change it:** edit the files in `library/`, raise `version` in `library.yaml`, run `npm run library-file`, and commit both. The command names every mistake, also compared with the branch `main`. Run `git fetch` before, because it compares with the `main` that this computer knows.
 
@@ -90,7 +92,7 @@ A platform admin decides, and the reason should say who it was. It is in the act
 | `library_older` | An earlier build runs |
 | `library_wrong` | The library of the build has mistakes, all named. When nothing is loaded yet, SIA does not start |
 
-In all of them SIA goes on with what is loaded. Other modules get the lists with `current()` of the library service. `modules.mjs` hands it to the project service. A test of projects has the real library, see `siaOf` in `01_project/01_tests/place.mjs`. What an import means for projects is tested in `08_configuration/01_tests/projects.test.mjs`.
+In all of them SIA goes on with what is loaded. Other modules get the lists with `current()` of the library service, without questions and templates, because it is asked often. A stage gets its own with `questionSet(id)` and `template(id)`. `modules.mjs` hands them over. A test of projects has the real library, see `siaOf` in `01_project/01_tests/place.mjs`. What an import means for projects is tested in `08_configuration/01_tests/projects.test.mjs`.
 
 ## Backup
 
@@ -162,10 +164,10 @@ Browser code is in a folder `browser` of each part. `pages.mjs` makes the pages 
 | Styles | Classes, never `style="..."`. Colours only from the theme (S05-7, S11-2) |
 | Before sign-in | Only code of the foundation, and of a capability only from its folder `browser/sign-in`. Otherwise the build stops (AD-3) |
 | Stored in the browser | Only through `keep.mjs` (AD-12) |
-| Text that is not saved | A page with a form takes `textOf('project/SDC')` of `unsaved.mjs`: `open` once it is shown, `keep` with every change, `drop` after saving. Leaving, closing and signing out then ask by themselves |
+| Text that is not saved | A page with a form takes `textOf('project/SDC')` of `unsaved.mjs`: `open` once it is shown, `keep` with every change, `drop` after saving. Leaving, closing and signing out then ask by themselves. With `mayWait` leaving asks only while the storage does not have the text: for one that cannot be saved now, or that nobody has to save. An empty name in `keep` means that nobody typed it, so signing out does not ask about it |
 | History of the browser | The frame keeps the place of each page in `history.state`. Whoever calls `replaceState` hands on `history.state` |
-| Forms | With `form.mjs`: labels, lists (`choice`), ticks (`ticks` with a `hintPlace`), a button beside a field, errors at their field, sending only once, no typing while it is sent. `dialog.mjs` shows one on top of the page, and `start` makes its own content work |
-| First page and menu | `application.mjs` chooses them by the approved projects and `can` of the own account. Runs is the first page once a project is approved. `home`, `nav` and `selector` of `openFrame` are functions, and `refreshNavigation` shows them as they are now. An entry of the menu is hidden only when the server also refuses what its page asks for |
+| Forms | With `form.mjs`: labels, lists (`choice`), ticks (`ticks` with a `hintPlace`), a button beside a field, errors at their field, sending only once, no typing while it is sent. `mark` and `markAll` put errors at fields while somebody types. `dialog.mjs` shows one on top of the page, and `start` makes its own content work |
+| First page and menu | `application.mjs` chooses them by the approved projects and `can` of the own account. Runs is the first page once a project is approved. `home`, `nav` and `selector` of `openFrame` are functions, and `refreshNavigation` shows them as they are now. An entry with `isHere(path)` says itself on which pages it is marked, and is then the only one. An entry of the menu is hidden only when the server also refuses what its page asks for |
 | Approved projects | `approvedProjects` of `01_project`. A page that changes one calls `askApproved` afterwards |
 | Number in the menu | `countInNavigation` of `frame.mjs`, with the address of the entry. A module asks for its own number, as `waiting.mjs` of `01_project` does |
 | Status | With `badge` of `status.mjs`: colour, symbol and word |

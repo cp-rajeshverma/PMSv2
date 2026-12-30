@@ -1,6 +1,9 @@
 // What the module of the runs gets from the projects: whether work is possible, what counts now, and another customer.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { activityService } from '../../03_activity-log/02_code/sia/server/service.mjs';
+import deliveredLibrary from '../../08_configuration/02_code/sia/server/library.json' with { type: 'json' };
+import { libraryService } from '../../08_configuration/02_code/sia/server/service.mjs';
 import { PEOPLE, refusal, siaOf } from './place.mjs';
 
 const { meera } = PEOPLE;
@@ -149,4 +152,54 @@ test('BR-PRJ-04: what the activity log keeps about publishes and commits of the 
       [1, 2],
       table,
     );
+});
+
+test('RULE-PRJ-04, RULE-CFG-16: a stage gets the project in words, with the names of today, also of what is no longer offered', async (t) => {
+  const { create, projects, save, database, now, access } = await siaOf(t);
+  create({ title: 'Teams' });
+  const empty = { title: 'Teams', description: '', customer: '', domains: [], regions: [], data_types: [], packs: [] };
+  assert.deepEqual(projects.describe('SDC'), empty);
+  save({
+    ...{ title: 'Teams', description: 'Teams order.\nTwo lines.', customer: 'AISMITH' },
+    ...{ primary_domain: 'retail', secondary_domain: 'banking', sub_domains: ['payments', 'online-store'] },
+    ...{
+      other_sub_domains: 'Rentals',
+      regions: ['eu', 'in'],
+      data_types: ['cards', 'personal'],
+      packs: ['togaf', 'dpdp'],
+    },
+  });
+  const library = structuredClone(deliveredLibrary);
+  library.version += 1;
+  const dpdp = library.packs.find(({ id }) => id === 'dpdp');
+  Object.assign(dpdp, { offered: false, name: 'New name' });
+  library.regions.find(({ id }) => id === 'in').offered = false;
+  const activity = activityService({ now });
+  libraryService({ database, now, activity, access, library }).importLibrary({ reason: 'Decided' });
+  const { packs, ...words } = projects.describe('SDC');
+  const { sub_domains: stores } = library.domains.find(({ id }) => id === 'retail');
+  const nameOf = (id) => stores.find((one) => one.id === id).name;
+  assert.deepEqual(words, {
+    ...{ title: 'Teams', description: 'Teams order.\nTwo lines.', customer: 'AISMITH' },
+    domains: [
+      `Retail and e-commerce (${nameOf('online-store')})`,
+      ...['Banking and financial services (Payments)', 'Rentals'],
+    ],
+    regions: ['India', 'European Union and EEA'],
+    data_types: ['Personal data of people', 'Payment card data'],
+  });
+  assert.deepEqual(
+    packs.map(({ id, short_name }) => [id, short_name]),
+    [
+      ['dpdp', 'DPDP'],
+      ['togaf', 'TOGAF'],
+    ],
+  );
+  assert.equal(packs[0].name, 'New name');
+  // "Other" says nothing, so its description takes its place.
+  const other = { title: 'Teams', primary_domain: 'other', other_domain: 'Space travel' };
+  save(other);
+  assert.deepEqual(projects.describe('SDC').domains, ['Space travel']);
+  save({ ...other, other_domain: '' });
+  assert.deepEqual(projects.describe('SDC').domains, ['Other']);
 });

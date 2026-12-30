@@ -1,8 +1,9 @@
 // The project list that SIA writes for RAM (AD-6): when, what is in it, and what happens when something goes wrong.
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
+import { move } from '../../00_foundation/01_tests/folder.mjs';
 import { completeOf } from './complete.mjs';
 import { form, PEOPLE } from './place.mjs';
 
@@ -124,7 +125,7 @@ test('AD-6: the number is the highest in the folder plus 1, and lists are writte
 
 test('S08-5: without the exchange folder the project is approved, and the list follows when the folder is back', async (t) => {
   const { outside, jobs, names, later, published, approve, step, get, lines } = await place(t);
-  renameSync(outside('exchange'), outside('gone'));
+  await move(outside('exchange'), outside('gone'));
   await approve();
   await published().catch(() => {});
   assert.equal((await get()).data.status, 'approved');
@@ -133,7 +134,7 @@ test('S08-5: without the exchange folder the project is approved, and the list f
   assert.match(job.last_error, /exchange folder/);
   assert.ok(!lines.join('').includes(outside()), 'S06-4');
   await step('archive'); // meanwhile
-  renameSync(outside('gone'), outside('exchange'));
+  await move(outside('gone'), outside('exchange'));
   later(5);
   // Each job writes what is true when it runs, so the earlier one says nothing old.
   assert.deepEqual(await published(), [['SDC', TITLE, 'AISMITH', 'archived']]);
@@ -149,14 +150,14 @@ test('S08-5: without the exchange folder the project is approved, and the list f
 
 test('AD-6: when every attempt failed, the next night brings the list', async (t) => {
   const { outside, jobs, later, runJobs, approve, published } = await place(t);
-  renameSync(outside('exchange'), outside('gone'));
+  await move(outside('exchange'), outside('gone'));
   await approve();
   for (let attempt = 1; attempt <= 5; attempt++) {
     await runJobs();
     later(130);
   }
   assert.deepEqual([jobs()[0].status, jobs()[0].attempts], ['failed', 5]);
-  renameSync(outside('gone'), outside('exchange'));
+  await move(outside('gone'), outside('exchange'));
   later(24 * 60);
   assert.deepEqual(await published(), [['SDC', TITLE, 'AISMITH', 'approved']]);
 });
@@ -165,13 +166,13 @@ test('AD-6: when every attempt failed, a restart brings the list too, also after
   const { outside, later, runJobs, approve, published, step } = await place(t);
   await approve();
   await published();
-  renameSync(outside('exchange'), outside('gone'));
+  await move(outside('exchange'), outside('gone'));
   await step('archive');
   for (let attempt = 1; attempt <= 5; attempt++) {
     await runJobs();
     later(130);
   }
-  renameSync(outside('gone'), outside('exchange'));
+  await move(outside('gone'), outside('exchange'));
   assert.deepEqual(await published(), [['SDC', TITLE, 'AISMITH', 'archived']]);
 });
 
@@ -196,7 +197,7 @@ test('AD-6: a list that is lost with its folder comes again, once a day', async 
   const count = jobs().length;
   await runJobs();
   assert.equal(jobs().length, count); // not with each start of the same day
-  renameSync(outside('exchange', 'from-sia'), outside('gone'));
+  await move(outside('exchange', 'from-sia'), outside('gone'));
   later(24 * 60);
   assert.deepEqual(await published(), [['SDC', TITLE, 'AISMITH', 'approved']]);
   assert.deepEqual(names(), ['project-list-00000001.json']);

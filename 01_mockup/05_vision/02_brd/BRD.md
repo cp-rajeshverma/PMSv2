@@ -205,7 +205,7 @@ No cost has been estimated. The expected benefit is a vision that a sponsor reco
 
 ## Traceability
 
-Tests and tickets are filled in with each story. `02_run` left three parts of its rules to this capability:
+Tests and tickets are filled in with each story. Stories 36 and 37 are built. A requirement with a later story in its ticket has tests for the part that is built. `02_run` left three parts of its rules to this capability:
 
 | Part of a rule of `02_run` | Kept by |
 |---|---|
@@ -217,19 +217,19 @@ It also left the first documents outside of tests, and the link from a chunk car
 
 | Requirement | Rules | Feature | UX | Design | Test | Ticket |
 |---|---|---|---|---|---|---|
-| BR-VIS-01 | 01, 02 | VIS-01 | [Questions](../01_ux/EXPERIENCE.md#questions) | [Questions and template](../../../02_design/05_vision/01_solution/solution.md#questions-and-template) | – | Stories 36, 37 |
-| BR-VIS-02 | 07, 08, 09, 10 | VIS-02 | [Volumes](../01_ux/EXPERIENCE.md#volumes) | [Volumes](../../../02_design/05_vision/01_solution/solution.md#volumes) | – | Stories 36, 37 |
-| BR-VIS-03 | 03, 04 | VIS-01, GEN-06 | [States](../01_ux/EXPERIENCE.md#states) | [Saving answers](../../../02_design/05_vision/01_solution/solution.md#saving-answers) | – | Stories 36, 37. The text of a chunk: 39 |
-| BR-VIS-04 | 05, 06 | VIS-01 | [A new run](../01_ux/EXPERIENCE.md#a-new-run) | [Saving answers](../../../02_design/05_vision/01_solution/solution.md#saving-answers) | – | Stories 36, 37 |
-| BR-VIS-05 | 11, 12, 14 | VIS-03, GEN-05 | [What is missing](../01_ux/EXPERIENCE.md#what-is-missing) | [Reading an answer](../../../02_design/05_vision/01_solution/solution.md#reading-an-answer) | – | Stories 36, 37. In a chunk: 38, 39 |
+| BR-VIS-01 | 01, 02 | VIS-01 | [Questions](../01_ux/EXPERIENCE.md#questions) | [Questions and template](../../../02_design/05_vision/01_solution/solution.md#questions-and-template) | [read](../../../03_coding/05_vision/01_tests/read.test.mjs), [pages](../../../03_coding/05_vision/01_tests/pages.mjs), [question-pages](../../../03_coding/05_vision/01_tests/question-pages.mjs) | Stories 36, 37 |
+| BR-VIS-02 | 07, 08, 09, 10 | VIS-02 | [Volumes](../01_ux/EXPERIENCE.md#volumes) | [Volumes](../../../02_design/05_vision/01_solution/solution.md#volumes) | [volumes](../../../03_coding/05_vision/01_tests/volumes.test.mjs), [volume-pages](../../../03_coding/05_vision/01_tests/volume-pages.mjs) | Stories 36, 37 |
+| BR-VIS-03 | 03, 04 | VIS-01, GEN-06 | [States](../01_ux/EXPERIENCE.md#states) | [Saving answers](../../../02_design/05_vision/01_solution/solution.md#saving-answers) | [save](../../../03_coding/05_vision/01_tests/save.test.mjs), [read](../../../03_coding/05_vision/01_tests/read.test.mjs), [typed](../../../03_coding/05_vision/01_tests/typed.test.mjs), [pages](../../../03_coding/05_vision/01_tests/pages.mjs), [question-pages](../../../03_coding/05_vision/01_tests/question-pages.mjs), [unsaved-pages](../../../03_coding/05_vision/01_tests/unsaved-pages.mjs) | Stories 36, 37. The text of a chunk: 39 |
+| BR-VIS-04 | 05, 06 | VIS-01 | [A new run](../01_ux/EXPERIENCE.md#a-new-run) | [Saving answers](../../../02_design/05_vision/01_solution/solution.md#saving-answers) | [take-over](../../../03_coding/05_vision/01_tests/take-over.test.mjs), [read](../../../03_coding/05_vision/01_tests/read.test.mjs), [pages](../../../03_coding/05_vision/01_tests/pages.mjs), [question-pages](../../../03_coding/05_vision/01_tests/question-pages.mjs) | Stories 36, 37 |
+| BR-VIS-05 | 11, 12, 14 | VIS-03, GEN-05 | [What is missing](../01_ux/EXPERIENCE.md#what-is-missing) | [Reading an answer](../../../02_design/05_vision/01_solution/solution.md#reading-an-answer) | [ask](../../../03_coding/05_vision/01_tests/ask.test.mjs), [later](../../../03_coding/05_vision/01_tests/later.test.mjs), [missing-pages](../../../03_coding/05_vision/01_tests/missing-pages.mjs), [question-pages](../../../03_coding/05_vision/01_tests/question-pages.mjs) | Stories 36, 37. In a chunk: 38, 39 |
 | BR-VIS-06 | 13, 15, 20 | VIS-04, GEN-01, GEN-02 | [The draft](../01_ux/EXPERIENCE.md#the-draft) | [Saving a chunk](../../../02_design/05_vision/01_solution/solution.md#saving-a-chunk) | – | Stories 38, 39 |
 | BR-VIS-07 | 14 to 19 | VIS-04, GEN-04, GEN-07 | [The draft](../01_ux/EXPERIENCE.md#the-draft) | [Checks](../../../02_design/05_vision/01_solution/solution.md#checks) | – | Stories 38, 39 |
-| BR-VIS-08 | 27 | GEN-08, GEN-09 | [The draft](../01_ux/EXPERIENCE.md#the-draft) | [Prompts](../../../02_design/05_vision/01_solution/solution.md#prompts) | – | Stories 36 to 39 |
+| BR-VIS-08 | 27 | GEN-08, GEN-09 | [The draft](../01_ux/EXPERIENCE.md#the-draft) | [Prompts](../../../02_design/05_vision/01_solution/solution.md#prompts) | [ask](../../../03_coding/05_vision/01_tests/ask.test.mjs), [missing-pages](../../../03_coding/05_vision/01_tests/missing-pages.mjs) | Stories 36 to 39 |
 | BR-VIS-09 | 21, 22, 23 | GEN-10 | [When something changes](../01_ux/EXPERIENCE.md#when-something-changes) | [Needs regeneration](../../../02_design/05_vision/01_solution/solution.md#needs-regeneration) | – | Stories 38, 39 |
 | BR-VIS-10 | 24, 25 | TRC-05, DSH-17 | [Open questions](../01_ux/EXPERIENCE.md#open-questions) | [Open questions](../../../02_design/05_vision/01_solution/solution.md#open-questions-as-records) | – | Stories 38, 39. The list in RAM: `07_dashboard`, `14_traceability` |
 | BR-VIS-11 | 26 | VIS-05 | [Screens](../01_ux/EXPERIENCE.md#screens) | [Context](../../../02_design/05_vision/01_solution/solution.md#context-for-stage-1) | – | Stories 38, 39. Using it: `09_discovery` |
-| BR-VIS-12 | 03 | ACC-01 | [Who can do what](../01_ux/EXPERIENCE.md#who-can-do-what) | [Features](../../../02_design/05_vision/01_solution/solution.md#features) | – | Stories 36 to 39 |
-| BR-VIS-13 | 04 | ACT-01 | [When something changes](../01_ux/EXPERIENCE.md#when-something-changes) | [Activity](../../../02_design/05_vision/01_solution/solution.md#activity) | – | Stories 36, 38 |
+| BR-VIS-12 | 03 | ACC-01 | [Who can do what](../01_ux/EXPERIENCE.md#who-can-do-what) | [Features](../../../02_design/05_vision/01_solution/solution.md#features) | [rights](../../../03_coding/05_vision/01_tests/rights.test.mjs), [read](../../../03_coding/05_vision/01_tests/read.test.mjs), [pages](../../../03_coding/05_vision/01_tests/pages.mjs), [unsaved-pages](../../../03_coding/05_vision/01_tests/unsaved-pages.mjs) | Stories 36 to 39 |
+| BR-VIS-13 | 04 | ACT-01 | [When something changes](../01_ux/EXPERIENCE.md#when-something-changes) | [Activity](../../../02_design/05_vision/01_solution/solution.md#activity) | [save](../../../03_coding/05_vision/01_tests/save.test.mjs), [rights](../../../03_coding/05_vision/01_tests/rights.test.mjs), [declared](../../../03_coding/05_vision/01_tests/declared.test.mjs) | Stories 36, 38 |
 
 ## Open questions
 

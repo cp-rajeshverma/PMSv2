@@ -29,11 +29,11 @@ export function runsPage(code, problem) {
       return listOf(code);
     },
     page: (answer) => listPage(code, answer, { problem, left }),
-    failed: ({ status }) => (status === 404 ? NOT_FOUND : undefined),
+    failed: ({ status }) => (status === 404 ? projectNotFound : undefined),
   });
 }
 
-const NOT_FOUND = {
+export const projectNotFound = {
   title: 'Project not found',
   crumbs: ['Work', 'Not found'],
   content: html`<div class="state"><h2>This project does not exist, or you cannot open it</h2>

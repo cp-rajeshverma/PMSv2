@@ -19,6 +19,15 @@ const HIDDEN_BUT_NOT_IN_EMOJI = new RegExp(
  */
 export const withoutHidden = (text) => text.replace(HIDDEN_BUT_NOT_IN_EMOJI, (_found, emoji) => emoji ?? '');
 
+/** What a person typed into a field with several lines, as it is saved: no spaces at the end of a line or of the text. */
+export const cleanText = (text) =>
+  withoutHidden(text.replace(/\r\n?|[\v\f\u0085\u2028\u2029]/g, '\n').replace(/\t/g, ' '))
+    .split('\n')
+    .map((line) => line.trimEnd())
+    .join('\n')
+    .trim()
+    .normalize('NFC');
+
 /** Not only spaces and signs. */
 export const saysSomething = (text) => /[\p{L}\p{N}]/u.test(text);
 

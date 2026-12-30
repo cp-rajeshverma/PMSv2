@@ -17,7 +17,9 @@ const NOT_FOUND = {
 /**
  * Shows the page that the address names, now and whenever the part after "#" changes.
  * name, longName: of the application. user: { name, role }, left out before sign-in: then there is no navigation.
- * nav(): the menu, [{ label, items: [{ href, label }] }].
+ * nav(): the menu, [{ label, items: [{ href, label, isHere }] }]. An entry is marked on its address and on everything below.
+ * isHere(path): left out, or whether the entry is marked on the page with this path. When it says yes, no other entry is,
+ * also when the address is below the other one.
  * selector(path): asked before nav, what stands above the menu on the page with this path: { label, options: [{ href, name }], value: the href of one of them, or
  * undefined, ask: the words for that, none: the words without any option }. Choosing one opens its address.
  * account: what the menu of the person offers, { links: [{ href, label }], signOut }.
@@ -228,9 +230,13 @@ const selectorOf = ({
   )}</select><p class="small muted" role="status" data-enter></p></div>`;
 
 const navigationOf = (groups, path) => {
-  const isHere = (href) => href === `#${path}` || (href !== '#/' && `#${path}`.startsWith(`${href}/`));
-  const link = ({ href, label }) =>
-    html`<li><a href="${href}"${isHere(href) && html` aria-current="page"`}><span class="t">${label}</span><span data-waits>${countOf(href)}</span></a></li>`;
+  const isBelow = (href) => href === `#${path}` || (href !== '#/' && `#${path}`.startsWith(`${href}/`));
+  const own = groups.flatMap(({ items }) => items).find(({ isHere }) => path !== undefined && isHere?.(path));
+  const isMarked = (item) => (own ? item === own : isBelow(item.href));
+  const link = (item) => {
+    const { href, label } = item;
+    return html`<li><a href="${href}"${isMarked(item) && html` aria-current="page"`}><span class="t">${label}</span><span data-waits>${countOf(href)}</span></a></li>`;
+  };
   return html`${groups.map(
     ({ label, items }, index) =>
       html`<div class="grp" id="group${index}">${label}</div><ul aria-labelledby="group${index}">${items.map(link)}</ul>`,

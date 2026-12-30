@@ -123,6 +123,29 @@ export function choiceTexts(profile, library) {
   ];
 }
 
+/**
+ * The names of what a project chose, in the order of the library, also of what is no longer offered: { domains, regions,
+ * data_types } as lists of texts, a domain with its sub-domains, and packs as [{ id, short_name, name }].
+ */
+export function namesOfChoices(profile, library) {
+  const items = itemsOf(library);
+  const named = (name) => inOrder(profile[name], items[name]).map((id) => items[name].get(id)?.name ?? id);
+  const nameOf = (id) => (id === OTHER && profile.other_domain) || (items.primary_domain.get(id)?.name ?? id);
+  const domains = domainsOf(profile).map((id) => {
+    const parts = library.domains.find((domain) => domain.id === id)?.sub_domains ?? [];
+    const chosen = parts.filter((part) => profile.sub_domains.includes(part.id)).map(({ name }) => name);
+    return chosen.length > 0 ? `${nameOf(id)} (${chosen.join(', ')})` : nameOf(id);
+  });
+  return {
+    domains: [...domains, ...[profile.other_sub_domains].filter(Boolean)],
+    regions: named('regions'),
+    data_types: named('data_types'),
+    packs: library.packs
+      .filter(({ id }) => profile.packs.includes(id))
+      .map(({ id, short_name, name }) => ({ id, short_name, name })),
+  };
+}
+
 /** Which of these are in the library nowhere. used: [{ field, id }], field as in the profile. */
 export function lostChoices(used, library) {
   const items = itemsOf(library);

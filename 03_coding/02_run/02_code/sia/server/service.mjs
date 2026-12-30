@@ -5,6 +5,7 @@ import { DELETE_ACTIONS, deleting } from './delete.mjs';
 import { deletedFiles } from './deleted-files.mjs';
 import { documentFiles } from './document-files.mjs';
 import { featuresOf } from './features.mjs';
+import { laterModules } from './later-modules.mjs';
 import { PUBLISH_ACTIONS, publishing as publishingOf } from './publish.mjs';
 import { publishParts } from './publish-parts.mjs';
 import { publishedRuns } from './published.mjs';
@@ -27,6 +28,7 @@ export function runService({ database, now, activity, access, projects, folders,
     store.changeOrganization(transaction, { project: project.id, org: project.org_id });
   });
   const parts = publishParts({ log });
+  const later = laterModules({ parts });
   const published = publishedRuns({ database, access, exchange, parts });
   const reading = readingOf({ database, activity, access, projects, published });
   const switching = switchingOf({ database, now, activity, access, projects, reading });
@@ -38,18 +40,21 @@ export function runService({ database, now, activity, access, projects, folders,
   });
   const removal = deletedFiles({ database, now, projects, folders, exchange, jobs, log, inTurn: files.inTurn });
   return {
-    ...reading, // listRuns, getRun
+    ...reading, // listRuns, getRun, placeOf
     ...documentReading({ database, projects }), // readDocument
     ...comparing({ database, projects, published }), // compareRuns, compareChunk
     ...starting({ now, activity, access, projects, switching, reading }), // startRun
     activateRun: switching.activateRun,
     deactivateRun: switching.deactivateRun,
     publishRun: publishing.publishRun,
-    register: parts.register, // for modules that are built later
-    ...deleting({ database, now, activity, access, projects, published, switching, files: removal }), // deleteRun
+    register: later.register, // for modules that are built later
+    ...deleting({ database, now, activity, access, projects, published, switching, later, files: removal }), // deleteRun
     whyNoDeletion: published.whyNoDeletion, // only for tests
     // For the stages: requireActive, change, configurationMarks, readChunk, saveChunk, setStatus
     ...saving({ database, now, activity, access, projects, files }),
+
+    /** For the nightly look of a module that keeps something for a run: whether there is one with this id. */
+    hasRun: (id) => store.findRunById(database, id)?.deleted_at === null,
 
     /** Every night: rows in use that point to nothing (S04-2). Gives [{ table, column, rows }]. */
     lostRows() {

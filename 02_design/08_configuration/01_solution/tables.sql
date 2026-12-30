@@ -7,7 +7,7 @@
 CREATE TABLE library_item (
   id          INTEGER PRIMARY KEY,
   org_id      INTEGER NOT NULL,
-  kind        TEXT NOT NULL,                             -- domain, sub_domain, region, data_type, not_covered, pack. The service knows the words
+  kind        TEXT NOT NULL,                             -- domain, sub_domain, region, data_type, not_covered, pack, question_set, template. The service knows the words
   code        TEXT NOT NULL,                             -- dpdp. Called id in files and API. Never changes, never used again
   revision    INTEGER NOT NULL DEFAULT 1,                -- the current one: 2 is shown as r0.2
   sort_order  INTEGER NOT NULL,                          -- as in the file

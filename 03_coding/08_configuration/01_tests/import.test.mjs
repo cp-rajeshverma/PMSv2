@@ -43,6 +43,8 @@ test('BR-CFG-01, RULE-CFG-08: the first start after the first person loads every
     ['Kinds of data', '', '2'],
     ['Notices', '', '1'],
     ['Packs', '', '2'],
+    ['Questions', '', '0'],
+    ['Templates', '', '0'],
   ]);
   const before = everything();
   serviceWith(small()).loadFirst();

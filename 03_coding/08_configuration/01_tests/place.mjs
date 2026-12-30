@@ -66,9 +66,42 @@ export function small(edit = () => {}) {
         rules: [rule('ISO-01')],
       },
     ],
+    question_sets: [],
+    templates: [],
   };
   edit(library);
   return library;
+}
+
+/** For small(): adds the questions and the template of a stage. */
+export function withStage(library) {
+  const question = (id, more) => ({ id, text: `Text of ${id}`, example: `Example of ${id}`, used_by: ['A'], ...more });
+  library.question_sets.push({
+    ...{ id: 'vision', name: 'Vision canvas', growth: 15, years: 5 },
+    steps: [
+      { id: 'idea', title: 'Your idea', questions: [question('Q01', { needed: true }), question('Q02')] },
+      { id: 'size', title: 'How big', questions: [question('Q13', { answered_by_volume: 'VOL-01', used_by: ['B'] })] },
+    ],
+    volumes: [
+      { id: 'VOL-01', name: 'Registered users' },
+      { id: 'VOL-02', name: 'Users at the same time' },
+    ],
+  });
+  library.templates.push({
+    ...{ id: 'vision', name: 'Vision', stage: 0, artifact: 'vision' },
+    missing: '{{MARK}} ANSWERS\n{{ANSWERS}}\n\nEND',
+    draft: '{{SECTIONS}}\n{{MARK}} TEMPLATE\n{{TEMPLATE}}',
+    chunks: [
+      {
+        ...{ code: 'A', title: '§1–§2', sections: ['Purpose', 'Goals'], instructions: 'Be brief.' },
+        text: '## 1. Purpose\n\n<why>\n\n### 1.1 More\n\n## 2. Goals\n\n<what>',
+      },
+      {
+        ...{ code: 'B', title: '§3', first: 3, sections: ['Size'], instructions: 'Copy it.', earlier: ['A'] },
+        text: '## 3. Size\n\n{{VOLUMES_FIRST_YEAR}}\n\n{{VOLUMES_FIVE_YEARS}}',
+      },
+    ],
+  });
 }
 
 /** The same with version 2, changed by each edit. */

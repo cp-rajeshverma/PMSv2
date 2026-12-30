@@ -30,6 +30,9 @@ const ACTIONS = [
     ],
   },
 ];
+const ALL_KINDS = KINDS.map(({ kind }) => kind);
+/** What a project chooses from. The others belong to the stages, which ask for one item. */
+const FOR_PROJECTS = ALL_KINDS.filter((kind) => !['question_set', 'template'].includes(kind));
 const FIRST_REASON = 'The library of a new installation';
 const LONGEST_REASON = 1000;
 
@@ -44,8 +47,14 @@ export function libraryService({ database, now, activity, access, log, library =
   const loadedState = () => {
     const last = store.lastImport(database);
     if (!last) return undefined;
-    const items = store.currentItems(database).map(readItem);
+    const items = store.currentItems(database, ALL_KINDS).map(readItem);
     return { version: last.version, hash: last.content_hash, items: new Map(items.map((item) => [keyOf(item), item])) };
+  };
+
+  /** One item for a stage, in its current revision, or null. Without it the stage says that it is not loaded yet. */
+  const itemFor = (kind, id) => {
+    const row = store.currentItem(database, kind, id);
+    return row ? { id, revision: revisionText(row.revision), ...JSON.parse(row.content) } : null;
   };
 
   /** What an import would do, or an error with everything that speaks against it (RULE-CFG-09). */
@@ -120,10 +129,10 @@ export function libraryService({ database, now, activity, access, log, library =
     /**
      * For other modules: { domains, regions, data_types, packs, not_covered }, each item in its current revision
      * (RULE-CFG-15), in the order of the files. Also those that are no longer offered. A condition that is not there is
-     * an empty list. The rules of a pack are not in it.
+     * an empty list. The rules of a pack are not in it, and neither are questions and templates.
      */
     current() {
-      const kinds = Map.groupBy(store.currentItems(database).map(readItem), ({ kind }) => kind);
+      const kinds = Map.groupBy(store.currentItems(database, FOR_PROJECTS).map(readItem), ({ kind }) => kind);
       const list = (kind, partsOf = ({ name }) => ({ name })) =>
         (kinds.get(kind) ?? []).map((item) => ({
           id: item.code,
@@ -148,6 +157,30 @@ export function libraryService({ database, now, activity, access, log, library =
         not_covered: list('not_covered', ({ text, ...content }) => ({ text, ...conditionsOf(content) })),
       };
     },
+
+    /**
+     * For a stage: its questions, and its template, as in library.schema.json with "revision". Null when nothing with this
+     * id is loaded: an installation that runs already gets them with an import (AD-14).
+     */
+    questionSet: (id) => itemFor('question_set', id),
+    template: (id) => itemFor('template', id),
+
+    /**
+     * What the packs of a project say about one artifact, for a prompt (GEN-09): [{ short_name, revision, rules: [{ id,
+     * title, text }] }], in the order of the library, only packs with such a rule. packs: their ids.
+     */
+    rulesFor: (packs, { stage, artifact }) =>
+      store
+        .currentItems(database, ['pack'])
+        .filter(({ code }) => packs.includes(code))
+        .map(readItem)
+        .map(({ revision, content }) => ({
+          ...{ short_name: content.short_name, revision: revisionText(revision) },
+          rules: content.rules
+            .filter(({ stages, artifacts }) => stages.includes(stage) && artifacts.includes(artifact))
+            .map(({ id, title, text }) => ({ id, title, text })),
+        }))
+        .filter(({ rules }) => rules.length > 0),
 
     /** Every night: rows in use that point to nothing (S04-2). Gives [{ table, column, rows }]. */
     lostRows() {

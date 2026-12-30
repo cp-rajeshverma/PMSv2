@@ -1,8 +1,9 @@
 // The page of one run, and reading a document, in a real browser. pages.mjs runs these tests with its own site.
 import assert from 'node:assert/strict';
-import { mkdirSync, renameSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { CONTRAST, FITS } from '../../00_foundation/01_tests/browser.mjs';
+import { move } from '../../00_foundation/01_tests/folder.mjs';
 import { SCHEMAS } from './publishing.mjs';
 import { DOCUMENT, definitionOf, stageOf } from './stage.mjs';
 
@@ -742,7 +743,7 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
         const site = await onRun(t, {
           async before(place) {
             place.save('A', 'Text', { run: 'RUN-002' });
-            renameSync(place.outside('exchange'), place.outside('gone'));
+            await move(place.outside('exchange'), place.outside('gone'));
             await publishAs(place, rajesh, 'RUN-002');
           },
         });
@@ -756,7 +757,7 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
           await runJobs();
           later(minutes);
         }
-        renameSync(site.outside('gone'), site.outside('exchange'));
+        await move(site.outside('gone'), site.outside('exchange'));
         // The page finds it by itself, and a screen reader reads it.
         await until("document.querySelector('[data-publish=again]') !== null");
         assert.equal(await read("document.querySelector('.note.bad').closest('[role=status]') !== null"), true);
@@ -825,13 +826,13 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
 
         // Three attempts without the folder.
         site.save('A', 'Another text', { run: 'RUN-002' });
-        renameSync(outside('exchange'), outside('gone'));
+        await move(outside('exchange'), outside('gone'));
         await publish();
         for (const minutes of [1, 5, 1]) {
           await runJobs();
           later(minutes);
         }
-        renameSync(outside('gone'), outside('exchange'));
+        await move(outside('gone'), outside('exchange'));
         await goOn('/RUN-002', 'RUN-002');
         assert.deepEqual(await notices(), ['This run was not published, because its file could not be written.']);
         assert.match(
