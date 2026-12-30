@@ -1,5 +1,5 @@
 {
   "code": "RULE-RUN-18",
-  "message": "RAM shows this run. Publish another run first.",
+  "message": "RAM shows RUN-003. It can be deleted after another run was published.",
   "request": "req-2102"
 }

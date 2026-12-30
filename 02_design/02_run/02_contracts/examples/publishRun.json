@@ -160,6 +160,12 @@
     ],
     "activity": [
       {
+        "at": "2026-12-26T05:00:00Z",
+        "by": "Rajesh V",
+        "role": "Project admin",
+        "text": "published the run"
+      },
+      {
         "at": "2026-12-25T04:42:00Z",
         "by": "Rajesh V",
         "role": "Project admin",
@@ -187,7 +193,7 @@
     },
     "delete": {
       "ok": false,
-      "why": "Deactivate the run first."
+      "why": "An active run cannot be deleted."
     }
   }
 }

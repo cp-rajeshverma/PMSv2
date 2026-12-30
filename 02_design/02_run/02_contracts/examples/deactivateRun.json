@@ -155,10 +155,20 @@
     "notices": [
       {
         "kind": "warn",
+        "text": "No run is active. Documents can be read, but drafts can only be saved into an active run."
+      },
+      {
+        "kind": "warn",
         "text": "The configuration changed after this run started. New prompts use the latest one. Saved drafts keep what they were built with."
       }
     ],
     "activity": [
+      {
+        "at": "2026-12-26T05:00:00Z",
+        "by": "Rajesh V",
+        "role": "Project admin",
+        "text": "deactivated the run"
+      },
       {
         "at": "2026-12-25T04:42:00Z",
         "by": "Rajesh V",
@@ -187,7 +197,7 @@
     },
     "delete": {
       "ok": false,
-      "why": "RAM shows this run. Publish another run first."
+      "why": "RAM shows RUN-003. It can be deleted after another run was published."
     }
   }
 }

@@ -92,7 +92,7 @@ The lines show meaning. They are not foreign keys. `project` belongs to `01_proj
 
 ## How each rule is kept
 
-All rules are in the service (ADR-010). The last column names the function that decides. Each has a test that sends the forbidden request.
+All rules are in the service (ADR-010). The last column names the function that decides. Each rule that forbids something has a test that sends the forbidden request.
 
 | Rule | How | Where |
 |---|---|---|
@@ -383,7 +383,7 @@ Other requests wait while a project gets another customer. This is accepted, bec
 4. Publishing.
 5. Deleting.
 6. Comparing.
-7. The key flow in Edge and Chrome.
+7. The key flow in Edge and Chrome, with SIA as a process of its own. Its documents come from the test stage while SIA is stopped, so the process has nothing of the tests in it.
 
 The [stories](../../../03_coding/stories.md#runs) follow this order.
 
@@ -391,10 +391,12 @@ The [stories](../../../03_coding/stories.md#runs) follow this order.
 
 | Capability | Brings |
 |---|---|
-| `05_vision` | The first documents outside of tests, the link from a chunk to its page, and the page part of RULE-RUN-08: typed text stays when the run was deactivated |
+| `05_vision` | The first documents outside of tests, the link from a chunk to its page, and the page part of RULE-RUN-08: typed text stays when the run was deactivated. Prompts with the latest configuration (RULE-RUN-12), and buttons for saving that are off without an active run |
 | `06_usage` | Tokens and cost on the run page and in the comparison |
 | `07_dashboard` | RAM reads the file and shows the run. "Open in RAM", with the address of RAM |
 | `08_configuration` | "Models and routing" |
+| `10_review` | Reviews: saved only into the active run, and deleted with their run |
+| `15_quality` | The notice about a no-go on the active run |
 | `03_activity-log`, the rest | The link to all activity of a run, and the history in a publish |
 | `13_artifact` | Reading earlier revisions of a document |
 
@@ -418,6 +420,8 @@ Changed on 27 December 2026, as approved by Rajesh Verma with story 7 of the cod
 Changed on 28 December 2026, after decisions of Rajesh Verma on the database: tables without rules and with the common columns, the active run as `is_active`, the row of a deleted run stays, `run_counter` and `run_file_removal` are gone, and features instead of roles.
 
 Changed on 29 December 2026, after the design check before story 25, as approved by Rajesh Verma: addresses with the project, archived projects and repeats, locked features, the folder of each file and how its writing ended, a publish that hangs or fails, [after a restore](#after-a-restore), older files in the exchange folder, and what waits for other capabilities. In the contract: the status of a chunk when reading a document, no earlier revisions there, and the text for a missing purpose.
+
+Changed on 30 December 2026 with story 35: what `10_review` and `15_quality` bring, in the [order of building](#order-of-building). In the contract: 400 for wrong values, which SIA always gave, and examples with the words, notices and entries of SIA.
 
 Changed on 30 December 2026 with story 33: [deleting](#deleting) with its order, its repeat, what the answer promises and the nightly look, deleting on the [pages](#pages-and-the-project-selector), and the measured speed. In the contract: `files_not_checked`.
 

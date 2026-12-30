@@ -71,6 +71,8 @@ From top to bottom:
 5. **Configuration:** project profile, compliance packs, models and routing, each when the run started and now, marked "Changed" or "Same". Models and routing are there once they can be configured. A plain save of the project counts as a change, so the date is shown too. A line explains "Same" with two revisions, and "Changed" with the same date twice.
 6. **Recent activity:** the latest eight entries, and a link to all entries of this run in [Activity](../../03_activity-log/01_ux/EXPERIENCE.md#activity-in-sia).
 
+What needs another capability comes with it, for example "Open in RAM", the notice about a no-go and the link to all activity: see [what waits](../../../02_design/02_run/01_solution/solution.md#order-of-building).
+
 ## Publishing
 
 - "Publish" asks first. It lists the documents, and says how many chunks are validated, how many are not, how many have no text yet, and which run it replaces in RAM.
@@ -90,7 +92,7 @@ From top to bottom:
 ## Comparing
 
 - The lower number is always on the left.
-- **At a glance:** purpose, status, start, documents, chunks validated, tokens and cost, and the configuration each run started with. Tokens and cost are shown to internal roles only (USE-07).
+- **At a glance:** purpose, status, start, documents, chunks validated, tokens and cost, and the configuration each run started with. Tokens and cost are there once they are measured, and shown to internal roles only (USE-07).
 - **Chunks:** by document, each marked "Same text", "Different text", "Text only in RUN-003" or "No text to compare". Opening one shows both texts and statuses side by side.
 - "Hide chunks with the same text" leaves the differences. A document without any then says "Every chunk has the same text."
 - A part of the configuration that a run does not have says "Not recorded".

@@ -23,6 +23,7 @@ paths:
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
       responses:
         '200': { description: The runs, content: { application/json: { schema: { $ref: '#/components/schemas/RunListAnswer' } } } }
+        '400': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
     post:
       operationId: startRun
@@ -57,6 +58,7 @@ paths:
         - { name: version, in: query, required: true, schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' } }
       responses:
         '200': { description: Deleted, content: { application/json: { schema: { $ref: '#/components/schemas/DeletedAnswer' } } } }
+        '400': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
@@ -72,6 +74,7 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ActivateRun' } } } }
       responses:
         '200': { $ref: '#/components/responses/Run' }
+        '400': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
@@ -87,6 +90,7 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DeactivateRun' } } } }
       responses:
         '200': { $ref: '#/components/responses/Run' }
+        '400': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
@@ -102,6 +106,7 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PublishRun' } } } }
       responses:
         '202': { $ref: '#/components/responses/Run' }
+        '400': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }

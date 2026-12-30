@@ -177,6 +177,8 @@ Browser code is in a folder `browser` of each part. `pages.mjs` makes the pages 
 
 `npm run check` looks for all of this. Tests in Edge and Chrome use `01_tests/browser.mjs`. A browser that is not installed is left out.
 
+**The key flow of a capability** (`flow-edge.browser-test.mjs`, `flow-chrome.browser-test.mjs`) runs with SIA as a process of its own, only with the keyboard, on a wide screen in light and on a phone in dark. What the flows share is in `01_project/01_tests/flow.mjs`. Only one process can open the database. So what colleagues do meanwhile, or a stage that is not built yet, happens while SIA is stopped: the test opens the database with the same modules, saves by their rules and closes it. After its start SIA does the jobs that wait. See `meanwhile` in `02_run/01_tests/key-flow.mjs`.
+
 **How long a browser test waits:** a page has 20 seconds. The time between the answer of the server and the moment the browser shows the page does not count. This holds for all pages of the same browser, because the others wait too. The browser starts a program for the page then, and on a computer that checks every program this took up to 48 seconds. That time has its own limit of 100 seconds and its own message. Each address that a test opens can start a program, so a test opens few.
 
 ## Routes

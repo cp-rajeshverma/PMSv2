@@ -28,6 +28,7 @@
 - [ ] **Run the short parts of `npm run check` before the review:** format, SQL and module borders. Otherwise a broken rule is found only after the browser tests, and the full check runs twice.
 - [ ] **Run both browser files of a capability before `npm run check`:** in Edge and in Chrome. They show a wrong test in a few minutes, and the full check is not started for nothing.
 - [ ] **Do not filter browser tests by name, run the whole file:** the tests of one file are inside a test named Edge or Chrome, so a filter does not reach them and still reports "passed". Look at how many tests ran.
+- [ ] **A browser test never waits for something that the page shows only for a moment, and does steps that belong together in one go:** on a slow computer the moment is over before the test looks. Two full checks of story 35 failed that way, although the pages were right.
 - [ ] **Verify coding CLI hooks & versions:**
   - [ ] Confirm `antigravity` (`agy >= 1.1.3`), `claude` (`>= 2.1.78` if used, for `StopFailure` hook support), and/or `gemini` (`>= 0.46`) are installed on `PATH`.
   - [ ] Complete one-time interactive trust/authentication per CLI (`agy`, `claude`, `gemini`) so headless/spawned sessions do not hang on first-run dialogs.

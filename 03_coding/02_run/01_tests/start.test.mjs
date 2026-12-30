@@ -2,7 +2,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PEOPLE } from '../../01_project/01_tests/place.mjs';
+import contract from '../02_code/sia/server/contract.json' with { type: 'json' };
 import { runsOf } from './place.mjs';
+import { publishesOf } from './publishing.mjs';
+import { DOCUMENT, stageOf } from './stage.mjs';
 
 const { meera, rajesh, elena, tom } = PEOPLE;
 const KEY = 'key-of-this-form-1';
@@ -30,6 +33,23 @@ test('BR-RUN-01, RULE-RUN-03, RULE-RUN-04: each run has its own number and row, 
   create({ code: 'OTHER', title: 'Other' }, person(meera, 'Platform admin'));
   approve('OTHER');
   assert.equal((await started('Elsewhere', null, { by: meera, code: 'OTHER' })).data.run, 'RUN-001');
+});
+
+test('RULE-RUN-04: a new run takes over no document of the run that it replaces, or of an earlier one', async (t) => {
+  const place = await runsOf(t);
+  const { started, rows, runs } = place;
+  const { save, set } = stageOf(place);
+  const TABLES = ['document', 'document_chunk', 'chunk_text', 'document_file', 'run_publish'];
+  await started('One');
+  save('A', 'Of the first');
+  set('A', 'validated');
+  await started('Two', 'RUN-001');
+  save('B', 'Of the second', { run: 'RUN-002' });
+  const before = TABLES.map(rows);
+  const { data } = await started('Three', 'RUN-002');
+  assert.deepEqual([data.documents, data.progress.documents, data.changes], [[], 0, 0]);
+  assert.deepEqual(TABLES.map(rows), before);
+  for (const chunk of ['A', 'B']) assert.equal(runs.readChunk('SDC', 'RUN-003', DOCUMENT, chunk), null);
 });
 
 test('RULE-RUN-03: the number of a deleted run is never used again', async (t) => {
@@ -69,6 +89,25 @@ test('BR-RUN-02, RULE-RUN-02: a run without a purpose, or with one that nobody c
   }
   assert.equal((await started('x'.repeat(200))).data.purpose.length, 200);
   assert.equal((await started('  Shorter   BRD chunks ', 'RUN-001')).data.purpose, 'Shorter BRD chunks');
+});
+
+test('RULE-RUN-02: the purpose is not changed later: only starting takes one, and nothing that happens to a run touches it', async (t) => {
+  const takesPurpose = Object.entries(contract.operations).filter(([, { body = {} }]) => body.properties?.purpose);
+  assert.deepEqual(
+    takesPurpose.map(([name]) => name),
+    ['startRun'],
+  );
+  const place = await publishesOf(t);
+  const { started, activate, deactivate, switched, published, save, step, rows } = place;
+  const purposes = () => rows('run').map(({ purpose }) => purpose);
+  await published();
+  await started('Second', 'RUN-001');
+  await switched(activate, 'RUN-001');
+  save('B', 'More');
+  await switched(deactivate, 'RUN-001');
+  assert.equal((await step('archive')).status, 200);
+  assert.equal((await step('restore')).status, 200);
+  assert.deepEqual(purposes(), ['Attempt 1', 'Second']);
 });
 
 test('RULE-RUN-01, BR-PRJ-11: a run starts only in an approved project, whoever asks', async (t) => {
@@ -135,6 +174,12 @@ test('RULE-RUN-05: profile and packs in force at the start are kept, and no late
       ['r0.3, saved 27 Dec 2026', false],
       ['DPDP r0.1', false],
     ],
+  );
+  // And the earlier one still says what it started with, not what this one did.
+  const ofFirst = (await get('/RUN-001')).body.data.configuration;
+  assert.deepEqual(
+    ofFirst.map(({ at_start }) => at_start),
+    [profile.at_start, packs.at_start],
   );
   assert.equal(database.get('SELECT count(*) AS n FROM run_configuration').n, 4);
 });
