@@ -39,7 +39,7 @@ export function counting({ database, now, projects, runs, requireOffered, newMar
     /**
      * Adds one estimated entry, or nothing when it is there already or the project is archived. For every stage with copy and
      * paste. person: { id }. given: { code, run: RUN-003, also an inactive one, stage, use_case: the outcome, type, subtype,
-     * text: what was done, prompt: { name, characters }, answer: { content: cleaned, characters }, model: its code or null,
+     * text: what was done, prompt: { name, basis: a text that differs when it was made from something else, characters }, answer: { content: cleaned, characters }, model: its code or null,
      * made_at: when SIA made the prompt, or undefined }.
      */
     countAnswer(person, given) {
@@ -48,7 +48,7 @@ export function counting({ database, now, projects, runs, requireOffered, newMar
       // A record of its own (S06-1), and no change of the work. So it has no entry in the activity log.
       database.housekeeping((transaction) => {
         const project = openProject(code);
-        const mark = markOf(run, prompt.name, answer.content);
+        const mark = markOf(run, prompt.name, prompt.basis, answer.content);
         if (!project || store.hasMark(transaction, project.id, mark)) return;
         const at = timeText(now());
         const from = beginningOf(made, at);

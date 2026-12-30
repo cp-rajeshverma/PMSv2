@@ -96,6 +96,7 @@ const tests = [
             'SDC',
             { note: 'Logged afterwards' },
             { cost: null, model: 'Other', ended_at: '2026-12-01T10:31:00Z' },
+            { source: 'estimated', ended_at: '2026-12-01T10:29:00Z' },
           );
           characters = await count('A', { model: OPUS });
           await count('B');
@@ -118,6 +119,8 @@ const tests = [
       const kinds = 'Measured. Input 12, written to the cache 1,000, read from the cache 20,000, output 300.';
       assert.equal(how[2], `${kinds}No price was known.`);
       assert.equal(how[3], `${kinds}The cost came with the token log.Note: Logged afterwards`);
+      const logged = kinds.replace('Measured.', 'Estimated in the token log.');
+      assert.equal(how[4], `${logged}The cost came with the token log.`);
       assert.match((await tiles())[0], / of them estimated$/);
       assert.deepEqual(problems, []);
     },

@@ -72,7 +72,7 @@ Adding a measured entry comes with the first call that SIA makes itself (S02-7).
 
 - **`run_number`, not the id of the run:** the row of a deleted run stays in `run`, so its status can always be asked for. Nothing is registered for `remove`. That alone keeps RULE-RUN-19.
 - **Another customer:** the service registers with `onCustomerChange` of the project service and changes `org_id` of `usage` in the same transaction.
-- **`mark`** makes an entry unique in its project. For an answer it is a hash of the run, the name of the prompt and the answer after the cleaning of `read-answer.mjs`. For a line of the token log it is a hash of session, from, to, provider, model and version, as they stand in the file. The answer cannot be read from the hash.
+- **`mark`** makes an entry unique in its project. For an answer it is a hash of the run, the name of the prompt, what the prompt was made from, and the answer after the cleaning of `read-answer.mjs`. What it was made from is `inputs`, `template` and `configuration` of `made_from`, without the time. So the same words, for example "no questions", count again when somebody asked with other answers, and a request that is sent again counts once. For a line of the token log it is a hash of session, from, to, provider, model and version, as they stand in the file. The answer cannot be read from the hash.
 - **Money** is whole millionths of a dollar. A price is stored for a million tokens: $4 is 4,000,000.
 - **Personal data (S04-9):** `created_by`, the internal number of the person. Prompts and answers are not stored, only their length.
 
@@ -212,7 +212,7 @@ npm run token-log -- ...          the same two in a build
 ```
 
 1. **Read the file** before the database is opened: at most 20 MB, UTF-8, exactly the 22 columns of `log-usage.mjs`. The reader goes through the text once, character by character. It knows quotation marks and line breaks inside them.
-2. **Check every line:** two times in order, whole numbers, `tokens_consumed` is the sum of the four kinds, an amount with at most six decimal places or nothing, `measured` or `estimated`, a session, a type that has a stage, no line twice. All mistakes are named with their line, and nothing is loaded.
+2. **Check every line:** two times in order, whole numbers, `tokens_consumed` is the sum of the four kinds, an amount with at most six decimal places or nothing, `measured` or `estimated`, a session, a type that has a stage, no line twice. Days have to exist, and the file has to end with a line break, as `log-usage.mjs` writes it: a file that was cut off inside its last note would look complete. All mistakes are named with their line, and nothing is loaded.
 3. **Show** how many lines are new, there already, or there with other content, and tokens and cost for each stage. Also the customer and application that the file names, beside those of the project, so that a wrong project is seen.
 4. **With `--import`** add the new ones in one change, with one entry in the activity log.
 

@@ -57,7 +57,7 @@ test('BR-USE-14, RULE-USE-21, S03-10: the published runs one by one and the othe
   count('RUN-003', '19T09:05', '19T09:12', { ...MISSING, prompt: 4774, answer: 600 });
   count('RUN-003', '19T10:10', '19T10:15', { model: null });
   count('RUN-003', '19T11:20', '19T11:25', { ...CHUNK('B'), answer: 5400 });
-  const { entries } = readTokenLog([LOG[0], LOG[2], LOG[3]].join('\n'));
+  const { entries } = readTokenLog([LOG[0], LOG[2], LOG[3], ''].join('\n'));
   usage.loadTokenLog('SDC', entries, { reason: 'Decided' });
   at('2026-12-27T10:00:00Z');
   await deleteSecond();

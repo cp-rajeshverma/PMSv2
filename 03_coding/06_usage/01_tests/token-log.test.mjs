@@ -159,6 +159,8 @@ test('RULE-USE-23: with one wrong line nothing is loaded, and every mistake is n
   const wrong = [
     [{ from: '2026-12-24 18:00' }, /"from" is no time/],
     [{ to: '2026-02-30T25:00:00Z' }, /"to" is no time/],
+    [{ from: '2026-02-30T10:00:00Z', to: '2026-03-04T10:00:00Z' }, /"from" is no time/], // no such day
+    [{ to: '2026-12-24T24:00:00Z' }, /"to" is no time/],
     [{ to: '2026-12-24T17:00:00Z' }, /"to" is before "from"/],
     [{ requests: '0' }, /"requests" is 0/],
     [{ requests: '1.5' }, /"requests" is no whole number/],
@@ -208,13 +210,13 @@ test('RULE-USE-23: another table, half a file or signs in the wrong place are re
   assert.match(first(`${HEAD}\n${lineOf()}x"y`), /^Line 2: .*wrong place/);
   assert.match(first(`${HEAD}\n"a"b`), /^Line 2: .*wrong place/);
   assert.match(first(TEXT.slice(0, -120)), /^Line \d+: /);
-  for (const good of [
-    `\n${logOf(lineOf())}\n\n`,
-    logOf(lineOf()).replaceAll('\n', '\r\n'),
-    logOf(lineOf()).trimEnd(),
-    HEAD,
-  ])
+  for (const good of [`\n${logOf(lineOf())}\n\n`, logOf(lineOf()).replaceAll('\n', '\r\n'), `${HEAD}\n`])
     assert.deepEqual(readTokenLog(good).mistakes, []);
+  // Cut off inside the last note it would look complete, and what is loaded once never changes.
+  assert.match(
+    first(logOf(lineOf({ note: 'Logged afterwards' })).slice(0, -8)),
+    /^Line 2: the file ends without a line break/,
+  );
 });
 
 test('S07-1: no text keeps the reader busy, whatever is repeated in it', () => {

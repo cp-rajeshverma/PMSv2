@@ -191,7 +191,7 @@ components:
             output: { $ref: 'common.yaml#/components/schemas/Tokens' }
         total: { $ref: 'common.yaml#/components/schemas/Tokens' }
         estimate:
-          description: 'What an estimate was calculated from. Null: measured'
+          description: 'What an estimate was calculated from. Null: measured, or estimated in the token log'
           anyOf:
             - type: 'null'
             - type: object

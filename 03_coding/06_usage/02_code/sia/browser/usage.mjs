@@ -148,10 +148,10 @@ function entryRow(code, entry, stages) {
 }
 
 /** RULE-USE-10: everybody can calculate an estimate again, and knows what is not in it. */
-function howCounted({ estimate, tokens, model, cost, rates, note }) {
+function howCounted({ source, estimate, tokens, model, cost, rates, note }) {
   const price = rates && html`<p>Price then: $${rates.input} in and $${rates.output} out for a million tokens.</p>`;
   if (!estimate)
-    return html`<p>Measured. Input ${numberOf(tokens.input)}, written to the cache ${numberOf(tokens.cache_write)}, read from the cache ${numberOf(tokens.cache_read)}, output ${numberOf(tokens.output)}.</p>${
+    return html`<p>${source === 'measured' ? 'Measured' : 'Estimated in the token log'}. Input ${numberOf(tokens.input)}, written to the cache ${numberOf(tokens.cache_write)}, read from the cache ${numberOf(tokens.cache_read)}, output ${numberOf(tokens.output)}.</p>${
       price || (cost ? html`<p>The cost came with the token log.</p>` : html`<p>No price was known.</p>`)
     }${note && html`<p>Note: ${note}</p>`}`;
   const { prompt_characters: prompt, answer_characters: answer, characters_per_token: each } = estimate;

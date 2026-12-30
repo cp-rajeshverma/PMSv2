@@ -68,8 +68,10 @@ function rowsIn(text) {
       if (text[at] !== ',') break;
       at += 1;
     }
+    // Cut off inside its last value a line looks complete, and an entry never changes (RULE-USE-24).
+    if (at >= text.length) return stop('the file ends without a line break, so its end can be missing.');
     if (text[at] === '\r' && text[at + 1] === '\n') at += 1;
-    if (at < text.length && text[at] !== '\n') return stop('a quotation mark or a line break is in the wrong place.');
+    if (text[at] !== '\n') return stop('a quotation mark or a line break is in the wrong place.');
     at += 1;
     line += 1;
     if (row.cells.length > 1 || row.cells[0] !== '') rows.push(row); // an empty line says nothing
@@ -77,7 +79,11 @@ function rowsIn(text) {
   return { rows };
 }
 
-const isTime = (text) => TIME.test(text) && !Number.isNaN(Date.parse(text));
+/** Date.parse makes 2 March out of 30 February, and the next day out of 24:00. */
+function isTime(text) {
+  const time = TIME.test(text) ? Date.parse(text) : Number.NaN;
+  return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 19) === text.slice(0, 19);
+}
 
 /** What is wrong with the values of a line. */
 function mistakesOf(value) {

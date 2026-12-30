@@ -8,6 +8,7 @@ import { HAIKU, meera, NEW_MODEL, paul, TABLES, usageOf } from './place.mjs';
 const LINE = [
   'date,from,to,activity_type,activity_subtype,activity_text,provider,model,model_version,customer,application,use_case,requests,input,cache_write,cache_read,output,tokens_consumed,cost_usd,source,session,note',
   '2026-12-24,2026-12-24T18:00:00Z,2026-12-24T19:00:00Z,Coding,x,Built it,,,,,,,1,1,0,0,1,2,,measured,s,',
+  '',
 ].join('\n');
 /** One for each action. A new action without one here fails the test. */
 const TRIES = {

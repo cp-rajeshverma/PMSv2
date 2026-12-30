@@ -14,6 +14,10 @@ import { answerFirst } from './words.mjs';
 const MISSING = 'missing';
 const CORRECT = 'Correct the blocking problem first.';
 
+/** What makes it another prompt: other answers, texts, template or project, but not the time. As a text, in one order. */
+const basisOf = ({ inputs, template, configuration }) =>
+  JSON.stringify([Object.entries(inputs).sort(), template, Object.entries(configuration).sort()]);
+
 const refuse = (code, message) => {
   throw new Refusal(422, code, message);
 };
@@ -109,7 +113,7 @@ export function asking({ database, now, projects, runs, library, usage, reading,
       : { type: 'Questions', subtype: 'What is missing', text: `Asked what is missing in the ${title.toLowerCase()}` };
     usage.countAnswer(person, {
       ...{ code, run, stage, use_case: title, ...about, model, made_at: made_from.at },
-      prompt: { name: prompt, characters: charactersOf(text) },
+      prompt: { name: prompt, basis: basisOf(made_from), characters: charactersOf(text) },
       answer: { content: cleanDraft(content), characters: charactersOf(content) },
     });
   };

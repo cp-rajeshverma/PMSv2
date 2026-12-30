@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { answerOf, TEXTS } from '../../05_vision/01_tests/drafting.mjs';
+import { answersOf } from '../../05_vision/01_tests/place.mjs';
 import { asRows, HAIKU, OPUS, rajesh, tom, usageOf } from './place.mjs';
 
 const MISSING_ANSWER = '=== SIA QUESTIONS ===\n[]\n=== SIA END ===';
@@ -94,6 +95,25 @@ test('RULE-USE-02: the same answer to the same prompt counts once in a run, whoe
     place.rows().map((row) => row.run_number),
     [1, 1, 1, 2, 2],
   );
+});
+
+test('RULE-USE-02, RULE-USE-01: the same words are another answer when the prompt was made from something else', async (t) => {
+  const place = await usageOf(t);
+  const ask = async () => (await place.prompt({ by: rajesh })).body.data.made_from;
+  const first = await ask();
+  const paste = (made_from) => pasting(place, 'missing', MISSING_ANSWER, { made_from });
+  await paste(first);
+  await place.save({ answers: answersOf({ Q01: 'Another problem than before' }) }, { by: rajesh });
+  const second = await ask();
+  assert.notDeepEqual(second.inputs, first.inputs);
+  await paste(second);
+  assert.equal(place.rows().length, 2);
+  // Sent again after a lost answer, or asked again without a change: neither is another one, whatever time it was.
+  await paste(first);
+  await paste({ ...second, inputs: Object.fromEntries(Object.entries(second.inputs).reverse()) });
+  place.wait(5);
+  await paste(await ask());
+  assert.equal(place.rows().length, 2);
 });
 
 test('RULE-USE-03: what could not be read, belongs elsewhere or was corrected by hand does not count', async (t) => {

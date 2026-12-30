@@ -431,6 +431,8 @@ Decided while stories 40 and 41 were built, on 30 December 2026, and reported to
 | 40 | A wrong field deeper than two levels is named with its whole path, `price.rates.input`. Otherwise both inputs of a price would have the same name |
 | 40 | A run or a stage without entries is ignored as a filter, as the contract says. The kind never is, because "Measured" can have no entry |
 | 40 | The characters of an answer are those of the whole pasted text with even line breaks. Its hash is made from the cleaned text, so the same answer with other line breaks is counted once |
+| 40 | The same words count again when the prompt was made from something else, for example when nothing was missing twice, with other answers |
+| 40 | A token log that does not end with a line break is refused, because its end can be missing |
 | 40 | The nightly look also reports entries whose run was never there |
 | 41 | The filters and the page stand in the address, `#/projects/SDC/usage/run=RUN-003&stage=0`, so it can be sent to a colleague. What is wrong there or has no entries is ignored and the address corrected. A filter adds no step to the history of the browser |
 | 41 | Without a match the cost says "None" and not "No price", because there is no entry that could have one |
