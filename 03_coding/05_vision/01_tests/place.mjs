@@ -74,7 +74,7 @@ export async function visionOf(t, { isStarted = true, ...given } = {}) {
   let forms = 0;
   const newKey = () => {
     forms += 1;
-    return `key-of-a-form-${forms}`;
+    return `key-of-a-vision-form-${forms}`;
   };
   /** One request to the vision of a run. */
   const ask = (method, path, { by = PEOPLE.tom, run = 'RUN-001', code = 'SDC', ...more } = {}) =>
@@ -139,7 +139,21 @@ export async function visionOf(t, { isStarted = true, ...given } = {}) {
   /** Entries of the activity log about the vision. */
   const visionEntries = () => place.entries().filter(({ action }) => action.startsWith('vision_'));
   const archive = () => setProject('is_active = 0');
-  const own = { ask, read, open, put, takeOver, addLater, years, prompt, check, save, stored, archive };
+  const own = {
+    saveProject: place.save,
+    ask,
+    read,
+    open,
+    put,
+    takeOver,
+    addLater,
+    years,
+    prompt,
+    check,
+    save,
+    stored,
+    archive,
+  };
   return { ...place, ...own, visionRows: rows, visionEntries, everything, refused };
 }
 
