@@ -84,3 +84,8 @@ test('RULE-VIS-07, RULE-VIS-08: a figure or a growth outside the limits is refus
   assert.equal((await years(500, Array(30).fill(0))).status, 200);
   assert.equal((await refused(() => years(15, Array(31).fill(1))))[0], 400);
 });
+
+test('RULE-VIS-07: a backslash that a person typed before a line does not end its cell', () => {
+  const table = tableOfFirstYear([row('VOL-01', 'a\\|b', { who: 'C:\\', normal: 1 })]);
+  assert.equal(table.split('\n').at(-1), String.raw`| VOL-01 | a\\\|b | C:\\ | 1 | | |`);
+});

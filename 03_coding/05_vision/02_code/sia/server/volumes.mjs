@@ -15,8 +15,8 @@ export function fiveYears(figure, growth) {
   });
 }
 
-/** A text of a person cannot end its cell. */
-const cell = (value) => String(value ?? '').replaceAll('|', '\\|');
+/** A text of a person cannot end its cell, also not with a backslash of its own before the line. */
+const cell = (value) => String(value ?? '').replace(/[\\|]/g, '\\$&');
 const line = (cells) => `|${cells.map((value) => (cell(value) === '' ? ' ' : ` ${cell(value)} `)).join('|')}|`;
 
 function table(columns, rows) {
