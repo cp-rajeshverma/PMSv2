@@ -64,7 +64,7 @@ A module that is built later registers what it adds. The run module asks all of 
 | A part of a publish, with its own schema. It may have a [second step](#publishing) | Reviews, open questions, [activity](../../03_activity-log/01_solution/solution.md#publishing) |
 | Work inside the deleting transaction: `remove(transaction, { run: its id })`. When it fails, the run is not deleted. It cannot wait for anything | Answers and reviews go with the run |
 
-Today a part of a publish and `remove` can be registered. The others come with the first module that needs them, each under a name of its own next to `publish`. The page of a chunk comes with `05_vision`, see [what changes here](../../05_vision/01_solution/solution.md#what-changes-in-02_run).
+Today a part of a publish, `remove` and `page`, the page of a chunk, can be registered. The others come with the first module that needs them, each under a name of its own next to `publish`. What `05_vision` added is in [what changes here](../../05_vision/01_solution/solution.md#what-changes-in-02_run).
 
 Until `06_usage` exists, a run shows no usage. Until `08_configuration` has models, a run has no part "Models and routing". Runs that started before then never get one.
 
@@ -444,7 +444,7 @@ Changed on 29 December 2026 with story 26: [activating and deactivating](#activa
 
 Changed on 29 December 2026 with story 25: [starting](#starting), the day and the packs in the [configuration](#configuration), and the time of the nightly look. In the contract: 404 for starting a run, as every other route of a project has it.
 
-Changed on 30 December 2026 with the design of `05_vision`, as approved by Rajesh Verma: the run module holds the [open questions](../../05_vision/01_solution/solution.md#open-questions-as-records) of all documents, and what `05_vision` [adds here](../../05_vision/01_solution/solution.md#what-changes-in-02_run). In the contract: `page` of a chunk and `questions` of a document, both not in every answer, and a second contract, `questions.yaml`. Story 36 built `placeOf`, `hasRun` and `remove`. The rest is not built yet.
+Changed on 30 December 2026 with the design of `05_vision`, as approved by Rajesh Verma: the run module holds the [open questions](../../05_vision/01_solution/solution.md#open-questions-as-records) of all documents, and what `05_vision` [adds here](../../05_vision/01_solution/solution.md#what-changes-in-02_run). In the contract: `page` of a chunk and `questions` of a document, both not in every answer, and a second contract, `questions.yaml`. Story 36 built `placeOf`, `hasRun` and `remove`. Story 38 built the rest, and `chunkStates` and `built_with` of `readChunk` in addition.
 
 ## Open questions
 
