@@ -204,6 +204,7 @@ export async function siteOf(
   const chunks = { chunkNow, promptNow, textFor, answerFor, saveChunkAs, validate, questionsNow, changeQuestionAs };
   const doing = {
     ...chunks,
+    sendAs: send, // any request of a colleague to the vision of a run
     startRun,
     activateRun,
     deactivateRun,

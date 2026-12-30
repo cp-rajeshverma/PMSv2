@@ -99,7 +99,7 @@ export const comparePageTests = ({ siteOf, people: { meera, rajesh, tom } }) => 
       },
     ],
     [
-      'RUN-07, BR-RUN-08, RULE-RUN-21: the comparison shows both runs at a glance and each chunk with its result, without scores, tokens or cost',
+      'RUN-07, BR-RUN-08, RULE-RUN-21: the comparison shows both runs at a glance and each chunk with its result, without scores, and what each used',
       async (t) => {
         const site = await onRuns(t, { part: BOTH, title: TITLE });
         const { texts, text, read, shownChunks, click } = site;
@@ -111,12 +111,13 @@ export const comparePageTests = ({ siteOf, people: { meera, rajesh, tom } }) => 
           `Started${TIME}${TIME}`,
           'Documents21',
           'Chunks validated1 of 50 of 3',
+          'UsageNot measured yetNot measured yet',
           `Project profiler0\\.1, saved ${DAY}r0\\.1, saved ${DAY}`,
           'Compliance packsNoneNone',
         ].entries())
           assert.match(rows[index], new RegExp(`^${wanted}$`));
-        assert.equal(rows.length, 7);
-        assert.doesNotMatch(await text('#view'), /usage|token|cost|score/i);
+        assert.equal(rows.length, 8);
+        assert.doesNotMatch(await text('#view'), /score/i);
         assert.equal(await text('[data-count]'), 'Chunks: 1 different, 1 the same, 1 only in one run.');
         assert.deepEqual(await texts('[data-document] > h2, [data-document] > p:not([hidden])'), [
           ...['Vision SDC-VISION-001', 'RUN-001: r0.1 · RUN-002: r0.1'],

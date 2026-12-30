@@ -19,8 +19,8 @@ export const scopeButtons = (isAllowed, { isAll }) =>
   isAllowed &&
   html`<div class="row above"><span class="seg" role="group" aria-label="Which projects">${
     (!isAll || usageHome()) &&
-    html`<button type="button" data-scope="one" aria-pressed="${!isAll}">This project</button>`
-  }<button type="button" data-scope="all" aria-pressed="${isAll}">All projects</button></span></div>`;
+    html`<button type="button" data-scope="one" aria-pressed="${String(!isAll)}">This project</button>`
+  }<button type="button" data-scope="all" aria-pressed="${String(isAll)}">All projects</button></span></div>`;
 
 export function startScope(view) {
   for (const button of view.querySelectorAll('[data-scope][aria-pressed=false]'))
