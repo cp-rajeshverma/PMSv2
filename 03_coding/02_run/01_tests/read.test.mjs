@@ -5,7 +5,6 @@ import { PEOPLE } from '../../01_project/01_tests/place.mjs';
 import { runsOf } from './place.mjs';
 
 const { meera, rajesh, elena, paul, tom } = PEOPLE;
-const NOT_YET = { ok: false, why: 'SIA cannot do this yet.' };
 
 test('an approved project without a run has an empty list, and says that one can be started', async (t) => {
   const { get } = await runsOf(t);
@@ -21,8 +20,8 @@ test('BR-RUN-01, BR-RUN-02: the list has every run with its purpose, the newest 
   await started('Two', 'RUN-001');
   const { body } = await get('');
   const nothing = { in_ram: false, progress: { documents: 0, chunks: 0, validated: 0 } };
-  const publish = (why) => ({ publish: { ok: false, why }, delete: NOT_YET });
-  const EMPTY = publish('There is nothing to publish before the first document is saved.');
+  const EMPTY = { ok: false, why: 'There is nothing to publish before the first document is saved.' };
+  const NEVER = { ok: false, why: 'An active run cannot be deleted.' };
   const ACTIVE = { ok: false, why: 'The run is already active.' };
   const INACTIVE = { ok: false, why: 'The run is not active.' };
   assert.deepEqual(body.data, [
@@ -33,7 +32,7 @@ test('BR-RUN-01, BR-RUN-02: the list has every run with its purpose, the newest 
       ...nothing,
       started_at: '2026-12-27T10:01:00Z',
       version: 1,
-      can: { activate: ACTIVE, deactivate: { ok: true }, ...EMPTY },
+      can: { activate: ACTIVE, deactivate: { ok: true }, publish: EMPTY, delete: NEVER },
     },
     {
       run: 'RUN-001',
@@ -42,7 +41,10 @@ test('BR-RUN-01, BR-RUN-02: the list has every run with its purpose, the newest 
       ...nothing,
       started_at: '2026-12-27T10:00:00Z',
       version: 2,
-      can: { activate: { ok: true }, deactivate: INACTIVE, ...publish('Only the active run can be published.') },
+      can: {
+        ...{ activate: { ok: true }, deactivate: INACTIVE },
+        ...{ publish: { ok: false, why: 'Only the active run can be published.' }, delete: { ok: true } },
+      },
     },
   ]);
   assert.deepEqual([body.active, body.more], ['RUN-002', false]);

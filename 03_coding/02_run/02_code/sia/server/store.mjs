@@ -4,6 +4,12 @@
 export const findRun = (database, project, number) =>
   database.get('SELECT * FROM run WHERE project_id = ? AND number = ? AND deleted_at IS NULL', [project, number]);
 
+/** The same, also when it was deleted. */
+export const findAnyRun = (database, project, number) =>
+  database.get('SELECT * FROM run WHERE project_id = ? AND number = ?', [project, number]);
+
+export const findRunById = (database, id) => database.get('SELECT * FROM run WHERE id = ?', [id]);
+
 export const activeRun = (database, project) =>
   database.get('SELECT * FROM run WHERE project_id = ? AND is_active = 1', [project]);
 
@@ -43,6 +49,23 @@ export const setActive = (transaction, { run, isActive, at, by }) =>
     'UPDATE run SET is_active = :isActive, version = version + 1, changed_at = :at, changed_by = :by WHERE id = :run',
     [{ run, isActive, at, by }],
   );
+
+/**
+ * The run leaves only its row, without its purpose, so its number is never used again (RULE-RUN-03). Its files keep their
+ * rows until the job has removed them, and its publishes keep theirs, because no number of a file is used again either.
+ */
+export function deleteRun(transaction, { run, at, by }) {
+  const chunks = 'SELECT c.id FROM document_chunk c JOIN document d ON d.id = c.document_id WHERE d.run_id = ?';
+  transaction.run(`DELETE FROM chunk_text WHERE chunk_id IN (${chunks})`, [run]);
+  transaction.run('DELETE FROM document_chunk WHERE document_id IN (SELECT id FROM document WHERE run_id = ?)', [run]);
+  transaction.run('DELETE FROM document WHERE run_id = ?', [run]);
+  transaction.run('DELETE FROM run_configuration WHERE run_id = ?', [run]);
+  transaction.run(
+    `UPDATE run SET deleted_at = :at, purpose = '', version = version + 1, changed_at = :at, changed_by = :by
+     WHERE id = :run`,
+    [{ run, at, by }],
+  );
+}
 
 /** Every row of the runs of a project, also of deleted ones. Only org_id: the other columns say who entered what. */
 export function changeOrganization(transaction, { project, org }) {

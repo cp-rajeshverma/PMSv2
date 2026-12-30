@@ -1,5 +1,5 @@
 // The page of one run: how far it is, its documents, what it is based on and what happened last (RUN-04, RUN-05),
-// and publishing it.
+// publishing and deleting it.
 import { ask } from '../../../../00_foundation/02_code/packages/browser/api.mjs';
 import { noticeOf } from '../../../../00_foundation/02_code/packages/browser/form.mjs';
 import { html, show } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
@@ -8,6 +8,7 @@ import { say } from '../../../../00_foundation/02_code/packages/browser/message.
 import { badge } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
 import { askApproved } from '../../../../01_project/02_code/sia/browser/pages.mjs';
+import { deleteButton, startDeleting, whyNoDelete } from './delete.mjs';
 import { crumbsBehindRuns, documentAddress, notFound, noticesAbove, progressText } from './places.mjs';
 import { publishButton, publishedText, startPublishing, tryAgain, waitForPublish, whyNoPublish } from './publish.mjs';
 import { startSwitches, switchButton, whyNoButton } from './switch.mjs';
@@ -24,7 +25,7 @@ export const runPage = (code, run, problem) =>
       return ask(addressOf(code, run));
     },
     page: (answer) => openedPage(code, answer, problem),
-    failed: notFound(code, 'run'),
+    failed: notFound(code, 'run', problem),
   });
 
 const openedPage = (code, answer, problem) => {
@@ -47,7 +48,7 @@ const openedPage = (code, answer, problem) => {
 
 /** What can change while the page is open, each in a place of its own. */
 const partsOf = (code, { data, can }) => ({
-  actions: html`${switchButton({ run: data.run, can }, { activate: 'primary', deactivate: '' })}${publishButton(data, can)}`,
+  actions: html`${deleteButton({ run: data.run, can }, 'danger', 'Delete run')}${switchButton({ run: data.run, can }, { activate: 'primary', deactivate: '' })}${publishButton(data, can)}`,
   notices: noticesOf(data, can),
   summary: summaryOf(data, can),
   why: whyNot(data, can),
@@ -63,6 +64,7 @@ function work(view, page) {
   const { data } = answer;
   startSwitches(view, { code, active: data.active, runOf: () => data, reload });
   startPublishing(view, { code, data, reload });
+  startDeleting(view, { code, runOf: () => data, reload });
   if (data.published.state !== 'waiting') return;
   waitForPublish(view, {
     address: addressOf(code, data.run),
@@ -92,7 +94,9 @@ function showChanges(view, before, now) {
   }
 }
 const isSame = (one, other) =>
-  ['href', 'data-switch', 'data-publish'].every((name) => one.getAttribute(name) === other.getAttribute(name));
+  ['href', 'data-switch', 'data-publish', 'data-delete'].every(
+    (name) => one.getAttribute(name) === other.getAttribute(name),
+  );
 
 /** The notices of the server. The failed publish is the first one that says something went wrong. */
 function noticesOf({ notices, published }, can) {
@@ -109,7 +113,7 @@ const summaryOf = (data, can) => html`<div class="card"><dl class="kv">
 
 /** What nobody can press is not shown. This says who can, or what has to happen first. */
 const whyNot = (data, can) => {
-  const reasons = [...new Set([...whyNoButton(can), ...whyNoPublish(data, can)])];
+  const reasons = [...new Set([...whyNoButton(can), ...whyNoPublish(data, can), ...whyNoDelete([{ can }])])];
   return reasons.length > 0 && html`<p class="small muted above" data-why>${reasons.join(' ')}</p>`;
 };
 

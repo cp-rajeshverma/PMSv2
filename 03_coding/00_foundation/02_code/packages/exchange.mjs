@@ -98,6 +98,9 @@ export function createExchange({ folder, app, log }) {
     }
   };
 
+  /** Two that change the files of one project come one after the other. */
+  const inSeries = (kind, project, change) => oneAtATime(join(folder, own, `${kind} ${project}`), change);
+
   const work = {
     /** At start: makes the own half and tries to write there. The exchange folder itself is never created. */
     async open() {
@@ -137,7 +140,7 @@ export function createExchange({ folder, app, log }) {
       const text = JSON.stringify(content);
       if (Buffer.byteLength(text) > LARGEST) throw unreadable(`${name} is larger than ${LARGEST} bytes`);
       // One after the other: the second one would take the unfinished file of the first for a remainder.
-      await oneAtATime(join(folder, own, `${kind} ${project}`), async () => {
+      await inSeries(kind, project, async () => {
         const path = await ownHalf();
         const taken = () => new FolderProblem('number_taken', `The number of ${name} was used before`);
         const isThere = async () => {
@@ -154,6 +157,36 @@ export function createExchange({ folder, app, log }) {
           log.info('exchange', 'exchange_written', { file: name });
         }
         await removeOld(path, await seriesIn(path, kind, project));
+      });
+    },
+
+    /**
+     * Removes earlier files of a project that nobody needs any more, before 20 newer ones are there. isUnwanted(content):
+     * whether this one goes. The newest one always stays, because the other application reads it. numbers: only these are
+     * looked at. What an attempt to write left goes too. One file that cannot be removed does not stop the others.
+     */
+    async removeEarlier(kind, project, isUnwanted, { numbers } = {}) {
+      await inSeries(kind, project, async () => {
+        const path = await halfNow(own);
+        const series = path ? await seriesIn(path, kind, project) : [];
+        const earlier = series.filter(({ unfinished }) => !unfinished).slice(1);
+        const isUnwantedFile = (name) => (bytes) => {
+          try {
+            return isUnwanted(parse(bytes));
+          } catch (error) {
+            log.warn('exchange', 'exchange_file_not_removed', { file: name, error: error.message }); // nobody knows whose it is
+            return false;
+          }
+        };
+        let problem;
+        const remove = (name, given) =>
+          removeFile(join(path, name), given).catch((error) => {
+            problem ??= error;
+          });
+        for (const { name } of series.filter(({ unfinished }) => unfinished)) await remove(name);
+        for (const { name, number } of earlier)
+          if (!numbers || numbers.includes(number)) await remove(name, { when: isUnwantedFile(name) });
+        if (problem) throw problem;
       });
     },
 

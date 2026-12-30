@@ -13,7 +13,7 @@ import {
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { createExchange } from '../02_code/packages/exchange.mjs';
-import { folderWith } from './folder.mjs';
+import { folderWith, move } from './folder.mjs';
 
 const design = resolve(import.meta.dirname, '../../../02_design');
 const json = (...names) => JSON.parse(readFileSync(join(design, ...names), 'utf8'));
@@ -217,6 +217,51 @@ test('S08-5, S08-6: the own half is made at start, the exchange folder never', a
     () => sia.highestOfEach('run'),
   ])
     await assert.rejects(work, { reason: 'unreachable' });
+});
+
+const ofRun = (code) => (content) => content.run.code === code;
+const numbersOf = (names) => names.map((name) => Number(/(\d{8})\.json/.exec(name)[1]));
+
+test('ADR-003: earlier files that nobody needs go, never the newest one, and only of this project', async (t) => {
+  const { sia, names, root, lines } = setup(t);
+  await sia.removeEarlier('run', 'SIARAM', () => true); // nothing was written yet
+  const other = { run: { ...run.run, code: 'RUN-009' } };
+  for (const sequence of [1, 2, 4]) await publish(sia, sequence);
+  await publish(sia, 3, { project: 'SDC' });
+  await publish(sia, 9, { project: 'SDC' });
+  await publish(sia, 5, other);
+  await publish(sia, 6);
+  await sia.write(list, LIST);
+  put(root, 'run-SIARAM-00000003.json', '{ "half": '); // nobody knows whose it is
+  put(root, 'run-SIARAM-00000007.json.unfinished', '{}');
+  await sia.removeEarlier('run', 'SIARAM', ofRun(run.run.code), { numbers: [2, 5, 6] });
+  assert.deepEqual(numbersOf(names()), [12, 3, 9, 1, 3, 4, 5, 6]);
+  await sia.removeEarlier('run', 'SIARAM', ofRun(run.run.code));
+  assert.deepEqual(numbersOf(names()), [12, 3, 9, 3, 5, 6]);
+  const { event, file, error } = lines.at(-1);
+  assert.deepEqual(
+    [event, file, error],
+    ['exchange_file_not_removed', 'run-SIARAM-00000003.json', 'It is not complete JSON'],
+  );
+});
+
+test('ADR-003: one earlier file that cannot be removed does not stop the others, and the caller is told', async (t) => {
+  const { sia, names, root } = setup(t);
+  for (const sequence of [2, 3]) await publish(sia, sequence);
+  mkdirSync(join(root, 'from-sia', 'run-SIARAM-00000001.json')); // something else in its place
+  await publish(sia, 4, { run: { ...run.run, code: 'RUN-009' } });
+  await assert.rejects(sia.removeEarlier('run', 'SIARAM', ofRun(run.run.code)));
+  assert.deepEqual(numbersOf(names()), [1, 4]);
+});
+
+test('S08-6: without the folder the caller of a removal is told', async (t) => {
+  const { sia, folder, root } = setup(t);
+  await publish(sia, 1);
+  await move(root, join(folder, 'away'));
+  await assert.rejects(
+    sia.removeEarlier('run', 'SIARAM', () => true),
+    { reason: 'unreachable' },
+  );
 });
 
 test('ADR-003: an old file that cannot be removed is only a warning', async (t) => {

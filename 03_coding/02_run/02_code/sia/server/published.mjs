@@ -4,6 +4,7 @@ import { runCode } from './codes.mjs';
 import * as store from './publish-store.mjs';
 
 export const PUBLISH_FEATURE = 'run.publish';
+export const DELETE_FEATURE = 'run.delete';
 /** The kind of the files in the exchange folder: run-SDC-00000007.json. */
 export const KIND = 'run';
 const TIME = 3000; // milliseconds. A person waits for it
@@ -51,8 +52,27 @@ export function publishedRuns({ database, access, exchange, parts }) {
     return undefined;
   };
 
+  /**
+   * Why one run cannot be deleted, as [code, text], or undefined: a function for the rows of a project (RULE-RUN-18). While
+   * nobody knows what RAM shows, that comes before what SIA knows.
+   */
+  const deletionIn = (project, code) => {
+    const { newest, shown, isOnItsWay } = stateOf(project, code);
+    const why = whyNoDeletionNow(project, code);
+    return (row) => {
+      if (row.is_active === 1) return ['RULE-RUN-18', 'An active run cannot be deleted.'];
+      if (isOnItsWay && newest.run_id === row.id)
+        return ['publish_on_its_way', `${runCode(row.number)} is being published, and RAM shows it after that.`];
+      if (why) return why;
+      return shown?.run_id === row.id
+        ? ['RULE-RUN-18', `RAM shows ${runCode(row.number)}. It can be deleted after another run was published.`]
+        : undefined;
+    };
+  };
+
   return {
     look,
+    deletionIn,
     /** The highest number of a project in the folder at the last look, or 0. */
     highestInFolder: (code) => inFolder.get(code) ?? 0,
     shownRun: (project) => store.shownPublish(database, project.id),
@@ -120,12 +140,10 @@ export function publishedRuns({ database, access, exchange, parts }) {
       ];
     },
 
-    whyNoDeletionNow,
-
     /**
      * For deleting a run, before its change: looks into the folder at that moment. Gives why no run of the project can be
      * deleted, as [code, text], or undefined (RULE-RUN-18). project: { id }. Whether RAM shows the run is another question.
-     * Inside the change "whyNoDeletionNow" says the same again without a look, because somebody can have published since.
+     * Inside the change "deletionIn" says the same again without a look, because somebody can have published since.
      */
     async whyNoDeletion(project, code) {
       try {

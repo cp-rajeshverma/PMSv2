@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, rmdir } from 'node:fs/promises';
 import { dirname, join, parse } from 'node:path';
-import { readWhole, removeFile, tryWriting, writeWhole } from './files.mjs';
+import { readWhole, removeFile, removeUnfinished, tryWriting, writeWhole } from './files.mjs';
 import { withLimit } from './limit.mjs';
 import {
   FolderProblem,
@@ -268,11 +268,15 @@ export function createFolders({ workspace, platform }) {
       return written ? { result: 'written', hash } : { result: 'changed_by_hand' };
     },
 
-    /** Removes one document that SIA wrote, and its folder when that is empty then. Never a folder with content. */
+    /**
+     * Removes one document that SIA wrote, with what an attempt to write it left, and its folder when that is empty then.
+     * Never a folder with content. Not while the same document is written. Gives "removed", "missing" or "changed_by_hand".
+     */
     async remove(output, file, { known }) {
       const { folder, names } = await fileIn(output, file);
       const path = join(folder, ...names);
       const result = await removeFile(path, { when: (content) => known.includes(hashOf(content.toString('utf8'))) });
+      await removeUnfinished(path);
       if (result === 'kept') return 'changed_by_hand';
       if (names.length > 1) {
         await rmdir(dirname(path)).catch((error) => {

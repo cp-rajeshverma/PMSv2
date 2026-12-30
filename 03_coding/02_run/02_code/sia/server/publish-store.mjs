@@ -98,3 +98,13 @@ export const lastChunkChange = (database, run) =>
      WHERE d.run_id = ? AND c.status <> 'not_started' ORDER BY c.changed_at DESC, c.changed_by IS NULL, c.id DESC LIMIT 1`,
     [run],
   );
+
+/**
+ * The publishes of deleted runs, with the numbers of their files, which can still be in the exchange folder:
+ * [{ project_id, run_id, run: its number, sequence }].
+ */
+export const publishesOfDeleted = (database) =>
+  database.all(
+    `SELECT r.project_id, r.id AS run_id, r.number AS run, p.sequence FROM run_publish p JOIN run r ON r.id = p.run_id
+     WHERE r.deleted_at IS NOT NULL ORDER BY p.id`,
+  );

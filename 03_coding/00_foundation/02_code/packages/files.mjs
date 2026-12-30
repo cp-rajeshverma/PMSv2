@@ -77,6 +77,12 @@ export async function removeFile(path, { when, patience } = {}) {
   return result ?? 'missing';
 }
 
+/** While a file is written it has this name. It stays when the server ends in between, and holds the text too. */
+const unfinishedOf = (path) => join(dirname(path), `${basename(path)}.unfinished`);
+
+/** Removes what an earlier attempt to write this file left. Not while somebody writes it. */
+export const removeUnfinished = (path) => withFile(unfinishedOf(path), () => unlink(unfinishedOf(path)));
+
 const writing = new Map(); // path: the last work on it
 
 /** For two that write the same file: they would use the same temporary one. */
@@ -109,7 +115,7 @@ async function openNew(path) {
  */
 export const writeWhole = (path, content, { replace = false, before = () => true, patience } = {}) =>
   oneAtATime(path, async () => {
-    const unfinished = join(dirname(path), `${basename(path)}.unfinished`);
+    const unfinished = unfinishedOf(path);
     const file = await openNew(unfinished);
     let isRenamed = false;
     try {

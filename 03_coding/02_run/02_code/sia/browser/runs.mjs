@@ -1,5 +1,5 @@
-// The page Runs: every run of a project, starting, activating and deactivating one, and choosing two to compare. The
-// server decides who may do what, and gives the reasons (AD-3).
+// The page Runs: every run of a project, starting, activating, deactivating and deleting one, and choosing two to compare.
+// The server decides who may do what, and gives the reasons (AD-3).
 import { ask } from '../../../../00_foundation/02_code/packages/browser/api.mjs';
 import { openDialog } from '../../../../00_foundation/02_code/packages/browser/dialog.mjs';
 import { field } from '../../../../00_foundation/02_code/packages/browser/form.mjs';
@@ -9,6 +9,7 @@ import { say } from '../../../../00_foundation/02_code/packages/browser/message.
 import { badge } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
 import { askApproved } from '../../../../01_project/02_code/sia/browser/pages.mjs';
+import { deleteButton, startDeleting, takeLeft, whyNoDelete } from './delete.mjs';
 import { compareAddress, crumbsOf, noticesAbove, progressText, runAddress, RUNS as TITLE } from './places.mjs';
 import { isUnclear, replacing, startSwitches, switchButton, textOf, whyNoButton } from './switch.mjs';
 
@@ -18,17 +19,19 @@ const LONGEST_PURPOSE = 200; // as in the contract
 const listOf = (code) => ask(`/projects/${code}/runs?limit=${MOST}`);
 
 /** problem: what the server said to an action. The page shows it above the runs as they are now. */
-export const runsPage = (code, problem) =>
-  loadPage({
+export function runsPage(code, problem) {
+  const left = takeLeft(code); // of a run that was deleted just now
+  return loadPage({
     title: TITLE,
     crumbs: crumbsOf(code, TITLE),
     load() {
       askApproved(); // somebody else can have archived the project
       return listOf(code);
     },
-    page: (answer) => listPage(code, answer, problem),
+    page: (answer) => listPage(code, answer, { problem, left }),
     failed: ({ status }) => (status === 404 ? NOT_FOUND : undefined),
   });
+}
 
 const NOT_FOUND = {
   title: 'Project not found',
@@ -38,22 +41,23 @@ const NOT_FOUND = {
     <a class="btn" href="#/">Go to the first page</a></div>`,
 };
 
-const listPage = (code, answer, problem) => ({
+const listPage = (code, answer, { problem, left }) => ({
   title: TITLE,
   crumbs: crumbsOf(code, TITLE),
   intro: 'A run is one attempt at turning the idea into documents. A project has one active run at a time.',
   // The empty page has "New run" in the middle.
   actions: answer.data.length > 0 && html`${answer.data.length > 1 && COMPARE}${newRun(answer)}`,
-  content: html`${noticesAbove(problem, answer.notices)}${
+  content: html`${left}${noticesAbove(problem, answer.notices)}${
     answer.data.length === 0 ? noRuns(answer) : tableOf(code, answer)
   }`,
   after(view, showPage) {
     const reload = (refused) => showPage(runsPage(code, refused));
-    const actions = { code, answer, reload, update: (now) => showPage(listPage(code, now)) };
+    const actions = { code, answer, reload, update: (now) => showPage(listPage(code, now, { left })) };
     const start = view.querySelector('[data-new]');
     if (start) start.onclick = () => startRun(actions);
     const runOf = (run) => answer.data.find((one) => one.run === run);
     startSwitches(view, { code, active: answer.active, runOf, reload });
+    startDeleting(view, { code, runOf, reload });
     startComparing(view, code);
   },
 });
@@ -92,7 +96,7 @@ const noRuns = (answer) =>
   }</p>${newRun(answer)}</div>`;
 
 function tableOf(code, { data, more, can }) {
-  const hasActions = data.some((run) => whyNoButton(run.can).length === 0);
+  const hasActions = data.some(({ can: each }) => whyNoButton(each).length === 0 || each.delete.ok);
   const canCompare = data.length > 1;
   const names = ['Run', 'Purpose', 'Status', 'Started', 'Documents', 'Chunks validated'];
   return html`${
@@ -105,8 +109,12 @@ function tableOf(code, { data, more, can }) {
 }
 
 /** What nobody can press is not shown. This says who can, or what has to happen first. */
-function whyNot({ start }, [{ can }], hasActions) {
-  const reasons = [...(start.ok ? [] : [start.why]), ...(hasActions ? [] : whyNoButton(can))];
+function whyNot({ start }, data, hasActions) {
+  const reasons = [
+    ...(start.ok ? [] : [start.why]),
+    ...(hasActions ? [] : whyNoButton(data[0].can)),
+    ...whyNoDelete(data),
+  ];
   return reasons.length > 0 && html`<p class="small muted" data-why>${[...new Set(reasons)].join(' ')}</p>`;
 }
 
@@ -116,7 +124,7 @@ const rowOf = (code, run, { canCompare, hasActions }) => html`<tr>${canCompare &
   <td>${badge(run.status)}${run.in_ram && html` <span class="tag">In RAM</span>`}</td>
   <td>${timeOf(run.started_at)}</td><td class="num">${run.progress.documents}</td>
   <td class="num">${progressText(run.progress)}</td>${
-    hasActions && html`<td class="act">${switchButton(run, QUIET)}</td>`
+    hasActions && html`<td class="act">${switchButton(run, QUIET)}${deleteButton(run, 'quiet danger', 'Delete')}</td>`
   }</tr>`;
 
 /* ---- New run ---- */

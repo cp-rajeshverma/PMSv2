@@ -69,14 +69,14 @@ function switchRun(name, { code, run, version, active, reload }) {
 /**
  * An action on a run, after its question. RULE-RUN-09: what was refused closes the question, because the page shows
  * something else than the server has. When nobody knows whether it was taken, the question stays, and the same can be sent
- * again. said: the message after it. reload(problem): see startSwitches.
+ * again. isDanger: for something that cannot be undone. said: the message after it. reload(problem): see startSwitches.
  */
-export async function askFirst({ title, confirm, content, said, send, reload }) {
+export async function askFirst({ title, confirm, content, isDanger, said, send, reload }) {
   const refused = new AbortController();
   let problem;
   let isOld = false;
   const isDone = await openDialog({
-    ...{ title, confirm, content, signal: refused.signal },
+    ...{ title, confirm, content, isDanger, signal: refused.signal },
     async send() {
       try {
         await send();

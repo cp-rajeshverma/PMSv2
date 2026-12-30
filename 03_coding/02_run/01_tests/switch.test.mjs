@@ -173,17 +173,26 @@ test('BR-RUN-13: a team member and everybody without a role in the project are r
 
 test('BR-RUN-13: the buttons say what is possible with each run, in the list and on its page', async (t) => {
   const { get } = await switchesOf(t);
-  const later = { ok: false, why: 'SIA cannot do this yet.' };
   const empty = { ok: false, why: 'There is nothing to publish before the first document is saved.' };
   const closed = { ok: false, why: 'Only the active run can be published.' };
-  const on = { activate: { ok: false, why: 'The run is already active.' }, deactivate: { ok: true }, publish: empty };
-  const off = { activate: { ok: true }, deactivate: { ok: false, why: 'The run is not active.' }, publish: closed };
+  const never = { ok: false, why: 'An active run cannot be deleted.' };
+  const on = {
+    activate: { ok: false, why: 'The run is already active.' },
+    deactivate: { ok: true },
+    publish: empty,
+    delete: never,
+  };
+  const off = {
+    activate: { ok: true },
+    deactivate: { ok: false, why: 'The run is not active.' },
+    publish: closed,
+    delete: { ok: true },
+  };
   for (const by of [rajesh, meera]) {
     const { data } = (await get('', { by })).body;
     for (const [index, wanted] of [on, off].entries()) {
-      const can = { ...wanted, delete: later };
-      assert.deepEqual(data[index].can, can);
-      assert.deepEqual((await get(`/${data[index].run}`, { by })).body.can, can);
+      assert.deepEqual(data[index].can, wanted);
+      assert.deepEqual((await get(`/${data[index].run}`, { by })).body.can, wanted);
     }
   }
 });

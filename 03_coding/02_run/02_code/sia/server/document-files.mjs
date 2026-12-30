@@ -121,7 +121,7 @@ export function documentFiles({ database, now, projects, folders, jobs }) {
     });
 
   let last = Promise.resolve();
-  /** Both kinds of job can come to the same file at the same time. One waits only for one file of the other. */
+  /** Several kinds of job can come to the same file at the same time. One waits only for one file of the others. */
   const inTurn = (work) => {
     const mine = last.then(work);
     last = mine.catch(() => {});
@@ -181,6 +181,8 @@ export function documentFiles({ database, now, projects, folders, jobs }) {
   jobs?.declare({ kind: CHECK, run: checkAll, hour: HOUR });
 
   return {
+    inTurn, // for removing files of a deleted run
+
     /** Inside the change of a save. document: its id. revision: the number of the one that has the new text. */
     saved(transaction, { document, revision, at }) {
       store.setOutdated(transaction, { document, revision, at });
