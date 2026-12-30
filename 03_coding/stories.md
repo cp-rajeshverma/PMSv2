@@ -91,8 +91,8 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 
 | No. | Story | Needed for | State |
 |---|---|---|---|
-| 36 | Questions, template and prompts in the library, version 2, with its import into an existing installation. Tables, answers in revisions, conflict and repeat, volumes and five years, suggestions from the project, taking over, the prompt for what is missing, reading its answer, and answers given later. In `01_project`: `describe`. In `02_run`: the place of a run, and deleting. Another customer and the nightly look for the new tables. Server | VIS-01 to VIS-03, BR-VIS-01 to 05, 08, RULE-VIS-01 to 12, 14, 27 | Planned |
-| 37 | Menu with the marked entry, and address of the active run, overview, questions, volumes, what is missing, answered later. Unsaved text, conflict, no active run, a role that only reads, no template | VIS-01 to VIS-03, BR-VIS-01 to 05, RULE-VIS-01 to 12, and the page part of RULE-RUN-07, 08 | Planned |
+| 36 | Questions, template and prompts in the library, version 2, with its import into an existing installation. Tables, answers in revisions, conflict and repeat, volumes and five years, suggestions from the project, taking over, the prompt for what is missing, reading its answer, and answers given later. In `01_project`: `describe`. In `02_run`: the place of a run, and deleting. Another customer and the nightly look for the new tables. Server | VIS-01 to VIS-03, BR-VIS-01 to 05, 08, RULE-VIS-01 to 12, 14, 27 | Done, `0e8db04` |
+| 37 | Menu with the marked entry, and address of the active run, overview, questions, volumes, what is missing, answered later. Unsaved text, conflict, no active run, a role that only reads, no template | VIS-01 to VIS-03, BR-VIS-01 to 05, RULE-VIS-01 to 12, and the page part of RULE-RUN-07, 08 | Done, `f566e41` |
 | 38 | Prompts of the five chunks with the rules of the packs, reading, all checks, saving, "Needs regeneration", context for stage 1. In `02_run`: `locked` in `readChunk`, open questions with their routes, their part of the message when a publish is refused, their part of a publish and in the file of a document, and the page of a chunk. Server | VIS-04, VIS-05, BR-VIS-06 to 11, RULE-VIS-11 to 27, RULE-RUN-12 | Planned |
 | 39 | Pages of the chunks, open questions, context for stage 1, link from the page of a run, questions when a document is read. Key flow in Edge and Chrome, and every requirement and rule with its test. `05_vision` joins the complete capabilities in `00_foundation/02_code/check/requirements.mjs` | VIS-04, VIS-05, BR-VIS-06 to 13, S09-2, S09-3 | Planned |
 
@@ -370,6 +370,22 @@ On 30 December 2026, with the design of `05_vision`. Details are in its [design]
 | 38 | The run module holds the open questions of all documents ([ADR-012](../02_design/00_foundation/04_adr/ADR-012-run-module-holds-open-questions.md)) |
 | 38 | Stage 1 reads the saved vision each time. Nothing is copied |
 | 39 | Nothing is validated before `10_review`. The page says so and lets a person continue |
+
+Decided while stories 36 and 37 were built, on 30 December 2026, and reported to Rajesh Verma with them. Details are in the [design](../02_design/05_vision/01_solution/solution.md#saving-answers).
+
+| Story | Decided |
+|---|---|
+| 36 | The function `rulesFor` of the library is built and tested. The vision gets it with story 38, because the prompt for what is missing has no rules of packs |
+| 36 | `current()` of the library leaves out questions and templates, because it is asked with every page of a project |
+| 36 | A removed row can come back with its own id after a conflict. Only an id that the run never used is refused |
+| 36 | The hash of the volumes in the example `readPrompt-missing.json` was corrected: it had left out the growth, which the design includes |
+| 37 | The overview shows the chunks without links and says that the draft comes with the next version. Open questions and the next stage are not shown before story 39 |
+| 37 | "Answered later" is a page of its own after Q20, and is there only when there is something in it |
+| 37 | What was pasted for "what is missing" stays in the browser until it is used or discarded, and leaving asks nothing |
+| 37 | Typed text whose later answer or question somebody else removed stays on the page as "Text without a place" until the person removes it |
+| 37 | A new row can be there twice when the answer to a save is lost, a colleague then changes that row, and the person saves again. The page shows both, and one can be removed |
+| 37 | "1.000", "1,5" and "12,34" are mistakes at their field. "1,000", "1 000" and "12,34,567" are figures |
+| 37 | The test of the page frame allows a script of 200 KB instead of 100, as S07-5 does. The page of SIA has 146 KB of scripts and styles |
 
 ## Open points
 

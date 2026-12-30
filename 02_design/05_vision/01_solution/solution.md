@@ -147,7 +147,7 @@ Growth: 15% a year.
 | VOL-02 | Users at the same time | 60 | 69 | 79 | 91 | 105 |
 ```
 
-- The first table has the rows with a normal or a busiest figure, the second only those with a normal one. There are no five years of the busiest figure. Figures have no separators. An empty cell stays empty. `|` in a text becomes `\|`.
+- The first table has the rows with a normal or a busiest figure, the second only those with a normal one. There are no five years of the busiest figure. Figures have no separators. An empty cell stays empty. `|` in a text becomes `\|`, and `\` becomes `\\`.
 - A table without rows is replaced by the sentence "No figures were given." The check then expects this sentence, and no table.
 
 ### Saving answers
@@ -168,7 +168,10 @@ In one change, in this order: the role, `requireActive`, whether the questions a
 - **A question that no longer allows "Does not apply"** after an import counts as not answered.
 - **The answer to taking over and to answering later** is kept with its request key for up to 24 hours (S03-5), also when the run is deleted meanwhile. The same holds for the purpose of a run.
 - **A new row** has the id null. SIA gives the next number after `last_volume`. The answer has the rows in the order in which they were sent.
-- **Unsaved text:** one text for each run, `vision/SDC/RUN-003/answers`. Moving between questions changes the address with `history.replaceState`, so the frame does not ask about leaving. When the run is not active, `mayWait` is set, so nobody is asked about a text that cannot be saved now (RULE-RUN-08).
+- **Unsaved text:** one text for each run, `vision/SDC/RUN-003/answers`. Moving between questions changes the address with `history.replaceState`, so the frame does not ask about leaving. When the run is not active, `mayWait` is set, so nobody is asked about a text that cannot be saved now (RULE-RUN-08). What was pasted and typed for "what is missing" is a second text, `vision/SDC/RUN-003/missing`. It always has `mayWait`, because nothing there can be saved half done.
+- **What is kept with it:** `gone`, typed text whose question or later answer somebody else removed, and `sentRows`, new rows as they were sent. Text in `gone` is never sent and never deleted without the person. The second text also has `copied`, the `made_from` of the prompt that was copied last: the page makes a new prompt each time it opens, and the warning about changed answers has to be about the copied one.
+- **After a conflict** the page puts both texts together by question, growth, later answer, and for the volumes by each field of a row. A row that one of them removed is one decision. What the person did not touch is that of the colleague. The person decides about the rest.
+- **Figures on the page:** a comma or a space counts only where thousands end, also as 12,34,567. "1.000" and "1,5" are mistakes at the field, because nobody knows what was meant.
 
 **Taking over** needs the feature, an active run without a row in `vision_input`, and `from`: the run that the question named. It is the one with the highest `run_number` below this run that has at least one answer. When it is another one by now, or when somebody saved answers in this run meanwhile, the answer is 409. When no earlier run has answers, it is 422. The copy starts with `r0.1` and also takes `last_volume` and `last_later`. The entry names the earlier run. Deleting a run deletes its answers, so a deleted run is never offered.
 
@@ -246,7 +249,7 @@ One function for a pasted answer, a corrected text and the save. Blocking proble
 | "(assumed)" in the text | Warning, with their number |
 | Everything that was checked and is right, one line for each kind | Passed |
 
-- **Reading tables:** the first table under the heading of the section. Cells are divided at `|` without a backslash before it. Columns are compared without regard to capital letters.
+- **Reading tables:** the first table under the heading of the section. Cells are divided at `|`, but not at one that `\` protects. `\\` is a backslash and protects nothing. Columns are compared without regard to capital letters.
 - **Tool names** are a list in the code: ChatGPT, GPT with a number, Claude, Copilot, Gemini, OpenAI, Anthropic, Llama, Mistral, "language model", LLM, "AI assistant", "as an AI". Whole words only. A word that one of the saved answers has is left out, because then the application is about it.
 
 ### Saving a chunk
@@ -331,6 +334,7 @@ Marked chunks have their own entries from the run service.
 - **The link of a chunk card:** the vision registers `page` with the run service, see below.
 - **Save pair:** `can.save` with its reason. While somebody types, the page asks nothing of the server except the five years.
 - **When a page finds the run inactive** after a refused save (RULE-RUN-07), it shows the notice, switches the save pair off and keeps the text. Coming back to the tab asks again.
+- **The table of volumes** stands after the questions of the step with the id `size`. That id stays in the library.
 - **Copying:** `navigator.clipboard` needs HTTPS or `localhost`. When it is refused, the text is selected and a line says to press Ctrl+C.
 - **Theme:** a style for `progress` in the colour of the theme, and fields inside a table. They go into `01_mockup/00_foundation/theme/` first (S11-3), with story 37.
 
