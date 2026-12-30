@@ -337,7 +337,27 @@ components:
             title: { type: string }
             revision: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Revision' }
             chunks: { type: array, items: { type: object, additionalProperties: false, required: [code, title, status, text], properties: { code: { $ref: '#/components/schemas/ChunkCode' }, title: { type: string }, status: { $ref: '#/components/schemas/ChunkStatus' }, text: { type: [string, 'null'] } } } }
-            questions: { type: array, items: { $ref: 'questions.yaml#/components/schemas/Question' }, description: 'Open and answered questions of this document, the open ones first. Added with story 38' }
+            questions: { type: array, items: { $ref: '#/components/schemas/Question' }, description: 'Open and answered questions of this document, the open ones first. Added with story 38' }
+    QuestionCode: { type: string, pattern: '^OQ-[0-9]{3,}$' }
+    QuestionState: { enum: [open, answered] }
+    Question:
+      type: object
+      additionalProperties: false
+      required: [question, document, chunk, section, text, answer, blocks, owner, state, raised_at, raised_by, changed_at, version]
+      properties:
+        question: { $ref: '#/components/schemas/QuestionCode' }
+        document: { $ref: '#/components/schemas/DocumentCode' }
+        chunk: { $ref: '#/components/schemas/ChunkCode' }
+        section: { type: string }
+        text: { type: string }
+        answer: { type: string }
+        blocks: { type: string }
+        owner: { type: string }
+        state: { $ref: '#/components/schemas/QuestionState' }
+        raised_at: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
+        raised_by: { type: string }
+        changed_at: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
+        version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }
     ComparisonAnswer:
       type: object
       additionalProperties: false

@@ -29,7 +29,7 @@ paths:
     parameters:
       - { $ref: 'api.yaml#/components/parameters/Code' }
       - { $ref: 'api.yaml#/components/parameters/Run' }
-      - { name: question, in: path, required: true, schema: { $ref: '#/components/schemas/QuestionCode' } }
+      - { name: question, in: path, required: true, schema: { $ref: 'api.yaml#/components/schemas/QuestionCode' } }
     put:
       operationId: updateQuestion
       summary: Change owner, answer and what it blocks, or give the final answer
@@ -46,8 +46,6 @@ components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: __Host-sia_session }
   schemas:
-    QuestionCode: { type: string, pattern: '^OQ-[0-9]{3,}$' }
-    State: { enum: [open, answered] }
     UpdateQuestion:
       type: object
       additionalProperties: false
@@ -57,32 +55,14 @@ components:
         owner: { type: string, maxLength: 80, x-text: 'Write a name of up to 80 characters.' }
         answer: { type: string, maxLength: 1000, x-text: 'Write an answer of up to 1,000 characters.', description: 'Used for now, or final. Needed for the state "answered"' }
         blocks: { type: string, maxLength: 200, x-text: 'Write up to 200 characters.' }
-        state: { $ref: '#/components/schemas/State' }
-    Question:
-      type: object
-      additionalProperties: false
-      required: [question, document, chunk, section, text, answer, blocks, owner, state, raised_at, raised_by, changed_at, version]
-      properties:
-        question: { $ref: '#/components/schemas/QuestionCode' }
-        document: { $ref: 'api.yaml#/components/schemas/DocumentCode' }
-        chunk: { $ref: 'api.yaml#/components/schemas/ChunkCode' }
-        section: { type: string }
-        text: { type: string }
-        answer: { type: string }
-        blocks: { type: string }
-        owner: { type: string }
-        state: { $ref: '#/components/schemas/State' }
-        raised_at: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
-        raised_by: { type: string }
-        changed_at: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
-        version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }
+        state: { $ref: 'api.yaml#/components/schemas/QuestionState' }
     Can: { type: object, additionalProperties: false, required: [update], properties: { update: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' } } }
     QuestionListAnswer:
       type: object
       additionalProperties: false
       required: [data, more, can]
       properties:
-        data: { type: array, items: { $ref: '#/components/schemas/Question' } }
+        data: { type: array, items: { $ref: 'api.yaml#/components/schemas/Question' } }
         more: { type: boolean }
         can: { $ref: '#/components/schemas/Can' }
     QuestionAnswer:
@@ -90,5 +70,5 @@ components:
       additionalProperties: false
       required: [data, can]
       properties:
-        data: { $ref: '#/components/schemas/Question' }
+        data: { $ref: 'api.yaml#/components/schemas/Question' }
         can: { $ref: '#/components/schemas/Can' }
