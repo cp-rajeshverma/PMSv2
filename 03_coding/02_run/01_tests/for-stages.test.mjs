@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { laterModules } from '../02_code/sia/server/later-modules.mjs';
 import { deletesOf } from './deleting.mjs';
+import { definitionOf, stageOf } from './stage.mjs';
 import { switchesOf } from './switching.mjs';
 
 test('RULE-RUN-07, BR-PRJ-11: a stage says the same about a run as its page, with the reason why nothing can be saved', async (t) => {
@@ -63,7 +64,36 @@ test('S01-4: each part of a later module can be registered alone, and nothing el
   later.register({ remove() {} });
   later.register({ publish, remove() {} });
   assert.deepEqual(parts, [publish, publish]);
-  for (const wrong of [{}, { remove: 'x' }, { page: {} }, { publish, facts() {} }])
+  const page = { type: 'brd', address: ({ code, run, chunk }) => `#/${code}/${run}/${chunk}` };
+  later.register({ page });
+  for (const wrong of [
+    ...[{}, { remove: 'x' }, { page: {} }, { publish, facts() {} }],
+    ...[{ page }, { page: { type: 'brd' } }, { page: { address: page.address } }],
+  ])
     assert.throws(() => later.register(wrong), /registered|has to be a function/);
   assert.equal(parts.length, 2);
+  assert.equal(later.pageOf('brd', { code: 'SDC', run: 'RUN-001', chunk: 'A' }), '#/SDC/RUN-001/A');
+  assert.equal(later.pageOf('other', {}), undefined);
+});
+
+test('BR-RUN-06: a chunk of the active run leads to the page of its stage, and one without a page does not', async (t) => {
+  const place = await switchesOf(t, 1);
+  const { get, started, switched, activate, deactivate } = place;
+  const { save } = stageOf(place);
+  save('A', 'One');
+  save('A', 'Brief', {
+    document: 'SDC-BRD-PROJECT',
+    definition: definitionOf({ type: 'brd', title: 'BRD', stage: 2 }),
+  });
+  const pages = async (run) =>
+    (await get(`/${run}`)).body.data.documents.map(({ chunks }) => chunks.map(({ page }) => page ?? null));
+  const none = [null, null, null];
+  const all = [['A', 'B', 'C'].map((chunk) => `#/projects/SDC/runs/RUN-001/vision/${chunk}`), none];
+  assert.deepEqual(await pages('RUN-001'), all);
+  await started('Attempt 2', 'RUN-001');
+  assert.deepEqual(await pages('RUN-001'), [none, none]);
+  await switched(activate, 'RUN-001');
+  assert.deepEqual(await pages('RUN-001'), all);
+  await switched(deactivate, 'RUN-001');
+  assert.deepEqual(await pages('RUN-001'), [none, none]);
 });

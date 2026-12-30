@@ -21,9 +21,14 @@ async function workedOn(t) {
   stage.save('B', 'Three', { by: tom });
   return { ...place, stage };
 }
-/** What people see of the work in a run. */
+/** What people see of the work in a run. Without the addresses of its chunks, which only the active run has. */
 const workOf = async (get, run = 'RUN-001', by = rajesh) => {
-  const { documents, progress, not_validated, changes, configuration } = (await get(`/${run}`, { by })).body.data;
+  const { data } = (await get(`/${run}`, { by })).body;
+  const { progress, not_validated, changes, configuration } = data;
+  const documents = data.documents.map(({ chunks, ...document }) => ({
+    ...document,
+    chunks: chunks.map(({ page: _page, ...chunk }) => chunk),
+  }));
   return { documents, progress, not_validated, changes, configuration };
 };
 

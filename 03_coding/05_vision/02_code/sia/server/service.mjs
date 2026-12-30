@@ -1,7 +1,9 @@
-// The vision of a run: questions, answers, volumes and what is missing. Every rule about it is in this folder (ADR-010).
+// The vision of a run: questions, answers, volumes, what is missing, the draft and what stage 1 gets. Every rule about it is in this folder (ADR-010).
 // Other modules use only this file.
 
 import { asking } from './ask.mjs';
+import { chunks } from './chunks.mjs';
+import { contexts } from './context.mjs';
 import contract from './contract.json' with { type: 'json' };
 import { FEATURES } from './features.mjs';
 import { reading as readingOf } from './read.mjs';
@@ -10,8 +12,8 @@ import * as store from './store.mjs';
 import { fiveYears } from './volumes.mjs';
 
 /**
- * projects, access, runs: the services of 01_project, 04_user-access and 02_run. library: { questionSet, template } of
- * 08_configuration, which is built later, so the start hands them over (S01-4). newMark(): 16 random characters (S02-8).
+ * projects, access, runs: the services of 01_project, 04_user-access and 02_run. library: { questionSet, template,
+ * rulesFor } of 08_configuration, which is built later, so the start hands them over (S01-4). newMark(): 16 random characters (S02-8).
  */
 export function visionService({ database, now, activity, access, projects, runs, library, newMark }) {
   activity.declare(ACTIONS);
@@ -19,12 +21,17 @@ export function visionService({ database, now, activity, access, projects, runs,
   projects.onCustomerChange((transaction, { project }) => {
     store.changeOrganization(transaction, { project: project.id, org: project.org_id });
   });
-  runs.register({ remove: (transaction, { run }) => store.removeRun(transaction, run) });
+  runs.register({
+    remove: (transaction, { run }) => store.removeRun(transaction, run),
+    page: { type: 'vision', address: ({ code, run, chunk }) => `#/projects/${code}/runs/${run}/vision/${chunk}` },
+  });
   const reading = readingOf({ database, access, projects, runs, library });
   return {
     readVision: reading.readVision,
     ...saving({ now, activity, access, projects, runs, reading }), // saveAnswers, takeOverAnswers, addLaterAnswers
-    ...asking({ database, projects, runs, reading, newMark }), // readPrompt, checkAnswer
+    ...asking({ database, projects, runs, library, reading, newMark }), // readPrompt, checkAnswer
+    ...chunks({ database, now, access, projects, runs, reading }), // readVisionChunk, saveVisionChunk
+    ...contexts({ database, runs, reading }), // visionContext, for later stages too
 
     /** Of figures that are typed and not saved. given: { growth, figures: the normal figure of each row, or null }. */
     calculateFiveYears(code, run, { growth, figures }) {
@@ -65,5 +72,8 @@ export const visionApi = (vision) => ({
     calculateFiveYears: ({ path, body }) => vision.calculateFiveYears(path.code, path.run, body),
     readPrompt: ({ path }) => vision.readPrompt(path.code, path.run, path.prompt),
     checkAnswer: ({ path, body }) => vision.checkAnswer(path.code, path.run, path.prompt, body),
+    readVisionChunk: ({ person, path }) => vision.readVisionChunk(person, path.code, path.run, path.chunk),
+    saveVisionChunk: ({ person, path, body }) => vision.saveVisionChunk(person, path.code, path.run, path.chunk, body),
+    readVisionContext: ({ path }) => vision.visionContext(path.code, path.run),
   },
 });

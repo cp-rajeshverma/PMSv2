@@ -20,11 +20,16 @@ test('S04-2, S05-1: SIA has the routes of the vision, closed without a session, 
   database.close();
   const sia = start('sia', env);
   const { address } = await sia.line('started');
-  const statusOf = async (path) => (await fetch(`${address}/api/v1/projects/SDC/runs/RUN-001/vision${path}`)).status;
-  assert.deepEqual(
-    [await statusOf(''), await statusOf('/prompts/missing'), await statusOf('/context')],
-    [401, 401, 404],
-  );
+  const statusOf = async (path) => (await fetch(`${address}/api/v1/projects/SDC/runs/RUN-001${path}`)).status;
+  const paths = [
+    '/vision',
+    '/vision/prompts/missing',
+    '/vision/chunks/A',
+    '/vision/context',
+    '/questions',
+    '/vision/x',
+  ];
+  assert.deepEqual(await Promise.all(paths.map(statusOf)), [401, 401, 401, 401, 401, 404]);
   // The first backup of an installation follows its start.
   assert.equal((await sia.line('rows_point_to_nothing', { table: 'vision_input', column: 'run_id' })).rows, 1);
 });

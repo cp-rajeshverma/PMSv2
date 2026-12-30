@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PEOPLE } from '../../01_project/01_tests/place.mjs';
 import { visionService } from '../02_code/sia/server/service.mjs';
+import { answerOf, draftsOf, TEXTS } from './drafting.mjs';
 import { answersOf, STAFFDESK, TABLES, visionOf } from './place.mjs';
 
 const { meera } = PEOPLE;
@@ -65,6 +66,27 @@ test('S06-4: answers, prompts and pasted texts are in no line of the server log 
   assert.ok(entries.length > 500 && lines.length > 8);
   for (const text of [entries, lines.join('')])
     assert.doesNotMatch(text, /secret|987654|987_654|SIA QUESTIONS|You help/i);
+});
+
+test('S06-4: texts of chunks, pasted answers and questions are in no line of the server log and in no entry', async (t) => {
+  const { draft, checks, check, chunkForm, putChunk, refused, prompt, save, changeQuestion, lines, database, context } =
+    await draftsOf(t);
+  const text = TEXTS.B.replace('Salaries are ready faster', 'Secret goal');
+  const question = { section: '5', question: 'Secret question?', answer: 'Secret answer' };
+  await draft('B', { text, open_questions: [question] });
+  await checks('B', answerOf(text, [{ section: '5', question: 'Secret asked?' }]), { kind: 'answer' });
+  await check('Secret pasted text', { name: 'B' });
+  await prompt({}, 'C');
+  await refused(() => check(text, { kind: 'text', name: 'E' }));
+  const form = await chunkForm('B', { text: text.replace('OBJ-02', 'Secret id') });
+  await refused(() => putChunk('B', form));
+  await refused(() => putChunk('B', { ...form, text: 'Secret'.repeat(20_000) }));
+  await changeQuestion('OQ-001', { answer: 'Secret final answer', state: 'answered' });
+  await save({ growth: 16, answers: STAFFDESK.answers.map((one) => ({ ...one, text: one.text && 'Secret' })) });
+  await context();
+  const entries = JSON.stringify(database.all('SELECT * FROM activity'));
+  assert.ok(entries.includes('raised OQ-001') && entries.includes('Needs regeneration') && lines.length > 8);
+  for (const list of [entries, lines.join('')]) assert.doesNotMatch(list, /secret|SIA TEXT|You write one part/i);
 });
 
 const AT = { created_at: '2026-12-27T09:00:00Z', changed_at: '2026-12-27T09:00:00Z' };

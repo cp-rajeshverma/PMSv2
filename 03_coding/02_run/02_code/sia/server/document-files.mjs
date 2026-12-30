@@ -6,6 +6,8 @@ import { hashOf } from '../../../../00_foundation/02_code/packages/folders.mjs';
 import { runCode } from './codes.mjs';
 import { fileIn, fileState, revisionText } from './documents.mjs';
 import * as store from './file-store.mjs';
+import { questionsOfDocument } from './question-store.mjs';
+import { questionsText } from './questions-text.mjs';
 
 const WRITE = 'run_file_write';
 const CHECK = 'run_file_check';
@@ -14,12 +16,16 @@ const CHANGED = 'changed_by_hand';
 const NO_TEXT = '*This part has no text yet.*';
 const AGAIN = Symbol('The project has another output folder by now');
 
-/** What a file contains. The text of each chunk is exactly the saved one. Without a status, which can change alone. */
-const contentOf = ({ code, title, number }, revision, chunks) =>
+/**
+ * What a file contains. The text of each chunk is exactly the saved one. Without a status, which can change alone.
+ * questions: rows of the store. Only the file of the current revision has them, because they belong to no revision.
+ */
+const contentOf = ({ code, title, number }, revision, chunks, questions) =>
   [
     `# ${title}`,
     `${code}, ${revisionText(revision)}, ${runCode(number)}`,
     ...chunks.flatMap((chunk) => [`## ${chunk.code}: ${chunk.title}`, chunk.text ?? NO_TEXT]),
+    ...questionsText(questions),
   ]
     .join('\n\n')
     .concat('\n');
@@ -39,8 +45,10 @@ export function documentFiles({ database, now, projects, folders, jobs }) {
     const path = `runs/${runCode(document.number)}/${document.code}-${revisionText(revision)}.md`;
     return { document, output, path, here: fileIn(files, output), state: fileState(files, output) };
   };
-  const textOf = (from, { document }, revision) =>
-    contentOf(document, revision, store.textsIn(from, document.id, revision));
+  const textOf = (from, { document }, revision) => {
+    const questions = revision === document.revision ? questionsOfDocument(from, document.id) : [];
+    return contentOf(document, revision, store.textsIn(from, document.id, revision), questions);
+  };
 
   /** The row in the output folder, made when it is missing. */
   const rowIn = (transaction, { document, output, path, here }, revision, at) => {
@@ -183,7 +191,7 @@ export function documentFiles({ database, now, projects, folders, jobs }) {
   return {
     inTurn, // for removing files of a deleted run
 
-    /** Inside the change of a save. document: its id. revision: the number of the one that has the new text. */
+    /** Inside the change of a save or of a question. document: its id. revision: the number of the one that is new now. */
     saved(transaction, { document, revision, at }) {
       store.setOutdated(transaction, { document, revision, at });
       jobs.start(transaction, WRITE, { document });

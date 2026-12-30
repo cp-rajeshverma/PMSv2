@@ -29,6 +29,8 @@ const FITS = {
   years: schemaOf('FiveYearsAnswer'),
   prompt: schemaOf('PromptAnswer'),
   check: schemaOf('CheckedAnswer'),
+  chunk: schemaOf('ChunkAnswer'),
+  context: schemaOf('ContextAnswer'),
   error: schemaOf('Error', 'common'),
 };
 
@@ -108,6 +110,10 @@ export async function visionOf(t, { isStarted = true, ...given } = {}) {
   const check = (content, { kind = 'answer', made_from = MADE_FROM, name = 'missing', ...given } = {}) =>
     checked('check', 200)(ask('POST', `/prompts/${name}/check`, { ...given, body: { kind, content, made_from } }));
 
+  const readChunk = (chunk, given) => checked('chunk', 200)(ask('GET', `/chunks/${chunk}`, given));
+  const putChunk = (chunk, body, given) => checked('chunk', 200)(ask('PUT', `/chunks/${chunk}`, { ...given, body }));
+  const context = (given) => checked('context', 200)(ask('GET', '/context', given));
+
   /** Saves what the page shows, with these changes. Has to work. Gives the answer. */
   const save = async (change = {}, given = {}) => {
     const page = await open(given);
@@ -150,6 +156,9 @@ export async function visionOf(t, { isStarted = true, ...given } = {}) {
     years,
     prompt,
     check,
+    readChunk,
+    putChunk,
+    context,
     save,
     stored,
     archive,
