@@ -106,6 +106,7 @@ const tests = [
       const isReadOnly = async (notice, why) => {
         assert.match(await text('[data-notices]'), notice);
         assert.equal(await text('[data-card=answers] [data-why]'), why);
+        assert.equal(await read("document.querySelector('[data-notices] a').getAttribute('href')"), `${PROJECT}/runs`);
         assert.equal(await read("document.querySelector('[data-card=missing] a') === null"), true);
         await goOn(`${VISION}/questions/Q01`, 'Questions');
         await atQuestion('Q01');

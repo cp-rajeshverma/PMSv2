@@ -281,9 +281,7 @@ export const volumePageTests = ({ siteOf }) => {
           ],
         );
 
-        await read(
-          "while (!document.querySelector('[data-add]').disabled) document.querySelector('[data-add]').click()",
-        );
+        await read("for (let turn = 0; turn < 40; turn += 1) document.querySelector('[data-add]').click()");
         assert.equal((await ids()).length, 30);
         assert.match(await text('[data-rows]'), /The table has 30 rows, which is the most\.$/);
         await click('[data-remove="29"]');
