@@ -51,12 +51,16 @@ function glanceOf(code, left, right) {
   const parts = [...new Set([left, right].flatMap(({ configuration }) => configuration.map(({ name }) => name)))];
   const startedWith = (name) => (run) =>
     run.configuration.find((part) => part.name === name)?.at_start ?? html`<span class="muted">Not recorded</span>`;
+  // Of modules that are built later, only what this person may see.
+  const facts = [...new Set([left, right].flatMap((run) => run.facts.map(({ name }) => name)))];
+  const factOf = (name) => (run) => run.facts.find((one) => one.name === name)?.value;
   const rows = [
     ['Purpose', ({ purpose }) => purpose],
     ['Status', ({ status, in_ram }) => html`${badge(status)}${in_ram && html` <span class="tag">In RAM</span>`}`],
     ['Started', ({ started_at }) => timeOf(started_at)],
     ['Documents', ({ progress }) => progress.documents],
     ['Chunks validated', ({ progress }) => progressText(progress)],
+    ...facts.map((name) => [name, factOf(name)]),
     ...parts.map((name) => [name, startedWith(name)]),
   ];
   return html`<div class="card"><div class="scroll" tabindex="0" role="region" aria-label="At a glance"><table data-glance>

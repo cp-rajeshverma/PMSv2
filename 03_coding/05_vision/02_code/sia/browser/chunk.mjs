@@ -98,7 +98,7 @@ function openedPage(page, state) {
       conflict ||
       html`${backAt && backNotice(backAt)}${beforeNotice(page)}${
         isOpen
-          ? html`${promptCard(prompt.data, packsOf(prompt.data))}${answerCard(state.pasted)}`
+          ? html`${promptCard(prompt.data, packsOf(prompt.data))}${answerCard(state.pasted, prompt.data.models)}`
           : insteadOf(page, prompt?.refused)
       }${!isOpen && state.pasted !== '' && KEPT}${state.checks && checkCard(state, steps)}${questionsCard(state, can, steps)}${textCard(page, state, steps)}`
     }`,

@@ -30,6 +30,14 @@ import {
   questionsPage,
   visionHome,
 } from '../../../../05_vision/02_code/sia/browser/pages.mjs';
+import {
+  allUsagePage,
+  isUsage,
+  PRICES,
+  pricesPage,
+  usageHome,
+  usagePage,
+} from '../../../../06_usage/02_code/sia/browser/pages.mjs';
 import { ask, askOnce, belongsTo, whenSessionEnds } from '../../packages/browser/api.mjs';
 import { coverPage, goHome, isPageCovered, openFrame, refreshNavigation } from '../../packages/browser/frame.mjs';
 import { html } from '../../packages/browser/html.mjs';
@@ -97,7 +105,9 @@ try {
   startSelector(data.user);
   if (hasRole(data)) await loadApproved();
   const links = [{ href: '#/account', label: 'Your account' }];
-  const setup = { label: 'Configuration', items: [{ href: '#/setup', label: 'Project setup' }] };
+  const setup = { href: '#/setup', label: 'Project setup' };
+  const prices = { href: PRICES, label: 'Model prices' };
+  const configuration = [...(can.setup.ok ? [setup] : []), ...(can.cost.ok ? [prices] : [])];
   const home = () => homeOf(account);
   const isDone = () => location.hash === NO_PROJECT && home() !== NO_PROJECT;
   // Kept in the address from the time before the first role, or before the first approved project.
@@ -106,7 +116,9 @@ try {
     if (isDone()) goHome();
     else refreshNavigation();
   });
-  const work = () => (runsHome() ? [{ label: 'Work', items: [{ href: runsHome(), label: 'Runs' }] }] : []);
+  // RULE-USE-19: people of a customer have no entry that names tokens or cost.
+  const usage = () => (can.cost.ok ? [{ href: usageHome(), label: 'Usage', isHere: isUsage }] : []);
+  const work = () => (runsHome() ? [{ label: 'Work', items: [{ href: runsHome(), label: 'Runs' }, ...usage()] }] : []);
   const stages = () =>
     visionHome()
       ? [{ label: 'Stages', items: [{ href: visionHome(), label: 'Vision canvas', isHere: isVision }] }]
@@ -114,7 +126,12 @@ try {
   openFrame({
     ...SIA,
     user: { name: data.name, role: roleOf(data) },
-    nav: () => [...work(), ...stages(), ...(can.setup.ok ? [setup] : []), { label: 'You', items: links }],
+    nav: () => [
+      ...work(),
+      ...stages(),
+      ...(configuration.length > 0 ? [{ label: 'Configuration', items: configuration }] : []),
+      { label: 'You', items: links },
+    ],
     selector: projectSelector,
     account: { links, signOut },
     ...{ home, leaving },
@@ -129,6 +146,9 @@ try {
       [/^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/vision\/missing$/, missingPage],
       [/^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/vision\/([A-E])$/, chunkPage],
       [/^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/vision\/context$/, contextPage],
+      [/^\/projects\/([A-Z]{3,6})\/usage(?:\/(.*))?$/, usagePage],
+      [/^\/usage$/, () => allUsagePage(can.cost)],
+      [/^\/prices$/, pricesPage],
       [/^\/setup(?:\/status=(\w*))?$/, projectListPage],
       [/^\/setup\/new$/, newProjectPage],
       [/^\/setup\/([A-Z]{3,6})$/, projectPage],
