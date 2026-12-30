@@ -55,6 +55,7 @@ export function startDeleting(view, { code, runOf, reload }) {
   for (const button of view.querySelectorAll('[data-delete]'))
     button.onclick = () => {
       const { run, version, ...shown } = runOf(button.dataset.delete);
+      const { hash } = location;
       let answer;
       return askFirst({
         ...{ title: `Delete ${run}?`, confirm: 'Delete run', isDanger: true, content: question(shown) },
@@ -65,8 +66,9 @@ export function startDeleting(view, { code, runOf, reload }) {
         reload(problem) {
           if (!answer) return reload(problem);
           left.set(code, noticeOfLeft(answer));
-          if (location.hash === runsAddress(code)) reload();
-          else location.hash = runsAddress(code);
+          // Somebody who has gone to another page meanwhile stays there.
+          if (hash === runsAddress(code)) reload();
+          else if (location.hash === hash) location.hash = runsAddress(code);
         },
       });
     };

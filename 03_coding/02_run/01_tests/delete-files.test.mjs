@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'no
 import { test } from 'node:test';
 import { move } from '../../00_foundation/01_tests/folder.mjs';
 import { hashOf } from '../../00_foundation/02_code/packages/folders.mjs';
+import { PEOPLE } from '../../01_project/01_tests/place.mjs';
 import { deletesOf, SECRET } from './deleting.mjs';
 import { once } from './filing.mjs';
 
@@ -73,12 +74,16 @@ test('RULE-RUN-19: a file that was named as changed stays, also when it is put b
 });
 
 test('RULE-RUN-19, AD-5: a file that somebody changes between the answer and the job stays too', async (t) => {
-  const { deleted, remove, runJobs, type, read, versionOf } = await deletesOf(t);
+  const { deleted, remove, runJobs, type, read, versionOf, lines } = await deletesOf(t);
   const version = versionOf('RUN-001');
   assert.deepEqual(leftOf(await deleted()), CLEAN);
   type('mine', 'r0.2');
   await runJobs();
   assert.equal(read('r0.2'), 'mine');
+  // The page did not name it, so at least the log says it, without a path.
+  const said = lines.filter((line) => line.includes('files_of_deleted_run_stay'));
+  assert.equal(said.length, 1);
+  assert.ok(said[0].includes('"changed":1') && !said[0].includes('SDC-VISION'));
   assert.deepEqual((await remove('RUN-001', { version })).body.data.files_kept, [FILE('r0.2')]);
 });
 
@@ -164,23 +169,41 @@ test('S08-6: an output folder that does not answer holds up nobody for long, and
   assert.equal(filesIn(), null);
 });
 
-test('AD-5, AD-10: a deletion while SIA writes a file of the run leaves no file, and its own text is no change by hand', async (t) => {
-  const { switched, activate, save, published, folders, deleted, runJobs, filesIn, leftRows } = await deletesOf(t);
-  await switched(activate, 'RUN-001');
-  save('A', 'Another text');
-  await switched(activate, 'RUN-002');
-  save('B', 'More', { run: 'RUN-002' });
+/** RUN-001 is inactive and has a text that is not in its file yet. */
+async function withLateText(t) {
+  const place = await deletesOf(t, { isPublished: false });
+  await place.switched(place.activate, 'RUN-001');
+  place.save('A', 'Another text');
+  await place.switched(place.activate, 'RUN-002');
+  return place;
+}
+const moment = () => new Promise((done) => setTimeout(done, 300));
+
+test('AD-5: while SIA looks at a file for the answer it does not write it, so its own text is no change by hand', async (t) => {
+  const { folders, deleted, runJobs, filesIn, leftRows } = await withLateText(t);
+  let jobs;
+  once(folders, 'read', async (real) => {
+    jobs = runJobs(); // the job of the save has to wait
+    await moment();
+    return real();
+  });
+  assert.deepEqual(leftOf(await deleted()), CLEAN);
+  await jobs;
+  await runJobs();
+  assert.deepEqual([filesIn(), leftRows()], [null, []]);
+});
+
+test('AD-5, AD-10: a run that is deleted while SIA writes one of its files leaves no file', async (t) => {
+  const { folders, deleted, runJobs, filesIn, leftRows } = await withLateText(t);
   let answer;
-  // After the text is prepared and before it is in the file. The look for the answer waits for its turn.
+  // The text is prepared and not in the file yet. Writing takes longer than the person waits.
   once(folders, 'write', async (real) => {
-    answer = deleted();
-    await new Promise((done) => setTimeout(done, 100));
+    answer = await deleted();
+    await moment(); // the job of the deletion is due now, and has to wait
     return real();
   });
   await runJobs();
-  assert.deepEqual(leftOf(await answer), CLEAN);
-  await published('RUN-002');
-  await runJobs();
+  assert.deepEqual(leftOf(answer), { files_kept: [], files_not_checked: true });
   assert.deepEqual([filesIn(), leftRows()], [null, []]);
 });
 
@@ -247,8 +270,26 @@ test('RULE-RUN-19: a file of the run that SIA does not know after a restore goes
   assert.equal((await ofRam()).run.code, 'RUN-002');
 });
 
-test('RULE-RUN-19, S08-2: when the exchange folder is away after the deletion, a later night removes the files', async (t) => {
-  const { deleted, allAttempts, outside, numbers, night, runJobs, jobsOf, lines, filesIn } = await deletesOf(t);
+test('RULE-RUN-19, S08-2: when the exchange folder is away after the deletion, a later night removes the files, also one that SIA does not know', async (t) => {
+  const {
+    published,
+    putLater,
+    save,
+    pathOf,
+    deleted,
+    allAttempts,
+    outside,
+    numbers,
+    night,
+    runJobs,
+    jobsOf,
+    lines,
+    filesIn,
+  } = await deletesOf(t);
+  const { run, documents } = JSON.parse(readFileSync(pathOf('run-SDC-00000001.json'), 'utf8'));
+  await putLater(9, { run, documents }); // after a restore
+  save('B', 'More', { run: 'RUN-002' });
+  await published('RUN-002');
   await deleted();
   await move(outside('exchange'), outside('gone'));
   await allAttempts();
@@ -256,10 +297,10 @@ test('RULE-RUN-19, S08-2: when the exchange folder is away after the deletion, a
   assert.equal(jobsOf(REMOVE)[0].status, 'failed');
   assert.ok(lines.some((line) => line.includes('job_failed') && line.includes(REMOVE)));
   await move(outside('gone'), outside('exchange'));
-  assert.deepEqual(numbers(), [1, 2]);
+  assert.deepEqual(numbers(), [1, 2, 9, 10]);
   night();
   await runJobs();
-  assert.deepEqual(numbers(), [2]);
+  assert.deepEqual(numbers(), [2, 10]);
   assert.ok(jobsOf(CHECK).at(-1).status === 'done');
 });
 
@@ -273,6 +314,47 @@ test('RULE-RUN-19: a night leaves the file of another run alone that has a numbe
   night();
   await runJobs();
   assert.deepEqual(numbers(), [2]);
+});
+
+test('RULE-RUN-19: a file that is known as changed by hand is named, also when its folder is away', async (t) => {
+  const { deleted, change, inside } = await deletesOf(t);
+  change((transaction) => transaction.run("UPDATE document_file SET problem = 'changed_by_hand' WHERE revision = 1"));
+  await move(inside('sdc'), inside('away'));
+  assert.deepEqual(leftOf(await deleted()), { files_kept: [FILE('r0.1')], files_not_checked: true });
+});
+
+test('RULE-RUN-19: an output folder with a problem does not hide a changed file in another one', async (t) => {
+  const { deleted, folders, change, inside, type } = await deletesOf(t);
+  const other = inside('sdc', 'other'); // the one that SIA looks at first
+  change((transaction) => transaction.run('UPDATE document_file SET output_folder = ? WHERE revision = 1', [other]));
+  type('mine', 'r0.2');
+  const { kept } = folders;
+  folders.kept = async (output) => {
+    if (output === other) throw new Error('it is a link');
+    return kept(output);
+  };
+  assert.deepEqual(leftOf(await deleted()), { files_kept: [FILE('r0.2')], files_not_checked: true });
+});
+
+test('S08-2: at night a problem with the files of one project does not stop the others', async (t) => {
+  const { deleted, exchange, create, approve, person, started, switched, deactivate, night, runJobs } =
+    await deletesOf(t);
+  const by = PEOPLE.meera;
+  create({ code: 'OTHER', title: 'Other' }, person(by, 'Platform admin'));
+  approve('OTHER');
+  await started('There', null, { by, code: 'OTHER' });
+  await switched(deactivate, 'RUN-001', { by, code: 'OTHER' });
+  await deleted('RUN-001', { by, code: 'OTHER' });
+  await deleted();
+  await runJobs();
+  const asked = [];
+  exchange.removeEarlier = async (_kind, project) => {
+    asked.push(project);
+    throw new Error('in use');
+  };
+  night();
+  await runJobs();
+  assert.deepEqual(asked.sort(), ['OTHER', 'SDC']);
 });
 
 test('AD-10: at 04:00 every night SIA looks for what is left', async (t) => {

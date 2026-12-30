@@ -81,11 +81,11 @@ From top to bottom:
 
 ## Deleting
 
-- Deletes the documents and reviews of the run, also in the output folder. The dialog gives the number of documents.
+- Deletes the documents and reviews of the run, also in the output folder. The dialog gives the number of documents, says what stays, and that it cannot be undone. Afterwards comes the list of runs.
 - Files of an earlier publish of this run are removed from the exchange folder too. Backups keep the text for up to 30 days.
-- A file that someone changed by hand stays, and the page names it.
+- A file that someone changed by hand stays, and the page names it. When SIA cannot look at the files, the page says that instead.
 - Activity and usage records stay.
-- An active run cannot be deleted. Neither can a run that RAM shows: another run is published first.
+- An active run cannot be deleted. Neither can a run that RAM shows: another run is published first. While a run is being published, none can be deleted. Such a run has no button, and a line under the list or the summary says why.
 
 ## Comparing
 
@@ -114,7 +114,7 @@ The bar at the bottom of the mockup switches between them.
 | RAM may show a later publish than SIA knows, after a restore | A notice on Runs and on every run: "Publish again." Not while the project is archived. Until then no run of the project can be deleted, and neither the summary nor the question of "Publish" says what RAM shows. Not drawn in the mockup |
 | Archived project | A notice that the project is archived. Everything can be read and compared, and nothing can be changed. Not drawn in the mockup |
 | As team member | No run actions and no Configuration menu |
-| Someone else changed the run | The action is not carried out. A notice says who did what and when, and the page shows the new status. Not drawn in the mockup |
+| Someone else changed the run | The action is not carried out. A notice says who did what and when, and the page shows the new status. When the run was deleted, its page says "not found". Not drawn in the mockup |
 
 ## Key flow: Rajesh tries a second approach
 

@@ -234,8 +234,6 @@ test('ADR-003: earlier files that nobody needs go, never the newest one, and onl
   await sia.write(list, LIST);
   put(root, 'run-SIARAM-00000003.json', '{ "half": '); // nobody knows whose it is
   put(root, 'run-SIARAM-00000007.json.unfinished', '{}');
-  await sia.removeEarlier('run', 'SIARAM', ofRun(run.run.code), { numbers: [2, 5, 6] });
-  assert.deepEqual(numbersOf(names()), [12, 3, 9, 1, 3, 4, 5, 6]);
   await sia.removeEarlier('run', 'SIARAM', ofRun(run.run.code));
   assert.deepEqual(numbersOf(names()), [12, 3, 9, 3, 5, 6]);
   const { event, file, error } = lines.at(-1);

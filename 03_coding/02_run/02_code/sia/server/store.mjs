@@ -55,8 +55,11 @@ export const setActive = (transaction, { run, isActive, at, by }) =>
  * rows until the job has removed them, and its publishes keep theirs, because no number of a file is used again either.
  */
 export function deleteRun(transaction, { run, at, by }) {
-  const chunks = 'SELECT c.id FROM document_chunk c JOIN document d ON d.id = c.document_id WHERE d.run_id = ?';
-  transaction.run(`DELETE FROM chunk_text WHERE chunk_id IN (${chunks})`, [run]);
+  transaction.run(
+    `DELETE FROM chunk_text WHERE chunk_id IN (
+       SELECT c.id FROM document_chunk c JOIN document d ON d.id = c.document_id WHERE d.run_id = ?)`,
+    [run],
+  );
   transaction.run('DELETE FROM document_chunk WHERE document_id IN (SELECT id FROM document WHERE run_id = ?)', [run]);
   transaction.run('DELETE FROM document WHERE run_id = ?', [run]);
   transaction.run('DELETE FROM run_configuration WHERE run_id = ?', [run]);
@@ -66,6 +69,10 @@ export function deleteRun(transaction, { run, at, by }) {
     [{ run, at, by }],
   );
 }
+
+/** Of every project: [{ project_id, number }]. */
+export const deletedRuns = (database) =>
+  database.all('SELECT project_id, number FROM run WHERE deleted_at IS NOT NULL ORDER BY id');
 
 /** Every row of the runs of a project, also of deleted ones. Only org_id: the other columns say who entered what. */
 export function changeOrganization(transaction, { project, org }) {

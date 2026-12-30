@@ -113,7 +113,7 @@ All rules are in the service (ADR-010). The last column names the function that 
 | 15 Nothing to publish | No document, or RAM shows this run and `changes` is the same. After a restore it can be published again without a change, see [After a restore](#after-a-restore) | `publishRun` |
 | 16 No minimum quality | No check | – |
 | 17 RAM not available | SIA only writes a file. It never waits for RAM | Exchange job |
-| 18 What can be deleted | Service. A publish on its way counts too, and [a later one that SIA does not know](#after-a-restore) | `deleteRun` |
+| 18 What can be deleted | [Deleting](#deleting). A publish on its way counts too, and [a later one that SIA does not know](#after-a-restore) | `deleteRun` |
 | 19 What goes and what stays | [Deleting](#deleting) | `deleteRun` |
 | 20 Two runs of one project | One project in the address, two different numbers. Reading only | `compareRuns` |
 | 21 Same or different | [Comparing](#comparing). Usage is a fact for internal roles | `compareRuns` |
@@ -144,6 +144,8 @@ All rules are in the service (ADR-010). The last column names the function that 
 - **"Last published"** says when, by whom and how many changes since. "Not published yet" stands there only when that is sure: RAM shows nothing of the project, or this run started after the publish that RAM shows. An earlier run can have been published and replaced, so there it says "RUN-001 is not in RAM. RAM shows RUN-002."
 - **While a publish is on its way** the page asks for the run every 2 seconds, until it is left. It asks by itself, so it does not keep the session alive and opens no sign-in. After a 401 it asks every 30 seconds. While a question is open it neither asks nor changes anything. Afterwards only the parts of the page that differ are drawn again, so focus and scrolling stay.
 - **A chunk is no link** before its stage has a page. The reason of "Rework" and "Needs regeneration" stands on that page, not on the card.
+- **"Delete"** is on Runs and "Delete run" on the page of a run, only where `can.delete` allows it. The reasons of the other runs stand under the list, each one once. The question gives the number of documents, says what stays, and that it cannot be undone.
+- **After a deletion** comes the list, with the message. A notice above it names the files that stay, up to 20, or says that SIA could not look at every file. It is shown once. When somebody else has deleted the run, its page says "not found", with who and when above it.
 - **Activating and deactivating** use the same dialogs on both pages. After a conflict the page of a run also loads again, with who did what and when above it.
 - **Reading a document** shows each text as it was saved, with its spaces and line breaks, and never as HTML. A run or document that does not exist, or that the person may not see, is "not found", with a link to the runs.
 - **After a conflict** the page shows the runs as they are now, and above them who did what and when. "New run" stays open with its purpose and names the run that it would replace now. When only the answer was lost, nothing in it changes, so sending it again starts no second run.
@@ -268,12 +270,27 @@ A restored database can be behind the exchange folder. RAM then shows a publish 
 
 ### Deleting
 
-1. SIA compares the files of the run with what it wrote last.
-2. In one transaction, the service deletes texts, chunks, documents, the configuration and what later modules registered, in this order. The row of the run stays, marked as deleted. The paths and hashes of the files stay in `document_file`, switched off and without the id of the document. The entry in the activity log stays and names the run.
-3. A job deletes the files, then the folder of the run if it is empty, and then the rows. A file that someone changed by hand stays, and the page names it. Its row stays too, so a repeat gives the same answer.
-4. The same job removes the older files of this run from the own half of the exchange folder. They hold the whole text. The newest file of the project is never removed: it is of another run, otherwise the run could not be deleted. The exchange module gets a function for it.
+**Before the change,** because it cannot wait for a folder:
 
-Backups keep the text for up to 30 days. A copy that somebody made is not found.
+1. SIA looks into the exchange folder, for 3 seconds at most, and says why nothing can be deleted now (`whyNoDeletion`).
+2. It compares the files of the run with what it wrote last, for 4 seconds at most.
+
+**In one transaction,** in this order: the role is looked up again, the run exists, it is no repeat, nobody has deleted it already, `version` is what the page saw, the project is approved and not archived, and the run can be deleted ([rule 18](#how-each-rule-is-kept)). Then the service deletes texts, chunks, documents, the configuration and what later modules registered. The row of the run stays, marked as deleted. The paths and hashes of the files stay in `document_file`, switched off and without the id of the document. The entry says "deleted the run", without the purpose, and never goes to RAM.
+
+**After it, a job** (`run_file_removal`):
+
+3. It deletes the files, then the folder of the run if it is empty, and then the rows. A file that someone changed by hand stays, and the page names it. Its row stays too, so a repeat gives the same answer.
+4. It removes the older files of this run from the own half of the exchange folder. They hold the whole text. The newest file of the project is never removed: it is of another run, otherwise the run could not be deleted. The job reads the run inside each file, because after a restore the database does not know all numbers.
+
+- **Order of the reasons** why a run cannot be deleted: the project, the role, the run is active, a publish is on its way, RAM may show a later publish, RAM shows this run. The look adds one: the newest file in the exchange folder is of this run, because a later one was lost. While nobody knows what RAM shows, SIA does not say that it shows this run. That the folder cannot be reached is known only when somebody tries.
+- **Two people at once:** when somebody else has deleted the run, the answer is 409 with who and when, and not 404. Every other request to a deleted run gets 404.
+- **A repeat** is one when the same person deleted the run and the version is one higher than the page saw. It gets what the rows say now, also in an archived project.
+- **What the answer promises:** a file that it names as changed by hand stays, also when somebody puts it back before the job runs. When SIA could not look at a file, or not remove it yet, `files_not_checked` is true, and the page says so. The row then has the problem `failed`.
+- **While a file is written** nobody compares or removes one: all work on files of documents takes turns. So SIA never takes its own text for a change by hand, and a job that was writing leaves nothing behind.
+- **What an interrupted write left,** in both folders with the ending `.unfinished`, goes too.
+- **Every night at 04:00** the job `run_file_removal_check` tries again what is left. It reads every earlier file of each project that has a deleted run. An output folder that is not there counts as unknown, not as empty: it can come back with its files. What stays without the page having said so is in the server log (`files_of_deleted_run_stay`), as numbers.
+- **After a restore of the database** the output folder can hold files that are newer than it. SIA does not know them, so they stay, and the answer cannot name them.
+- **A person's copy** and the backups are not touched. Backups keep the text for up to 30 days. The answer to starting the run, with its purpose, is kept for a repeat for up to 24 hours (S03-5).
 
 ### Comparing
 
@@ -315,7 +332,7 @@ While a run is frozen, other requests wait. A quarter of a second in the largest
 
 | Action | Time |
 |---|---|
-| Delete a run of 2,000 chunks | 11 ms |
+| Delete a run of 2,000 chunks | 11 ms, without overwriting the deleted text. See the trial of 30 December |
 | Another customer for a project with 22 runs and 5,960 chunks | 0.6 s |
 | Look every night for rows that point to nothing | 0.6 s, measured on 29 December 2026 on disk with 102,000 texts |
 
@@ -346,6 +363,15 @@ This is slower than in the first trial. It is only for the largest case and stil
 | Compare two runs of 2,000 chunks, another pair each time | 37 ms | 88 ms, the very first one |
 | Compare the same two again | 34 ms | 58 ms |
 | Both texts of one chunk | Below 0.1 ms | 0.8 ms |
+
+**Deleting, tried on 30 December 2026** with the code of story 33, on disk with 102,000 chunks, while nothing else ran. Without HTTP:
+
+| Action | Middle value | Slowest |
+|---|---|---|
+| The transaction that deletes a run of 2,000 chunks | 100 to 111 ms | 175 ms |
+| The whole request, with the look into both folders and 20 files | 141 to 151 ms | 229 ms |
+
+This is ten times the 11 ms of the first trial. The reason is that SIA overwrites deleted text in the database file (`secure_delete`), so it does not get into later backups. Without that the same transaction takes 10.5 ms. It is accepted: deleting is rare, and the text has to be gone.
 
 Other requests wait while a project gets another customer. This is accepted, because it is rare and only possible while no user of the earlier customer has a role in the project.
 
@@ -392,6 +418,8 @@ Changed on 27 December 2026, as approved by Rajesh Verma with story 7 of the cod
 Changed on 28 December 2026, after decisions of Rajesh Verma on the database: tables without rules and with the common columns, the active run as `is_active`, the row of a deleted run stays, `run_counter` and `run_file_removal` are gone, and features instead of roles.
 
 Changed on 29 December 2026, after the design check before story 25, as approved by Rajesh Verma: addresses with the project, archived projects and repeats, locked features, the folder of each file and how its writing ended, a publish that hangs or fails, [after a restore](#after-a-restore), older files in the exchange folder, and what waits for other capabilities. In the contract: the status of a chunk when reading a document, no earlier revisions there, and the text for a missing purpose.
+
+Changed on 30 December 2026 with story 33: [deleting](#deleting) with its order, its repeat, what the answer promises and the nightly look, deleting on the [pages](#pages-and-the-project-selector), and the measured speed. In the contract: `files_not_checked`.
 
 Changed on 30 December 2026 with stories 32 and 34: publishing on the page of a run in [pages](#pages-and-the-project-selector), where the notice about a failure stands in [publishing](#publishing), [comparing](#comparing), and its measured speed. In the contract: 422 for the two texts of a chunk, and `may_be_later`.
 

@@ -312,6 +312,22 @@ Decided while stories 32 and 34 were built, on 30 December 2026, and reported to
 | 34 | Boxes and "Compare" are there from two runs on. Ticks are gone when the page loads again |
 | 33 | `askFirst` in `browser/switch.mjs` asks before an action on a run, and handles a conflict and a lost answer. After a deletion the page has to lead to the list |
 
+Decided while story 33 was built, on 30 December 2026, and reported to Rajesh Verma with it. Details are in the [design](../02_design/02_run/01_solution/solution.md#deleting).
+
+| Story | Decided |
+|---|---|
+| 33 | The answer says when SIA could not look at every file (new field `files_not_checked`), and the page says so. The run is deleted anyway, because its text is in the database |
+| 33 | A file that the page named as changed by hand stays for good, also when somebody puts it back before the job runs |
+| 33 | Somebody else who deletes the same run gets 409 with who and when. Every other request to a deleted run gets 404 |
+| 33 | The job reads the run inside each older file of the exchange folder, because after a restore the database does not know all numbers |
+| 33 | A second job looks every night at 04:00 for what is left. An output folder that is not there counts as unknown, not as empty |
+| 33 | A run whose file is the newest one in the exchange folder is not deleted either, for example because a later file was lost |
+| 33 | What an interrupted write left in the two folders goes too, because it holds the text |
+| 33 | While nobody knows what RAM shows, no page says that RAM shows a run |
+| 33 | The transaction takes about 100 ms for 2,000 chunks and not 11, because SIA overwrites deleted text. This stays |
+| 33 | The question names reviews and usage as the mockup does, although neither exists yet |
+| 35 | A deletion in the key flow needs another run in RAM first, or a run that was never published |
+
 ## Open points
 
 | Point | Decide with |

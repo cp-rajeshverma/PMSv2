@@ -115,11 +115,12 @@ The folders module is the only way to these files (AD-11). Modules import `folde
 | `create({ repository, output })` | Makes what is missing. Both are paths that the project keeps |
 | `tryOutput(output)` | Fails when SIA cannot write there |
 | `root()` | The real path of the workspace |
-| `write`, `read`, `remove` | One file in an output folder. `known` are the hashes of what SIA wrote. Another content gives `changed_by_hand` |
+| `write`, `read`, `remove` | One file in an output folder. `known` are the hashes of what SIA wrote. Another content gives `changed_by_hand`. `remove` also takes what an interrupted write left, and the folder when it is empty then |
 
 | Of `exchange` | Does |
 |---|---|
 | `highest(kind, project)`, `highestOfEach(kind)`, `write(content, schemas)` | In the own half. `highestOfEach` gives a Map with the highest number of every project. A used number with other content is refused, the same content counts as done. The last 20 stay |
+| `removeEarlier(kind, project, isUnwanted)` | In the own half: files that nobody needs any more, before 20 newer ones are there. Never the newest one |
 | `newest(kind)`, `read(file, schemas)` | From the other half. A reader compares `mark` with the one it copied last, and copies when it differs. A wrong file is in the log once |
 
 `schemas` holds one schema for each format number, for example `{ 1: schema }`. `project` is `null` for a file about all projects. `npm run contracts` copies the schema next to the code, see `contract-files.mjs`.
@@ -133,6 +134,8 @@ Folders are compared by their real paths. The same folder under a network name, 
 A path on another computer is refused without looking there, except on the share of `WORKSPACE_DIR`.
 
 SIA writes each document of a run to `runs/<run>/<document>-<revision>.md` in the output folder, with the job `run_file_write` after a save and `run_file_check` every night at 04:00 ([design](../02_design/02_run/01_solution/solution.md#saving-a-chunk)). A file that a person changed is left alone. To let SIA write it again, put it back or remove it.
+
+After a run was deleted, the job `run_file_removal` removes its files from both folders, and `run_file_removal_check` tries every night at 04:00 what is left ([design](../02_design/02_run/01_solution/solution.md#deleting)). A file that a person changed stays for good, and SIA does not come back to it.
 
 Two installations, for example test and live, never share an exchange folder. Only the accounts of the two servers may open it.
 

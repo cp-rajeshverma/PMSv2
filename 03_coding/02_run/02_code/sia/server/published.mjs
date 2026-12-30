@@ -142,16 +142,23 @@ export function publishedRuns({ database, access, exchange, parts }) {
 
     /**
      * For deleting a run, before its change: looks into the folder at that moment. Gives why no run of the project can be
-     * deleted, as [code, text], or undefined (RULE-RUN-18). project: { id }. Whether RAM shows the run is another question.
+     * deleted, as [code, text], or undefined (RULE-RUN-18). project: { id }. Whether RAM shows a run by what SIA knows is
+     * another question. row: a run. Then also why this one cannot, when the folder has lost what was published later.
      * Inside the change "deletionIn" says the same again without a look, because somebody can have published since.
      */
-    async whyNoDeletion(project, code) {
+    async whyNoDeletion(project, code, row) {
       try {
         await look();
       } catch {
         // Whatever is wrong with the folder, nobody knows what RAM shows.
         const text = 'The exchange folder cannot be reached, so SIA does not know what RAM shows. Try again later.';
         return ['folder_unreachable', text];
+      }
+      const newest = store.findBySequence(database, project.id, inFolder.get(code) ?? 0);
+      if (row && newest?.run_id === row.id && store.shownPublish(database, project.id)?.run_id !== row.id) {
+        const name = runCode(row.number);
+        const text = `The newest file in the exchange folder is of ${name}, so RAM may show it.`;
+        return ['RULE-RUN-18', `${text} It can be deleted after another run was published.`];
       }
       return whyNoDeletionNow(project, code);
     },

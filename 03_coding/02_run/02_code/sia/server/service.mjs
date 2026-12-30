@@ -36,7 +36,7 @@ export function runService({ database, now, activity, access, projects, folders,
     ...{ database, now, activity, access, projects, exchange, jobs, log },
     ...{ parts, published, switching, reading },
   });
-  const removal = deletedFiles({ database, now, projects, folders, exchange, jobs, inTurn: files.inTurn });
+  const removal = deletedFiles({ database, now, projects, folders, exchange, jobs, log, inTurn: files.inTurn });
   return {
     ...reading, // listRuns, getRun
     ...documentReading({ database, projects }), // readDocument

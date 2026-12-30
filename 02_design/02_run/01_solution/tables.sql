@@ -105,7 +105,7 @@ CREATE TABLE document_file (
   path         TEXT NOT NULL,                            -- inside that folder
   hash         TEXT,                                     -- of what was written last, with even line endings
   next_hash    TEXT,                                     -- saved before writing, so that a stop in between is no change by hand
-  problem      TEXT CHECK (problem IN ('failed', 'changed_by_hand')),  -- null: written, or waiting while written_at is empty
+  problem      TEXT CHECK (problem IN ('failed', 'changed_by_hand')),  -- null: written, or waiting while written_at is empty. Of a deleted run: null waits for the removal, failed could not be looked at or removed yet
   written_at   TEXT,                                     -- empty: the file does not have the text of now
   is_active    INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),  -- 0: its run was deleted, the job removes the file and then this row. The row stays when the file was changed by hand
   created_at   TEXT NOT NULL,

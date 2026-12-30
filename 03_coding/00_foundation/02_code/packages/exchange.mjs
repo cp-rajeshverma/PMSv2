@@ -162,10 +162,10 @@ export function createExchange({ folder, app, log }) {
 
     /**
      * Removes earlier files of a project that nobody needs any more, before 20 newer ones are there. isUnwanted(content):
-     * whether this one goes. The newest one always stays, because the other application reads it. numbers: only these are
-     * looked at. What an attempt to write left goes too. One file that cannot be removed does not stop the others.
+     * whether this one goes. The newest one always stays, because the other application reads it. What an attempt to write
+     * left goes too. One file that cannot be removed does not stop the others.
      */
-    async removeEarlier(kind, project, isUnwanted, { numbers } = {}) {
+    async removeEarlier(kind, project, isUnwanted) {
       await inSeries(kind, project, async () => {
         const path = await halfNow(own);
         const series = path ? await seriesIn(path, kind, project) : [];
@@ -184,8 +184,7 @@ export function createExchange({ folder, app, log }) {
             problem ??= error;
           });
         for (const { name } of series.filter(({ unfinished }) => unfinished)) await remove(name);
-        for (const { name, number } of earlier)
-          if (!numbers || numbers.includes(number)) await remove(name, { when: isUnwantedFile(name) });
+        for (const { name } of earlier) await remove(name, { when: isUnwantedFile(name) });
         if (problem) throw problem;
       });
     },

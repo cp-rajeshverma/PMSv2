@@ -263,6 +263,38 @@ export const deletePageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
       },
     ],
     [
+      'RUN-10: somebody who goes to another page while the run is being deleted stays there, and Runs names the files later',
+      async (t) => {
+        const site = await onRuns(t, {
+          before: ({ fileOf }) => writeFileSync(fileOf(DOCUMENT), 'mine'),
+        });
+        const { goOn, click, confirm, read, titled, texts, until, said, folders } = site;
+        await goOn('/RUN-001', 'RUN-001');
+        let isLooking = false;
+        let goAhead;
+        const { kept } = folders;
+        folders.kept = async (...given) => {
+          folders.kept = kept;
+          isLooking = true;
+          await new Promise((done) => {
+            goAhead = done;
+          });
+          return kept(...given);
+        };
+        await click('[data-delete]');
+        await confirm();
+        while (!isLooking) await new Promise((done) => setTimeout(done, 20));
+        await read("location.hash = '#/account'");
+        await until("location.hash === '#/account'");
+        goAhead();
+        await said('RUN-001 deleted.');
+        assert.equal(await read('location.hash'), '#/account');
+        await titled('Your account');
+        await goOn('', 'Runs');
+        assert.deepEqual(await texts('[data-left] li'), [`runs/RUN-001/${DOCUMENT}-r0.1.md`]);
+      },
+    ],
+    [
       'S03-4: closing the question after a lost answer shows what is true now',
       async (t) => {
         const site = await onRuns(t);

@@ -24,7 +24,7 @@ export const deleting = ({ database, now, activity, access, projects, published,
     const seen = store.findAnyRun(database, project.id, runNumber(run));
     // What needs a folder comes before the change, which cannot wait for one.
     const isThere = seen !== undefined && seen.deleted_at === null;
-    const unsafe = isThere ? await published.whyNoDeletion(project, code) : undefined;
+    const unsafe = isThere ? await published.whyNoDeletion(project, code, seen) : undefined;
     const canBe = isThere && !unsafe && seen.is_active === 0;
     const compared = canBe ? await files.compare(seen.id) : { changed: [], clean: [] };
     try {

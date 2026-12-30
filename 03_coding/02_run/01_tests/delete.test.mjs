@@ -1,5 +1,6 @@
 // Deleting a run, through the API. What happens to its files is in delete-files.test.mjs.
 import assert from 'node:assert/strict';
+import { rmSync } from 'node:fs';
 import { test } from 'node:test';
 import { move } from '../../00_foundation/01_tests/folder.mjs';
 import { timeText } from '../../00_foundation/02_code/packages/database.mjs';
@@ -123,6 +124,19 @@ test('RULE-RUN-18: without the exchange folder nothing is deleted, with the reas
   assert.deepEqual([status, code], [422, 'folder_unreachable']);
   assert.equal(message, 'The exchange folder cannot be reached, so SIA does not know what RAM shows. Try again later.');
   await move(outside('gone'), outside('exchange'));
+  await deleted('RUN-001');
+});
+
+test('RULE-RUN-18: a run whose file is the newest one in the exchange folder is not deleted, also when a later file was lost', async (t) => {
+  const { remove, refused, pathOf, save, published, deleted } = await deletesOf(t);
+  rmSync(pathOf('run-SDC-00000002.json')); // RAM finds the file of RUN-001 now
+  const text = 'The newest file in the exchange folder is of RUN-001, so RAM may show it.';
+  assert.deepEqual((await refused(() => remove('RUN-001'))).slice(0, 3), [
+    ...[422, 'RULE-RUN-18'],
+    `${text} It can be deleted after another run was published.`,
+  ]);
+  save('B', 'More', { run: 'RUN-002' });
+  await published('RUN-002');
   await deleted('RUN-001');
 });
 
