@@ -47,6 +47,8 @@ test('RULE-VIS-20: a corrected text keeps what it was built with, and the one of
   assert.equal(withText(stateFrom(JSON.parse(JSON.stringify(typed)), 1), 'Saved', chunk).draft, undefined);
   const answered = readInto(chunk, read('Drafted'));
   assert.deepEqual(withText(answered, 'Drafted by hand', chunk).draft.made_from, marks(2));
+  // A new answer brings the marks of its own prompt, and not those of the text that it replaces.
+  assert.deepEqual(bodyOf(answered, chunk, 'update').made_from, marks(2));
   // The same words with the marks of another prompt are something to save.
   assert.equal(whyNotYet(withText(answered, 'Saved', chunk), chunk), undefined);
 });
