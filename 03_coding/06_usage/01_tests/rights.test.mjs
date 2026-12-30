@@ -112,6 +112,28 @@ test('BR-USE-09, RULE-USE-19: people of the own company see their projects, and 
   }
 });
 
+test('RULE-USE-19: each function refuses by itself too, whatever the feature or the check before it said', async (t) => {
+  const { usage, person, giveRole, projectId, database, everything } = await usageOf(t);
+  giveRole(elena, 'project_admin', projectId('SDC'));
+  const model = REQUESTS.updateModel().body;
+  const before = everything();
+  const refusing = { status: 403, code: 'not_allowed' };
+  for (const work of [
+    (by) => usage.listUsage(by, 'SDC', { page: 1 }),
+    (by) => usage.listProjectUsage(by),
+    (by) => usage.listModels(by),
+    (by) => usage.addModel(by, NEW_MODEL, database.change),
+    (by) => usage.updateModel(by, OPUS, model),
+  ])
+    assert.throws(() => work(person(elena)), { ...refusing, message: ONLY_OWN });
+  for (const work of [
+    (by) => usage.addModel(by, NEW_MODEL, database.change),
+    (by) => usage.updateModel(by, OPUS, model),
+  ])
+    assert.throws(() => work(person(rajesh)), refusing); // of the own company, and no platform admin
+  assert.deepEqual(everything(), before);
+});
+
 test('RULE-USE-19: a role in another project gives the price list and nothing of this project', async (t) => {
   const place = await usageOf(t);
   const { create, approve, person, giveRole, projectId, change, list, listModels, refused } = place;

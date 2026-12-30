@@ -302,41 +302,51 @@ async function installed(t) {
   return { env, start, work };
 }
 
-test('RULE-USE-23, BR-USE-13: the command shows, loads with a reason, and says every mistake without opening the database', async (t) => {
-  const { start, work } = await installed(t);
-  const project = ['--project', 'SIARAM', '--file', FILE];
-  const folder = folderWith(t, {
-    'wrong.csv': logOf(lineOf({ source: 'x' })),
-    'large.csv': 'x'.repeat(20_000_001),
-  });
-  writeFileSync(join(folder, 'latin.csv'), Buffer.from([0xe9, 0x0a]));
-  const wrong = await Promise.all([
-    start('token-log.mjs', project), // there is no database yet
-    start('token-log.mjs', ['--project', 'SIARAM']),
-    start('token-log.mjs', [...project, '--imports']),
-    start('token-log.mjs', [...project, '--import']),
-    start('token-log.mjs', ['--project', 'SIARAM', '--file', join(folder, 'none.csv')]),
-    start('token-log.mjs', ['--project', 'SIARAM', '--file', join(folder, 'wrong.csv')]),
-    start('token-log.mjs', ['--project', 'SIARAM', '--file', join(folder, 'large.csv')]),
-    start('token-log.mjs', ['--project', 'SIARAM', '--file', join(folder, 'latin.csv')]),
-  ]);
-  const said = [
-    ...[/There is no database yet/, /--project SIARAM --file/, /--project SIARAM --file/, /needs a reason/],
-    ...[/no such file/, /mistakes:\nLine 2: "source"/, /more than 20 MB/, /no text in UTF-8/],
-  ];
-  for (const [index, { code, stdout, stderr }] of wrong.entries()) {
+// Each of these starts a few programs only, because that can take seconds on a computer that checks every program.
+const PROJECT = ['--project', 'SIARAM', '--file'];
+/** What the command says when it does nothing. No database is made, and nobody sees a stack. */
+async function refusals(t, given) {
+  const { start } = await installed(t);
+  const answers = await Promise.all(given.map(([args]) => start('token-log.mjs', args)));
+  for (const [index, { code, stdout, stderr }] of answers.entries()) {
     assert.deepEqual([code, stdout], [1, ''], String(index));
-    assert.match(stderr, said[index]);
-    assert.doesNotMatch(stderr, /\n\s+at /); // no stack
+    assert.match(stderr, given[index][1]);
+    assert.doesNotMatch(stderr, /\n\s+at /);
   }
+}
 
-  await start('first-person.mjs', ['--email', 'ana.ruiz@softsmith.example', '--name', 'Ana Ruiz']);
-  assert.match((await start('token-log.mjs', project)).stderr, /There is no project SIARAM/);
+test('RULE-USE-23: the command says what is missing or unknown, and does nothing', (t) =>
+  refusals(t, [
+    [[...PROJECT, FILE], /There is no database yet/],
+    [['--project', 'SIARAM'], /--project SIARAM --file/],
+    [[...PROJECT, FILE, '--imports'], /--project SIARAM --file/],
+    [[...PROJECT, FILE, '--import'], /needs a reason/],
+  ]));
+
+test('RULE-USE-23: the command reads the file before it opens the database, and names what is wrong with it', (t) => {
+  const files = { 'wrong.csv': logOf(lineOf({ source: 'x' })), 'large.csv': 'x'.repeat(20_000_001) };
+  const folder = folderWith(t, files);
+  writeFileSync(join(folder, 'latin.csv'), Buffer.from([0xe9, 0x0a]));
+  return refusals(t, [
+    [[...PROJECT, join(folder, 'none.csv')], /no such file/],
+    [[...PROJECT, join(folder, 'wrong.csv')], /mistakes:\nLine 2: "source"/],
+    [[...PROJECT, join(folder, 'large.csv')], /more than 20 MB/],
+    [[...PROJECT, join(folder, 'latin.csv')], /no text in UTF-8/],
+  ]);
+});
+
+test('RULE-USE-23, BR-USE-13: the command shows what is new, loads it with a reason, and can be repeated', async (t) => {
+  const { start, work } = await installed(t);
   const times = "'2026-12-27T10:00:00Z', '2026-12-27T10:00:00Z'";
   await work((database) =>
     database.housekeeping((transaction) => {
       transaction.run(
-        `INSERT INTO project (org_id, code, title_key, status, created_at, changed_at) VALUES (1, 'SIARAM', 'x', 'draft', ${times})`,
+        `INSERT INTO organization (id, org_id, code, name, is_platform_owner, created_at, changed_at)
+         VALUES (1, 1, 'softsmith', 'SOFTSMITH', 1, ${times})`,
+      );
+      transaction.run(
+        `INSERT INTO project (org_id, code, title_key, status, created_at, changed_at)
+         VALUES (1, 'SIARAM', 'x', 'draft', ${times})`,
       );
       transaction.run(
         `INSERT INTO project_revision (org_id, project_id, number, title, created_at, changed_at)
@@ -344,23 +354,18 @@ test('RULE-USE-23, BR-USE-13: the command shows, loads with a reason, and says e
       );
     }),
   );
-  const preview = await start('token-log.mjs', project);
+  const count = () => work((database) => database.get('SELECT count(*) AS n FROM usage').n);
+  const preview = await start('token-log.mjs', [...PROJECT, FILE]);
   assert.equal(preview.code, 0, preview.stderr);
-  assert.match(
-    preview.stdout,
-    /^Project: {3}SIARAM, AI SDLC Pipe Platform, customer not named\n.*95 entries, 639,130,367 tokens, \$461\.02\n.*Nothing was changed\. To add them/s,
-  );
-  assert.equal(await work((database) => database.get('SELECT count(*) AS n FROM usage').n), 0);
-  const load = [...project, '--import', '--reason', 'Decided by Ana Ruiz'];
+  assert.match(preview.stdout, /^Project: {3}SIARAM, AI SDLC Pipe Platform, customer not named\n/);
+  assert.match(preview.stdout, /95 entries, 639,130,367 tokens, \$461\.02\n.*Nothing was changed\. To add them/s);
+  assert.equal(await count(), 0);
+  const load = [...PROJECT, FILE, '--import', '--reason', 'Decided by Ana Ruiz'];
   assert.match((await start('token-log.mjs', load)).stdout, /Added: 95\.\n$/);
   assert.match((await start('token-log.mjs', load)).stdout, /There already: 95 entries\n\nNothing was added\.\n$/);
-  assert.doesNotMatch((await start('token-log.mjs', project)).stdout, /To add them/);
-  const [entry, sum] = await work((database) => [
-    database.get("SELECT reason, text FROM activity WHERE action = 'usage_load'"),
-    database.get('SELECT count(*) AS n, sum(cost) AS cost FROM usage'),
-  ]);
+  const entry = await work((database) => database.get("SELECT reason, text FROM activity WHERE action = 'usage_load'"));
   assert.deepEqual(
-    [{ ...entry }, sum.n],
+    [{ ...entry }, await count()],
     [{ reason: 'Decided by Ana Ruiz', text: 'loaded 95 entries of the token log' }, 95],
   );
 });

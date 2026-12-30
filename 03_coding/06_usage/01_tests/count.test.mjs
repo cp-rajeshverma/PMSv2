@@ -64,6 +64,13 @@ test('RULE-USE-01: the answer about what is missing counts too, with its own wor
   );
 });
 
+test('RULE-USE-08: characters are counted as people see them, whatever line breaks the browser sends', async (t) => {
+  const place = await usageOf(t);
+  const content = answerOf(TEXTS.A.replace('Why StaffDesk is built.', 'Why StaffDesk is built 😀.'));
+  await pasting(place, 'A', content.replaceAll('\n', '\r\n'));
+  assert.equal(place.rows()[0].answer_characters, [...content].length);
+});
+
 test('RULE-USE-02: the same answer to the same prompt counts once in a run, whoever pastes it', async (t) => {
   const place = await usageOf(t);
   const content = answerOf(TEXTS.A);

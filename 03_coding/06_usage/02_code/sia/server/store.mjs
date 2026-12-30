@@ -98,11 +98,12 @@ export const groupsOfRun = (database, project, run) =>
     [project, run],
   );
 
+/** The "+" keeps SQLite from an index: it would look up every row of the table one by one, which takes four times as long. */
 export const groupsOfAll = (database) =>
   database.all(
     `SELECT project_id, source, count(*) AS entries, sum(input + cache_write + cache_read + output) AS tokens,
        sum(cost) AS cost, count(cost) AS priced
-     FROM usage GROUP BY project_id, source`,
+     FROM usage GROUP BY +project_id, source`,
   );
 
 /**
