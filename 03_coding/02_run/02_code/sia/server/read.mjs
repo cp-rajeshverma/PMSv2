@@ -15,6 +15,7 @@ const ARCHIVED = 'This project is archived. Its runs can be read, and nothing ab
 const NOT_APPROVED = 'This project is not approved yet. Its first run can start after a platform admin approved it.';
 const NONE_ACTIVE = 'No run is active. Documents can be read, but drafts can only be saved into an active run.';
 const NOT_ACTIVE = 'This run is not active. Its documents can be read, not changed.';
+const NO_SAVING = 'so nothing can be saved.';
 
 const statusOf = (row) => (row.is_active === 1 ? 'active' : 'inactive');
 
@@ -62,6 +63,14 @@ export function reading({ database, activity, access, projects, published }) {
     return active === run ? [] : [{ kind: 'info', text: NOT_ACTIVE }];
   };
 
+  /** The same for a button that saves, or undefined. */
+  const whyNoSave = (code, run, active) => {
+    const why = closed(code)?.message;
+    if (why || active === run) return why;
+    if (active === null) return `No run is active, ${NO_SAVING} A project admin can activate one.`;
+    return `${run} is not the active run, ${NO_SAVING}`;
+  };
+
   /** What this person can do with the runs of a project: a function that gives "can" for the row of one of them. */
   const canIn = (person, project, code) => {
     const why = whyNot(person, project, code, SWITCH_FEATURE, 'Ask a project admin to activate or deactivate a run.');
@@ -104,6 +113,18 @@ export function reading({ database, activity, access, projects, published }) {
         ],
         can: { start: allowed(whyNot(person, project, code, START_FEATURE, 'Ask a project admin to start a run.')) },
       };
+    },
+
+    /**
+     * For the page of a stage, which says the same as the page of the run: { id, number, org_id, project_id, why: why nothing
+     * can be saved into this run now, or undefined, notices: [{ kind, text }] }. Also of an inactive run.
+     */
+    placeOf(code, run) {
+      const project = projects.findProject(code);
+      const { id, number } = runOf(database, project, run);
+      const active = activeOf(project);
+      const place = { id, number, org_id: project.org_id, project_id: project.id };
+      return { ...place, why: whyNoSave(code, run, active), notices: noticesOfRun(code, run, active) };
     },
 
     /** One run for this person, also inside the change that made it. run: its code, RUN-003. */

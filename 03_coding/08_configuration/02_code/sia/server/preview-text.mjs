@@ -47,11 +47,39 @@ function fieldText(field, { item, before }) {
   if (field === 'for_any_project') return now ? 'for any project now, never suggested' : 'not for any project any more';
   if (!Array.isArray(now ?? then)) return `${name} changed`;
   const [list, earlier] = [now ?? [], then ?? []];
+  if (PARTS[field]) return partsText(PARTS[field], list, earlier) || `other order of the ${name}`;
   const parts = [
     ...list.filter((one) => !earlier.includes(one)).map((one) => `${one} new`),
     ...earlier.filter((one) => !list.includes(one)).map((one) => `${one} removed`),
   ];
   return `${name}: ${parts.join(', ') || 'other order'}`;
+}
+
+/** The lists of questions and templates that hold more than texts: [{ label, id, value }] of a list. */
+const PARTS = {
+  steps: (steps) =>
+    steps.flatMap(({ questions, ...step }) => [
+      { label: 'step', id: step.id, value: step },
+      ...questions.map((one) => ({ label: 'question', id: one.id, value: { ...one, step: step.id } })),
+    ]),
+  volumes: (rows) => rows.map((row) => ({ label: 'row', id: row.id, value: row })),
+  chunks: (chunks) => chunks.map((chunk) => ({ label: 'chunk', id: chunk.code, value: chunk })),
+};
+
+/** "question Q09 changed: example", "row VOL-08 new". Without the texts, which can be very long. */
+function partsText(partsOf, list, earlier) {
+  const byId = (parts) => new Map(partsOf(parts).map((part) => [`${part.label} ${part.id}`, part.value]));
+  const [now, then] = [byId(list), byId(earlier)];
+  const texts = [...now].map(([name, value]) => {
+    if (!then.has(name)) return `${name} new`;
+    const before = then.get(name);
+    const fields = [...new Set([before, value].flatMap(Object.keys))].filter(
+      (field) => hashOf([before[field]]) !== hashOf([value[field]]),
+    );
+    return fields.length > 0 ? `${name} changed (${fields.map((field) => field.replaceAll('_', ' ')).join(', ')})` : '';
+  });
+  const gone = [...then.keys()].filter((name) => !now.has(name)).map((name) => `${name} removed`);
+  return [...texts.filter(Boolean), ...gone].join(', ');
 }
 
 function ruleText(pair) {

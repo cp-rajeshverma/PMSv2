@@ -1,20 +1,11 @@
 // What a person entered about a project: as it is saved, or refused with a text at each wrong field.
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
-import { cleanLine, problemOf, withoutHidden } from '../../../../00_foundation/02_code/packages/text.mjs';
+import { cleanLine, cleanText, problemOf } from '../../../../00_foundation/02_code/packages/text.mjs';
 import { cleanChoices } from './choices.mjs';
 
 // The same lengths as in the contract.
 const LINES = { title: 80, customer: 80, compliance_owner: 80, other_domain: 80, other_sub_domains: 200 };
 const LONGEST_DESCRIPTION = 500;
-
-/** Several lines are allowed here. */
-const cleanText = (text) =>
-  withoutHidden(text.replace(/\r\n?|[\v\f\u0085\u2028\u2029]/g, '\n').replace(/\t/g, ' '))
-    .split('\n')
-    .map((line) => line.trimEnd())
-    .join('\n')
-    .trim()
-    .normalize('NFC');
 
 const LONGEST_COMMENT = 1000;
 /** What has to change, when a project is sent back (BR-PRJ-12). */

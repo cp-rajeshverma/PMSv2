@@ -18,8 +18,7 @@ export function publishParts({ log }) {
 
   return {
     /**
-     * Adds a later module, at the start. publish: its part of the file for RAM:
-     * { name: under "parts" in the file, schema,
+     * Adds the part of a later module, at the start: { name: under "parts" in the file, schema,
      *   freeze(transaction, publish): gives the part as it is now, inside the change that publishes,
      *   complete(publish, part, { signal }): only for something slow. The job waits for it before it writes the file. Gives
      *     the whole part. It can run again after a stop of the server. seconds: the most that it gets, then "signal" ends it,
@@ -27,10 +26,7 @@ export function publishParts({ log }) {
      * publish, as both get it: { sequence, at, project: { id, org_id, code }, run: its number, earlier: [{ run, sequence }]
      * of every publish that was written before, the earliest first }.
      */
-    register({ publish, ...unknown }) {
-      const [other] = Object.keys(unknown);
-      if (other || !publish) throw new Error(`Nothing can be registered as "${other}"`);
-      const { name, schema, freeze, complete, seconds = SECONDS, notice } = publish;
+    add({ name, schema, freeze, complete, seconds = SECONDS, notice }) {
       if (!NAME.test(name)) throw new Error(`A part of a publish cannot have the name "${name}"`);
       if (parts.has(name)) throw new Error(`The part "${name}" is registered twice`);
       if (typeof freeze !== 'function') throw new Error(`The part "${name}" has no "freeze"`);
