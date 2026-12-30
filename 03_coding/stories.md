@@ -73,7 +73,7 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 | 32 | Publish on the run page | RUN-06, 11, BR-RUN-10, RULE-RUN-13 to 15 | Done, `8bed76f` |
 | 33 | Delete a run, also from the output folder and the exchange folder. Server and page | RUN-10, BR-RUN-12, RULE-RUN-03, 18, 19 | Done, `f4bd7e7` |
 | 34 | Compare two runs. Server and page | RUN-07, BR-RUN-08, RULE-RUN-20, 21 | Done, `1114253` |
-| 35 | Key flow in Edge and Chrome, and every requirement and rule with its test. `02_run` joins the complete capabilities in `check/requirements.mjs` | S09-2, S09-3 | Open |
+| 35 | Key flow in Edge and Chrome, and every requirement and rule with its test. `02_run` joins the complete capabilities in `check/requirements.mjs` | S09-2, S09-3 | Done, `57130b7` |
 
 **Order from story 27 on**, decided by Rajesh Verma on 29 December 2026:
 
