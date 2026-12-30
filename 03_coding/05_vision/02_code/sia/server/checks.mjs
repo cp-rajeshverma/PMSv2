@@ -87,11 +87,16 @@ function wrongIds({ rows, id, one, section }) {
   ].filter(Boolean);
 }
 
-/** The ids with one prefix that a text names, each once. Not a part of a longer word. */
+/**
+ * The ids with one prefix that a text names, each once. Not a part of a longer word. Also with small letters or another
+ * hyphen, as some assistants write them: nobody finds such a one later. Only "per-100" is an everyday word.
+ */
 const namedIn = (text, id) =>
   once(
-    [...text.matchAll(new RegExp(`(?<![\\p{L}\\p{N}_-])${id}-\\d+(?![\\p{L}\\p{N}_])`, 'gu'))].map(([name]) => name),
-  );
+    [...text.matchAll(new RegExp(`(?<![\\p{L}\\p{N}_-])${id}[-\u2010\u2011\u2013]\\d+(?![\\p{L}\\p{N}_])`, 'giu'))].map(
+      ([name]) => name,
+    ),
+  ).filter((name) => !name.startsWith('per'));
 
 /** RULE-VIS-18: an id that a chunk names has to exist. tables: of this chunk and of those before, with their rows. */
 const unknownIds = (text, tables, { code }) =>
@@ -185,8 +190,10 @@ function wrongVolumes(parts, section, wanted, source) {
 /** The growth above the five years is a figure of the person too. */
 function wrongGrowth(parts, growth) {
   const [heading] = headingsOf(parts, FIVE_YEARS);
-  const line = heading && linesUnder(parts, heading).find((one) => /^\s*growth\b/i.test(one));
-  const says = line && /\d+(?:[.,]\d+)?/.exec(line)?.[0];
+  const line = heading && linesUnder(parts, heading).find((one) => /^[^\p{L}\p{N}]*growth\b/iu.test(one));
+  const figure = '\\d{1,9}(?:[.,]\\d{1,9})?';
+  // "Growth in 5 years: 15%": the one with the sign counts first.
+  const says = line && (new RegExp(`${figure}(?= ?%)`).exec(line) ?? new RegExp(figure).exec(line))?.[0];
   if (!says || says === String(growth)) return [];
   return [`The growth in section ${FIVE_YEARS}: the draft says ${short(says)}%, and ${growth}% was typed.`];
 }
@@ -266,12 +273,14 @@ export function checksOf({ text, template, chunk, content, earlier, changes = []
   const known = [...Object.values(earlier), ...own];
   const names = Object.keys(earlier).length > 0 ? unknownIds(text, known, chunk) : [];
   const volumes = hasVolumes(chunk) && there[0] ? volumeChecks(parts, content) : { blocking: [], passed: [] };
-  const length = [...text].length;
-  const dividing = dividingLineIn(parts.lines);
+  const length = [...text.trimEnd()].length; // the line break at the end is of SIA
+  const dividing = dividingLineIn(text.split('\n'));
   const before = parts.headings.find(({ level }) => level <= 2)?.index;
 
   const blocking = [
     dividing && `The line "${dividing}" does not belong into the text. Take it out.`,
+    parts.isOpen &&
+      'A code block has no end. Close it with a line of its own that has ```, or take its first line out.',
     ...wrong,
     empty.length > 0 &&
       `${sectionsText(empty.map(({ number }) => number))} ${empty.length === 1 ? 'has' : 'have'} no text. Write it, or "Not applicable:" with the reason.`,

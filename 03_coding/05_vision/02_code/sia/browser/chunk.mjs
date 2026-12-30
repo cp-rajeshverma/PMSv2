@@ -87,7 +87,7 @@ function openedPage(page, state) {
   const { code, run, chunk, loaded, problem, isConflict, backAt } = page;
   const { answer, unsaved, prompt } = loaded;
   const { data, can } = answer;
-  const isOpen = can.prompt.ok && unsaved.length === 0 && !prompt.refused;
+  const isOpen = can.prompt.ok && unsaved.length === 0 && prompt !== undefined && !prompt.refused;
   const steps = stepsIn(state, isOpen);
   const conflict = isConflict && conflictCard(page, state);
   return {
@@ -282,6 +282,14 @@ function whenLookedAt(work) {
       vision.data.version !== page.loaded.vision.data.version;
     if (!isOther) return;
     if (!hasTyped(state)) return reload();
+    // The page was opened while nothing could be saved, so it has no prompt yet. Each step shows the page again, with it.
+    if (answer.can.prompt.ok && page.loaded.unsaved.length === 0 && !page.loaded.prompt) {
+      const prompt = await askAgain(`${apiOf(code, run)}/prompts/${chunk}`).catch(({ status, message }) =>
+        [403, 422].includes(status) ? { refused: message } : undefined,
+      );
+      if (!prompt || !isShown() || isBusy()) return; // the next look asks again
+      page.loaded = { ...page.loaded, prompt };
+    }
     // What was typed stays on top of the version that it began with. So a save still finds what somebody else saved.
     page.loaded = {
       ...page.loaded,

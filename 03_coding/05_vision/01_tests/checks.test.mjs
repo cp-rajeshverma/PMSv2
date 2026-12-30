@@ -203,9 +203,10 @@ test('RULE-VIS-15: a chunk has exactly its own sections, each once, in order and
 test('RULE-VIS-15: a text of more than 60,000 characters, or with a dividing line in it, is blocked', async (t) => {
   const { checks } = await draftsOf(t);
   const filled = (length) => `${TEXTS.B}${'x'.repeat(length - TEXTS.B.length - 1)}\n`;
-  assert.deepEqual(only(await checks('B', filled(60_000))), FINE);
+  // The line break at the end is of SIA, and does not count.
+  assert.deepEqual(only(await checks('B', filled(60_001))), FINE);
   assert.deepEqual(
-    only(await checks('B', filled(60_001))),
+    only(await checks('B', filled(60_002))),
     blocks('The text has 60,001 characters. It can have up to 60,000.'),
   );
   assert.deepEqual(
@@ -300,6 +301,57 @@ test('RULE-VIS-16: each cell of both tables has to be as typed or calculated, an
   // The same rows in another order say the same.
   const [first, second] = [/^\| VOL-01.*HR \| 330.*\n/m, /^\| VOL-02.*200.*\n/m].map((one) => one.exec(TEXTS.D)[0]);
   assert.deepEqual(await find(`${first}${second}`, `${second}${first}`), FINE);
+});
+
+test('RULE-VIS-16: another growth is found however its line is written, and the figure with the sign counts', async (t) => {
+  const { checks } = await draftsOf(t);
+  const line = (text) => TEXTS.D.replace('Growth: 15% a year.', text);
+  for (const text of [
+    ...['Growth: 20% a year.', '**Growth: 20% a year.**', '**Growth:** 20% a year.', '- Growth: 20 % a year.'],
+    ...['> Growth: 20% a year', 'GROWTH in 5 years: 20%', 'Growth: 20 percent'],
+  ])
+    assert.deepEqual(
+      only(await checks('D', line(text))),
+      blocks('The growth in section 10.2: the draft says 20%, and 15% was typed.'),
+      text,
+    );
+  for (const text of ['**Growth:** 15% a year.', 'Growth in 5 years: 15%', 'Growth: as typed'])
+    assert.deepEqual(only(await checks('D', line(text))), FINE, text);
+});
+
+test('RULE-VIS-15, RULE-VIS-16: a code block is text and nothing else, and has to have an end', async (t) => {
+  const { checks } = await draftsOf(t);
+  const block = '```sh\n# a comment\n## 5. Objectives\n| a |\n```';
+  assert.deepEqual(only(await checks('B', `${TEXTS.B}\n${block}\n`)), FINE);
+  assert.deepEqual(only(await checks('B', `${TEXTS.B}\n~~~\n\`\`\`\n# a\n~~~\n`)), FINE);
+  assert.deepEqual(only(await checks('B', TEXTS.B.replace('## 5. Objectives', '## 5. Objectives ##'))), FINE);
+  assert.deepEqual(
+    only(await checks('B', `${TEXTS.B}\n\`\`\`\nopen\n`)),
+    blocks('A code block has no end. Close it with a line of its own that has ```, or take its first line out.'),
+  );
+  // Readers show such a table as code, so it is none.
+  const hidden = TEXTS.D.replace(/(### 10\.1 First year\n\n)((?:\|.*\n)+)/, '$1```\n$2```\n');
+  assert.notEqual(hidden, TEXTS.D);
+  assert.match((await checks('D', hidden)).blocking[0], /^Section 10\.1 has no table that can be read\./);
+});
+
+test('RULE-VIS-14, S07-1: no answer keeps the server busy, whatever is repeated in it', async (t) => {
+  const { check, prompt } = await draftsOf(t);
+  const { made_from } = (await prompt({}, 'B')).body.data;
+  const filled = (text) => text.repeat(Math.ceil(190_000 / text.length)).slice(0, 190_000);
+  const contents = [
+    ...[' ', '§ ', '§', '0'].map((text) => answerOf(TEXTS.B, [{ ...QUESTION, section: `${filled(text)}x` }])),
+    ...[' ', '|', '| ', '# ', '## 5 ', '```\n', '~~~\n', 'OBJ-1 ', 'OBJ-', 'GPT-4.', 'Growth 1', ' #', '\\|'].map(
+      (text) => answerOf(`${TEXTS.B}${filled(text)}\n`),
+    ),
+  ];
+  for (const content of contents) {
+    const start = performance.now();
+    const { status } = await check(content, { name: 'B', made_from });
+    // Far above what it needs, and far below what a pattern with two repetitions side by side took: 12 seconds.
+    assert.ok(performance.now() - start < 3000, content.slice(-250, -230));
+    assert.equal(status, 200);
+  }
 });
 
 test('RULE-VIS-16: another value in any single cell of the two tables is found, and only there', async (t) => {
@@ -443,6 +495,17 @@ test('BR-VIS-11, RULE-VIS-18: a table that stage 1 needs has to be there, with i
     ],
   ])
     assert.deepEqual(only(await checks('B', text)), blocks(wanted), wanted);
+  // A row after an empty line belongs to no table, and neither does a second table. Stage 1 would miss both.
+  const apart = (first) =>
+    `Section 5 has a row or a table apart from its table (${first}). Put all rows into one table, without an empty line between them.`;
+  const two = goalsText(...GOAL_ROWS);
+  for (const [text, first] of [
+    [two.replace('| OBJ-02', '\n| OBJ-02'), 'OBJ-02'],
+    [two.replace('| OBJ-02', '\nAnd also:\n\n| Id | Objective |\n| --- | --- |\n| OBJ-02'), 'Id'],
+    [two.replace('## 5. Objectives', '## 5. Objectives\n\n| OBJ-09 | Lost |\n'), 'OBJ-09'],
+  ])
+    assert.ok((await checks('B', text)).blocking.includes(apart(first)), first);
+  assert.deepEqual(only(await checks('B', two.replace('## 6. ', '### Notes\n\n| a |\n| --- |\n\n## 6. '))), FINE);
   for (const same of [
     TEXTS.B.replace('| Target | Priority |', '| target | PRIORITY |'),
     TEXTS.B.replace(/^\| --- .*$/m, '|:-|:-:|-:|---|---|'),
@@ -513,6 +576,17 @@ test('RULE-VIS-18: C and E name only ids that exist, wherever they stand', async
     ],
   ])
     assert.deepEqual(only(await checks(chunk, text)), blocks(...wanted), wanted[0]);
+  // Small letters or another hyphen: nobody would find such an id later.
+  for (const [name, wanted] of [
+    ['obj-88', 'obj-88 is no goal in chunk B.'],
+    ['Feat-01', 'Feat-01 is no feature in chunk C.'],
+    ['OBJ\u201101', 'OBJ\u201101 is no goal in chunk B.'],
+  ]) {
+    const { blocking } = await checks('E', TEXTS.E.replace('of their own.', `of ${name}.`));
+    assert.equal(blocking.length, 1, name);
+    assert.ok(blocking[0].startsWith(wanted), blocking[0]);
+  }
+  assert.deepEqual(only(await checks('E', TEXTS.E.replace('of their own.', 'at 5 rupees per-100 pages.'))), FINE);
   // A part of a longer word is no id.
   assert.deepEqual(
     only(await checks('E', TEXTS.E.replace('of their own.', 'of SUPER-77, X-OBJ-77 and OBJ-77x.'))),

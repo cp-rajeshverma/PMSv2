@@ -3,7 +3,7 @@ import { field, noticePlace, startForm } from '../../../../00_foundation/02_code
 import { html } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
 import { say } from '../../../../00_foundation/02_code/packages/browser/message.mjs';
 import { afterAdding, problemOfOpen } from './drafted.mjs';
-import { addAnswers, afterFailure, problemOfAdded } from './later-answers.mjs';
+import { addAnswers, afterFailure, newSending, problemOfAdded } from './later-answers.mjs';
 
 const ENDS = {
   use: 'Use this answer',
@@ -71,7 +71,7 @@ export function startQuestions(work) {
       await addAnswers(work, answers, isShown);
       say(`${answers.length} ${answers.length === 1 ? 'answer' : 'answers'} added. The prompt is new.`);
       // The added answer can mark this chunk, so everything is asked for again. A typed text stays on the page.
-      if (isShown()) reload(undefined, afterAdding(state));
+      if (isShown()) reload(undefined, { ...afterAdding(state), ...newSending() });
     },
     failed: (error) => afterFailure(card, error, work),
   });

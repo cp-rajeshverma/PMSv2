@@ -214,6 +214,17 @@ export const chunkPageTests = ({ siteOf }) => {
           later.map(({ section, question, answer }) => [section, question, answer]),
           [['5', WHEN.question, 'In April.']],
         );
+        // The person changes their mind and uses the kept one after all.
+        await decide(0, 'use');
+        await type('answer-0', 'Nobody at all.');
+        await site.forget();
+        await choose('Add my answers and ask again');
+        await said('1 answer added. The prompt is new.');
+        await until("document.querySelector('#prompt')?.value.includes('Nobody at all.') === true");
+        assert.equal((await visionNow()).data.later.length, 2);
+        await readAnswer(await answerFor('B', [WHO]));
+        await decide(0, 'open');
+        await type('answer-0', 'Nobody yet.');
         // Asked again: a new question is there too, and the kept one only once.
         await readAnswer(await answerFor('B', [WHO, COUNTRY]));
         assert.deepEqual(await texts(`${card} .field label`), [WHO.question, COUNTRY.question]);

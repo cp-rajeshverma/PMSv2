@@ -104,12 +104,12 @@ test('RULE-VIS-12: what stays open is not lost when more answers are added, and 
     'open',
     'out',
   );
-  const added = afterAdding({ ...state, key: 'key', isSent: true });
+  const added = afterAdding(state);
   assert.deepEqual(
     added.questions.map(({ question, what }) => [question, what]),
     [['Two?', 'open']],
   );
-  assert.deepEqual([added.pasted, added.draft.text, added.key, added.isSent], ['', 'Text', undefined, false]);
+  assert.deepEqual([added.pasted, added.made_from, added.draft.text], ['', undefined, 'Text']);
   const again = readInto(EMPTY, read('Text 2', [ask('Two? ', 'Other'), ask('Four?')]), added);
   assert.deepEqual(
     again.questions.map(({ question, what, answer }) => [question, what, answer]),

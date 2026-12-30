@@ -139,6 +139,6 @@ const oneLine = (value) => cleanLine(cleanText(textIn(value)).replaceAll('\n', '
 
 /** "§5", 5 and "5. Objectives" are section 5, and 12.2 is a part of 12. An unknown one becomes the other. */
 function sectionIn(value, sections, other) {
-  const number = /^\s*§?\s*0?(\d{1,2})(?!\d)/.exec(textIn(value))?.[1];
+  const number = /^(?:§\s*)?0?(\d{1,2})(?!\d)/.exec(textIn(value).trimStart())?.[1];
   return sections.includes(number) ? number : other;
 }

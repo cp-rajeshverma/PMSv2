@@ -16,6 +16,15 @@ export const questionsOfRun = (database, run, limit = -1) =>
 export const questionsOfDocument = (database, document) =>
   database.all(`${WITH_DOCUMENT} WHERE q.document_id = ? ${IN_ORDER}`, [document]);
 
+/** Whether this person has raised the same already, and nobody has touched it since. */
+export const isRaised = (database, { document, chunk, section, text, answer, by }) =>
+  database.get(
+    `SELECT 1 FROM open_question
+     WHERE document_id = :document AND chunk = :chunk AND section = :section AND text = :text AND answer = :answer
+       AND created_by = :by AND version = 1`,
+    [{ document, chunk, section, text, answer, by }],
+  ) !== undefined;
+
 /** 0 when there is none. */
 export const highestNumber = (database, run) =>
   database.get('SELECT coalesce(max(number), 0) AS number FROM open_question WHERE run_id = ?', [run]).number;

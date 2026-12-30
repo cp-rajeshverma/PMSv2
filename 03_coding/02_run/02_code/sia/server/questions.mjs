@@ -120,6 +120,9 @@ export function questioning({ database, now, activity, access, projects, require
       const stamp = { org: run.project.org_id, at: timeText(now()), by: person.id };
       let number = store.highestNumber(transaction, run.id);
       for (const question of readRaised(questions)) {
+        // The answer to a save can get lost, and the text can be sent again after something else has changed. Then the save is
+        // no repeat, but the question is there already (S03-4).
+        if (store.isRaised(transaction, { ...question, document: id, chunk, by: person.id })) continue;
         number += 1;
         store.addQuestion(transaction, { ...stamp, ...question, run: run.id, document: id, number, chunk });
         const row = { stage, document_code: document };

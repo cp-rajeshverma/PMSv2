@@ -113,10 +113,10 @@ export function withAnswer(state, { data, can }, { seen, text }) {
 /** After the check of a text that was corrected by hand. */
 export const withCheck = (state, { data, can }) => ({ ...state, checks: data.checks, isBlocked: !can.save.ok });
 
-/** The answers were added, and the next prompt has them. What stays open waits for the save. */
+/** The answers were added, and the next prompt has them. What stays open waits for the save, or for a sending of its own. */
 export const afterAdding = (state) => ({
   ...state,
-  ...{ pasted: '', made_from: undefined, isRead: false, key: undefined, isSent: false },
+  ...{ pasted: '', made_from: undefined, isRead: false },
   questions: state.questions.filter(({ what }) => what === 'open'),
 });
 

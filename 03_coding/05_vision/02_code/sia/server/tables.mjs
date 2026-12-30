@@ -5,24 +5,46 @@ import { cleanLine, keyOf } from '../../../../00_foundation/02_code/packages/tex
 const HEADING = /^ {0,3}(#{1,6})(?=\s|$)/;
 const NUMBER = /^(\d{1,2}(?:\.\d{1,2})?)\.?(?=\s|$)/;
 const IS_ROW = /^\s*\|/;
+const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
+const IN_BLOCK = '` '; // before a line of a code block, so it is neither a heading nor a row
 const SHORTEST = 80;
 
 /** A piece of a pasted text in a message, which can be very long. */
 export const short = (text) => (text.length > SHORTEST ? `${text.slice(0, SHORTEST).trimEnd()}…` : text);
 
+/** The code blocks of a text, which readers show as they are written: { lines, isOpen: whether the last one has no end }. */
+function withBlocks(written) {
+  const lines = [...written];
+  let from;
+  let fence;
+  written.forEach((line, index) => {
+    const [, marks, rest] = FENCE.exec(line) ?? [];
+    if (!marks) return;
+    if (fence === undefined) {
+      if (marks[0] === '`' && rest.includes('`')) return; // code inside a sentence
+      [from, fence] = [index, marks];
+    } else if (marks[0] === fence[0] && marks.length >= fence.length && rest.trim() === '') {
+      for (let inside = from + 1; inside < index; inside += 1) lines[inside] = `${IN_BLOCK}${written[inside]}`;
+      fence = undefined;
+    }
+  });
+  return { lines, isOpen: fence !== undefined };
+}
+
 /**
- * { lines, headings: [{ index: of its line, level: how many "#", number: '5', '10.1' or undefined, title, name: both }] }.
+ * { lines, isOpen: a code block has no end, headings: [{ index: of its line, level: how many "#", number: '5', '10.1' or
+ * undefined, title, name: both }] }.
  */
 export function partsIn(text) {
-  const lines = text.split('\n');
+  const { lines, isOpen } = withBlocks(text.split('\n'));
   const headings = lines.flatMap((line, index) => {
     const marks = HEADING.exec(line)?.[1];
     if (!marks) return [];
-    const name = line.trim().slice(marks.length).trim();
+    const name = line.trim().slice(marks.length).trim().replace(/ #+$/, '').trimEnd(); // "## 5. Objectives ##"
     const [found = '', number] = NUMBER.exec(name) ?? [];
     return [{ index, level: marks.length, number, title: name.slice(found.length).trim(), name }];
   });
-  return { lines, headings };
+  return { lines, isOpen, headings };
 }
 
 /** Sections have two "#", and parts of them, such as 10.1, three or more. */
@@ -60,7 +82,7 @@ const isDivider = (line, { length }) => {
   return cells.length === length && cells.every((cell) => /^:?-+:?$/.test(cell.trim()));
 };
 
-/** Every table in these lines: [{ columns, rows }], each a list of cells that are not cleaned yet. */
+/** Every table in these lines: [{ start: its first line, columns, rows }], each a list of cells that are not cleaned yet. */
 export function tablesIn(lines) {
   const tables = [];
   let current;
@@ -100,6 +122,20 @@ function isLeftOut(parts, section) {
 }
 
 /**
+ * The first cell of a row that stands apart from a table, up to the headings around it, or undefined. Such a row belongs to
+ * no table, for example after an empty line, so later parts would miss it.
+ */
+function rowApart(lines, { start, rows }) {
+  const from = lines.findLastIndex((line, index) => index < start && HEADING.test(line)) + 1;
+  const end = start + 2 + rows.length;
+  const next = lines.findIndex((line, index) => index >= end && HEADING.test(line));
+  const isApart = (line, index) =>
+    index >= from && (next < 0 || index < next) && (index < start || index >= end) && IS_ROW.test(line);
+  const found = lines.find(isApart);
+  return found && (cellsOf(found)[0] ?? '');
+}
+
+/**
  * Reads one table that later parts use: { rows: [[id, ...]] }, or { problem: what is wrong, in words }. definition: of the
  * template, { section, columns }. mayBeNone: a line can say that there is nothing. Then there are no rows.
  */
@@ -119,6 +155,11 @@ export function readTable(parts, { section, columns }, { mayBeNone = false } = {
       ? { rows: [] }
       : { problem: `${place} has no table that can be read. ${wanted}` };
   if (!hasColumns(table, columns)) return { problem: `The table in section ${section} has other columns. ${wanted}` };
+  const apart = rowApart(lines, table);
+  if (apart !== undefined)
+    return {
+      problem: `Section ${section} has a row or a table apart from its table (${short(cleanLine(apart))}). Put all rows into one table, without an empty line between them.`,
+    };
   const rows = table.rows.map((row) => (row.length === columns.length ? row.map(cleanLine) : row));
   const wrong = rows.findIndex((row) => row.length !== columns.length);
   if (wrong >= 0) {

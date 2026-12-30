@@ -95,6 +95,26 @@ test('RULE-VIS-24: numbers are counted for each run, over all documents and chun
   assert.equal(rows('open_question').length, 4);
 });
 
+test('S03-4: the same question of the same person is raised once, also with another text of the chunk, until somebody changes it', async (t) => {
+  const { listQuestions, save, changed } = await withQuestions(t, [WHERE]);
+  save('A', 'One, and more', { questions: [WHERE, WHO] }); // the answer to the first save was lost
+  assert.deepEqual(codesOf(await listQuestions()), ['OQ-001', 'OQ-002']);
+  // Another person, chunk, section or answer makes it another one.
+  save('A', 'Two', { by: meera, questions: [WHERE] });
+  save('B', 'Two', { questions: [WHERE] });
+  save('A', 'Three', {
+    questions: [
+      { ...WHERE, section: '5' },
+      { ...WHERE, answer: 'Two' },
+    ],
+  });
+  assert.equal((await listQuestions()).body.data.length, 6);
+  // Answered since: whoever keeps it open again means it.
+  await changed('OQ-001', { version: 1, owner: '', blocks: '', answer: WHERE.answer, state: 'answered' });
+  save('A', 'Four', { questions: [WHERE] });
+  assert.equal((await listQuestions()).body.data.length, 7);
+});
+
 test('RULE-VIS-24: a change keeps number and text, and can say who answers, what is used for now and what it blocks', async (t) => {
   const { changed, changeQuestion, listQuestions, rows, refused } = await withQuestions(t);
   const [before] = (await listQuestions()).body.data;

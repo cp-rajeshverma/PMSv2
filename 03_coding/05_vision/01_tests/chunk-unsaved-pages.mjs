@@ -270,6 +270,11 @@ export const chunkUnsavedPageTests = ({ siteOf }) => {
         await site.inDialog('Leave without saving?');
         await click('[data-cancel]');
         await site.noDialog();
+        // The page was opened without a run, so it had no prompt until now. Every step works all the same.
+        await click('[data-check-text]');
+        await until("document.activeElement.id === 'check'");
+        assert.equal(await written(), OWN);
+        assert.ok(await site.has('[data-card=prompt]'));
         await click('[data-save=update]');
         await site.atChunk('C');
         assert.equal((await site.chunkNow('B')).data.text.trim(), OWN);
