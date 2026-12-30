@@ -14,16 +14,29 @@ import {
   runTool,
   writeFiles,
 } from '../02_code/library-file.mjs';
-import { next, packOf, small } from './place.mjs';
+import { next, packOf, small, withStage } from './place.mjs';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
 const NOW = new Date('2026-12-27T10:00:00Z');
 const NOTHING = { main: undefined, base: undefined, previous: undefined };
 const TARGET = '03_coding/08_configuration/02_code/sia/server';
 
+function filesOfTemplate({ missing, draft, chunks, ...template }) {
+  const fields = { ...template, chunks: chunks.map(({ text: _, ...chunk }) => chunk) };
+  const files = {
+    'template.yaml': stringify(fields),
+    'missing.md': `${missing}\n`,
+    'draft.md': `${draft}\n`,
+    ...Object.fromEntries(chunks.map(({ code, text }) => [`${code}.md`, `${text}\n`])),
+  };
+  return Object.fromEntries(
+    Object.entries(files).map(([name, text]) => [`library/templates/${template.id}/${name}`, text]),
+  );
+}
+
 /** The files of a library, as people write them. */
 function filesOf({ format, version, packs, ...lists }) {
-  const { domains, regions, data_types, not_covered } = lists;
+  const { domains, regions, data_types, not_covered, question_sets, templates } = lists;
   return {
     'library/library.yaml': stringify({ format, version }),
     'library/domains.yaml': stringify({ domains }),
@@ -31,6 +44,8 @@ function filesOf({ format, version, packs, ...lists }) {
     'library/data-types.yaml': stringify({ data_types }),
     'library/not-covered.yaml': stringify({ not_covered }),
     ...Object.fromEntries(packs.map((pack) => [`library/compliance-packs/${pack.id}.yaml`, stringify(pack)])),
+    ...Object.fromEntries(question_sets.map((set) => [`library/templates/${set.id}/questions.yaml`, stringify(set)])),
+    ...Object.assign({}, ...templates.map(filesOfTemplate)),
   };
 }
 const SCHEMA = '02_design/08_configuration/02_contracts/library.schema.json';
@@ -276,4 +291,41 @@ test('RULE-CFG-10: two branches with the same version are found, at the latest o
   git('switch', '-q', 'main');
   git('merge', '-q', '--no-edit', 'b'); // Git sees no conflict
   assert.match(runTool(root, { now: NOW, isCheck: true }).problems.join(), /Version 2 is on the branch main already/);
+});
+
+test('the questions and the template of a stage come from their folder, each text without the line break at its end', (t) => {
+  const library = small(withStage);
+  const files = filesOf(library);
+  // As Git writes them on Windows.
+  files['library/templates/vision/A.md'] = files['library/templates/vision/A.md'].replaceAll('\n', '\r\n');
+  const { library: read, problems } = readLibrary(rootWith(t, files));
+  assert.deepEqual([read, problems], [library, []]);
+});
+
+test('BR-CFG-02: every mistake in the folder of a stage is named with its file', (t) => {
+  const files = filesOf(small(withStage));
+  const place = 'library/templates/vision';
+  const { [`${place}/draft.md`]: _, ...others } = files;
+  const problems = problemsOf(
+    rootWith(t, {
+      ...others,
+      'library/templates/note.txt': 'x',
+      'library/templates/ux/questions.yaml': files[`${place}/questions.yaml`],
+      [`${place}/template.yaml`]: `${files[`${place}/template.yaml`]}missing: x\n`,
+      [`${place}/question.yaml`]: 'x',
+      [`${place}/C.md`]: 'x',
+      [`${place}/B.md`]: Buffer.from('## 3. Size\nCaf\u00e9', 'latin1'),
+    }),
+  );
+  for (const one of [
+    `${place}/draft.md: is missing`,
+    'library/templates/note.txt: is a file, and only folders are read',
+    'library/templates/ux/questions.yaml: its id has to be the name of the folder, "ux"',
+    'library/templates/ux/template.yaml: is missing',
+    `${place}/template.yaml: missing belongs into missing.md`,
+    `${place}/question.yaml: this name is not known, so nothing would read it`,
+    `${place}/C.md: this name is not known, so nothing would read it`,
+    `${place}/B.md: cannot be read: it is not saved as UTF-8`,
+  ])
+    assert.ok(problems.includes(one), `${one}\n${problems.join('\n')}`);
 });

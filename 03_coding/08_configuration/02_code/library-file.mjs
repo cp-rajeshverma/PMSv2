@@ -10,8 +10,13 @@ import { stateOf } from './sia/server/items.mjs';
 
 const SOURCE = 'library';
 const PACKS = 'compliance-packs';
-// The others are for later parts of this capability. Nothing reads them yet.
-const FOLDERS = [PACKS, 'templates', 'llm-models', 'rubrics', 'metrics'];
+const TEMPLATES = 'templates';
+// The last three are for later parts of this capability. Nothing reads them yet.
+const FOLDERS = [PACKS, TEMPLATES, 'llm-models', 'rubrics', 'metrics'];
+const QUESTIONS_FILE = 'questions.yaml';
+const TEMPLATE_FILE = 'template.yaml';
+/** The prompts of a template: the field and its file. */
+const PROMPTS = { missing: 'missing.md', draft: 'draft.md' };
 const SCHEMA = '02_design/08_configuration/02_contracts/library.schema.json';
 const TARGET = '03_coding/08_configuration/02_code/sia/server';
 const LIBRARY_FILE = `${TARGET}/library.json`;
@@ -66,18 +71,80 @@ export function readLibrary(root) {
   }
   // By their id: "iso.yaml" comes after "iso-27001.yaml", because of the dot.
   library.packs = packs.map(({ content }) => content).sort((a, b) => (String(a.id) < String(b.id) ? -1 : 1));
-  return { library, problems };
+  const stages = readTemplates(folder);
+  library.question_sets = stages.question_sets;
+  library.templates = stages.templates;
+  return { library, problems: [...problems, ...stages.problems] };
 }
 
-function readYaml(file) {
+/** Each folder in templates/ holds the questions and the template of one stage. Its name is the id of both. */
+function readTemplates(folder) {
+  const found = { question_sets: [], templates: [], problems: [] };
+  const place = join(folder, TEMPLATES);
+  if (!existsSync(place)) return found;
+  for (const entry of readdirSync(place, { withFileTypes: true })) {
+    if (entry.name.startsWith('.')) continue;
+    const name = `${TEMPLATES}/${entry.name}`;
+    if (!entry.isDirectory()) found.problems.push(`${SOURCE}/${name}: is a file, and only folders are read`);
+    else readStage(folder, name, entry.name, found);
+  }
+  return found;
+}
+
+function readStage(folder, place, id, { question_sets, templates, problems }) {
+  const names = readdirSync(join(folder, place)).filter((name) => !name.startsWith('.'));
+  const report = (file, problem) => problems.push(`${SOURCE}/${place}/${file}: ${problem}`);
+  const read = (file, reader) => {
+    const { content, problem } = reader(join(folder, place, file));
+    if (problem) report(file, problem);
+    else if (reader === readYaml && content.id !== id) report(file, `its id has to be the name of the folder, "${id}"`);
+    return content;
+  };
+  // Without this a file with a wrong name would be left out, and nobody would know. No stage has to ask questions.
+  const questions = names.includes(QUESTIONS_FILE) ? read(QUESTIONS_FILE, readYaml) : undefined;
+  if (questions) question_sets.push(questions);
+  const template = read(TEMPLATE_FILE, readYaml);
+  if (!template) return;
+  const { chunks, ...fields } = template;
+  const texts = Object.entries(PROMPTS);
+  for (const [field, file] of texts.filter(([name]) => name in fields))
+    report(TEMPLATE_FILE, `${field} belongs into ${file}`);
+  const isChunk = (chunk) => typeof chunk?.code === 'string' && /^[\w-]+$/.test(chunk.code); // it is the name of a file
+  const withText = (chunk) => {
+    if (!isChunk(chunk)) return chunk; // the schema says what is wrong
+    if ('text' in chunk) report(TEMPLATE_FILE, `the text of the chunk ${chunk.code} belongs into ${chunk.code}.md`);
+    return { ...chunk, text: read(`${chunk.code}.md`, readLines) };
+  };
+  templates.push({
+    ...fields,
+    ...Object.fromEntries(texts.map(([field, file]) => [field, read(file, readLines)])),
+    chunks: Array.isArray(chunks) ? chunks.map(withText) : chunks,
+  });
+  const known = [QUESTIONS_FILE, TEMPLATE_FILE, ...Object.values(PROMPTS)];
+  if (Array.isArray(chunks)) known.push(...chunks.filter(isChunk).map(({ code }) => `${code}.md`));
+  for (const name of names.filter((one) => !known.includes(one)))
+    report(name, 'this name is not known, so nothing would read it');
+}
+
+/** A text of several lines, without the line break at its end. */
+function readLines(file) {
+  const { text, problem } = readUtf8(file);
+  return problem ? { problem } : { content: text.replaceAll('\r\n', '\n').replace(/\n$/, '') };
+}
+
+function readUtf8(file) {
   if (!existsSync(file)) return { problem: 'is missing' };
-  let text;
   try {
-    text = new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(file));
+    return { text: new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(file)) };
   } catch (error) {
     if (error.code !== 'ERR_ENCODING_INVALID_ENCODED_DATA') throw error;
     return { problem: 'cannot be read: it is not saved as UTF-8' }; // otherwise letters would be replaced
   }
+}
+
+function readYaml(file) {
+  const { text, problem } = readUtf8(file);
+  if (problem) return { problem };
   const document = parseDocument(text);
   // A warning too: YAML then reads something else than what is written there.
   const [found] = [...document.errors, ...document.warnings];

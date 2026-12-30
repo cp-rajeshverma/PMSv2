@@ -9,6 +9,8 @@ export const KINDS = [
   { kind: 'data_type', list: 'data_types', name: 'Kind of data', many: 'Kinds of data' },
   { kind: 'not_covered', list: 'not_covered', name: 'Notice', many: 'Notices' },
   { kind: 'pack', list: 'packs', name: 'Pack', many: 'Packs' },
+  { kind: 'question_set', list: 'question_sets', name: 'Questions', many: 'Questions' },
+  { kind: 'template', list: 'templates', name: 'Template', many: 'Templates' },
 ];
 export const nameOfKind = (wanted) => KINDS.find(({ kind }) => kind === wanted).name;
 
@@ -55,6 +57,7 @@ function itemOf(kind, { id, offered = true, ...content }, index) {
 
 function itemsOf(library) {
   return KINDS.flatMap(({ kind, list }) => {
+    if (kind !== 'sub_domain' && !library[list]) return []; // a library from before this list
     if (kind === 'domain') return library.domains.map(({ sub_domains, ...one }, index) => itemOf(kind, one, index));
     if (kind !== 'sub_domain') return library[list].map((one, index) => itemOf(kind, one, index));
     // An item of its own, so its name stays known when it is no longer offered. Its order counts inside its domain.

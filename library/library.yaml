@@ -1,4 +1,4 @@
 # The version of the whole library. Raise it with every change in this folder, otherwise SIA refuses the import.
 # How the files work: 02_design/08_configuration/01_solution/solution.md
 format: 1
-version: 1
+version: 2

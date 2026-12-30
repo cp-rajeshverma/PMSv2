@@ -13,8 +13,8 @@ export const DELETE_ACTIONS = [{ action: DELETE, area: 'runs', fields: [STATUS] 
 /** Ends a change that was made already, so nothing is written a second time. */
 const NOTHING_TO_DO = new Error('This run is deleted already');
 
-/** published, switching: the parts of the run service with these names. files: of deleted-files.mjs. */
-export const deleting = ({ database, now, activity, access, projects, published, switching, files }) => ({
+/** published, switching: the parts of the run service with these names. files: of deleted-files.mjs. later: of later-modules.mjs. */
+export const deleting = ({ database, now, activity, access, projects, published, switching, later, files }) => ({
   /**
    * Deletes an inactive run that RAM does not show. Its number, its entries and its publishes stay. A job removes the files.
    * given: { version: the one that the page saw }. Gives which files stay, because a person changed them.
@@ -40,6 +40,7 @@ export const deleting = ({ database, now, activity, access, projects, published,
         const why = published.deletionIn(found, code)(row) ?? unsafe; // RULE-RUN-18
         if (why) throw new Refusal(422, ...why);
         const stamp = { run: row.id, at: timeText(now()), by: person.id };
+        later.remove(transaction, row.id); // first, so it can still read what it belongs to
         store.deleteRun(transaction, stamp);
         files.release(transaction, { ...stamp, compared });
         activity.write(transaction, {

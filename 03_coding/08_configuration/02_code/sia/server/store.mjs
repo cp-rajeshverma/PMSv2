@@ -1,12 +1,23 @@
 export const lastImport = (database) =>
   database.get('SELECT version, content_hash FROM library_import ORDER BY version DESC LIMIT 1');
 
-/** Every item with what it says now, in the order of the files. */
-export const currentItems = (database) =>
+/** Every item of these kinds with what it says now, in the order of the files. Prompts have much text, and few need them. */
+export const currentItems = (database, kinds) =>
   database.all(
     `SELECT i.id, i.kind, i.code, i.revision, i.sort_order, i.is_offered, r.content, r.content_hash
      FROM library_item i JOIN library_item_revision r ON r.item_id = i.id AND r.number = i.revision
+     WHERE i.kind IN (SELECT value FROM json_each(?))
      ORDER BY i.sort_order, i.id`,
+    [JSON.stringify(kinds)],
+  );
+
+/** One item with what it says now, or undefined. */
+export const currentItem = (database, kind, code) =>
+  database.get(
+    `SELECT i.revision, r.content FROM library_item i
+     JOIN library_item_revision r ON r.item_id = i.id AND r.number = i.revision
+     WHERE i.kind = ? AND i.code = ?`,
+    [kind, code],
   );
 
 /** What the items of one kind said in all their revisions. */

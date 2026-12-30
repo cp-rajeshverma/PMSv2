@@ -1,5 +1,4 @@
 # The vision document, stage 0: 16 sections in 5 chunks. The text of each chunk is in <code>.md next to this file.
-# Loaded with story 36: until then nothing reads this folder.
 # earlier: chunks whose goals, users or features this chunk names by their id. Without their text there is no prompt.
 # tables: what SIA reads from a saved chunk for the context of stage 1, and the columns that have to be there.
 id: vision
