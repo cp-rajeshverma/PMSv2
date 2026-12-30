@@ -115,6 +115,10 @@ form[aria-busy="true"] .primary {
 
 /* The two texts of a conflict: a difference in line breaks is one too */
 [data-differs] td {
+  min-width: 110px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+[data-differs] tbody th {
+  white-space: normal;
 }
