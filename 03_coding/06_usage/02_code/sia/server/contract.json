@@ -1,0 +1,553 @@
+{
+  "source": "02_design/06_usage/02_contracts/api-sia.yaml",
+  "operations": {
+    "listUsage": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/usage",
+      "feature": "usage.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "run": {
+            "type": "string",
+            "pattern": "^(RUN-[0-9]{3,}|none)$"
+          },
+          "stage": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8
+          },
+          "source": {
+            "enum": [
+              "measured",
+              "estimated"
+            ]
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000,
+            "default": 1
+          }
+        }
+      }
+    },
+    "listProjectUsage": {
+      "method": "GET",
+      "address": "/api/v1/usage/projects",
+      "feature": "usage.read_platform",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "listModels": {
+      "method": "GET",
+      "address": "/api/v1/usage/models",
+      "feature": "price.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "addModel": {
+      "method": "POST",
+      "address": "/api/v1/usage/models",
+      "feature": "price.update",
+      "status": 201,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "requestKey": {
+        "type": "string",
+        "minLength": 16,
+        "maxLength": 64
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "model",
+          "provider",
+          "name",
+          "model_version",
+          "characters_per_token",
+          "price"
+        ],
+        "properties": {
+          "model": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]{0,79}$",
+            "x-text": "Enter the name that the provider uses in its API, for example claude-opus-5-6."
+          },
+          "provider": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "x-text": "Enter a name with up to 40 characters."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "x-text": "Enter a name with up to 40 characters."
+          },
+          "model_version": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "Empty when the model has none"
+          },
+          "characters_per_token": {
+            "type": "string",
+            "pattern": "^([1-9]|1[0-9])(\\.[0-9])?$|^20(\\.0)?$",
+            "x-text": "Enter a number from 1 to 20, with one decimal place at most. For example 2.7."
+          },
+          "price": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "rates",
+              "long_prompt"
+            ],
+            "properties": {
+              "rates": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "US dollars for a million tokens",
+                "required": [
+                  "input",
+                  "output",
+                  "cache_read",
+                  "cache_write_5m",
+                  "cache_write_1h"
+                ],
+                "properties": {
+                  "input": {
+                    "type": "string",
+                    "pattern": "^[0-9]{1,4}(\\.[0-9]{1,6})?$",
+                    "x-text": "Enter US dollars for a million tokens, for example 4 or 0.125.",
+                    "description": "A text, so nothing is lost on the way. 0.125 is stored as 125000 millionths"
+                  },
+                  "output": {
+                    "type": "string",
+                    "pattern": "^[0-9]{1,4}(\\.[0-9]{1,6})?$",
+                    "x-text": "Enter US dollars for a million tokens, for example 4 or 0.125.",
+                    "description": "A text, so nothing is lost on the way. 0.125 is stored as 125000 millionths"
+                  },
+                  "cache_read": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[0-9]{1,4}(\\.[0-9]{1,6})?$",
+                        "x-text": "Enter US dollars for a million tokens, for example 4 or 0.125.",
+                        "description": "A text, so nothing is lost on the way. 0.125 is stored as 125000 millionths"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "x-text": "Enter US dollars for a million tokens, for example 0.2, or leave the field empty."
+                  },
+                  "cache_write_5m": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[0-9]{1,4}(\\.[0-9]{1,6})?$",
+                        "x-text": "Enter US dollars for a million tokens, for example 4 or 0.125.",
+                        "description": "A text, so nothing is lost on the way. 0.125 is stored as 125000 millionths"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "x-text": "Enter US dollars for a million tokens, for example 0.2, or leave the field empty.",
+                    "description": "Kept for 5 minutes"
+                  },
+                  "cache_write_1h": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[0-9]{1,4}(\\.[0-9]{1,6})?$",
+                        "x-text": "Enter US dollars for a million tokens, for example 4 or 0.125.",
+                        "description": "A text, so nothing is lost on the way. 0.125 is stored as 125000 millionths"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "x-text": "Enter US dollars for a million tokens, for example 0.2, or leave the field empty.",
+                    "description": "Kept for 1 hour"
+                  }
+                }
+              },
+              "long_prompt": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "over",
+                      "rates"
+                    ],
+                    "properties": {
+                      "over": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100000000,
+                        "x-text": "Enter a whole number of tokens, for example 100000.",
+                        "description": "These rates count for a prompt with more tokens than this"
+                      },
+                      "rates": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "description": "US dollars for a million tokens",
+                        "required": [
+                          "input",
+                          "output",
+                          "cache_read",
+                          "cache_write_5m",
+                          "cache_write_1h"
+                        ],
+                        "properties": {
+                          "input": {
+                            "type": "string",
+                            "pattern": "^[0-9]{1,4}(\\.[0-9]{1,6})?$",
+                            "x-text": "Enter US dollars for a million tokens, for example 4 or 0.125.",
+                            "description": "A text, so nothing is lost on the way. 0.125 is stored as 125000 millionths"
+                          },
+                          "output": {
+                            "type": "string",
+                            "pattern": "^[0-9]{1,4}(\\.[0-9]{1,6})?$",
+                            "x-text": "Enter US dollars for a million tokens, for example 4 or 0.125.",
+                            "description": "A text, so nothing is lost on the way. 0.125 is stored as 125000 millionths"
+                          },
+                          "cache_read": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[0-9]{1,4}(\\.[0-9]{1,6})?$",
+                                "x-text": "Enter US dollars for a million tokens, for example 4 or 0.125.",
+                                "description": "A text, so nothing is lost on the way. 0.125 is stored as 125000 millionths"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "x-text": "Enter US dollars for a million tokens, for example 0.2, or leave the field empty."
+                          },
+                          "cache_write_5m": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[0-9]{1,4}(\\.[0-9]{1,6})?$",
+                                "x-text": "Enter US dollars for a million tokens, for example 4 or 0.125.",
+                                "description": "A text, so nothing is lost on the way. 0.125 is stored as 125000 millionths"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "x-text": "Enter US dollars for a million tokens, for example 0.2, or leave the field empty.",
+                            "description": "Kept for 5 minutes"
+                          },
+                          "cache_write_1h": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[0-9]{1,4}(\\.[0-9]{1,6})?$",
+                                "x-text": "Enter US dollars for a million tokens, for example 4 or 0.125.",
+                                "description": "A text, so nothing is lost on the way. 0.125 is stored as 125000 millionths"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "x-text": "Enter US dollars for a million tokens, for example 0.2, or leave the field empty.",
+                            "description": "Kept for 1 hour"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "updateModel": {
+      "method": "PUT",
+      "address": "/api/v1/usage/models/:model",
+      "feature": "price.update",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "model"
+        ],
+        "properties": {
+          "model": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]{0,79}$",
+            "x-text": "Enter the name that the provider uses in its API, for example claude-opus-5-6."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "offered",
+          "characters_per_token",
+          "price"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          },
+          "offered": {
+            "type": "boolean",
+            "description": "False: nobody can choose it any more. Its entries and prices stay"
+          },
+          "characters_per_token": {
+            "type": "string",
+            "pattern": "^([1-9]|1[0-9])(\\.[0-9])?$|^20(\\.0)?$",
+            "x-text": "Enter a number from 1 to 20, with one decimal place at most. For example 2.7."
+          },
+          "price": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "rates",
+              "long_prompt"
+            ],
+            "properties": {
+              "rates": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "US dollars for a million tokens",
+                "required": [
+                  "input",
+                  "output",
+                  "cache_read",
+                  "cache_write_5m",
+                  "cache_write_1h"
+                ],
+                "properties": {
+                  "input": {
+                    "type": "string",
+                    "pattern": "^[0-9]{1,4}(\\.[0-9]{1,6})?$",
+                    "x-text": "Enter US dollars for a million tokens, for example 4 or 0.125.",
+                    "description": "A text, so nothing is lost on the way. 0.125 is stored as 125000 millionths"
+                  },
+                  "output": {
+                    "type": "string",
+                    "pattern": "^[0-9]{1,4}(\\.[0-9]{1,6})?$",
+                    "x-text": "Enter US dollars for a million tokens, for example 4 or 0.125.",
+                    "description": "A text, so nothing is lost on the way. 0.125 is stored as 125000 millionths"
+                  },
+                  "cache_read": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[0-9]{1,4}(\\.[0-9]{1,6})?$",
+                        "x-text": "Enter US dollars for a million tokens, for example 4 or 0.125.",
+                        "description": "A text, so nothing is lost on the way. 0.125 is stored as 125000 millionths"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "x-text": "Enter US dollars for a million tokens, for example 0.2, or leave the field empty."
+                  },
+                  "cache_write_5m": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[0-9]{1,4}(\\.[0-9]{1,6})?$",
+                        "x-text": "Enter US dollars for a million tokens, for example 4 or 0.125.",
+                        "description": "A text, so nothing is lost on the way. 0.125 is stored as 125000 millionths"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "x-text": "Enter US dollars for a million tokens, for example 0.2, or leave the field empty.",
+                    "description": "Kept for 5 minutes"
+                  },
+                  "cache_write_1h": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[0-9]{1,4}(\\.[0-9]{1,6})?$",
+                        "x-text": "Enter US dollars for a million tokens, for example 4 or 0.125.",
+                        "description": "A text, so nothing is lost on the way. 0.125 is stored as 125000 millionths"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "x-text": "Enter US dollars for a million tokens, for example 0.2, or leave the field empty.",
+                    "description": "Kept for 1 hour"
+                  }
+                }
+              },
+              "long_prompt": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "over",
+                      "rates"
+                    ],
+                    "properties": {
+                      "over": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100000000,
+                        "x-text": "Enter a whole number of tokens, for example 100000.",
+                        "description": "These rates count for a prompt with more tokens than this"
+                      },
+                      "rates": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "description": "US dollars for a million tokens",
+                        "required": [
+                          "input",
+                          "output",
+                          "cache_read",
+                          "cache_write_5m",
+                          "cache_write_1h"
+                        ],
+                        "properties": {
+                          "input": {
+                            "type": "string",
+                            "pattern": "^[0-9]{1,4}(\\.[0-9]{1,6})?$",
+                            "x-text": "Enter US dollars for a million tokens, for example 4 or 0.125.",
+                            "description": "A text, so nothing is lost on the way. 0.125 is stored as 125000 millionths"
+                          },
+                          "output": {
+                            "type": "string",
+                            "pattern": "^[0-9]{1,4}(\\.[0-9]{1,6})?$",
+                            "x-text": "Enter US dollars for a million tokens, for example 4 or 0.125.",
+                            "description": "A text, so nothing is lost on the way. 0.125 is stored as 125000 millionths"
+                          },
+                          "cache_read": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[0-9]{1,4}(\\.[0-9]{1,6})?$",
+                                "x-text": "Enter US dollars for a million tokens, for example 4 or 0.125.",
+                                "description": "A text, so nothing is lost on the way. 0.125 is stored as 125000 millionths"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "x-text": "Enter US dollars for a million tokens, for example 0.2, or leave the field empty."
+                          },
+                          "cache_write_5m": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[0-9]{1,4}(\\.[0-9]{1,6})?$",
+                                "x-text": "Enter US dollars for a million tokens, for example 4 or 0.125.",
+                                "description": "A text, so nothing is lost on the way. 0.125 is stored as 125000 millionths"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "x-text": "Enter US dollars for a million tokens, for example 0.2, or leave the field empty.",
+                            "description": "Kept for 5 minutes"
+                          },
+                          "cache_write_1h": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[0-9]{1,4}(\\.[0-9]{1,6})?$",
+                                "x-text": "Enter US dollars for a million tokens, for example 4 or 0.125.",
+                                "description": "A text, so nothing is lost on the way. 0.125 is stored as 125000 millionths"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "x-text": "Enter US dollars for a million tokens, for example 0.2, or leave the field empty.",
+                            "description": "Kept for 1 hour"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

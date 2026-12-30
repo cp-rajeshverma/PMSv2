@@ -86,6 +86,12 @@ export function reading({ database, activity, access, projects, published, later
   };
 
   return {
+    /** For modules that keep something about a run after it is gone: [{ number, status: active, inactive or deleted }]. */
+    statusesOf: (code) =>
+      store.allNumbers(database, projects.findProject(code).id).map((row) => ({
+        ...{ number: row.number, status: row.deleted_at === null ? statusOf(row) : 'deleted' },
+      })),
+
     /** Every run that is not deleted, the newest first. The check has found the project already. */
     listRuns(person, code, { limit }) {
       const project = projects.findProject(code);
@@ -151,7 +157,7 @@ export function reading({ database, activity, access, projects, published, later
           documents,
           configuration,
           published: published.ofRun(project, code, row),
-          facts: [],
+          facts: later.factsOf({ person, project, run: row.number }),
           notices: [
             ...noticesOfRun(code, run, active),
             ...published.noticesOfRun(project, code, row, !closed(code)),

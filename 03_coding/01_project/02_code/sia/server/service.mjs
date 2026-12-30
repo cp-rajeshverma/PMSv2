@@ -289,6 +289,15 @@ export function projectService({ database, now, activity, access, folders, excha
     findProject: (code) => store.findByCode(database, code),
     /** For 04_user-access: { code, title }, or undefined. */
     projectWithId: (id) => store.findById(database, id),
+    /**
+     * For lists of other modules, of these ids: [{ id, code, title, customer: its name, or null when the project names none,
+     * archived }]. An id that does not exist is left out.
+     */
+    overviewOf: (ids) =>
+      store.overviews(database, ids).map((row) => ({
+        ...{ id: row.id, code: row.code, title: row.title },
+        ...{ customer: customerName(row, access) || null, archived: row.is_active === 0 },
+      })),
     /** For 04_user-access: the ids of the projects of an organization, also of archived ones. */
     projectsOfCustomer: (organization) => store.idsOfCustomer(database, organization),
 

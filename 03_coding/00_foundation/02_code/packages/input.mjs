@@ -98,13 +98,17 @@ export function wrongInput({ validation, validationContext }) {
   return new Refusal(400, 'wrong_input', message, { fields: Object.fromEntries(fields) });
 }
 
-/** /profile/title is "title", as in the form. /roles/0/level is "roles.0.level", because there are several. */
+/**
+ * /profile/title is "title", as in the form. /roles/0/level is "roles.0.level", because there are several. So can there be of
+ * what lies deeper: /price/rates/input is "price.rates.input".
+ */
 function fieldName(instancePath, last) {
   const steps = instancePath.split('/').slice(1);
   const names = steps.map((step) => step.replaceAll('~1', '/').replaceAll('~0', '~'));
   if (last !== undefined) names.push(last);
   const place = names.findIndex((name) => /^\d+$/.test(name));
-  return place > 0 ? names.slice(place - 1).join('.') : names.at(-1);
+  if (place > 0) return names.slice(place - 1).join('.');
+  return names.length > 2 ? names.join('.') : names.at(-1);
 }
 
 export const unreadable = () => new Refusal(400, 'wrong_input', 'The content of this request cannot be read.');

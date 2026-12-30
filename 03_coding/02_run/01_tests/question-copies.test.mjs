@@ -86,7 +86,7 @@ test('BR-VIS-10, BR-RUN-09: a published run has all questions as they are at tha
   const { save, published, changeQuestion, ofRam, listQuestions, later } = await publishesOf(t);
   const check = new Ajv({ strict: false }).compile(read('open-questions.schema.json'));
   await published();
-  assert.deepEqual((await ofRam()).parts, { 'open-questions': { questions: [] } });
+  assert.deepEqual((await ofRam()).parts['open-questions'], { questions: [] });
   save('B', 'Two', { questions: [WHERE, WHO] });
   later(5);
   await changeQuestion('OQ-001', { owner: 'Anil Rao', answer: 'No.', state: 'answered' });

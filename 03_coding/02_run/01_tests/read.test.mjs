@@ -62,6 +62,7 @@ test('S03-7: the list has a limit, and says when there is more', async (t) => {
   for (const limit of [0, 501, 'x']) assert.equal((await get(`?limit=${limit}`)).status, 400);
 });
 
+const NOT_MEASURED = { name: 'Usage', value: 'Not measured yet' };
 test('one run can be read, also an inactive one, and it names the active one', async (t) => {
   const { started, get } = await runsOf(t);
   await started('One');
@@ -72,10 +73,10 @@ test('one run can be read, also an inactive one, and it names the active one', a
     [data.run, data.purpose, data.status, data.version, data.active],
     ['RUN-001', 'One', 'inactive', 2, 'RUN-002'],
   );
-  // What later stories bring is empty, and not invented.
+  // What there is nothing of is empty, and not invented.
   assert.deepEqual(
     [data.documents, data.not_validated, data.facts, data.published],
-    [[], 0, [], { in_ram: false, shown: null, may_be_later: false, changes_since: null, state: 'idle' }],
+    [[], 0, [NOT_MEASURED], { in_ram: false, shown: null, may_be_later: false, changes_since: null, state: 'idle' }],
   );
 });
 

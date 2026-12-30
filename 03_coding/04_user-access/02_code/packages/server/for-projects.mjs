@@ -35,6 +35,15 @@ export function forProjects({ database, now, activity, accounts, features, proje
     mayUse: (person, feature, project) => roleWith(person, feature, project) !== undefined,
 
     /**
+     * Whether this person may see tokens and cost (RULE-ACC-11, BR-ACC-14). Beside the feature, because a project admin of a
+     * customer has that too. project: { id, org_id }. Without it a role in any project counts.
+     */
+    seesCost(person, project) {
+      if (project) checkPlace(project);
+      return accounts.seesCost(person, project);
+    },
+
+    /**
      * For a list: 'all', or the ids of the projects in which the person has this feature. The same answer as the check
      * gives for each of them. An id can be of a project that is lost, so the caller looks for the projects it has.
      */

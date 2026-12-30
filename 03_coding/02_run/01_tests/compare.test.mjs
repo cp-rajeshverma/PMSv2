@@ -58,14 +58,15 @@ test('RUN-07, BR-RUN-08: two runs are compared at a glance, by document and by c
     { name: 'Project profile', at_start: 'r0.1, saved 27 Dec 2026' },
     { name: 'Compliance packs', at_start: 'None' },
   ];
-  // RULE-RUN-20, RULE-RUN-21: no scores, and tokens and cost only once they are measured.
+  // RULE-RUN-20, RULE-RUN-21: no scores. What each run used is tested in 06_usage.
+  const facts = [{ name: 'Usage', value: 'Not measured yet' }];
   assert.deepEqual(left, {
     ...{ run: 'RUN-001', purpose: 'One', status: 'inactive', in_ram: false, started_at: '2026-12-27T10:00:00Z' },
-    ...{ progress: { documents: 2, chunks: 5, validated: 1 }, configuration, facts: [] },
+    ...{ progress: { documents: 2, chunks: 5, validated: 1 }, configuration, facts },
   });
   assert.deepEqual(right, {
     ...{ run: 'RUN-002', purpose: 'Two', status: 'active', in_ram: false, started_at: '2026-12-27T10:01:00Z' },
-    ...{ progress: { documents: 1, chunks: 3, validated: 0 }, configuration, facts: [] },
+    ...{ progress: { documents: 1, chunks: 3, validated: 0 }, configuration, facts },
   });
   assert.deepEqual(count, { different: 1, same: 1, only_one: 2 });
   assert.deepEqual(listOf(body.data), [

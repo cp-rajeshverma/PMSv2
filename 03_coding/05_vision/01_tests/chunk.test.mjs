@@ -72,9 +72,10 @@ test('BR-VIS-06: five answers give a document with all 16 sections, each once an
 
 test('RULE-VIS-20: a chunk keeps what it was built with, also when its text is corrected by hand later', async (t) => {
   const { draft, readChunk, prompt, save, visionRows, saveProject, runs } = await draftsOf(t);
-  const { made_from } = (await prompt({}, 'B')).body.data;
-  const saved = await draft('B');
+  const { at, ...made_from } = (await prompt({}, 'B')).body.data.made_from;
+  const saved = await draft('B', { made_from: { ...made_from, at } });
   assert.deepEqual(saved, (await readChunk('B')).body);
+  // The time of the prompt is only for counting an answer (06_usage), so it is not kept.
   assert.deepEqual([saved.data.made_from, saved.data.text, saved.data.status], [made_from, TEXTS.B, 'draft']);
   assert.deepEqual(saved.data.made_from.configuration, runs.configurationMarks('SDC'));
   const [row] = visionRows('vision_draft');

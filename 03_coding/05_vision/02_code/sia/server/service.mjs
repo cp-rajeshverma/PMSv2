@@ -13,9 +13,10 @@ import { fiveYears } from './volumes.mjs';
 
 /**
  * projects, access, runs: the services of 01_project, 04_user-access and 02_run. library: { questionSet, template,
- * rulesFor } of 08_configuration, which is built later, so the start hands them over (S01-4). newMark(): 16 random characters (S02-8).
+ * rulesFor } of 08_configuration, and usage: { countAnswer, modelChoices, requireOffered } of 06_usage. Both are built later, so
+ * the start hands them over (S01-4). newMark(): 16 random characters (S02-8).
  */
-export function visionService({ database, now, activity, access, projects, runs, library, newMark }) {
+export function visionService({ database, now, activity, access, projects, runs, library, usage, newMark }) {
   activity.declare(ACTIONS);
   access.declareFeatures(FEATURES);
   projects.onCustomerChange((transaction, { project }) => {
@@ -29,7 +30,7 @@ export function visionService({ database, now, activity, access, projects, runs,
   return {
     readVision: reading.readVision,
     ...saving({ now, activity, access, projects, runs, reading }), // saveAnswers, takeOverAnswers, addLaterAnswers
-    ...asking({ database, projects, runs, library, reading, newMark }), // readPrompt, checkAnswer
+    ...asking({ database, now, projects, runs, library, usage, reading, newMark }), // readPrompt, checkAnswer
     ...chunks({ database, now, access, projects, runs, reading }), // readVisionChunk, saveVisionChunk
     ...contexts({ database, runs, reading }), // visionContext, for later stages too
 
@@ -71,7 +72,7 @@ export const visionApi = (vision) => ({
       vision.addLaterAnswers(person, path.code, path.run, body, change),
     calculateFiveYears: ({ path, body }) => vision.calculateFiveYears(path.code, path.run, body),
     readPrompt: ({ path }) => vision.readPrompt(path.code, path.run, path.prompt),
-    checkAnswer: ({ path, body }) => vision.checkAnswer(path.code, path.run, path.prompt, body),
+    checkAnswer: ({ person, path, body }) => vision.checkAnswer(person, path.code, path.run, path.prompt, body),
     readVisionChunk: ({ person, path }) => vision.readVisionChunk(person, path.code, path.run, path.chunk),
     saveVisionChunk: ({ person, path, body }) => vision.saveVisionChunk(person, path.code, path.run, path.chunk, body),
     readVisionContext: ({ path }) => vision.visionContext(path.code, path.run),

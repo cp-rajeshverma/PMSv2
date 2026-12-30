@@ -50,7 +50,7 @@ export function accessService({
     // signIn, signOut, checkToken, signUp, resetPassword, changePassword, signOutElsewhere, getAccount
     ...signingIn(own),
     ...ownAccount(own),
-    // roleWith, mayUse, projectsOf, mayHaveCustomer, addProjectAdmin, organizationNamed, ownerId, nameOfUser, nameOfOrganization
+    // roleWith, mayUse, seesCost, projectsOf, mayHaveCustomer, addProjectAdmin, organizationNamed, ownerId, nameOfUser, nameOfOrganization
     ...forProjects({ ...own, features, projectsOfCustomer }),
     /** The id of the own organization, or undefined before the first person. */
     ownOrganization: () => ownOrganization(database, organization)?.id,
