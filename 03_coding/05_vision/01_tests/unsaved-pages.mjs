@@ -2,7 +2,7 @@
 // pages.mjs runs these tests with its own site.
 import assert from 'node:assert/strict';
 import { PEOPLE } from '../../01_project/01_tests/place.mjs';
-import { CANVAS, EMAILS, PASSWORD, PROJECT, VISION } from './site.mjs';
+import { ANSWERED, CANVAS, EMAILS, PASSWORD, PROJECT, VISION } from './site.mjs';
 
 const { meera, rajesh, elena, tom } = PEOPLE;
 const TODAY = 'today, \\d\\d:\\d\\d';
@@ -655,18 +655,16 @@ export const unsavedPageTests = ({ siteOf }) => {
     [
       'RULE-VIS-21: before the save the page names the chunks that will need regeneration, only for what really differs',
       async (t) => {
-        const site = await at(t, 'Q01', { before: saved, part: '', title: 'Runs' });
-        const { rule, goOn, atQuestion, type, text, next, click, until } = site;
-        // No chunk can have a text before story 38, so the server marks nothing yet.
-        const MARKS = `const of = { Q01: ['A'], Q02: ['A', 'C'] };
-          for (const { questions } of answer.data.steps) for (const one of questions) one.marks = of[one.id] ?? [];
-          answer.data.volume_marks = ['D'];`;
-        await rule('change', 'GET', '/vision$', { left: 9, work: MARKS });
-        await goOn(`${VISION}/questions/Q01`, 'Questions');
-        await atQuestion('Q01');
+        const site = await at(t, 'Q01', {
+          async before({ saveAs, saveChunkAs }) {
+            await saveAs(rajesh, ANSWERED);
+            for (const chunk of ['A', 'B', 'C', 'D']) await saveChunkAs(rajesh, chunk);
+          },
+        });
+        const { type, text, next, click, until, save, chunkNow } = site;
         const marks = () => text('[data-marks]');
         assert.equal(await marks(), '');
-        await type('answer', 'One  '); // looks the same
+        await type('answer', 'Answer to Q01  '); // looks the same
         assert.equal(await marks(), '');
         await type('answer', 'Other');
         assert.equal(await marks(), 'Chunk A will need regeneration.');
@@ -683,6 +681,12 @@ export const unsavedPageTests = ({ siteOf }) => {
         await until(
           "document.querySelector('[data-marks]').textContent === 'Chunks A, C and D will need regeneration.'",
         );
+        // Exactly these are marked by the save, and B stays.
+        await click('[data-remove="0"]');
+        await save('Answers saved in r0.1.');
+        const statuses = [];
+        for (const chunk of ['A', 'B', 'C', 'D']) statuses.push((await chunkNow(chunk)).data.status);
+        assert.deepEqual(statuses, ['needs_regeneration', 'draft', 'needs_regeneration', 'needs_regeneration']);
       },
     ],
   ];

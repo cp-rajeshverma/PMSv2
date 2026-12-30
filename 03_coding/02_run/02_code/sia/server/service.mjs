@@ -9,6 +9,8 @@ import { laterModules } from './later-modules.mjs';
 import { PUBLISH_ACTIONS, publishing as publishingOf } from './publish.mjs';
 import { publishParts } from './publish-parts.mjs';
 import { publishedRuns } from './published.mjs';
+import { QUESTION_ACTIONS, questioning } from './questions.mjs';
+import questionContract from './questions-contract.json' with { type: 'json' };
 import { reading as readingOf } from './read.mjs';
 import { documentReading } from './read-document.mjs';
 import { SAVE_ACTIONS, saving } from './save.mjs';
@@ -23,6 +25,7 @@ import { SWITCH_ACTIONS, switching as switchingOf } from './switch.mjs';
  */
 export function runService({ database, now, activity, access, projects, folders, exchange, jobs, log }) {
   activity.declare([...START_ACTIONS, ...SWITCH_ACTIONS, ...SAVE_ACTIONS, ...PUBLISH_ACTIONS, ...DELETE_ACTIONS]);
+  activity.declare(QUESTION_ACTIONS);
   access.declareFeatures(featuresOf(access.rolesInProject));
   projects.onCustomerChange((transaction, { project }) => {
     store.changeOrganization(transaction, { project: project.id, org: project.org_id });
@@ -30,7 +33,7 @@ export function runService({ database, now, activity, access, projects, folders,
   const parts = publishParts({ log });
   const later = laterModules({ parts });
   const published = publishedRuns({ database, access, exchange, parts });
-  const reading = readingOf({ database, activity, access, projects, published });
+  const reading = readingOf({ database, activity, access, projects, published, later });
   const switching = switchingOf({ database, now, activity, access, projects, reading });
   projects.onArchive(switching.archive);
   const files = documentFiles({ database, now, projects, folders, jobs });
@@ -39,9 +42,15 @@ export function runService({ database, now, activity, access, projects, folders,
     ...{ parts, published, switching, reading },
   });
   const removal = deletedFiles({ database, now, projects, folders, exchange, jobs, log, inTurn: files.inTurn });
+  const saves = saving({ database, now, activity, access, projects, files });
+  const { publish, ...questions } = questioning({
+    ...{ database, now, activity, access, projects, files },
+    ...{ requireActive: saves.requireActive, placeOf: reading.placeOf },
+  });
+  later.register({ publish }); // the part "open-questions"
   return {
     ...reading, // listRuns, getRun, placeOf
-    ...documentReading({ database, projects }), // readDocument
+    ...documentReading({ database, projects, questionsOf: questions.questionsOf }), // readDocument
     ...comparing({ database, projects, published }), // compareRuns, compareChunk
     ...starting({ now, activity, access, projects, switching, reading }), // startRun
     activateRun: switching.activateRun,
@@ -50,8 +59,8 @@ export function runService({ database, now, activity, access, projects, folders,
     register: later.register, // for modules that are built later
     ...deleting({ database, now, activity, access, projects, published, switching, later, files: removal }), // deleteRun
     whyNoDeletion: published.whyNoDeletion, // only for tests
-    // For the stages: requireActive, change, configurationMarks, readChunk, saveChunk, setStatus
-    ...saving({ database, now, activity, access, projects, files }),
+    ...saves, // for the stages: requireActive, change, configurationMarks, chunkStates, readChunk, saveChunk, setStatus
+    ...questions, // listQuestions, updateQuestion. For the stages: addQuestions, questionsOf
 
     /** For the nightly look of a module that keeps something for a run: whether there is one with this id. */
     hasRun: (id) => store.findRunById(database, id)?.deleted_at === null,
@@ -89,5 +98,14 @@ export const runApi = (runs) => ({
     deactivateRun: ({ person, path, body }) => runs.deactivateRun(person, path.code, path.run, body),
     publishRun: ({ person, path, body }) => runs.publishRun(person, path.code, path.run, body),
     deleteRun: ({ person, path, query }) => runs.deleteRun(person, path.code, path.run, query),
+  },
+});
+
+/** The routes of the open questions, from the second contract of this module. */
+export const questionApi = (runs) => ({
+  contract: questionContract,
+  handlers: {
+    listQuestions: ({ person, path, query }) => runs.listQuestions(person, path.code, path.run, query),
+    updateQuestion: ({ person, path, body }) => runs.updateQuestion(person, path.code, path.run, path.question, body),
   },
 });

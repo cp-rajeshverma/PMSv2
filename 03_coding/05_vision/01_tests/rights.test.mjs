@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { PEOPLE } from '../../01_project/01_tests/place.mjs';
 import contract from '../02_code/sia/server/contract.json' with { type: 'json' };
 import { visionApi } from '../02_code/sia/server/service.mjs';
+import { TEXTS } from './drafting.mjs';
 import { answersOf, formOf, NOTHING, STAFFDESK, visionOf } from './place.mjs';
 
 const { meera, rajesh, elena, paul, tom } = PEOPLE;
@@ -29,8 +30,14 @@ const ROUTES = {
     ...{ method: 'POST', path: '/prompts/missing/check', status: 200 },
     body: { kind: 'answer', content: 'x', made_from: MADE_FROM },
   },
+  readVisionChunk: { method: 'GET', path: '/chunks/A', status: 200 },
+  saveVisionChunk: {
+    ...{ method: 'PUT', path: '/chunks/A', status: 200, needsAnswers: true },
+    body: { as: 'update', seen: null, text: TEXTS.A, made_from: MADE_FROM, open_questions: [] },
+  },
+  readVisionContext: { method: 'GET', path: '/context', status: 200 },
 };
-const READING = ['readVision', 'calculateFiveYears'];
+const READING = ['readVision', 'calculateFiveYears', 'readVisionChunk', 'readVisionContext'];
 
 async function rightsOf(t) {
   const place = await visionOf(t);
@@ -111,6 +118,7 @@ test('BR-VIS-12: a role that was taken away while the request was on its way cou
     () => vision.saveAnswers(by, 'SDC', 'RUN-002', { ...STAFFDESK, seen }),
     () => vision.takeOverAnswers(by, 'SDC', 'RUN-002', { from: 'RUN-001' }, database.change),
     () => vision.addLaterAnswers(by, 'SDC', 'RUN-002', { version: 1, answers: [LATER] }, database.change),
+    () => vision.saveVisionChunk(by, 'SDC', 'RUN-002', 'A', ROUTES.saveVisionChunk.body),
   ]) {
     const before = everything();
     assert.throws(work, { status: 403, code: 'not_allowed' });

@@ -41,7 +41,7 @@ flowchart LR
 
 - **Vision service** holds every rule about answers, prompts and checks. Five parts of it are pure functions without a database: volumes, prompts, reading an answer, checks, and the tables of a text.
 - **The text of the vision** belongs to the run module ([ADR-007](../../00_foundation/04_adr/ADR-007-run-module-holds-documents.md)). The vision keeps only what is special to it.
-- **It imports no other module.** `modules.mjs` hands over the services of projects, access and runs, and functions of the library: `questionSet` and `template`, and with story 38 `rulesFor`. `08_configuration` has a later build order (S01-4).
+- **It imports no other module.** `modules.mjs` hands over the services of projects, access and runs, and functions of the library: `questionSet`, `template` and `rulesFor`. `08_configuration` has a later build order (S01-4).
 - **No model is called.** When SIA can do that, the text of a prompt goes to the model and its answer to `checkAnswer`. Everything else stays.
 
 ### What other modules may call
@@ -63,7 +63,7 @@ flowchart LR
 - **Before the first save** nothing is stored. `readVision` then gives the prepared rows and the growth of the library.
 - **When a question leaves the library,** its answer stays in the JSON and is not shown. It comes back with the question. The page does not know it, so `saveAnswers` keeps every stored answer to a question that the library does not have.
 
-- **Another customer, and the nightly look (S04-2, S04-4):** the vision service registers with `onCustomerChange` of the project service, and changes `org_id` in its three tables. It offers `lostRows`, which `start.mjs` asks like those of the other modules: a run or an input that is not there. It asks the run service with `hasRun`. The table `vision_draft` is there from story 36 on and gets its first row with story 38.
+- **Another customer, and the nightly look (S04-2, S04-4):** the vision service registers with `onCustomerChange` of the project service, and changes `org_id` in its three tables. It offers `lostRows`, which `start.mjs` asks like those of the other modules: a run or an input that is not there. It asks the run service with `hasRun`. `vision_draft` gets its row with the first saved text of a chunk.
 
 **Personal data (S04-9):** who saved something (internal number), the name of the owner of an open question, and what people write into answers. Answers are confidential like document text and never get into a log.
 
@@ -237,18 +237,27 @@ One function for a pasted answer, a corrected text and the save. Blocking proble
 | Dividing lines (RULE-VIS-14), only for a pasted answer | Blocking |
 | Sections: missing, twice, of another chunk, another order, another title (RULE-VIS-15) | Blocking |
 | A section without any text | Blocking |
+| A dividing line inside the text, a section with one `#`, or a heading with two `#` that is no section of the vision | Blocking, because sections and tables could not be told apart later |
 | The text has more than 60,000 characters | Blocking |
 | Chunk D: each cell of both tables against the volume table (RULE-VIS-16). Spaces, commas and points between groups of three digits are ignored | Blocking, with id, column, what the draft says and what was typed |
 | A table that stage 1 needs is missing, or has other columns. For technical givens a line that begins with "Not applicable" or "Not stated" is fine too. The context then has none | Blocking |
+| Such a table has no row, a row with another number of cells, or its part, for example 8.1, is there twice | Blocking |
+| A row or a second table stands apart from such a table, for example after an empty line | Blocking, because stage 1 would miss it |
+| A code block without an end | Blocking. Everything after it would be shown as code |
 | Ids of goals, users, features and technical givens: twice, another form (RULE-VIS-18) | Blocking |
 | Chunk C and E name an id that B or C does not have | Blocking |
+| Chunk D: more than one table in 10.1 or 10.2, or another growth in the line "Growth: ..." of 10.2, also in bold or in a list | Blocking. A line that is missing is not named |
 | A feature without a user or a goal | Warning |
+| Text before the first section | Warning |
 | Something in angle brackets that is in the template is still there | Warning |
 | An AI tool is named (RULE-VIS-17) | Warning, with the word |
 | Something changed since the prompt: a hash in `inputs` is another one | Warning, which names the questions, the volumes, or the goals, users and features of the earlier chunk |
 | "(assumed)" in the text | Warning, with their number |
 | Everything that was checked and is right, one line for each kind | Passed |
 
+- **What is not looked at:** ids that A, B and D name in their sentences. After 12 figures that differ, the check only says how many more there are.
+- **Ids however they are written:** "obj-01", or an id with another hyphen, counts as an id that does not exist. Only "per-100" in small letters is an everyday word.
+- **Code blocks:** their lines are text, and neither headings nor tables.
 - **Reading tables:** the first table under the heading of the section. Cells are divided at `|`, but not at one that `\` protects. `\\` is a backslash and protects nothing. Columns are compared without regard to capital letters.
 - **Tool names** are a list in the code: ChatGPT, GPT with a number, Claude, Copilot, Gemini, OpenAI, Anthropic, Llama, Mistral, "language model", LLM, "AI assistant", "as an AI". Whole words only. A word that one of the saved answers has is left out, because then the application is about it.
 
@@ -267,8 +276,11 @@ One function for a pasted answer, a corrected text and the save. Blocking proble
 - **Questions that came back** are decided before saving. While a question has "Use this answer" and was not sent, the save pair is off and says: "Add your answers and ask again, or keep the question open." Otherwise the answer would be lost.
 - **After "Add my answers and ask again"** the page reads the chunk and the prompt again, because the added answer can mark this chunk, which raises its version. A typed text stays on the page. When somebody saves it without a new answer, the check warns that the answers changed.
 - **A correction by hand** of a chunk that needs regeneration makes it a draft again, although its `inputs` are old ones. The person saw the warning and decided. A notice of `readVisionChunk` then goes on naming what changed since.
-- **Unsaved text** of a chunk is kept as `vision/SDC/RUN-003/A`, with the text and its `made_from`. A pasted answer that was not read yet is kept too.
-- **The largest vision** has 5 × 60,000 characters. A prompt usually has less than 20,000. When every answer has its full length, it can have about 170,000. The page shows its size.
+- **When it is refused,** 422: the text has a blocking problem (`RULE-VIS-19`, with the first one), a needed answer or an earlier chunk is missing, a section of a question is not one of this chunk, or `made_from` names a version of the answers or a revision of the template that SIA never had (`unknown_prompt`).
+- **Before the first save** `seen` is null, and both buttons start `r0.1`. When the text is locked, both start the next revision.
+- **Unsaved text** of a chunk is kept as `vision/SDC/RUN-003/A`, with the text and its `made_from`, the pasted answer, the last check, what the person decided about each question, the marks of the prompt that was copied last, and what was sent when a save got no answer. So such a save is recognized after a reload, and its open questions are not sent again. Leaving asks only about a text that can be saved.
+- **A conflict** is only another saved text. When a mark or another chunk raised version or revision meanwhile, the server refuses once, the page shows the text on top of the new state, and the next click saves it.
+- **The largest vision** has 5 × 60,000 characters. A prompt usually has less than 20,000. When every answer has its full length, it can have about 170,000, and more with many open questions, which are all in it. The page shows its size.
 
 ### Needs regeneration
 
@@ -282,6 +294,8 @@ One function for a pasted answer, a corrected text and the save. Blocking proble
 | Id or name of a goal in B | C and E | "The goals in chunk B changed ..." |
 | Id or name of a user or feature in C | E | "The users or features in chunk C changed ..." |
 
+- **Several changes in one save** give one reason: "The answer to Q13 and the volumes changed after this was drafted."
+- **`marks` of `readVision`** names every chunk that uses something and has a text, also one that is marked already.
 - **The name** is the second column of its table: Objective, User, Feature. So another target or measure of a goal marks nothing.
 - Only chunks with a text. One that is marked already keeps its first reason, because the run service allows no second mark.
 - Texts are compared without regard to spaces at the ends. The order of volume rows does not count.
@@ -300,9 +314,12 @@ The run module holds them (ADR-012). New functions of its service:
 
 - **Which prompt gets them:** the prompt of every chunk lists the open questions of the document, so the same is not asked again, and answered ones with their answer.
 - **`updateQuestion`** needs the active run and `version`. "Answered" needs an answer. It can be opened again. A repeat is recognized as for the status of a chunk. It raises `changes` of the run.
+- **The same question is raised once:** when this person raised it already with the same section, text and answer in the same chunk, and nobody has changed it since. The answer to a save can get lost, and the same text can come back when it is no repeat any more.
+- **"Answered" without an answer** is refused with 422 at the field `answer`.
+- **The table and its dialog** are in the browser part of `02_run` (`open-questions.mjs`), because every stage shows them. The overview of the vision shows only the questions of its own document.
 - **It marks no chunk.** The answer that was used for now often stays the final one, and SIA cannot know what depends on it. The next prompt has it. The dialog says so: "Draft chunk B again if the answer changes its text."
 - **§16 of the text** has one sentence that says where the questions are, so nothing stands in two places. `readDocument` gets the list `questions`, and the page shows it under the last chunk. The file of the current revision gets the section "Open questions" at its end. So a change of a question also calls `files.saved` for the current revision.
-- **For RAM:** the run module registers the part `open-questions` with its own `register`. It has no second step.
+- **For RAM:** the run module registers the part `open-questions` with its own `register`. It has no second step. It is in every publish, with an empty list when there is none. `questions` of `readDocument` and the section in the file are left out then.
 - **An entry for RAM** only when a question is answered: "OQ-001 of the vision was answered", as a change of status.
 - **When a publish is refused** because something was saved since, `savedSince` of `publish.mjs` names the last saved chunk today. It has to look at `changed_at` of the open questions too, and then says "changed an open question of RUN-003".
 - **Comparing runs** does not include questions.
@@ -344,11 +361,13 @@ Nothing that exists changes its meaning, except the message of one conflict. Sto
 
 | Where | Added | Why |
 |---|---|---|
-| `register` | `page: { type, address({ code, run, chunk }) }`: the address of a chunk of the active run | The chunk card becomes a link. In the contract: `page`, only where a stage has one |
+| `register` | `page: { type, address({ code, run, chunk }) }`: the address of a chunk of the active run, for documents of this type | The chunk card becomes a link. In the contract: `page`, only where a stage has one |
 | `register` | `remove(transaction, { run })` inside the change that deletes a run. `run` is its id | Answers go with the run |
 | Service | `hasRun(id)` | For the nightly look |
 | Service | `placeOf(code, run)`: `{ id, number, org_id, project_id, why, notices }`. `why`: why nothing can be saved, or undefined | A page of a stage says the same as the page of the run. The texts are there already, in `read.mjs` |
 | Service | The three functions for [open questions](#open-questions-as-records), with `question.update` | ADR-012 |
+| Service | `chunkStates(code, run, document)`: `[{ chunk, revision, version, status, reason }]` | Statuses without reading a text (S07-3) |
+| `readChunk` | `built_with`: the marks of the configuration that the text was saved with | They are a part of `made_from` |
 | `readChunk` | `locked`: whether the text of the current revision is locked | It does not follow from the status: a validated text stays locked when it needs regeneration |
 | `publish.mjs` | `savedSince` also looks at open questions, see [above](#open-questions-as-records) | The message would name the wrong person |
 | `readDocument` | `questions` | Reading a document |
@@ -358,7 +377,7 @@ Nothing that exists changes its meaning, except the message of one conflict. Sto
 
 Checked against the code, so no surprise is left for the build:
 
-- `register` accepts `publish` and `remove`, each alone. `page` comes with story 39.
+- `register` accepts `publish`, `remove` and `page`, each alone.
 - `setStatus` without a person may be called several times in the change in which a person saved a chunk. `checkStage` allows it.
 - `needs_regeneration` cannot follow itself. So the vision looks at the status first.
 - `readChunk` reads through the open transaction, so it sees what the same change has saved.
@@ -377,6 +396,7 @@ Checked against the code, so no surprise is left for the build:
 | A role that only reads sends its own request | Feature of the route (AD-7) |
 | Confidential answers leave SIA | Only when a person copies them. The page says so. Which assistant is allowed is a rule of the company |
 | A very long answer blocks the server | Limits in the contract. Reading and checking are linear in the length of the text. No pattern with nested repetition |
+| A text with very many hidden characters, table cells or headings keeps the server busy | No pattern has two repetitions side by side. A test sends such texts, see [Speed](#speed) |
 | Prompts or answers in the server log | Never logged (S06-4), with a test |
 | Somebody weakens a prompt in the library | Every change is reviewed, raises the version and needs an import, as for packs |
 
@@ -394,7 +414,17 @@ Each operation stays below 200 ms (S07-1). Measured with story 36 over HTTP, wit
 | `checkAnswer`, 200,000 characters | 11. With only hidden characters 128 |
 | `lostRows`, at night | 98 |
 
-Story 38 measures again: `saveAnswers` that marks 5 chunks, and `checkAnswer` for a chunk.
+Measured again with story 38, with 419 MB on disk, 751 runs with a full vision, and chunks of 60,000 characters:
+
+| Operation | ms |
+|---|---|
+| `saveAnswers` that marks 5 chunks | 28 |
+| `saveVisionChunk` with 4 open questions, marks 2 chunks | 18 |
+| `checkAnswer` for a chunk, 200,000 characters | 24. The worst of about 50 kinds of texts made to be slow: 94 |
+| `readVision`, `readVisionChunk`, `readVisionContext` | 10, 5, 6 |
+| `readPrompt` of a chunk | 33 in the first, 8 in the second measurement |
+| `listQuestions` with 500 questions | 37 |
+| `lostRows` of the vision, and of the runs, at night | 235 and 387. Above 200 ms, but nobody waits for it, and they run one after the other |
 
 ## Order of building
 

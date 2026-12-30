@@ -13,7 +13,7 @@ import { createJobs } from '../../00_foundation/02_code/packages/jobs.mjs';
 import { createLog } from '../../00_foundation/02_code/packages/log.mjs';
 import { createServer } from '../../00_foundation/02_code/packages/server.mjs';
 import { modulesOf } from '../../00_foundation/02_code/sia/modules.mjs';
-import { runApi } from '../../02_run/02_code/sia/server/service.mjs';
+import { questionApi, runApi } from '../../02_run/02_code/sia/server/service.mjs';
 import { activityService } from '../../03_activity-log/02_code/sia/server/service.mjs';
 import { emptyOf, insert } from '../../04_user-access/01_tests/place.mjs';
 import { accessApi } from '../../04_user-access/02_code/sia/server/service.mjs';
@@ -176,7 +176,7 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {}, newMark, 
     features,
     database,
     now,
-    apis: [accessApi(access), projectApi(projects), runApi(runs), visionApi(vision)],
+    apis: [accessApi(access), projectApi(projects), runApi(runs), questionApi(runs), visionApi(vision)],
   });
   t.after(() => {
     const closed = server.close();

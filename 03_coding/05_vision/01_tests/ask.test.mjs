@@ -181,14 +181,13 @@ test('RULE-VIS-03: a run that is not active gives no prompt, with the reason tha
   await isTold();
 });
 
-test('the prompts and answers of the chunks are not there yet, and a wrong name is not either', async (t) => {
-  const { put, prompt, check, refused, ask } = await visionOf(t);
+test('S03-8: a prompt with a wrong name answers 404', async (t) => {
+  const { put, prompt, check, refused } = await visionOf(t);
   await put(STAFFDESK);
-  for (const name of ['A', 'E', 'F', 'Missing']) {
+  for (const name of ['F', 'a', 'Missing']) {
     assert.equal((await refused(() => prompt({}, name)))[0], 404, name);
     assert.equal((await refused(() => check('x', { name })))[0], 404, name);
   }
-  for (const path of ['/chunks/A', '/context']) assert.equal((await ask('GET', path)).status, 404);
 });
 
 const QUESTION = { section: '5', question: 'By when?', why: 'The goal has no date.', recommended: 'In March.' };

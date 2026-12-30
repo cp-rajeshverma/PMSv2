@@ -88,7 +88,7 @@ A chunk page has the [steps of the foundation](../../00_foundation/EXPERIENCE.md
 
 - **Only copy and paste** for now. The button "API key" comes when SIA can call a model.
 - **No suggested model** for now. The prompt shows its size and the compliance packs with a rule for the vision.
-- **The text can be corrected by hand** before saving, also later without a new prompt. SIA checks it again.
+- **The text can be corrected by hand** before saving, also later without a new prompt. "Check the text" checks it at once, and saving checks it again. After a blocking problem the save pair stays off until a check has passed.
 
 | Chunk | Sections | Needs first |
 |---|---|---|
@@ -106,7 +106,7 @@ A chunk page has the [steps of the foundation](../../00_foundation/EXPERIENCE.md
 | Warning | An AI tool is named. An answer changed after the prompt was made. Something from the template was not replaced |
 | Passed | All 3 volumes and their five years are as typed |
 
-**Questions that came back** have three choices: use the answer, keep it as an open question, or leave it out. "Add my answers and ask again" adds the used ones to the canvas and makes a new prompt. Open questions are kept when the chunk is saved. While an answer is to be used and was not added yet, the save pair is off and says so.
+**Questions that came back** have three choices: use the answer, keep it as an open question, or leave it out. "Add my answers and ask again" adds the used ones to the canvas and makes a new prompt. Open questions are kept when the chunk is saved, at most 4 in one save. When the assistant asks the same again, the first decision counts. While an answer is to be used and was not added yet, the save pair is off and says so.
 
 **After saving** the next chunk opens. After the last one the overview opens.
 
@@ -120,6 +120,7 @@ A chunk page has the [steps of the foundation](../../00_foundation/EXPERIENCE.md
 ## Open questions
 
 - The table stands on the overview: id, question, answer used for now, what it blocks, who answers.
+- When somebody else changed the question meanwhile, the dialog stays open with the typed text and shows what is "Saved now". Saving again replaces it.
 - "Change" opens a dialog. "This is the final answer" closes the question. It stays in the list with its answer.
 - What has no owner or does not say what it blocks is shown as such.
 - They also stand at the end of the document where it is read, in its file, and in RAM after the next publish.
@@ -150,6 +151,7 @@ The bar at the bottom of the mockup switches between them.
 | Save failed | A red notice. The text stays |
 | Unsaved text is back | A notice with its time and "Discard" |
 | Changed by someone else | Nothing is saved. The page names person and the answers that differ, with "Use the saved version" and "Keep my text" |
+| Somebody else saved another text of the chunk | Both texts side by side, with "Use the saved version" and "Keep my text". After a refused save the page names the person. After a reload it only says that the text was changed |
 | Somebody else removed what was changed here | The page names it as "Removed". The typed text stays above the questions as "Text without a place", to be copied to another place, until the person removes it |
 
 ## Phone and keyboard

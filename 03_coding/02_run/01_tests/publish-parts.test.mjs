@@ -12,6 +12,8 @@ const SCHEMA = {
   additionalProperties: false,
   properties: { notes: { type: 'array', items: { type: 'string' } } },
 };
+/** What the run module adds itself. */
+const OWN = { 'open-questions': { questions: [] } };
 const NOTICE = 'RAM has no new notes, because they could not be read.';
 const part = (more) => ({ name: 'notes', schema: SCHEMA, freeze: () => ({ notes: ['frozen'] }), ...more });
 const slow = (complete, more) => part({ complete, notice: NOTICE, ...more });
@@ -29,7 +31,7 @@ test('S01-4: a part of a later module is frozen with the run, after the entry, a
     }),
   });
   await published();
-  assert.deepEqual((await ofRam()).parts, { notes: { notes: ['published the run'] } });
+  assert.deepEqual((await ofRam()).parts, { ...OWN, notes: { notes: ['published the run'] } });
   await move(outside('exchange'), outside('gone'));
   save('A', 'Two');
   await accepted(); // number 2, which fails, so RAM never shows it
@@ -89,7 +91,7 @@ test('AD-10: the second step of a part runs in the job, before the file is writt
   assert.deepEqual([got, publishRows()[0].parts_missing], [[], null]); // nobody waited for it
   await runJobs();
   assert.deepEqual(got, [[1, 1, 'SDC', []]]);
-  assert.deepEqual((await ofRam()).parts, { notes: { notes: ['frozen', 'read'] } });
+  assert.deepEqual((await ofRam()).parts, { ...OWN, notes: { notes: ['frozen', 'read'] } });
   assert.deepEqual((await said()).notices, []);
 });
 
@@ -109,7 +111,7 @@ test('BR-RUN-11: when the second step fails, the file is written without its res
     let work = complete;
     runs.register({ publish: slow((...given) => work(...given), { seconds }) });
     await published();
-    assert.deepEqual((await ofRam()).parts, { notes: { notes: ['frozen'] } }, name);
+    assert.deepEqual((await ofRam()).parts, { ...OWN, notes: { notes: ['frozen'] } }, name);
     assert.deepEqual([(await said()).notices, (await said()).state], [[NOTICE], 'idle'], name);
     assert.deepEqual([publishRows()[0].parts_missing, publishRows()[0].content], ['["notes"]', null]);
     assert.match(lines.join(''), /"publish_part_failed","part":"notes"/);

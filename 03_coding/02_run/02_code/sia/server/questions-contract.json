@@ -1,0 +1,119 @@
+{
+  "source": "02_design/02_run/02_contracts/questions.yaml",
+  "operations": {
+    "listQuestions": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/runs/:run/questions",
+      "feature": "run.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "default": 100
+          }
+        }
+      }
+    },
+    "updateQuestion": {
+      "method": "PUT",
+      "address": "/api/v1/projects/:code/runs/:run/questions/:question",
+      "feature": "question.update",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run",
+          "question"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "question": {
+            "type": "string",
+            "pattern": "^OQ-[0-9]{3,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "owner",
+          "answer",
+          "blocks",
+          "state"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          },
+          "owner": {
+            "type": "string",
+            "maxLength": 80,
+            "x-text": "Write a name of up to 80 characters."
+          },
+          "answer": {
+            "type": "string",
+            "maxLength": 1000,
+            "x-text": "Write an answer of up to 1,000 characters.",
+            "description": "Used for now, or final. Needed for the state \"answered\""
+          },
+          "blocks": {
+            "type": "string",
+            "maxLength": 200,
+            "x-text": "Write up to 200 characters."
+          },
+          "state": {
+            "enum": [
+              "open",
+              "answered"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

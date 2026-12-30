@@ -2,7 +2,7 @@
 // runs these tests with its own site.
 import assert from 'node:assert/strict';
 import { PEOPLE } from '../../01_project/01_tests/place.mjs';
-import { CANVAS, PROJECT, VISION } from './site.mjs';
+import { CANVAS, PROJECT, TITLES, VISION } from './site.mjs';
 
 const { meera, rajesh, tom } = PEOPLE;
 const TITLE = 'Ask me what is missing';
@@ -266,7 +266,7 @@ export const missingPageTests = ({ siteOf }) => {
       },
     ],
     [
-      'BR-VIS-05, RULE-VIS-12: half an answer is refused with what to do, "Nothing important is missing" leads back, and nothing pasted is said at its field',
+      'BR-VIS-05, RULE-VIS-12: half an answer is refused with what to do, "Nothing important is missing" leads to chunk A, and nothing pasted is said at its field',
       async (t) => {
         const site = await onPage(t);
         const { choose, wrongAt, readAnswer, text, texts, typedIn, has, stored, titled, focused, sentTo, inPage } =
@@ -285,10 +285,10 @@ export const missingPageTests = ({ siteOf }) => {
         assert.ok(!(await text('[data-found]')).includes('Nothing important'));
         await readAnswer(pasted([]));
         assert.match(await text('[data-found] .note'), /^Nothing important is missing\./);
-        assert.deepEqual(await inPage('[data-found] a', "one.getAttribute('href')"), [VISION]);
+        assert.deepEqual(await inPage('[data-found] a', "one.getAttribute('href')"), [`${VISION}/A`]);
         assert.deepEqual(await stored(), []); // there is nothing to keep
         await site.click('[data-found] a');
-        await titled(CANVAS);
+        await titled(TITLES.A);
         assert.deepEqual(await texts('dialog'), []);
       },
     ],

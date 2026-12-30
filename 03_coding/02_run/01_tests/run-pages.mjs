@@ -125,10 +125,14 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
         // Colour, symbol and word say the same.
         const colours = "[...document.querySelectorAll('.chunk .badge')].map((one) => one.className.slice(6))";
         assert.deepEqual(await read(colours), ['ok', 'warn', '', 'info', 'bad', 'bad']);
-        // What has no page yet is no link, and what SIA cannot do yet is no button.
+        // A chunk is a link when its stage has a page, as the vision does. What has none yet is no link.
         const links = "[...document.querySelectorAll('#view a')].map((one) => one.getAttribute('href'))";
         const address = (document) => `${RUNS}/RUN-001/read/${document}`;
-        assert.deepEqual(await read(links), [address(DOCUMENT), address('SDC-BRD-PROJECT')]);
+        assert.deepEqual(await read(links), [
+          address(DOCUMENT),
+          ...['A', 'B', 'C'].map((chunk) => `${RUNS}/RUN-001/vision/${chunk}`),
+          address('SDC-BRD-PROJECT'),
+        ]);
         assert.deepEqual(await buttons(), ['Deactivate RUN-001', 'Publish RUN-001']);
 
         await read("document.querySelector('[data-document] a').focus()");
@@ -160,11 +164,17 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
           },
         });
         const { notices, text, read, titled, goOn, deactivateRun, again, texts, summary } = site;
+        assert.equal(await read("document.querySelectorAll('.chunk[href]').length"), 0); // its pages save nothing
         assert.equal(await text('[data-notices]'), 'This run is not active. Its documents can be read, not changed.');
         assert.match(await summary(), /○Inactive.*0 of 3 Last/);
         await read("document.querySelector('[data-document] a').click()");
         await titled('Vision');
         assert.equal(await read("document.querySelector('[data-text]').innerText"), '  One\n\n\ttwo   three');
+        assert.deepEqual(await texts('.card h2'), [
+          'A: §1–§4 ✎Draft',
+          'B: §5–§7 ○Not started',
+          'C: §8–§9 ○Not started',
+        ]);
         assert.equal(await read("document.querySelectorAll('#view input, #view textarea, #view button').length"), 0);
         deactivateRun('RUN-002');
         await goOn('/RUN-001', 'RUN-001');

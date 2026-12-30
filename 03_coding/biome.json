@@ -6,6 +6,7 @@
       "!dist",
       "!package-lock.json",
       "!**/contract.json",
+      "!**/*-contract.json",
       "!**/server/library.json",
       "!**/server/*.schema.json",
       "!**/*.md",
