@@ -30,6 +30,7 @@ export const missingPageTests = ({ siteOf }) => {
     });
     const { type, choose, until, visionNow } = site;
     const read = async (content) => {
+      await until("document.querySelector('#pasted') !== null"); // after a message the page can still be loading
       await type('pasted', content);
       await choose('Read the answer');
       await until("document.activeElement.id === 'check'");
