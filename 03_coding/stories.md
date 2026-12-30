@@ -93,8 +93,8 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 |---|---|---|---|
 | 36 | Questions, template and prompts in the library, version 2, with its import into an existing installation. Tables, answers in revisions, conflict and repeat, volumes and five years, suggestions from the project, taking over, the prompt for what is missing, reading its answer, and answers given later. In `01_project`: `describe`. In `02_run`: the place of a run, and deleting. Another customer and the nightly look for the new tables. Server | VIS-01 to VIS-03, BR-VIS-01 to 05, 08, RULE-VIS-01 to 12, 14, 27 | Done, `0e8db04` |
 | 37 | Menu with the marked entry, and address of the active run, overview, questions, volumes, what is missing, answered later. Unsaved text, conflict, no active run, a role that only reads, no template | VIS-01 to VIS-03, BR-VIS-01 to 05, RULE-VIS-01 to 12, and the page part of RULE-RUN-07, 08 | Done, `f566e41` |
-| 38 | Prompts of the five chunks with the rules of the packs, reading, all checks, saving, "Needs regeneration", context for stage 1. In `02_run`: `locked` in `readChunk`, open questions with their routes, their part of the message when a publish is refused, their part of a publish and in the file of a document, and the page of a chunk. Server | VIS-04, VIS-05, BR-VIS-06 to 11, RULE-VIS-11 to 27, RULE-RUN-12 | Planned |
-| 39 | Pages of the chunks, open questions, context for stage 1, link from the page of a run, questions when a document is read. Key flow in Edge and Chrome, and every requirement and rule with its test. `05_vision` joins the complete capabilities in `00_foundation/02_code/check/requirements.mjs` | VIS-04, VIS-05, BR-VIS-06 to 13, S09-2, S09-3 | Planned |
+| 38 | Prompts of the five chunks with the rules of the packs, reading, all checks, saving, "Needs regeneration", context for stage 1. In `02_run`: `locked` in `readChunk`, open questions with their routes, their part of the message when a publish is refused, their part of a publish and in the file of a document, and the page of a chunk. Server | VIS-04, VIS-05, BR-VIS-06 to 11, RULE-VIS-11 to 27, RULE-RUN-12 | Done, `27583a0` |
+| 39 | Pages of the chunks, open questions, context for stage 1, link from the page of a run, questions when a document is read. Key flow in Edge and Chrome, and every requirement and rule with its test. `05_vision` joins the complete capabilities in `00_foundation/02_code/check/requirements.mjs` | VIS-04, VIS-05, BR-VIS-06 to 13, S09-2, S09-3 | Done, `7de218c` |
 
 **Order**, decided by Rajesh Verma on 30 December 2026:
 
@@ -386,6 +386,21 @@ Decided while stories 36 and 37 were built, on 30 December 2026, and reported to
 | 37 | A new row can be there twice when the answer to a save is lost, a colleague then changes that row, and the person saves again. The page shows both, and one can be removed |
 | 37 | "1.000", "1,5" and "12,34" are mistakes at their field. "1,000", "1 000" and "12,34,567" are figures |
 | 37 | The test of the page frame allows a script of 200 KB instead of 100, as S07-5 does. The page of SIA has 146 KB of scripts and styles |
+
+Decided while stories 38 and 39 were built, on 30 December 2026, and reported to Rajesh Verma with them. Details are in the [design](../02_design/05_vision/01_solution/solution.md#checks).
+
+| Story | Decided |
+|---|---|
+| 38 | `readChunk` also gives `built_with`, and the run module has the new function `chunkStates`, which gives statuses without reading a text |
+| 38 | The checks also stop a dividing line inside the text, a heading that does not fit, a needed table without rows or with broken rows, a second table in §10, and another growth in §10.2. Otherwise stage 1 could not read the text |
+| 38 | Several changes in one save give one reason, and a chunk that is marked already keeps its first one |
+| 38 | The part `open-questions` is in every publish, also when it is empty |
+| 39 | The table of open questions and its dialog belong to `02_run`, because every stage shows them. The overview shows those of the vision |
+| 39 | "Check the text" is a button of its own. After a blocking problem nothing can be saved until a check has passed |
+| 39 | A conflict is only another saved text. A mark that came meanwhile is refused once, and the next click saves |
+| 39 | After a conflict the page of a chunk shows both whole texts, and the person chooses one |
+| 39 | "Continue anyway" is remembered until SIA is loaded again |
+| 39 | What the key flows of the stages share is in `02_run/01_tests/flow-parts.mjs` |
 
 ## Open points
 

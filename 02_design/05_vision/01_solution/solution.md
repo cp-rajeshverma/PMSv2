@@ -274,7 +274,8 @@ One function for a pasted answer, a corrected text and the save. Blocking proble
 - **A correction by hand** of a chunk that needs regeneration makes it a draft again, although its `inputs` are old ones. The person saw the warning and decided. A notice of `readVisionChunk` then goes on naming what changed since.
 - **When it is refused,** 422: the text has a blocking problem (`RULE-VIS-19`, with the first one), a needed answer or an earlier chunk is missing, a section of a question is not one of this chunk, or `made_from` names a version of the answers or a revision of the template that SIA never had (`unknown_prompt`).
 - **Before the first save** `seen` is null, and both buttons start `r0.1`. When the text is locked, both start the next revision.
-- **Unsaved text** of a chunk is kept as `vision/SDC/RUN-003/A`, with the text and its `made_from`. A pasted answer that was not read yet is kept too.
+- **Unsaved text** of a chunk is kept as `vision/SDC/RUN-003/A`, with the text and its `made_from`, the pasted answer, the last check, what the person decided about each question, the marks of the prompt that was copied last, and what was sent when a save got no answer. So such a save is recognized after a reload, and its open questions are not sent again. Leaving asks only about a text that can be saved.
+- **A conflict** is only another saved text. When a mark or another chunk raised version or revision meanwhile, the server refuses once, the page shows the text on top of the new state, and the next click saves it.
 - **The largest vision** has 5 × 60,000 characters. A prompt usually has less than 20,000. When every answer has its full length, it can have about 170,000. The page shows its size.
 
 ### Needs regeneration
@@ -408,7 +409,17 @@ Each operation stays below 200 ms (S07-1). Measured with story 36 over HTTP, wit
 | `checkAnswer`, 200,000 characters | 11. With only hidden characters 128 |
 | `lostRows`, at night | 98 |
 
-@@SPEED@@
+Measured again with story 38, with 419 MB on disk, 751 runs with a full vision, and chunks of 60,000 characters:
+
+| Operation | ms |
+|---|---|
+| `saveAnswers` that marks 5 chunks | 21 |
+| `saveVisionChunk` with 4 open questions, marks 2 chunks | 18 |
+| `checkAnswer` for a chunk, 200,000 characters | 20. The worst of about 35 kinds of texts made to be slow: 84 |
+| `readVision`, `readVisionChunk`, `readVisionContext` | 10, 5, 6 |
+| `readPrompt` of a chunk | 33 |
+| `listQuestions` with 500 questions | 37 |
+| `lostRows` of the vision, and of the runs, at night | 235 and 387. Above 200 ms, but nobody waits for it, and they run one after the other |
 
 ## Order of building
 
