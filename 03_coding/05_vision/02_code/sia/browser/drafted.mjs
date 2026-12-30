@@ -122,7 +122,7 @@ export const afterAdding = (state) => ({
 
 /* ---- Saving ---- */
 /** The text that a save would write, with its marks, or undefined when there is nothing to save. */
-export function textToSave({ draft }, chunk) {
+function textToSave({ draft }, chunk) {
   if (draft) return { text: draft.text, made_from: draft.made_from };
   // RULE-VIS-23: a text that is still right can be saved as it is, which ends the mark.
   return chunk.status === NEEDS && chunk.text !== null ? { text: chunk.text, made_from: chunk.made_from } : undefined;
