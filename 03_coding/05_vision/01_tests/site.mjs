@@ -35,7 +35,7 @@ const SIMULATE = `if (!window.rules) {
   Object.assign(window, { rules: [], sent: [], waiting: [] });
   window.fetch = async (address, given = {}) => {
     const method = given.method ?? 'GET';
-    if (!given.headers?.unattended) window.sent.push({ address: String(address), method, body: given.body, key: given.headers?.['request-key'] });
+    if (!given.headers?.unattended) window.sent.push({ at: performance.now(), address: String(address), method, body: given.body, key: given.headers?.['request-key'] });
     const rule = window.rules.find((one) => one.left > 0 && one.method === method && one.pattern.test(address));
     if (!rule) return real(address, given);
     rule.left -= 1;

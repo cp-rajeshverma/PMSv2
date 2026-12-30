@@ -81,7 +81,7 @@ export const volumePageTests = ({ siteOf }) => {
         const { read, rule, isHeld, release, showsYears, sentTo, type, years } = site;
         // All keys in one go, so the time between them is certain.
         await read(
-          "{ const one = document.querySelector('[name=normal-0]'); for (const text of ['3', '33', '330']) { one.value = text; one.dispatchEvent(new Event('input', { bubbles: true })); } }",
+          "{ const one = document.querySelector('[name=normal-0]'); for (const text of ['3', '33', '330']) { one.value = text; one.dispatchEvent(new Event('input', { bubbles: true })); } window.lastKey = performance.now(); }",
         );
         await showsYears(USERS);
         const asked = await sentTo('five-years', 'POST');
@@ -89,6 +89,8 @@ export const volumePageTests = ({ siteOf }) => {
           asked.map(({ body }) => body),
           [{ growth: 15, figures: [330] }],
         );
+        const waited = asked[0].at - (await read('window.lastKey'));
+        assert.ok(waited >= 295, `asked after ${waited} ms`); // a clock of a browser can be a little early
 
         await rule('hold', 'POST', 'five-years', { left: 2 });
         await type('normal-0', '100');
