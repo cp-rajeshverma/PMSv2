@@ -90,6 +90,33 @@ export const openQuestionPageTests = ({ siteOf }) => {
       },
     ],
     [
+      'BR-VIS-10: the overview shows only the questions of the vision, and another document only its own',
+      async (t) => {
+        const BRD = 'SDC-BRD-PROJECT';
+        const site = await onOverview(t, {
+          before({ runs, person }) {
+            const given = { run: 'RUN-002', document: BRD, chunk: 'A' };
+            const chunks = [{ code: 'A', title: 'Part A' }];
+            const definition = { type: 'brd', title: 'BRD', stage: 2, position: 1, chunks };
+            const built_with = runs.configurationMarks('SDC');
+            const by = person(rajesh, 'Project admin');
+            const saved = { ...given, text: 'Text', as: 'update', seen: null, built_with, definition };
+            const questions = [{ section: '1', text: 'Of the BRD?', answer: 'Yes' }];
+            runs.change((transaction) => {
+              const state = runs.saveChunk(transaction, by, 'SDC', saved);
+              runs.addQuestions(transaction, by, 'SDC', { ...given, questions });
+              return state;
+            });
+          },
+        });
+        const ids = () => site.inPage('[data-question]', 'one.dataset.question');
+        assert.equal((await site.questionsNow()).length, 3);
+        assert.deepEqual([await ids(), await site.count()], [['OQ-001', 'OQ-002'], '2 open']);
+        await site.goOn(`${PROJECT}/runs/RUN-002/read/${BRD}`, 'BRD');
+        assert.deepEqual(await ids(), ['OQ-003']);
+      },
+    ],
+    [
       'AD-9, BR-VIS-03: when somebody changed the question meanwhile, the dialog says who with what is saved now, keeps the typed text, and saving again replaces it',
       async (t) => {
         const site = await onOverview(t);

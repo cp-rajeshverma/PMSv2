@@ -281,7 +281,10 @@ export async function siteOf(
         .filter((one) => one.address.includes(part) && one.method === method)
         .map((one) => ({ ...one, body: one.body && JSON.parse(one.body) }));
     };
+    /** A message stays for 5 seconds, so the same one of an earlier step would count for the next. */
+    const forget = () => read("document.querySelector('#message').replaceChildren()");
     const save = async (words) => {
+      await forget();
       await read("document.querySelector('[data-save=update]').click()");
       await until(`document.querySelector('#message').textContent.includes(${quote(words)})`);
     };
@@ -331,7 +334,7 @@ export async function siteOf(
       rule,
       noRules,
     };
-    const ofChunk = { atChunk, readAnswer, decide, pair };
+    const ofChunk = { forget, atChunk, readAnswer, decide, pair };
     const more = { ...ofChunk, release, isHeld, sentTo, save, confirm, look, focused, wrongAt, simulate, choose };
     return { ...tab, ...toolsOf({ ...tab, texts }), ...own, ...more, problems };
   };

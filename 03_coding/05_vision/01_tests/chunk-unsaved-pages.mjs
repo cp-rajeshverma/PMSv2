@@ -226,6 +226,7 @@ export const chunkUnsavedPageTests = ({ siteOf }) => {
         await says(place, 'Meera Shah');
         assert.match(await text(place), /Your answers are still here, and you can send them again\.$/);
         assert.equal((await later()).length, 1);
+        await site.forget();
         await choose(ADD);
         await said('1 answer added.');
         assert.deepEqual(await later(), ['In March.', 'Nobody.']);
