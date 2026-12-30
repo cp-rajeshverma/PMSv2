@@ -62,7 +62,7 @@ flowchart LR
 | `projectsOf(user, feature)` | `all`, or the ids of the projects in which the user has this feature, for lists and selectors. The same answer as `check` gives for each of them. Access has no list of projects itself | `01_project` |
 | `ownerId()`, `nameOfUser(id)`, `nameOfOrganization(id)` | The organization that owns the platform, and the current name for an id | `01_project` |
 | `reviewRoles(user, project)` | The reviewer roles, to decide on a chunk or a gate | `10_review`, `15_quality` |
-| `seesCost(user, project)` | Yes for the own organization in its projects, and for platform admins | `06_usage` |
+| `seesCost(user, project)`, with story 40 | Yes for the own organization in its projects, and for platform admins | `06_usage` |
 
 Access must know the title and the customer of a project, but it keeps no copy. At start it receives three functions: two find a project, by its code and by its id, and one gives the ids of the projects of a customer. An initiator has no role in a project, so `projectsOf` needs the last one. In SIA the project module offers it, in RAM the import. So neither module depends on the other in a circle.
 
@@ -345,7 +345,7 @@ Standards, architecture and the designs of `01_project`, `02_run` and `03_activi
 3. Email: invitation, forgotten password, link for a new password.
 4. New organizations: initiator and onboarding.
 5. History of access.
-6. The same parts in RAM, with the customer in the project list.
+6. The same parts in RAM, with the customer in the project list. Its beginning, signing in, own account and first person, comes with story 42, see the [dashboard design](../../07_dashboard/01_solution/solution.md#signing-in-to-ram). The rest also decides what happens to roles in RAM when a project gets another customer.
 
 Changing the features of a role comes after step 2, when its rule and its page are written. Until then every installation has the features above.
 
@@ -385,6 +385,8 @@ On 28 December 2026:
 | The header `Page-Person`, and what signing out does with text that is not saved. With story 18 of `01_project` | [Sessions](#sessions) |
 | Pages, API and tables say "Inactive", "Activate" and "Deactivate" | [Data](#data) |
 | A platform admin may correct the name of a user, and the email until the person has signed up | [Correcting name and email](#correcting-name-and-email) |
+
+Changed on 30 December 2026 with the design of `06_usage`: when `seesCost` and the beginning of step 6 are built.
 
 ## Open questions
 

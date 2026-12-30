@@ -161,6 +161,7 @@ This list grows with each capability. A capability is finished only when its act
 | Area in SIA | Actions | Type in RAM |
 |---|---|---|
 | Project setup | Create, save, save as revision | – |
+| | Load the token log | – |
 | | Send for approval, withdraw, approve, send back, archive, restore | Status change |
 | Runs | Start, activate, deactivate, publish | Status change |
 | | Delete | – (a run that RAM shows cannot be deleted) |
@@ -176,6 +177,7 @@ This list grows with each capability. A capability is finished only when its act
 | Templates, packs and models | Create, save, save as revision, switch on or off | – |
 | | What roles may do changed with a new version, set by SIA | – |
 | | Load the library, set by SIA; import a new version of it | – |
+| | Load the first models, set by SIA; add a model, change a model or its prices | – |
 | Not an action in SIA | Commit in the repository | Commit |
 | | Period of work in the usage log | Working session |
 
@@ -252,3 +254,4 @@ None.
 | Owner of the MVP scope | Rajesh Verma | Approved | 26 Dec 2026 |
 | Owner of the MVP scope | Rajesh Verma | Recorded actions: withdraw a project, become project admin by creating one | 28 Dec 2026 |
 | Owner of the MVP scope | Rajesh Verma | Recorded actions: load and import the library | 29 Dec 2026 |
+| Owner of the MVP scope | Rajesh Verma | Recorded actions of `06_usage`, approved with its pull request | 30 Dec 2026 |

@@ -1,0 +1,27 @@
+# Parts that the contracts of 06_usage in SIA and in RAM both use. Each application has its own copy at run time (AD-1).
+# Money is whole millionths of a US dollar in `amount`, and beside it the text that people read (RULE-USE-17).
+components:
+  schemas:
+    Source: { enum: [measured, estimated] }
+    Stage: { type: integer, minimum: 0, maximum: 8 }
+    Tokens: { type: integer, minimum: 0 }
+    Cost:
+      type: object
+      additionalProperties: false
+      required: [amount, text]
+      properties:
+        amount: { type: integer, minimum: 0, description: 'Millionths of a US dollar: 25076' }
+        text: { type: string, description: '$0.03, or "less than $0.01"' }
+    CostOrNone: { anyOf: [{ $ref: '#/components/schemas/Cost' }, { type: 'null' }] }
+    Sum:
+      type: object
+      additionalProperties: false
+      description: What several entries add up to. The estimated part is a part of the whole, not something beside it
+      required: [entries, tokens, tokens_estimated, cost, cost_estimated, without_price]
+      properties:
+        entries: { type: integer, minimum: 0 }
+        tokens: { $ref: '#/components/schemas/Tokens' }
+        tokens_estimated: { $ref: '#/components/schemas/Tokens' }
+        cost: { $ref: '#/components/schemas/CostOrNone', description: 'Null when no entry has a price. The page then says "No price", never 0' }
+        cost_estimated: { $ref: '#/components/schemas/CostOrNone', description: Null when no estimated entry has a price }
+        without_price: { type: integer, minimum: 0, description: Entries that are missing in the cost }

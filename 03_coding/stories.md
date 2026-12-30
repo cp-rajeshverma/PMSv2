@@ -103,6 +103,26 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 | 2 | 36 and 37 | One is server, the other is pages. The contract and its examples are the border | Describe an idea completely in SIA, with volumes and five years, and find out with any assistant what is missing |
 | 3 | 38 and 39 | The same. The key flow comes after both | Turn that into a checked vision of 16 sections, publish it with its open questions, and see what a change does to it |
 
+## Usage, and the first pages of RAM
+
+`06_usage` for SIA and RAM, with the first part of `07_dashboard`. It follows the [order of building](../02_design/06_usage/01_solution/solution.md#order-of-building). Pages are tested in Edge and Chrome, wide and on a phone, in light and dark.
+
+| No. | Story | Needed for | State |
+|---|---|---|---|
+| 40 | Tables, first models, price list, counting an answer, sums, all projects, usage of a run, the part of a publish, and the command for the token log. In `04_user-access`: `seesCost`, `can.cost`. In `01_project`: `overviewOf`. In `02_run`: `facts`, `statusesOf`. In `05_vision`: counting and the choice of models. Another customer and the nightly look for the new tables. SIA, server | USE-01 to USE-04, USE-08, BR-USE-01 to 10, 12 to 14, RULE-USE-01 to 26 without the pages, the part of RULE-RUN-19 and 21 that waited, BR-PRJ-04, BR-ACC-14 | To do |
+| 41 | Usage, all projects, model prices, the choice beside a pasted answer, usage on the page of a run and in the comparison, menu, and the two changes in the pages of `05_vision`. SIA, pages | USE-01 to USE-04, USE-07, BR-USE-01 to 10, RULE-USE-10, 11, 16, 17, 19, 20 | To do |
+| 42 | Signing in to RAM: activity, settings, command for the first person, routes. Taking over projects and runs, with its notices. Overview. Usage by stage, outcome and session. RAM, server | [BR-DSH-01 to 05](../01_mockup/07_dashboard/02_brd/BRD.md#business-requirements), RULE-DSH-01 to 08, USE-05, USE-06, BR-USE-03, 09, 11, 12, 14, RULE-USE-19 to 21, RULE-RUN-14, 17 | To do |
+| 43 | Pages of RAM: signing in, own account, project selector, overview, usage. Key flow from a pasted answer in SIA to RAM, with both as processes of their own, in Edge and Chrome. Every requirement and rule with its test. `06_usage` joins the complete capabilities in `00_foundation/02_code/check/requirements.mjs` | USE-05 to USE-07, BR-USE-03, 09, 11, 12, BR-DSH-01, 03 to 06, S09-2, S09-3 | To do |
+
+**Order**, decided by Rajesh Verma on 30 December 2026:
+
+| Session | Stories | Side by side | At the end a person can |
+|---|---|---|---|
+| 2 | 40 and 41 | One is server, the other is pages. The contracts and their examples are the border. The changed contracts of `04_user-access` and `05_vision` come first | See in SIA what every attempt used and would cost, keep the price list, and load the token log |
+| 3 | 42 and 43 | The same. The key flow comes after both | Sign in to RAM, and see the published usage by stage, outcome and session |
+
+`07_dashboard` stays open after story 43, so it does not join the complete capabilities. Its requirements and rules of the first part all get their tests with these stories.
+
 ## After the foundation
 
 The order inside a capability is in its design. The capabilities after these follow the build order in the [feature list](../docs/feature-list.md#capabilities).

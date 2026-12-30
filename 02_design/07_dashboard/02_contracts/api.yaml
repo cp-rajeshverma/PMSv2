@@ -1,0 +1,73 @@
+openapi: 3.1.0
+x-only: ram
+info:
+  title: RAM, dashboard, first part
+  version: 0.1.0
+  description: >-
+    Contract of the first part of the capability 07_dashboard. Only reading, from what SIA published last. A project
+    that is archived, or that this person may not see, answers 404. A person without any role gets 403 for the list.
+servers:
+  - url: /api/v1
+security:
+  - session: []
+paths:
+  /projects:
+    get:
+      operationId: listShownProjects
+      summary: The approved projects that this person may see, by title. For the project selector
+      x-feature: overview.read
+      responses:
+        '200': { description: The projects, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectsAnswer' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+  /projects/{code}/overview:
+    parameters:
+      - { name: code, in: path, required: true, schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' } }
+    get:
+      operationId: readOverview
+      summary: The first page of a project
+      x-feature: overview.read
+      responses:
+        '200': { description: The overview, content: { application/json: { schema: { $ref: '#/components/schemas/OverviewAnswer' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: __Host-ram_session }
+  responses:
+    Error: { description: 'What is wrong, in plain words', content: { application/json: { schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Error' } } } }
+  schemas:
+    Notices: { type: array, description: 'What everybody has to know who looks at this data, for example that newer records could not be read', items: { type: object, additionalProperties: false, required: [kind, text], properties: { kind: { enum: [info, warn, bad] }, text: { type: string } } } }
+    ProjectsAnswer:
+      type: object
+      additionalProperties: false
+      required: [data, notices]
+      properties:
+        data: { type: array, items: { type: object, additionalProperties: false, required: [project, title], properties: { project: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' }, title: { type: string } } } }
+        notices: { $ref: '#/components/schemas/Notices', description: Of the list of projects and of the folder }
+    OverviewAnswer:
+      type: object
+      additionalProperties: false
+      required: [data, notices]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [project, title, customer, published]
+          properties:
+            project: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' }
+            title: { type: string }
+            customer: { type: string }
+            published:
+              description: 'Null: nothing was published yet'
+              anyOf:
+                - type: 'null'
+                - type: object
+                  additionalProperties: false
+                  required: [run, purpose, started_at, at, by]
+                  properties:
+                    run: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/RunCode' }
+                    purpose: { type: string }
+                    started_at: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
+                    at: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time', description: When a person published it }
+                    by: { type: string }
+        notices: { $ref: '#/components/schemas/Notices' }

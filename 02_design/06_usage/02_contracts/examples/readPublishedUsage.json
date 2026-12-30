@@ -1,0 +1,95 @@
+{
+  "data": {
+    "state": "shown",
+    "published": {
+      "run": "RUN-003",
+      "at": "2026-12-24T13:00:00Z"
+    },
+    "sum": {
+      "entries": 7,
+      "tokens": 769118,
+      "tokens_estimated": 11841,
+      "cost": {
+        "amount": 1393364,
+        "text": "$1.39"
+      },
+      "cost_estimated": {
+        "amount": 106764,
+        "text": "$0.11"
+      },
+      "without_price": 1
+    },
+    "sessions": 4,
+    "stages": [
+      {
+        "stage": 0,
+        "name": "Initiation & Governance",
+        "sum": {
+          "entries": 6,
+          "tokens": 766849,
+          "tokens_estimated": 9572,
+          "cost": {
+            "amount": 1368288,
+            "text": "$1.37"
+          },
+          "cost_estimated": {
+            "amount": 81688,
+            "text": "$0.08"
+          },
+          "without_price": 1
+        },
+        "outcomes": [
+          {
+            "name": "Platform roadmap",
+            "sum": {
+              "entries": 2,
+              "tokens": 757277,
+              "tokens_estimated": 0,
+              "cost": {
+                "amount": 1286600,
+                "text": "$1.29"
+              },
+              "cost_estimated": null,
+              "without_price": 0
+            }
+          },
+          {
+            "name": "Vision",
+            "sum": {
+              "entries": 4,
+              "tokens": 9572,
+              "tokens_estimated": 9572,
+              "cost": {
+                "amount": 81688,
+                "text": "$0.08"
+              },
+              "cost_estimated": {
+                "amount": 81688,
+                "text": "$0.08"
+              },
+              "without_price": 1
+            }
+          }
+        ]
+      }
+    ],
+    "other_runs": {
+      "runs": 1,
+      "sum": {
+        "entries": 1,
+        "tokens": 2269,
+        "tokens_estimated": 2269,
+        "cost": {
+          "amount": 25076,
+          "text": "$0.03"
+        },
+        "cost_estimated": {
+          "amount": 25076,
+          "text": "$0.03"
+        },
+        "without_price": 0
+      }
+    }
+  },
+  "notices": []
+}

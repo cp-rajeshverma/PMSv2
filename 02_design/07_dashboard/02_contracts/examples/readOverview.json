@@ -1,0 +1,15 @@
+{
+  "data": {
+    "project": "SIARAM",
+    "title": "AI SDLC Pipe Platform",
+    "customer": "SOFTSMITH",
+    "published": {
+      "run": "RUN-003",
+      "purpose": "BRD with one use case per chunk",
+      "started_at": "2026-12-18T03:35:00Z",
+      "at": "2026-12-24T13:00:00Z",
+      "by": "Rajesh V"
+    }
+  },
+  "notices": []
+}

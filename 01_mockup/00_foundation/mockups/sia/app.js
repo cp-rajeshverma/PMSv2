@@ -30,15 +30,15 @@
   ];
   const WORK = [['#/runs', 'Runs', '02_run'], ['#/review', 'Section review', '10_review'], ['#/activity', 'Activity', '03_activity-log'], ['#/usage', 'Usage', '06_usage']];
   const PROJECT = [['#/setup', 'Project setup', '01_project']];
-  const PLATFORM = [['#/templates', 'Templates', '08_configuration'], ['#/packs', 'Compliance packs', '08_configuration'], ['#/models', 'Models and routing', '08_configuration'], ['#/library', 'Rubrics and metrics', '08_configuration'], ['#/access', 'People and roles', '04_user-access']];
+  const PLATFORM = [['#/prices', 'Model prices', '06_usage'], ['#/templates', 'Templates', '08_configuration'], ['#/packs', 'Compliance packs', '08_configuration'], ['#/models', 'Models and routing', '08_configuration'], ['#/library', 'Rubrics and metrics', '08_configuration'], ['#/access', 'People and roles', '04_user-access']];
   const SCREENS = {};
   for (const [href, label, cap] of [...WORK, ...PROJECT, ...PLATFORM, ...STAGES.flatMap(s => s[2])]) SCREENS[href.slice(1)] = { label, cap };
 
   const items = list => list.map(([href, label]) => ({ href, label }));
   const nav = st => asInitiator(st) ? [{ label: 'Configuration', items: [{ href: '#/access', label: 'People and roles' }] }] : noProject(st) ? [{ label: 'Configuration', items: [...items(PROJECT), ...items(PLATFORM)] }] : [
-    { label: 'Work', items: items(WORK).map(i => i.href === '#/review' && project === SAMPLE ? { ...i, count: 4, countLabel: 'reviews waiting' } : i) },
+    { label: 'Work', items: items(WORK).filter(i => i.href !== '#/usage' || !Usage.hidden(st)).map(i => i.href === '#/review' && project === SAMPLE ? { ...i, count: 4, countLabel: 'reviews waiting' } : i) },
     { label: Runs.active() ? `Stages · ${Runs.active().id}` : 'Stages · no active run', items: STAGES.map(([n, name, list, status]) => S(n, name, list, project === SAMPLE ? status : 'Not started')) },
-    ...asMember(st) ? [] : [{ label: 'Configuration', items: [...items(PROJECT).map(i => asAdmin(st) && Projects.waiting() ? { ...i, count: Projects.waiting(), countLabel: 'projects waiting for approval' } : i), ...items(PLATFORM)] }]
+    ...asMember(st) || Usage.hidden(st) ? [] : [{ label: 'Configuration', items: [...items(PROJECT).map(i => asAdmin(st) && Projects.waiting() ? { ...i, count: Projects.waiting(), countLabel: 'projects waiting for approval' } : i), ...items(PLATFORM)] }]
   ];
 
   const denied = () => state({ title: 'You cannot open this area', text: 'Your role in this project does not include it. Ask a project admin to give you access.', action: '<a class="btn" href="#/runs">Back to runs</a>' });
@@ -88,7 +88,7 @@
     page.html = `
       <div class="note warn"><div><b>Chunk A is not validated yet.</b> It is in review. If it changes, this chunk may need to be built again.</div><button class="quiet" id="anyway">Continue anyway</button></div>
       <section class="card"><h2>1. Prompt</h2>
-        <div class="row" style="margin-bottom:12px"><span class="tag num">18,400 characters, about 4,600 tokens</span><span class="tag">Suggested model: Drafting, large</span><span class="tag">Compliance packs: DPDP, ISO 27001</span></div>
+        <div class="row" style="margin-bottom:12px"><span class="tag num">18,400 characters</span><span class="tag">Suggested model: Drafting, large</span><span class="tag">Compliance packs: DPDP, ISO 27001</span></div>
         <details><summary>Read the prompt</summary><p class="small muted" style="margin-top:8px">The filled-in prompt appears here: project, confirmed items for Project setup, journey UJ-01, the BRD template section and the compliance rules.</p></details></section>
       <section class="card"><h2>2. Answer</h2>
         <div class="row" style="margin-bottom:12px"><span class="seg" role="group" aria-label="How to get the answer"><button data-mode="manual" aria-pressed="${mode === 'manual'}">Copy and paste</button><button data-mode="api" aria-pressed="${mode === 'api'}">API key</button></span></div>
@@ -129,10 +129,11 @@
   }
 
   const Activity = ActivityScreens({ app: 'SIA', common, retry, hasRun: id => Runs.has(id), current: () => Projects.list.find(p => p.name === project).code, level: st => asAdmin(st) ? 'platform' : asMember(st) ? 'member' : 'project' });
-  const Runs = RunScreens({ activity: Activity, common, retry, asMember, ram: RAM, sample: SAMPLE, render: () => app.render(), gateNote: st => project === SAMPLE && st === 'No-go in RAM' ? gateNote() : '',
+  const Usage = UsageScreens({ app: 'SIA', common, retry, render: () => app.render(), level: st => asAdmin(st) ? 'platform' : 'project', sample: SAMPLE, current: () => project, runs: { has: id => Runs.has(id) } });
+  const Runs = RunScreens({ usage: Usage, activity: Activity, common, retry, asMember, ram: RAM, sample: SAMPLE, render: () => app.render(), gateNote: st => project === SAMPLE && st === 'No-go in RAM' ? gateNote() : '',
     now: () => { const p = Projects.list.find(x => x.name === project); return { profile: `${p.rev}, saved ${p.saved.split(', ')[0]}`, packs: p.packs.join(', ') || 'None', models: 'r0.2' }; } });
   const Projects = ProjectScreens({ common: (st, what) => noProject(st) ? '' : common(asMember(st) ? 'No permission' : st, what), retry, noProject, asAdmin, render: () => { syncProject(); app.render(); } });
-  const Vision = VisionScreens({ common, retry, runs: Runs, activity: Activity, sample: SAMPLE, current: () => project, render: () => app.render() });
+  const Vision = VisionScreens({ usage: Usage, common, retry, runs: Runs, activity: Activity, sample: SAMPLE, current: () => project, render: () => app.render() });
   const Access = AccessScreens({ activity: Activity, app: 'SIA', other: 'RAM', home: '#/runs', common, retry, render: () => app.render(), projects: () => Projects.list.filter(p => p.status !== 'Archived'), current: () => Projects.list.find(p => p.name === project).code,
     level: st => asAdmin(st) ? 'platform' : asInitiator(st) ? 'initiator' : asMember(st) ? 'member' : 'project' });
   /* An archived project has no active run and leaves the selector, which then shows the first approved project */
@@ -146,8 +147,8 @@
     projects: st => noProject(st) ? [] : Projects.list,
     onProject: name => { project = name; Runs.use(name); },
     account: Access.account, onRender: Access.onRender,
-    user: st => asInitiator(st) ? { name: 'Elena Rossi', role: 'Initiator, AISMITH' } : asAdmin(st) ? { name: 'Meera Shah', role: 'Platform admin' } : asMember(st) ? { name: 'Tom Berg', role: 'Team member' } : { name: 'Rajesh V', role: 'Project admin' },
-    mockStates: ['Populated', 'Empty', 'Loading', 'Error', 'No permission', 'Blocking problem', 'Locked revision', 'No-go in RAM', 'No approved project', 'As team member', 'As platform admin', 'Folder problem', 'Save failed', 'Unsaved text is back', 'Changed by someone else', 'Publish failed', 'As initiator', 'Session ended', 'Email not sent', 'Wrong password', 'Too many attempts', 'Link expired', 'No active run', 'Cannot save here', 'No vision template'],
-    routes: [...Access.routes, ...Activity.routes, ...Projects.routes, ...Runs.routes, ...Vision.routes.map(([re, fn]) => [re, given => noProject(given.state) ? laterPage({ ...given, path: '/vision' }) : fn(given)]), [/^\/brd\/B$/, chunkPage], [/^\/[\w-]+$/, laterPage]]
+    user: st => asInitiator(st) ? { name: 'Elena Rossi', role: 'Initiator, AISMITH' } : asAdmin(st) ? { name: 'Meera Shah', role: 'Platform admin' } : st === 'As person of a customer' ? { name: 'Elena Rossi', role: 'Team member, AISMITH' } : asMember(st) ? { name: 'Tom Berg', role: 'Team member' } : { name: 'Rajesh V', role: 'Project admin' },
+    mockStates: ['Populated', 'Empty', 'Loading', 'Error', 'No permission', 'Blocking problem', 'Locked revision', 'No-go in RAM', 'No approved project', 'As team member', 'As platform admin', 'Folder problem', 'Save failed', 'Unsaved text is back', 'Changed by someone else', 'Publish failed', 'As initiator', 'Session ended', 'Email not sent', 'Wrong password', 'Too many attempts', 'Link expired', 'No active run', 'Cannot save here', 'No vision template', 'As person of a customer'],
+    routes: [...Access.routes, ...Activity.routes, ...Usage.routes, ...Projects.routes, ...Runs.routes, ...Vision.routes.map(([re, fn]) => [re, given => noProject(given.state) ? laterPage({ ...given, path: '/vision' }) : fn(given)]), [/^\/brd\/B$/, chunkPage], [/^\/[\w-]+$/, laterPage]]
   });
 })();

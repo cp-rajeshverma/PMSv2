@@ -1,0 +1,118 @@
+{
+  "data": [
+    {
+      "from": "2026-12-24T18:59:18Z",
+      "to": "2026-12-25T05:52:31Z",
+      "run": null,
+      "outcomes": [
+        "Platform roadmap"
+      ],
+      "activities": [
+        "Survey of reference repo, BMad fit check and first step-by-step plan"
+      ],
+      "models": [
+        "Claude Opus 5.6",
+        "Claude Haiku 5.5"
+      ],
+      "sum": {
+        "entries": 2,
+        "tokens": 757277,
+        "tokens_estimated": 0,
+        "cost": {
+          "amount": 1286600,
+          "text": "$1.29"
+        },
+        "cost_estimated": null,
+        "without_price": 0
+      }
+    },
+    {
+      "from": "2026-12-19T11:20:00Z",
+      "to": "2026-12-19T11:25:00Z",
+      "run": "RUN-003",
+      "outcomes": [
+        "Vision"
+      ],
+      "activities": [
+        "Vision chunk B drafted"
+      ],
+      "models": [
+        "Claude Opus 5.6"
+      ],
+      "sum": {
+        "entries": 1,
+        "tokens": 3269,
+        "tokens_estimated": 3269,
+        "cost": {
+          "amount": 45076,
+          "text": "$0.05"
+        },
+        "cost_estimated": {
+          "amount": 45076,
+          "text": "$0.05"
+        },
+        "without_price": 0
+      }
+    },
+    {
+      "from": "2026-12-19T09:05:00Z",
+      "to": "2026-12-19T10:15:00Z",
+      "run": "RUN-003",
+      "outcomes": [
+        "Vision"
+      ],
+      "activities": [
+        "Asked what is missing in the vision",
+        "Vision chunk A drafted"
+      ],
+      "models": [
+        "Claude Opus 5.6"
+      ],
+      "sum": {
+        "entries": 2,
+        "tokens": 4034,
+        "tokens_estimated": 4034,
+        "cost": {
+          "amount": 11536,
+          "text": "$0.01"
+        },
+        "cost_estimated": {
+          "amount": 11536,
+          "text": "$0.01"
+        },
+        "without_price": 1
+      }
+    },
+    {
+      "from": "2026-12-10T05:01:00Z",
+      "to": "2026-12-10T05:09:00Z",
+      "run": "RUN-002",
+      "outcomes": [
+        "Vision"
+      ],
+      "activities": [
+        "Vision chunk A drafted"
+      ],
+      "models": [
+        "Claude Opus 5.6"
+      ],
+      "sum": {
+        "entries": 1,
+        "tokens": 2269,
+        "tokens_estimated": 2269,
+        "cost": {
+          "amount": 25076,
+          "text": "$0.03"
+        },
+        "cost_estimated": {
+          "amount": 25076,
+          "text": "$0.03"
+        },
+        "without_price": 0
+      }
+    }
+  ],
+  "page": 1,
+  "pages": 1,
+  "total": 4
+}

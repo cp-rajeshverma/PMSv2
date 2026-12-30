@@ -3,7 +3,7 @@ title: "sdlcpipe architecture"
 template: arch-spine
 status: final
 created: 2026-12-26
-updated: 2026-12-27
+updated: 2026-12-30
 sources:
   - ../../../docs/feature-list.md
   - ../../../01_mockup/00_foundation/EXPERIENCE.md
@@ -157,7 +157,7 @@ A module may use a module with a lower or equal build order. It never uses one t
 
 - **Applies to:** every change
 - **Prevents:** a change nobody can explain
-- **Rule:** the change and its activity entry are in the same transaction. The entry holds person, role, project, run, action, item and time. Entries are never changed or deleted.
+- **Rule:** the change and its activity entry are in the same transaction. The entry holds person, role, project, run, action, item and time. Entries are never changed or deleted. What an activity used is recorded in `06_usage`, a record of its own (S06-1), and has no second entry.
 
 ### AD-9 — Nobody overwrites someone else
 
@@ -328,9 +328,10 @@ Activity and usage keep the number of a run as text, so they stay when the run i
 | Open questions, a part of the published run | SIA | RAM | Approved | `02_design/02_run/02_contracts/` |
 | History of a project, a part of the published run | SIA | RAM | Approved | `02_design/03_activity-log/02_contracts/` |
 | Go or no-go decision | RAM | SIA | To be written | `02_design/15_quality/02_contracts/` |
+| Usage of a project, a part of the published run | SIA | RAM | Approved | `02_design/06_usage/02_contracts/` |
 | Library, delivered with SIA and not exchanged. So it has no sequence number and no project code | The platform | SIA | Approved | `02_design/08_configuration/02_contracts/` |
 | Parts shared by all APIs | – | All APIs | Approved | `02_design/00_foundation/05_contracts/common.yaml` |
-| API of each capability | Its server | Its browser pages | `01_project` to `05_vision` approved, others with the capability | `02_design/<capability>/02_contracts/` |
+| API of each capability | Its server | Its browser pages | `01_project` to `06_usage`, and the first part of `07_dashboard`, approved, others with the capability | `02_design/<capability>/02_contracts/` |
 
 Every exchanged file starts with format number, sequence number, time and project code. A new field that a reader may ignore keeps the format number. Any other change raises it, and RAM reads the current and the one before.
 
@@ -354,7 +355,7 @@ Every capability follows all rules. These need the most attention:
 | Topic | Decided in | When |
 |---|---|---|
 | Columns and API of a capability | Its own design | When the capability starts |
-| Spending limits for model calls | `06_usage` | Before API key mode is used by a team |
+| Spending limits for model calls | [Decided](../../../01_mockup/06_usage/02_brd/BRD.md#decided-for-later), built with the models part of `08_configuration` | Before API key mode is used by a team |
 | Company sign-in | `04_user-access` | When a customer asks for it (ACC-03) |
 | Checks of prompt quality after a template or model changes | `08_configuration` | Before templates can be edited |
 | Another database or more than one server | New decision record | When the size in [Context](#context) is exceeded |
@@ -380,7 +381,7 @@ Changed on 28 December 2026, after decisions of Rajesh Verma on the database: AD
 
 Changed on 29 December 2026, as approved by Rajesh Verma with the design of `08_configuration`, loading part: AD-14, and the contract of the library.
 
-Changed on 30 December 2026, as approved by Rajesh Verma with the design of `05_vision`: who holds open questions (AD-13), questions of a stage in the library (AD-14), and the contract of open questions.
+Changed on 30 December 2026, as approved by Rajesh Verma with the design of `05_vision`: who holds open questions (AD-13), questions of a stage in the library (AD-14), and the contract of open questions. With the design of `06_usage`: usage and the activity log (AD-8), the contract of usage, and spending limits.
 
 ## Approval
 

@@ -1,0 +1,8 @@
+{
+  "code": "wrong_input",
+  "message": "Something is missing or wrong.",
+  "fields": {
+    "price.rates.input": "Enter US dollars for a million tokens, for example 4 or 0.125."
+  },
+  "request": "k3f9-000127"
+}

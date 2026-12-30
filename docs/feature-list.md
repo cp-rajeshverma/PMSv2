@@ -148,7 +148,7 @@ Ids are never used again. A missing number belongs to a feature that was withdra
 | USE-05 | Usage by stage and outcome in RAM | |
 | USE-06 | Usage by session | |
 | USE-07 | Usage visible to internal roles only | |
-| USE-08 | Token log of this project loaded once into SIA | `docs/usage/token-log.csv` becomes usage of the project SIARAM, so RAM shows it from the first activity on |
+| USE-08 | Token log of this project loaded once into SIA | `docs/usage/token-log.csv` becomes usage of the project SIARAM, so RAM shows it from the first activity on. Later lines can be added in the same way |
 
 ## 07 dashboard
 

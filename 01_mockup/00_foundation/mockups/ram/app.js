@@ -36,7 +36,7 @@
   const nav = st => noProject(st) ? [{ items: [{ href: '#/', label: 'Overview' }] }] : [
     { items: [{ href: '#/', label: 'Overview' }] },
     { label: 'Lifecycle', items: [...STAGES.map((s, i) => ({ href: `#/stage/${i}`, label: `${i} ${s[0]}`, mark: s[1] })), ...items([EXTRA[0]])] },
-    { label: 'Evidence', items: items(EVIDENCE) },
+    { label: 'Evidence', items: items(EVIDENCE).filter(i => i.href !== '#/usage' || !Usage.hidden(st)) },
     { label: 'After go-live', items: items([EXTRA[1]]) },
     { label: 'About', items: items([...ABOUT, ...level(st) === 'member' ? [] : ACCESS]) }
   ];
@@ -66,6 +66,8 @@
     const page = { crumbs: ['AI SDLC Pipe Platform', 'Overview'], title: 'AI SDLC Pipe Platform', intro: `Run RUN-003 · published by SIA on ${PUBLISHED}`, after: retry };
     page.html = common(st);
     if (page.html) { page.intro = ''; if (noProject(st)) { page.title = 'Overview'; page.crumbs = ['Overview']; } return page; }
+    /* What RAM shows until the other parts of 07_dashboard are built */
+    if (st === 'First version') { page.html = `<div class="card"><dl class="kv"><dt>Customer</dt><dd>SOFTSMITH</dd><dt>Run</dt><dd>RUN-003, started 18 Dec 2026, 09:05</dd><dt>Purpose</dt><dd>BRD with one use case per chunk</dd><dt>Published</dt><dd>${PUBLISHED}, by Rajesh V</dd></dl></div><a class="btn" href="#/usage">Open usage</a>`; return page; }
     page.html = `${old(st)}
       <div class="card"><div class="row"><span class="badge warn"><span aria-hidden="true">◆</span>Health: amber</span><span>The gap score between Discovery & UX and Business Requirements is 76. The pass mark is 85.</span></div></div>
       <section class="card"><h2>Stage 2, Business Requirements, is 85% complete</h2>
@@ -133,13 +135,14 @@
     return { crumbs: [['Overview', '#/'], s.label], title: s.label, html: state({ title: 'Not designed yet', text: `This screen is designed in 01_mockup/${s.cap}. The frame, components and states around it are already settled here.`, action: '<a class="btn" href="#/">Back to the overview</a>' }) };
   }
 
+  const Usage = UsageScreens({ app: 'RAM', common, retry, render: () => app.render(), level, sample: 1, current: () => 1, runs: { has: () => true }, notice: old });
   const Activity = ActivityScreens({ app: 'RAM', common, retry, level, current: () => 'SIARAM', notice: old });
   const Access = AccessScreens({ activity: Activity, app: 'RAM', other: 'SIA', home: '#/', common: st => ['Loading', 'No approved project'].includes(st) ? common(st) : '', retry, level, render: () => app.render(), projects: () => [{ code: 'SIARAM', name: 'AI SDLC Pipe Platform', customer: 'SOFTSMITH' }], current: () => 'SIARAM' });
   const app = Shell.mount({
     id: 'ram', name: 'RAM', longName: 'Review, Assurance & Monitoring', home: '#/', apps: [SIA, { name: 'RAM' }], nav, search: 'Search artifacts and decisions', print: true,
     projects: st => noProject(st) ? [] : PROJECTS, account: Access.account, onRender: Access.onRender,
-    user: st => level(st) === 'platform' ? { name: 'Meera Shah', role: 'Platform admin' } : level(st) === 'project' ? { name: 'Rajesh V', role: 'Project admin' } : { name: 'Ravi Menon', role: 'Product owner' },
-    mockStates: ['Populated', 'Nothing published', 'Loading', 'Refresh failed', 'Unreadable records', 'No-go with caveat', 'No approved project', 'As project admin', 'As platform admin', 'Session ended', 'Email not sent', 'Wrong password', 'Too many attempts', 'Link expired'],
-    routes: [...Access.routes, ...Activity.routes, [/^\/$/, overview], [/^\/stage\/(\d)$/, stagePage], [/^\/[\w-]+(?:\/[\w-]+)?$/, laterPage]]
+    user: st => level(st) === 'platform' ? { name: 'Meera Shah', role: 'Platform admin' } : level(st) === 'project' ? { name: 'Rajesh V', role: 'Project admin' } : st === 'As person of a customer' ? { name: 'Elena Rossi', role: 'Stakeholder, AISMITH' } : { name: 'Ravi Menon', role: 'Product owner' },
+    mockStates: ['Populated', 'Nothing published', 'Loading', 'Refresh failed', 'Unreadable records', 'No-go with caveat', 'No approved project', 'As project admin', 'As platform admin', 'Session ended', 'Email not sent', 'Wrong password', 'Too many attempts', 'Link expired', 'No usage published', 'As person of a customer', 'First version'],
+    routes: [...Access.routes, ...Activity.routes, ...Usage.routes, [/^\/$/, overview], [/^\/stage\/(\d)$/, stagePage], [/^\/[\w-]+(?:\/[\w-]+)?$/, laterPage]]
   });
 })();
