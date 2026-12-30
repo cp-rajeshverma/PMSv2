@@ -52,6 +52,8 @@ const insideOf = (title, { questions, can, more }) => {
 export function startOpenQuestions(view, { code, run, document, title, list, reload }) {
   const card = view.querySelector('[data-card=questions]');
   let now = list;
+  const focusOn = (question) =>
+    (card.querySelector(`[data-change="${question}"]`) ?? card.querySelector('.scroll')).focus();
   card.onclick = async ({ target }) => {
     const { change } = target.closest('button')?.dataset ?? {};
     if (!change) return;
@@ -59,14 +61,17 @@ export function startOpenQuestions(view, { code, run, document, title, list, rel
     const { saved, isOld } = await changeQuestion({ code, run, question });
     if (!card.isConnected) return;
     if (!saved) return isOld ? reload() : undefined;
-    // The other questions can have changed too. Without an answer, what was saved is known anyway.
-    now = await readOpenQuestions(code, run, document).catch(() => ({
-      ...now,
-      questions: now.questions.map((one) => (one.question === change ? saved : one)),
-    }));
-    if (!card.isConnected) return;
+    // At once, so the next change begins with what is saved now.
+    now = { ...now, questions: now.questions.map((one) => (one.question === change ? saved : one)) };
     show(card, insideOf(title, now));
-    (card.querySelector(`[data-change="${change}"]`) ?? card.querySelector('.scroll')).focus();
+    focusOn(change);
+    // The others can have changed too, and an answered one stands after the open ones.
+    const all = await readOpenQuestions(code, run, document).catch(() => undefined);
+    if (!all || !card.isConnected || window.document.querySelector('dialog')) return;
+    now = all;
+    const focused = card.contains(window.document.activeElement) && window.document.activeElement.dataset.change;
+    show(card, insideOf(title, now));
+    if (focused) focusOn(focused);
   };
 }
 
