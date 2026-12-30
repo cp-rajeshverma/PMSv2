@@ -271,10 +271,14 @@ export const chunkUnsavedPageTests = ({ siteOf }) => {
         await click('[data-cancel]');
         await site.noDialog();
         // The page was opened without a run, so it had no prompt until now. Every step works all the same.
-        await click('[data-check-text]');
+        await type('text', 'No section');
+        await click('[data-save=update]');
         await until("document.activeElement.id === 'check'");
-        assert.equal(await written(), OWN);
-        assert.ok(await site.has('[data-card=prompt]'));
+        await says('[data-problem]', 'Nothing was saved, because the text has a problem.');
+        assert.deepEqual([await written(), await site.has('[data-card=prompt]')], ['No section', true]);
+        await type('text', OWN);
+        await click('[data-check-text]');
+        await until("document.querySelector('[data-save=update]').disabled === false");
         await click('[data-save=update]');
         await site.atChunk('C');
         assert.equal((await site.chunkNow('B')).data.text.trim(), OWN);

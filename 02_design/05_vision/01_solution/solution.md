@@ -242,9 +242,11 @@ One function for a pasted answer, a corrected text and the save. Blocking proble
 | Chunk D: each cell of both tables against the volume table (RULE-VIS-16). Spaces, commas and points between groups of three digits are ignored | Blocking, with id, column, what the draft says and what was typed |
 | A table that stage 1 needs is missing, or has other columns. For technical givens a line that begins with "Not applicable" or "Not stated" is fine too. The context then has none | Blocking |
 | Such a table has no row, a row with another number of cells, or its part, for example 8.1, is there twice | Blocking |
+| A row or a second table stands apart from such a table, for example after an empty line | Blocking, because stage 1 would miss it |
+| A code block without an end | Blocking. Everything after it would be shown as code |
 | Ids of goals, users, features and technical givens: twice, another form (RULE-VIS-18) | Blocking |
 | Chunk C and E name an id that B or C does not have | Blocking |
-| Chunk D: more than one table in 10.1 or 10.2, or another growth in the line "Growth: ..." of 10.2 | Blocking. A line that is missing is not named |
+| Chunk D: more than one table in 10.1 or 10.2, or another growth in the line "Growth: ..." of 10.2, also in bold or in a list | Blocking. A line that is missing is not named |
 | A feature without a user or a goal | Warning |
 | Text before the first section | Warning |
 | Something in angle brackets that is in the template is still there | Warning |
@@ -254,6 +256,8 @@ One function for a pasted answer, a corrected text and the save. Blocking proble
 | Everything that was checked and is right, one line for each kind | Passed |
 
 - **What is not looked at:** ids that A, B and D name in their sentences. After 12 figures that differ, the check only says how many more there are.
+- **Ids however they are written:** "obj-01", or an id with another hyphen, counts as an id that does not exist. Only "per-100" in small letters is an everyday word.
+- **Code blocks:** their lines are text, and neither headings nor tables.
 - **Reading tables:** the first table under the heading of the section. Cells are divided at `|`, but not at one that `\` protects. `\\` is a backslash and protects nothing. Columns are compared without regard to capital letters.
 - **Tool names** are a list in the code: ChatGPT, GPT with a number, Claude, Copilot, Gemini, OpenAI, Anthropic, Llama, Mistral, "language model", LLM, "AI assistant", "as an AI". Whole words only. A word that one of the saved answers has is left out, because then the application is about it.
 
@@ -276,7 +280,7 @@ One function for a pasted answer, a corrected text and the save. Blocking proble
 - **Before the first save** `seen` is null, and both buttons start `r0.1`. When the text is locked, both start the next revision.
 - **Unsaved text** of a chunk is kept as `vision/SDC/RUN-003/A`, with the text and its `made_from`, the pasted answer, the last check, what the person decided about each question, the marks of the prompt that was copied last, and what was sent when a save got no answer. So such a save is recognized after a reload, and its open questions are not sent again. Leaving asks only about a text that can be saved.
 - **A conflict** is only another saved text. When a mark or another chunk raised version or revision meanwhile, the server refuses once, the page shows the text on top of the new state, and the next click saves it.
-- **The largest vision** has 5 × 60,000 characters. A prompt usually has less than 20,000. When every answer has its full length, it can have about 170,000. The page shows its size.
+- **The largest vision** has 5 × 60,000 characters. A prompt usually has less than 20,000. When every answer has its full length, it can have about 170,000, and more with many open questions, which are all in it. The page shows its size.
 
 ### Needs regeneration
 
@@ -310,6 +314,7 @@ The run module holds them (ADR-012). New functions of its service:
 
 - **Which prompt gets them:** the prompt of every chunk lists the open questions of the document, so the same is not asked again, and answered ones with their answer.
 - **`updateQuestion`** needs the active run and `version`. "Answered" needs an answer. It can be opened again. A repeat is recognized as for the status of a chunk. It raises `changes` of the run.
+- **The same question is raised once:** when this person raised it already with the same section, text and answer in the same chunk, and nobody has changed it since. The answer to a save can get lost, and the same text can come back when it is no repeat any more.
 - **"Answered" without an answer** is refused with 422 at the field `answer`.
 - **The table and its dialog** are in the browser part of `02_run` (`open-questions.mjs`), because every stage shows them. The overview of the vision shows only the questions of its own document.
 - **It marks no chunk.** The answer that was used for now often stays the final one, and SIA cannot know what depends on it. The next prompt has it. The dialog says so: "Draft chunk B again if the answer changes its text."
@@ -391,7 +396,7 @@ Checked against the code, so no surprise is left for the build:
 | A role that only reads sends its own request | Feature of the route (AD-7) |
 | Confidential answers leave SIA | Only when a person copies them. The page says so. Which assistant is allowed is a rule of the company |
 | A very long answer blocks the server | Limits in the contract. Reading and checking are linear in the length of the text. No pattern with nested repetition |
-| A text with very many hidden characters, table cells or headings keeps the server busy | Measured with about 35 kinds of such texts, see [Speed](#speed) |
+| A text with very many hidden characters, table cells or headings keeps the server busy | No pattern has two repetitions side by side. A test sends such texts, see [Speed](#speed) |
 | Prompts or answers in the server log | Never logged (S06-4), with a test |
 | Somebody weakens a prompt in the library | Every change is reviewed, raises the version and needs an import, as for packs |
 
@@ -413,11 +418,11 @@ Measured again with story 38, with 419 MB on disk, 751 runs with a full vision, 
 
 | Operation | ms |
 |---|---|
-| `saveAnswers` that marks 5 chunks | 21 |
+| `saveAnswers` that marks 5 chunks | 28 |
 | `saveVisionChunk` with 4 open questions, marks 2 chunks | 18 |
-| `checkAnswer` for a chunk, 200,000 characters | 20. The worst of about 35 kinds of texts made to be slow: 84 |
+| `checkAnswer` for a chunk, 200,000 characters | 24. The worst of about 50 kinds of texts made to be slow: 94 |
 | `readVision`, `readVisionChunk`, `readVisionContext` | 10, 5, 6 |
-| `readPrompt` of a chunk | 33 |
+| `readPrompt` of a chunk | 33 in the first, 8 in the second measurement |
 | `listQuestions` with 500 questions | 37 |
 | `lostRows` of the vision, and of the runs, at night | 235 and 387. Above 200 ms, but nobody waits for it, and they run one after the other |
 

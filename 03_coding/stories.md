@@ -393,6 +393,7 @@ Decided while stories 38 and 39 were built, on 30 December 2026, and reported to
 |---|---|
 | 38 | `readChunk` also gives `built_with`, and the run module has the new function `chunkStates`, which gives statuses without reading a text |
 | 38 | The checks also stop a dividing line inside the text, a heading that does not fit, a needed table without rows or with broken rows, a second table in §10, and another growth in §10.2. Otherwise stage 1 could not read the text |
+| 38 | The same question of the same person is raised once until somebody changes it. A code block is only text, and has to have an end |
 | 38 | Several changes in one save give one reason, and a chunk that is marked already keeps its first one |
 | 38 | The part `open-questions` is in every publish, also when it is empty |
 | 39 | The table of open questions and its dialog belong to `02_run`, because every stage shows them. The overview shows those of the vision |
