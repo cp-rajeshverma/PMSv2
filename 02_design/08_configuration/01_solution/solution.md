@@ -45,15 +45,17 @@ The files in `library/` are YAML, because people read and review them. SIA is de
 - The code imports it like `contract.json`. No module needs access to files, so AD-11 stays as it is.
 - The tool also writes the schema next to the code, because a build has no `02_design/`. `npm run check` compares both files.
 - An installation has a complete library or none, never half of one.
-- Later templates can be Markdown files. The tool puts their text into the same file.
+- Prompts and templates are Markdown files. The tool puts their text into the same file, without the line break at the end.
 
 ### What other modules may call
 
 | Function | Gives | First used by |
 |---|---|---|
 | `current()` | All items in their current revision and in their order: `domains`, each with its `sub_domains`, `regions`, `data_types`, `packs` and `not_covered`. Also those that are no longer offered, with `offered: false` | `01_project`, story 21 |
+| `questionSet(id)`, `template(id)` | One item for a stage, as in the schema, with its `revision`. Null when it is not loaded | `05_vision`, story 36 |
+| `rulesFor(packs, { stage, artifact })` | `[{ short_name, revision, rules: [{ id, title, text }] }]` in the order of the library: only packs with a rule for this stage and this artifact | The prompts of the chunks, story 38 |
 
-One function is enough, because the lists are small: 106 items, 26 KB. What an item has:
+One function is enough for what projects choose from, because the lists are small: 106 items, 26 KB. It is asked often, so it leaves out questions and templates, which have much text. What an item has:
 
 | Item | Has |
 |---|---|
@@ -65,8 +67,8 @@ One function is enough, because the lists are small: 106 items, 26 KB. What an i
 
 - `revision` is `r0.2` and goes up with every change. `mark` is a hash, and a run compares it (RULE-RUN-11). For a pack it covers only what gets into prompts: short name, name, standard, scope and rules. So a confirmation without another word, or another reason for a suggestion, warns no run. For other items it covers the whole content.
 - A missing condition is an empty list. A list that is not there and an empty one mean the same: not bound to it.
-- The rules of a pack are read with a function of their own. It is built with the first prompt that needs them (GEN-09): `rulesFor`, with story 36. That story also adds `questionSet` and `template`, see the [vision design](../../05_vision/01_solution/solution.md#questions-and-template).
-- `01_project` does not import this module (S01-4). `modules.mjs` hands `current` to the project service, as it does with functions for user access.
+- The rules of a pack are read with `rulesFor` (GEN-09). A pack that is no longer offered goes on counting there for a project that has it.
+- `01_project` and `05_vision` do not import this module (S01-4). `modules.mjs` hands them the functions that they use, as it does with functions for user access.
 
 ## The files
 
@@ -77,6 +79,9 @@ One function is enough, because the lists are small: 106 items, 26 KB. What an i
 | `regions.yaml`, `data-types.yaml` | Regions, kinds of sensitive data |
 | `not-covered.yaml` | What no pack covers yet |
 | `compliance-packs/<id>.yaml` | One pack with its rules |
+| `templates/<id>/questions.yaml` | The questions of a stage in steps, and the prepared rows of its volume table. A stage without questions has no such file |
+| `templates/<id>/template.yaml` | The document of a stage: chunks with sections and instructions |
+| `templates/<id>/missing.md`, `draft.md`, `<code>.md` | The two prompts, and the template of each chunk |
 
 - The order in a file is the order on the page. Packs are in the order of their ids.
 - `offered: false` says that no project can choose the item any more. Left out means true.
@@ -99,8 +104,10 @@ The same function checks in the tool, in `npm run check`, at the first loading a
 | `other` and `none` exist and are offered. `none` is named by nothing, `other` has no words and no sub-domains | A data type list without `none` |
 | A pack for any project names no domain, data type or region | |
 | The date of a confirmation is a real one and not in the future | `2027-02-30` |
-| Texts have no hidden characters and no spaces at the ends | A soft hyphen from a copied text |
-| The name of the file is the id of its pack, every file and folder has a name that is known, and a file is saved as UTF-8. Only in the tool | `DPDP.yaml` with the id `dpdp`, `region.yaml` |
+| Texts have no hidden characters and no spaces at the ends. Only the prompts and the text of a chunk have several lines | A soft hyphen from a copied text |
+| Questions, steps, prepared rows and chunks have each id once. A question names chunks of the template with the same id, and a prepared row that exists. `earlier` names only chunks before it | `used_by: [F]` |
+| The text of a chunk has exactly its sections as headings, and every placeholder is one that SIA fills in there | `{{ANSWER}}` instead of `{{ANSWERS}}` |
+| The name of the file is the id of its pack, the name of a folder in `templates/` is the id in its files, every file and folder has a name that is known, and a file is saved as UTF-8. Only in the tool | `DPDP.yaml` with the id `dpdp`, `region.yaml` |
 
 Compared with an earlier version. `library-file` and `npm run check` compare with `library.json` on the branch `main`, so a mistake is found before anything is delivered. A branch that has not changed the library may be behind `main`. On `main` itself its last change is compared with what was there before, because two branches can bring the same version without a conflict in Git. The import compares again, with what is loaded:
 
@@ -108,6 +115,7 @@ Compared with an earlier version. `library-file` and `npm run check` compare wit
 |---|---|
 | The version is higher | An earlier build must not take back a rule without anybody noticing. To go back, see [below](#importing-a-new-version) |
 | Every item that was loaded is in the file | A deleted file or line would otherwise take a pack from everybody. The message says to write `offered: false` |
+| A template keeps the codes of its chunks | Saved documents have them |
 | A sub-domain stays in its domain | Projects with the earlier domain could not be saved any more. Withdraw it and add a new id |
 | A rule id that was removed, or that belonged to another pack, is not used again. The import looks into all earlier revisions | Documents name rules by their id |
 | A confirmed pack with other rules, scope or standard has a later date, or `confirmed: null`. The import looks into all earlier revisions | Otherwise a text looks confirmed that no expert has seen |
@@ -126,7 +134,7 @@ The lines show meaning. They are not foreign keys.
 
 | Entity | One row is | Worth knowing |
 |---|---|---|
-| `library_item` | A domain, sub-domain, region, data type, pack or notice about what is not covered | `code` is the id in the files. `is_offered` = 0: no longer offered. It is not `is_active`, because S04-4 says that nothing uses such a row any more, and projects still do |
+| `library_item` | A domain, sub-domain, region, data type, pack, notice about what is not covered, set of questions or template | `code` is the id in the files. `is_offered` = 0: no longer offered. It is not `is_active`, because S04-4 says that nothing uses such a row any more, and projects still do |
 | `library_item_revision` | What it said in one revision | Never changed. `content` is JSON as in the file |
 | `library_import` | One version that was loaded | The reason is in the activity log. Its hash includes the order of the items |
 
@@ -224,7 +232,7 @@ Unchanged           103 items
 Nothing was changed. To import it, add --import and --reason "...".
 ```
 
-For each changed item the preview names the fields that changed. For a pack it also names each rule that is new, changed or removed. A sub-domain has its id behind its name, because two domains can have one with the same name. Another order of the items is shown too.
+For each changed item the preview names the fields that changed. For a pack it also names each rule that is new, changed or removed, and for questions and templates each question, step, row and chunk, without its text. A sub-domain has its id behind its name, because two domains can have one with the same name. Another order of the items is shown too.
 
 1. The command checks the delivered file before it opens the database. With a mistake it ends there.
 2. It works only while SIA is stopped, because one process writes (AD-4).
@@ -375,7 +383,7 @@ Story 20, server only:
 
 **Used by `01_project`** since 29 December 2026, with story 21. Differs from the text above in one point: a pack that is no longer offered can still be saved as a removed one, also by a project that never had it.
 
-**Changed on 30 December 2026** with the design of `05_vision`, as approved by Rajesh Verma: two more kinds, `question_set` and `template`, and three functions. Their content is in `library/templates/vision/`. Nothing reads it before story 36, which raises the version of the library to 2.
+**Changed on 30 December 2026** with the design of `05_vision`, as approved by Rajesh Verma: two more kinds, `question_set` and `template`, and three functions. Their content is in `library/templates/vision/`. Story 36 built it and raised the version of the library to 2. A list that an earlier library does not have counts as empty, so its content stays the same for the comparison.
 
 ## Open questions
 
