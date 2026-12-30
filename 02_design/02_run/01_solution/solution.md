@@ -48,7 +48,9 @@ flowchart LR
 | `change(work)` | The transaction in which a stage saves, together with something of its own, see [Repeats](#repeats-and-archived-projects) | Every stage |
 | `saveChunk(transaction, person, code, {...})` | Saves a text. The first save of a document brings its code, type, title, stage, position and complete chunk list, which the stage owns, see [Saving a chunk](#saving-a-chunk) | Every stage |
 | `setStatus(transaction, person, code, {...})` | Changes the status and counts the change. "Validated" locks the text. See [Status of a chunk](#status-of-a-chunk) | `10_review`, stages |
-| `register({ publish })` | Adds a later module, see below | `06_usage`, `10_review`, `15_quality` |
+| `placeOf(code, run)` | `{ id, number, org_id, project_id, why, notices }`. `why`: why nothing can be saved into this run now, or undefined. `notices`: those of its page about the project and the active run. Also of an inactive run | `05_vision` |
+| `hasRun(id)` | Whether there is a run with this id that is not deleted. For the nightly look of a module that keeps something for a run | `05_vision` |
+| `register({ publish, remove })` | Adds a later module, see below. Each part can be given alone | `05_vision`, `06_usage`, `10_review`, `15_quality` |
 
 The stage has a feature of its own for saving. So the stage looks up the role again inside the change and hands over the person with it. The run module does not check who may save.
 
@@ -60,9 +62,9 @@ A module that is built later registers what it adds. The run module asks all of 
 | Facts on the run page and in the comparison | Tokens and cost, only for internal roles |
 | Notices on the run page | No-go in RAM |
 | A part of a publish, with its own schema. It may have a [second step](#publishing) | Reviews, open questions, [activity](../../03_activity-log/01_solution/solution.md#publishing) |
-| Work inside the deleting transaction | Reviews go with the run |
+| Work inside the deleting transaction: `remove(transaction, { run: its id })`. When it fails, the run is not deleted. It cannot wait for anything | Answers and reviews go with the run |
 
-Today only a part of a publish can be registered. The others come with the first module that needs them, each under a name of its own next to `publish`. The page of a chunk and the work inside the deleting transaction come with `05_vision`, see [what changes here](../../05_vision/01_solution/solution.md#what-changes-in-02_run).
+Today a part of a publish and `remove` can be registered. The others come with the first module that needs them, each under a name of its own next to `publish`. The page of a chunk comes with `05_vision`, see [what changes here](../../05_vision/01_solution/solution.md#what-changes-in-02_run).
 
 Until `06_usage` exists, a run shows no usage. Until `08_configuration` has models, a run has no part "Models and routing". Runs that started before then never get one.
 
@@ -276,7 +278,7 @@ A restored database can be behind the exchange folder. RAM then shows a publish 
 1. SIA looks into the exchange folder, for 3 seconds at most, and says why nothing can be deleted now (`whyNoDeletion`).
 2. It compares the files of the run with what it wrote last, for 4 seconds at most.
 
-**In one transaction,** in this order: the role is looked up again, the run exists, it is no repeat, nobody has deleted it already, `version` is what the page saw, the project is approved and not archived, and the run can be deleted ([rule 18](#how-each-rule-is-kept)). Then the service deletes texts, chunks, documents, the configuration and what later modules registered. The row of the run stays, marked as deleted. The paths and hashes of the files stay in `document_file`, switched off and without the id of the document. The entry says "deleted the run", without the purpose, and never goes to RAM.
+**In one transaction,** in this order: the role is looked up again, the run exists, it is no repeat, nobody has deleted it already, `version` is what the page saw, the project is approved and not archived, and the run can be deleted ([rule 18](#how-each-rule-is-kept)). Then later modules remove what they keep for the run, and the service deletes texts, chunks, documents and the configuration. The row of the run stays, marked as deleted. The paths and hashes of the files stay in `document_file`, switched off and without the id of the document. The entry says "deleted the run", without the purpose, and never goes to RAM.
 
 **After it, a job** (`run_file_removal`):
 
@@ -442,7 +444,7 @@ Changed on 29 December 2026 with story 26: [activating and deactivating](#activa
 
 Changed on 29 December 2026 with story 25: [starting](#starting), the day and the packs in the [configuration](#configuration), and the time of the nightly look. In the contract: 404 for starting a run, as every other route of a project has it.
 
-Changed on 30 December 2026 with the design of `05_vision`, as approved by Rajesh Verma: the run module holds the [open questions](../../05_vision/01_solution/solution.md#open-questions-as-records) of all documents, and what `05_vision` [adds here](../../05_vision/01_solution/solution.md#what-changes-in-02_run). In the contract: `page` of a chunk and `questions` of a document, both not in every answer, and a second contract, `questions.yaml`. Nothing of it is built yet.
+Changed on 30 December 2026 with the design of `05_vision`, as approved by Rajesh Verma: the run module holds the [open questions](../../05_vision/01_solution/solution.md#open-questions-as-records) of all documents, and what `05_vision` [adds here](../../05_vision/01_solution/solution.md#what-changes-in-02_run). In the contract: `page` of a chunk and `questions` of a document, both not in every answer, and a second contract, `questions.yaml`. Story 36 built `placeOf`, `hasRun` and `remove`. The rest is not built yet.
 
 ## Open questions
 

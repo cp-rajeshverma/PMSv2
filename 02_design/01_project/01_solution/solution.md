@@ -46,7 +46,7 @@ flowchart LR
 | `requireApproved(code)` | The project as `{ id, org_id, code }`, or a refusal with the reason, also when it is archived | `02_run` |
 | `snapshot(code)` | Revision, when it was saved, a mark that changes with every save and not with archiving or restoring, packs with their revisions and marks | `02_run`, to record the configuration of a run |
 | `outputFolder(code)` | The checked path | Every stage that writes documents |
-| `describe(code)`, with story 36 | Title, description, customer, the names of domains, sub-domains, regions and data types, and id, short name and name of each pack. Also what is no longer offered | `05_vision`, for suggested answers and prompts |
+| `describe(code)` | Title, description, customer, the names of domains, regions and data types, and id, short name and name of each pack. A domain has its sub-domains behind it: "Retail (Online store)". "Other" is replaced by its description, and other sub-domains stand at the end. Also what is no longer offered | `05_vision`, for suggested answers and prompts |
 | `onArchive(fn)` | Calls `fn(transaction, { project: { id, org_id, code }, person })` inside the archiving transaction, for each archiving once. If it throws, nothing is archived. It cannot wait for anything, because a change cannot | `02_run`, to deactivate the active run |
 | `onCustomerChange(fn)` | Calls `fn(transaction, { project: { id, org_id, code } })` inside the transaction that gives a project another customer. `org_id` is the new one. It cannot wait for anything either | `02_run`, to change `org_id` in its rows. The project service calls `customerChanged` of `03_activity-log` itself, because that module is built before |
 | `findProject(code)` | Its id, and the id of the customer as `org_id` | `04_user-access`, handed over at start |
@@ -362,7 +362,7 @@ Changed on 29 December 2026 with story 21: [suggesting domains and packs](#sugge
 
 Changed on 29 December 2026 with the design check of `02_run`, as approved by Rajesh Verma: what `requireApproved` and `snapshot` give. Both, `outputFolder` and `onCustomerChange` are built with the stories of `02_run`. Story 25 built all of them except `outputFolder`, which came with story 29.
 
-Changed on 30 December 2026 with the design of `05_vision`, as approved by Rajesh Verma: `describe`, which story 36 builds.
+Changed on 30 December 2026 with the design of `05_vision`, as approved by Rajesh Verma: `describe`, built with story 36.
 
 ## Approval
 

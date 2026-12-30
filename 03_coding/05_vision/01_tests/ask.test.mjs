@@ -244,6 +244,7 @@ test('RULE-VIS-14: an answer without its beginning or its end, or with one of th
     'cut in the end': whole.slice(0, -1),
     'without the beginning': `${json}\n${end}`,
     'in the wrong order': `${end}\n${json}\n${begin}`,
+    'the end in place of the beginning': `${end}\n${json}\n${end}`,
     'the end twice': `${whole}\n${end}`,
     'the beginning twice': `${begin}\n${whole}`,
     'two answers': `${whole}\n${whole}`,

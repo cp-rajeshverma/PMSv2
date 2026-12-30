@@ -295,7 +295,7 @@ Unchanged           13 items`,
 });
 
 test('a stage gets its questions and template in their current revision, or null', async (t) => {
-  const { serviceWith } = await earlierOf(t, small(withStage));
+  const { serviceWith, database } = await earlierOf(t, small(withStage));
   const library = serviceWith(
     next(withStage, (l) => {
       set(l).name = 'Canvas';
@@ -310,7 +310,18 @@ test('a stage gets its questions and template in their current revision, or null
   library.importLibrary({ reason: REASON });
   assert.deepEqual([library.questionSet('vision').name, library.questionSet('vision').revision], ['Canvas', 'r0.2']);
   assert.deepEqual([library.questionSet('ux'), library.template('ux')], [null, null]);
-  // The lists that a project chooses from do not have them.
+  // The lists that a project chooses from do not have them, and do not read them: they are asked for all the time.
+  const read = [];
+  const listening = {
+    ...database,
+    all: (...given) => {
+      const rows = database.all(...given);
+      read.push(...rows.map(({ kind }) => kind));
+      return rows;
+    },
+  };
+  serviceWith(small(), { database: listening }).current();
+  assert.ok(read.includes('pack') && !read.includes('template') && !read.includes('question_set'));
   const lists = Object.values(library.current()).flat();
   assert.deepEqual(
     lists.filter(({ id }) => id === 'vision'),

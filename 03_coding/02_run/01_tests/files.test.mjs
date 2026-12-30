@@ -1,7 +1,8 @@
 // The files of documents in the output folder: when they are written, what is in them, and what SIA leaves alone.
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { move } from '../../00_foundation/01_tests/folder.mjs';
 import { lastTime } from '../../00_foundation/02_code/packages/jobs.mjs';
 import { PEOPLE } from '../../01_project/01_tests/place.mjs';
 import { CHECK, contentOf, filesOf, once, treeOf, WRITE } from './filing.mjs';
@@ -324,7 +325,7 @@ test('AD-5: at 04:00 every night a missing file is written again, of every revis
 test('S08-2: without the output folder the file waits, then it failed, and the next save brings it', async (t) => {
   const { save, read, said, runJobs, later, jobsOf, inside, outside, lines } = await filesOf(t);
   save('A', 'One');
-  renameSync(inside('sdc'), outside('gone')); // moved away: SIA does not build it up again
+  await move(inside('sdc'), outside('gone')); // moved away: SIA does not build it up again
   await runJobs();
   assert.deepEqual([await said(), jobsOf()[0].status], ['waiting', 'waiting']);
   later(1);
@@ -335,7 +336,7 @@ test('S08-2: without the output folder the file waits, then it failed, and the n
   assert.deepEqual([await said(), jobsOf()[0].status, jobsOf()[0].attempts], ['failed', 'failed', 3]);
   assert.ok(jobsOf()[0].last_error);
   for (const text of [lines.join(''), jobsOf()[0].last_error]) assert.ok(!text.includes('sdc'), 'S06-4');
-  renameSync(outside('gone'), inside('sdc'));
+  await move(outside('gone'), inside('sdc'));
   save('A', 'Two', { as: 'revision' });
   assert.equal(await said(), 'waiting');
   await runJobs();
@@ -347,7 +348,7 @@ test('S08-2: what failed is written the next night, also a file that is gone tog
   const { save, read, said, runJobs, later, night, inside, outside, jobsOf, fileRows } = await filesOf(t);
   save('A', 'One');
   await runJobs();
-  renameSync(inside('sdc'), outside('gone'));
+  await move(inside('sdc'), outside('gone'));
   save('A', 'Two', { as: 'revision' });
   night();
   for (const minutes of [1, 5, 1]) {
@@ -363,7 +364,7 @@ test('S08-2: what failed is written the next night, also a file that is gone tog
       [2, 'failed', false],
     ],
   );
-  renameSync(outside('gone'), inside('sdc'));
+  await move(outside('gone'), inside('sdc'));
   night();
   await runJobs();
   assert.deepEqual([await said(), jobsOf(CHECK).at(-1).status], ['written', 'done']);

@@ -80,6 +80,7 @@ test('RULE-VIS-06: a later run, and one of another project, are never offered', 
   await started('There', null, { by: meera, code: 'OTHER' });
   await put(STAFFDESK, { code: 'OTHER', by: meera });
   await started('Attempt 2', 'RUN-001');
+  assert.equal((await open(second)).data.take_over, null); // only the other project has answers of a RUN-001
   await put(STAFFDESK, second);
   await send('POST', '/projects/SDC/runs/RUN-001/activate', {
     cookie: cookies[rajesh],
