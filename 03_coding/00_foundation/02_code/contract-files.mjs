@@ -38,6 +38,11 @@ const CONTRACTS = [
     app: 'sia',
     target: '04_user-access/02_code/sia/server/contract.json',
   },
+  {
+    source: '02_design/05_vision/02_contracts/api.yaml',
+    app: 'sia',
+    target: '05_vision/02_code/sia/server/contract.json',
+  },
 ];
 
 /** All contracts by their path. They refer to each other. */
