@@ -1,0 +1,138 @@
+# The questions of the vision canvas, stage 0. Loaded with story 36: until then nothing reads this folder.
+# How the files work: 02_design/05_vision/01_solution/solution.md
+# used_by: the chunks of the draft whose prompt gets the answer. A changed answer marks exactly these.
+id: vision
+name: Vision canvas
+growth: 15
+years: 5
+steps:
+  - id: idea
+    title: Your idea
+    questions:
+      - id: Q01
+        text: In one or two sentences, what do you want to build?
+        example: An app in which our employees record attendance, apply for leave and get their payslips.
+        needed: true
+        suggested_from: description
+        used_by: [A]
+      - id: Q02
+        text: How is this work done today, and what goes wrong?
+        example: HR keeps attendance in a spreadsheet. Every month-end some salaries are wrong.
+        needed: true
+        used_by: [A, C]
+      - id: Q03
+        text: Why do you want it now?
+        example: We grow from 300 to 500 employees this year.
+        used_by: [A]
+  - id: business
+    title: Your business
+    questions:
+      - id: Q04
+        text: What kind of business or area is this for?
+        example: Human resources and payroll of an IT services company.
+        needed: true
+        suggested_from: domains
+        used_by: [A]
+      - id: Q05
+        text: Which countries or regions will it serve?
+        example: India, with offices in Noida and Pune.
+        suggested_from: regions
+        used_by: [A, B]
+      - id: Q06
+        text: Which laws or rules must it follow? Describe them in your own words.
+        example: Labour law for leave, tax on salaries, and employee data must stay private.
+        suggested_from: packs
+        used_by: [A, E]
+      - id: Q07
+        text: Which products or services do you offer through this application?
+        example: None. It is for internal use only.
+        may_not_apply: true
+        used_by: [B]
+      - id: Q08
+        text: Who are your customers or your market, and who else offers something similar?
+        example: Small clinics in two cities. Two other companies offer online booking.
+        may_not_apply: true
+        used_by: [B]
+  - id: goals
+    title: What you want to achieve
+    questions:
+      - id: Q09
+        text: What should be better once this is live? Give up to five goals, with a number if you can.
+        example: "Salaries are ready in 1 day instead of 4. No paper registers for leave."
+        needed: true
+        several: true
+        used_by: [B, E]
+  - id: users
+    title: Who will use it
+    questions:
+      - id: Q10
+        text: Who will use the application, and what does each kind of user mainly do?
+        example: "Employee: marks attendance, applies for leave. Manager: approves leave. HR admin: runs payroll."
+        needed: true
+        several: true
+        used_by: [C, E]
+      - id: Q11
+        text: How comfortable is each kind of user with technology, and which device do they use?
+        example: "Employees: medium, mostly a phone. HR admin: high, a laptop."
+        used_by: [C]
+  - id: functions
+    title: What it must do
+    questions:
+      - id: Q12
+        text: What are the main things it must do? Mark those that you cannot live without.
+        example: "Apply for leave (must). Approve leave on a phone (must). Report of leave balances (nice to have)."
+        needed: true
+        several: true
+        used_by: [C, E]
+  - id: size
+    title: How big
+    note: Think of the first year. Rough figures are fine. After these questions you put your figures into a table.
+    questions:
+      - id: Q13
+        text: How many people will use it in the first year, by kind of user?
+        example: 300 employees, 30 managers and 3 HR admins.
+        needed: true
+        answered_by_volume: VOL-01
+        used_by: [D]
+      - id: Q14
+        text: How many people will use it at the same time at the busiest moment, and when is that?
+        example: About 200, between 9 and 10 on the last working day of the month.
+        used_by: [D]
+      - id: Q15
+        text: How many customers does the business serve, and how many products or services does it offer?
+        example: 1,200 clinics, 3 services.
+        may_not_apply: true
+        used_by: [D]
+      - id: Q16
+        text: Roughly how many actions happen in a day, a week and a month, normally and at the busiest time?
+        example: 300 attendance entries a day, 60 leave requests a week, 300 payslips a month, all on the last day.
+        used_by: [D]
+      - id: Q17
+        text: Do you expect other growth than 15% a year, or a sudden jump?
+        example: A new office with 100 people in the second year.
+        empty_means: 15% a year, no jumps
+        used_by: [D]
+  - id: limits
+    title: Limits and givens
+    questions:
+      - id: Q18
+        text: Which limits are there for budget, deadline or organization?
+        example: First version by March, no new hardware.
+        used_by: [E]
+      - id: Q19
+        text: Which technology must or must not be used? Skip this if you do not know.
+        example: It must use the sign-in of our company.
+        used_by: [E]
+      - id: Q20
+        text: What is clearly not part of the first version?
+        example: Performance reviews and travel claims.
+        used_by: [C, E]
+# Rows of the volume table that are there from the beginning. People can remove them and add their own.
+volumes:
+  - { id: VOL-01, name: Registered users }
+  - { id: VOL-02, name: Users at the same time }
+  - { id: VOL-03, name: Customers served }
+  - { id: VOL-04, name: Products and services }
+  - { id: VOL-05, name: Actions in a day }
+  - { id: VOL-06, name: Actions in a week }
+  - { id: VOL-07, name: Actions in a month }

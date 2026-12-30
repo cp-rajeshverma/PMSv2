@@ -1,0 +1,213 @@
+{
+  "data": {
+    "run": "RUN-003",
+    "document": "SDC-VISION-001",
+    "revision": "r0.1",
+    "parts": [
+      {
+        "part": "goals",
+        "title": "Goals",
+        "chunk": "B",
+        "status": "draft",
+        "columns": [
+          "Id",
+          "Objective",
+          "How it is measured",
+          "Target",
+          "Priority"
+        ],
+        "rows": [
+          [
+            "OBJ-01",
+            "Salaries are ready faster",
+            "Working days from month-end to payment",
+            "1 day instead of 4",
+            "Must"
+          ],
+          [
+            "OBJ-02",
+            "No paper registers for leave",
+            "Leave requests on paper",
+            "Open",
+            "Must"
+          ]
+        ]
+      },
+      {
+        "part": "users",
+        "title": "Users",
+        "chunk": "C",
+        "status": "draft",
+        "columns": [
+          "Id",
+          "User",
+          "Who they are",
+          "Main goals",
+          "Problems today",
+          "Comfort with technology",
+          "How often",
+          "Devices"
+        ],
+        "rows": [
+          [
+            "PER-01",
+            "Employee",
+            "Everybody in the company",
+            "Apply for leave",
+            "Paper forms",
+            "medium",
+            "Every day",
+            "Phone"
+          ]
+        ]
+      },
+      {
+        "part": "features",
+        "title": "Features",
+        "chunk": "C",
+        "status": "draft",
+        "columns": [
+          "Id",
+          "Feature",
+          "In plain words",
+          "Users",
+          "Objectives",
+          "Priority",
+          "Phase"
+        ],
+        "rows": [
+          [
+            "FEAT-01",
+            "Apply for leave",
+            "An employee asks for days off",
+            "PER-01",
+            "OBJ-02",
+            "Must",
+            "First version"
+          ]
+        ]
+      },
+      {
+        "part": "technical_givens",
+        "title": "Technical givens",
+        "chunk": "E",
+        "status": "not_started",
+        "columns": [
+          "Id",
+          "Statement",
+          "Area"
+        ],
+        "rows": []
+      }
+    ],
+    "volumes": {
+      "revision": "r0.2",
+      "growth": 15,
+      "rows": [
+        {
+          "id": "VOL-01",
+          "what": "Registered users",
+          "who": "Employees, managers, HR",
+          "normal": 330,
+          "busiest": null,
+          "when": "",
+          "five_years": [
+            330,
+            380,
+            436,
+            502,
+            577
+          ]
+        },
+        {
+          "id": "VOL-02",
+          "what": "Users at the same time",
+          "who": "",
+          "normal": 60,
+          "busiest": 200,
+          "when": "9 to 10 on the last working day",
+          "five_years": [
+            60,
+            69,
+            79,
+            91,
+            105
+          ]
+        },
+        {
+          "id": "VOL-03",
+          "what": "Customers served",
+          "who": "",
+          "normal": null,
+          "busiest": null,
+          "when": "",
+          "five_years": null
+        },
+        {
+          "id": "VOL-04",
+          "what": "Products and services",
+          "who": "",
+          "normal": null,
+          "busiest": null,
+          "when": "",
+          "five_years": null
+        },
+        {
+          "id": "VOL-05",
+          "what": "Actions in a day",
+          "who": "Attendance",
+          "normal": 300,
+          "busiest": 330,
+          "when": "Mondays",
+          "five_years": [
+            300,
+            345,
+            397,
+            456,
+            525
+          ]
+        },
+        {
+          "id": "VOL-06",
+          "what": "Actions in a week",
+          "who": "Leave requests",
+          "normal": 60,
+          "busiest": 150,
+          "when": "Before holidays",
+          "five_years": [
+            60,
+            69,
+            79,
+            91,
+            105
+          ]
+        },
+        {
+          "id": "VOL-07",
+          "what": "Actions in a month",
+          "who": "Payslips",
+          "normal": 300,
+          "busiest": 300,
+          "when": "Last working day",
+          "five_years": [
+            300,
+            345,
+            397,
+            456,
+            525
+          ]
+        }
+      ]
+    },
+    "notices": [
+      {
+        "kind": "info",
+        "text": "No chunk of the vision is validated yet."
+      },
+      {
+        "kind": "warn",
+        "text": "Chunk E has no text yet, so there are no technical givens."
+      }
+    ]
+  }
+}

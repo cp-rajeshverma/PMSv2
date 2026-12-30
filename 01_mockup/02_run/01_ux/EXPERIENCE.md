@@ -67,7 +67,7 @@ From top to bottom:
 1. **Actions.** Active run: "Open in RAM" if RAM shows it, "Deactivate" and "Publish". Inactive run: "Delete run" and "Activate".
 2. **Notices** that apply: archived project, no active run or this one not active, no-go in RAM, not published, configuration changed.
 3. **Summary:** status, who started it and when, chunks validated, last published with the number of changes since. Otherwise "Not published yet", or that this run is not in RAM when an earlier publish of it can have been replaced, and what RAM shows.
-4. **Documents:** one card each with id, revision and its chunks. A chunk of the active run opens its page, as soon as its stage has one. "Read" opens the whole document, in every run. A line on the card says when its file is not in the output folder yet, could not be written, or was changed by hand and is left alone.
+4. **Documents:** one card each with id, revision and its chunks. A chunk of the active run opens its page, as soon as its stage has one. "Read" opens the whole document, in every run. A line on the card says when its file is not in the output folder yet, could not be written, or was changed by hand and is left alone. The open questions of a document stand at its end. They are not drawn in the mockup.
 5. **Configuration:** project profile, compliance packs, models and routing, each when the run started and now, marked "Changed" or "Same". Models and routing are there once they can be configured. A plain save of the project counts as a change, so the date is shown too. A line explains "Same" with two revisions, and "Changed" with the same date twice.
 6. **Recent activity:** the latest eight entries, and a link to all entries of this run in [Activity](../../03_activity-log/01_ux/EXPERIENCE.md#activity-in-sia).
 
@@ -140,6 +140,7 @@ Made by Rajesh Verma on 25 December 2026.
 | On 26 December 2026: every document has a "Read" link, also in an inactive run | [Run page](#run-page) |
 | On 29 December 2026: the address of a page has the code of its project | [Screens](#screens) |
 | On 29 December 2026: older published files go with the run, and after a restore a run is published again before anything is deleted | [Deleting](#deleting), [States](#states) |
+| On 30 December 2026: a stage may offer to take over earlier answers in a new run, never a document | [Vision](../../05_vision/01_ux/EXPERIENCE.md#a-new-run) |
 
 ## Open questions
 

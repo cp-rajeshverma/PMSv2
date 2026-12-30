@@ -85,6 +85,24 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 | 4 | 33 alone | Touches files, publishing and both pages |
 | 5 | 35 alone | Tests everything together |
 
+## Vision
+
+`05_vision`, for SIA. It follows the [order of building](../02_design/05_vision/01_solution/solution.md#order-of-building). Every story that changes something also serves BR-VIS-12 and BR-VIS-13. Pages are tested in Edge and Chrome, wide and on a phone, in light and dark.
+
+| No. | Story | Needed for | State |
+|---|---|---|---|
+| 36 | Questions, template and prompts in the library, version 2, with its import into an existing installation. Tables, answers in revisions, conflict and repeat, volumes and five years, suggestions from the project, taking over, the prompt for what is missing, reading its answer, and answers given later. In `01_project`: `describe`. In `02_run`: the place of a run, and deleting. Another customer and the nightly look for the new tables. Server | VIS-01 to VIS-03, BR-VIS-01 to 05, 08, RULE-VIS-01 to 12, 14, 27 | Planned |
+| 37 | Menu with the marked entry, and address of the active run, overview, questions, volumes, what is missing, answered later. Unsaved text, conflict, no active run, a role that only reads, no template | VIS-01 to VIS-03, BR-VIS-01 to 05, RULE-VIS-01 to 12, and the page part of RULE-RUN-07, 08 | Planned |
+| 38 | Prompts of the five chunks with the rules of the packs, reading, all checks, saving, "Needs regeneration", context for stage 1. In `02_run`: `locked` in `readChunk`, open questions with their routes, their part of the message when a publish is refused, their part of a publish and in the file of a document, and the page of a chunk. Server | VIS-04, VIS-05, BR-VIS-06 to 11, RULE-VIS-11 to 27, RULE-RUN-12 | Planned |
+| 39 | Pages of the chunks, open questions, context for stage 1, link from the page of a run, questions when a document is read. Key flow in Edge and Chrome, and every requirement and rule with its test. `05_vision` joins the complete capabilities in `00_foundation/02_code/check/requirements.mjs` | VIS-04, VIS-05, BR-VIS-06 to 13, S09-2, S09-3 | Planned |
+
+**Order**, decided by Rajesh Verma on 30 December 2026:
+
+| Session | Stories | Side by side | At the end a person can |
+|---|---|---|---|
+| 2 | 36 and 37 | One is server, the other is pages. The contract and its examples are the border | Describe an idea completely in SIA, with volumes and five years, and find out with any assistant what is missing |
+| 3 | 38 and 39 | The same. The key flow comes after both | Turn that into a checked vision of 16 sections, publish it with its open questions, and see what a change does to it |
+
 ## After the foundation
 
 The order inside a capability is in its design. The capabilities after these follow the build order in the [feature list](../docs/feature-list.md#capabilities).
@@ -339,10 +357,25 @@ Decided while story 35 was built, on 30 December 2026, and reported to Rajesh Ve
 | 35 | Each rule was tried by breaking the code on purpose, in a copy. New tests came for RULE-RUN-02, 04, 05, 16 and 17, whose tests did not prove all of it |
 | 35 | Three page tests of `01_project` depended on how fast the computer was: one waited for a message that SIA shows for a moment, two typed and clicked in two steps. They now do it in one step, or write down what the page showed. The pages did not change |
 
+On 30 December 2026, with the design of `05_vision`. Details are in its [design](../02_design/05_vision/01_solution/solution.md).
+
+| Story | Agreed |
+|---|---|
+| 36 to 39 | Two sessions build them. "Ask me what is missing" is in the first |
+| 36 to 39 | Only copy and paste. Calling a model belongs to the models part of `08_configuration`, after `06_usage` |
+| 36 | Questions, template and prompts are items of the library. Answers belong to the run, and a new run can take them over |
+| 36, 38 | Sponsor, product owner, business analyst, team member, project admin and platform admin write. Everybody else in the project reads |
+| 38 | A changed answer marks the chunks that used it. The text stays |
+| 38 | AI tool names are always a warning. A setting comes when a project asks for it |
+| 38 | The run module holds the open questions of all documents ([ADR-012](../02_design/00_foundation/04_adr/ADR-012-run-module-holds-open-questions.md)) |
+| 38 | Stage 1 reads the saved vision each time. Nothing is copied |
+| 39 | Nothing is validated before `10_review`. The page says so and lets a person continue |
+
 ## Open points
 
 | Point | Decide with |
 |---|---|
+| How a team without its own API key gets answers from a model inside SIA. Each provider decides which subscriptions may be used by another application. Until then copy and paste works with all of them | The models part of `08_configuration` |
 | In RAM an entry without a type is always about a person (RULE-ACT-22), and an action has no area. The entry about new features of roles does not fit, so the access service cannot start in RAM yet | `04_user-access`, step 6 |
 | A start changes the features of a role without raising its `version`. A page that is open during an update could then take away a new feature without a conflict | `saveRoleFeatures` |
 | A project gets another customer in SIA while people of the earlier one still have a role in RAM. RAM then refuses the import (RULE-ACC-04), each time again | `04_user-access`, step 6 |

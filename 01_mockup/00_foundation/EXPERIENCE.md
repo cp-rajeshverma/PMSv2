@@ -14,7 +14,7 @@ This file holds what all screens share. The content of each screen is designed i
 
 ## Foundation
 
-- Two web applications for desktop browsers. They stay usable on a phone for reading and short actions. This is an [open question](ux-system-siaram.md#open-questions).
+- Two web applications for desktop browsers. They stay usable on a phone for reading and short actions. This was [decided](ux-system-siaram.md#decisions) on 30 December 2026.
 - SIA is where work is done. RAM is where it is judged.
 - The layout and theme are one package, [theme/](theme/). Each application has its own copy.
 

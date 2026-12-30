@@ -69,7 +69,7 @@ Approved on 26 December 2026.
 | Publishing a run to RAM | How RAM shows it: `07_dashboard`. Scores and gates: `15_quality` |
 | Usage of a run, as a total | Recording usage and prices: `06_usage` |
 
-Not in the MVP: starting a run with documents of an earlier run, and copying a part from one run to another. A new run starts empty.
+Not in the MVP: starting a run with documents of an earlier run, and copying a part from one run to another. A new run starts empty. A stage may offer to take over what a person entered before, as `05_vision` does with [its answers](../../05_vision/02_brd/BRD.md#business-rules) (RULE-VIS-06). A document is never taken over.
 
 ## Problems and process
 
@@ -249,3 +249,4 @@ None.
 | Owner of the MVP scope | Rajesh Verma | Approved | 26 Dec 2026 |
 | Owner of the MVP scope | Rajesh Verma | RULE-RUN-05, 10, 18 and 19 made more precise after the design check | 29 Dec 2026 |
 | Owner of the MVP scope | Rajesh Verma | RULE-RUN-15: exception after a restore | 30 Dec 2026 |
+| Owner of the MVP scope | Rajesh Verma | Scope: a stage may offer earlier answers in a new run | 30 Dec 2026 |

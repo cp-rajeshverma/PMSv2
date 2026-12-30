@@ -1,0 +1,94 @@
+openapi: 3.1.0
+x-only: sia
+info:
+  title: SIA, open questions of the documents of a run
+  version: 0.1.0
+  description: >-
+    Second contract of the capability 02_run, built with 05_vision (story 38). The run module holds the open questions of
+    every stage (ADR-012). A stage raises them when it saves a chunk, so there is no route that creates one.
+servers:
+  - url: /api/v1
+security:
+  - session: []
+paths:
+  /projects/{code}/runs/{run}/questions:
+    parameters:
+      - { $ref: 'api.yaml#/components/parameters/Code' }
+      - { $ref: 'api.yaml#/components/parameters/Run' }
+    get:
+      operationId: listQuestions
+      summary: The open and answered questions of a run, the open ones first. Also of an inactive run
+      x-feature: run.read
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
+      responses:
+        '200': { description: The questions, content: { application/json: { schema: { $ref: '#/components/schemas/QuestionListAnswer' } } } }
+        '400': { $ref: 'api.yaml#/components/responses/Error' }
+        '404': { $ref: 'api.yaml#/components/responses/Error' }
+  /projects/{code}/runs/{run}/questions/{question}:
+    parameters:
+      - { $ref: 'api.yaml#/components/parameters/Code' }
+      - { $ref: 'api.yaml#/components/parameters/Run' }
+      - { name: question, in: path, required: true, schema: { $ref: '#/components/schemas/QuestionCode' } }
+    put:
+      operationId: updateQuestion
+      summary: Change owner, answer and what it blocks, or give the final answer
+      x-feature: question.update
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/UpdateQuestion' } } } }
+      responses:
+        '200': { description: The question as it is now, content: { application/json: { schema: { $ref: '#/components/schemas/QuestionAnswer' } } } }
+        '400': { $ref: 'api.yaml#/components/responses/Error' }
+        '403': { $ref: 'api.yaml#/components/responses/Error' }
+        '404': { $ref: 'api.yaml#/components/responses/Error' }
+        '409': { $ref: 'api.yaml#/components/responses/Error' }
+        '422': { $ref: 'api.yaml#/components/responses/Error' }
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: __Host-sia_session }
+  schemas:
+    QuestionCode: { type: string, pattern: '^OQ-[0-9]{3,}$' }
+    State: { enum: [open, answered] }
+    UpdateQuestion:
+      type: object
+      additionalProperties: false
+      required: [version, owner, answer, blocks, state]
+      properties:
+        version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }
+        owner: { type: string, maxLength: 80, x-text: 'Write a name of up to 80 characters.' }
+        answer: { type: string, maxLength: 1000, x-text: 'Write an answer of up to 1,000 characters.', description: 'Used for now, or final. Needed for the state "answered"' }
+        blocks: { type: string, maxLength: 200, x-text: 'Write up to 200 characters.' }
+        state: { $ref: '#/components/schemas/State' }
+    Question:
+      type: object
+      additionalProperties: false
+      required: [question, document, chunk, section, text, answer, blocks, owner, state, raised_at, raised_by, changed_at, version]
+      properties:
+        question: { $ref: '#/components/schemas/QuestionCode' }
+        document: { $ref: 'api.yaml#/components/schemas/DocumentCode' }
+        chunk: { $ref: 'api.yaml#/components/schemas/ChunkCode' }
+        section: { type: string }
+        text: { type: string }
+        answer: { type: string }
+        blocks: { type: string }
+        owner: { type: string }
+        state: { $ref: '#/components/schemas/State' }
+        raised_at: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
+        raised_by: { type: string }
+        changed_at: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
+        version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }
+    Can: { type: object, additionalProperties: false, required: [update], properties: { update: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' } } }
+    QuestionListAnswer:
+      type: object
+      additionalProperties: false
+      required: [data, more, can]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Question' } }
+        more: { type: boolean }
+        can: { $ref: '#/components/schemas/Can' }
+    QuestionAnswer:
+      type: object
+      additionalProperties: false
+      required: [data, can]
+      properties:
+        data: { $ref: '#/components/schemas/Question' }
+        can: { $ref: '#/components/schemas/Can' }

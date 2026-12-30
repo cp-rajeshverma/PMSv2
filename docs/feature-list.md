@@ -62,7 +62,7 @@ Ids are never used again. A missing number belongs to a feature that was withdra
 | GEN-04 | Blocking problems, warnings and passes shown before saving | |
 | GEN-05 | Questions come back with a recommended answer, then "ask again" | |
 | GEN-06 | Two save buttons on every input and draft: "Save" (default) updates the current revision, "Save as revision" (optional) creates a new one | A validated or scored revision is locked, so the next save starts a new one. Small corrections do not pile up revisions |
-| GEN-07 | Check for AI tool names in customer-facing drafts | A setting of the project |
+| GEN-07 | Check for AI tool names in customer-facing drafts | Always a warning. A setting of the project follows when a project needs it |
 | GEN-08 | Prompt shows its size and suggested model | |
 | GEN-09 | Rules of the chosen compliance packs are added to the prompt | |
 | GEN-10 | A changed input marks dependent chunks "Needs regeneration" | Follows through every stage |

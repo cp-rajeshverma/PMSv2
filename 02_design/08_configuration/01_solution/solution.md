@@ -65,7 +65,7 @@ One function is enough, because the lists are small: 106 items, 26 KB. What an i
 
 - `revision` is `r0.2` and goes up with every change. `mark` is a hash, and a run compares it (RULE-RUN-11). For a pack it covers only what gets into prompts: short name, name, standard, scope and rules. So a confirmation without another word, or another reason for a suggestion, warns no run. For other items it covers the whole content.
 - A missing condition is an empty list. A list that is not there and an empty one mean the same: not bound to it.
-- The rules of a pack are read with a function of their own. It is built with the first prompt that needs them (GEN-09).
+- The rules of a pack are read with a function of their own. It is built with the first prompt that needs them (GEN-09): `rulesFor`, with story 36. That story also adds `questionSet` and `template`, see the [vision design](../../05_vision/01_solution/solution.md#questions-and-template).
 - `01_project` does not import this module (S01-4). `modules.mjs` hands `current` to the project service, as it does with functions for user access.
 
 ## The files
@@ -319,7 +319,7 @@ Only to show that nothing has to be built anew. None of it is built now.
 
 | Later | Fits as |
 |---|---|
-| Templates and prompts (CFG-01) | Kind `template`, text from Markdown files, in chunks |
+| Templates and prompts (CFG-01) | Kind `template`, text from Markdown files, in chunks. The first one and the kind `question_set` come with story 36, see the [vision design](../../05_vision/01_solution/solution.md#questions-and-template). Their pages come later |
 | Certified PDF (CFG-04) | Not in `library.json`. The revision names a file and its hash, and the design of CFG-04 decides where the file is |
 | Templates and packs of one project (CFG-02, CFG-05) | A column `project_id` in `library_item`, null for the platform. SQLite takes every null as different, so two unique indexes replace the one of today: for rows with a project and for rows without. A project cannot use an id of the platform, because a choice keeps only the id |
 | Models (CFG-07) | Kind `model`. Only the name of the variable for the key, never the key |
@@ -339,7 +339,7 @@ A new kind is a list in the schema, and a line in the service. That raises `form
 | Misuse | Prevented by |
 |---|---|
 | Somebody weakens a pack in the files | Every change is reviewed (S02-10), the version has to go up, the preview names the pack, the entry has both revisions |
-| Text in a pack gives a model instructions, for every project | The same review. The rules are the only text of the library that gets into prompts, and the answer of a model starts no action (S05-9). A page for editing needs an answer of its own to this |
+| Text in a pack gives a model instructions, for every project | The same review. Rules, templates and prompts are the texts of the library that get into prompts, and the answer of a model starts no action (S05-9). A page for editing needs an answer of its own to this |
 | Somebody changes `library.json` on the server | Possible for whoever runs the server, like changing the code. It is checked again and needs an import with an entry. Accepted |
 | A pack disappears by mistake | Refused (rule 11) |
 | An earlier build brings back earlier rules | Refused (rule 10) |
@@ -374,6 +374,8 @@ Story 20, server only:
 **Built on 29 December 2026** with story 20. What the build made clearer is in the text above: the comparison with `main`, names of files and folders, `library_wrong`, the preview, and what it means to take an import back. "Not in the future" counts from the place on earth where the day begins first.
 
 **Used by `01_project`** since 29 December 2026, with story 21. Differs from the text above in one point: a pack that is no longer offered can still be saved as a removed one, also by a project that never had it.
+
+**Changed on 30 December 2026** with the design of `05_vision`, as approved by Rajesh Verma: two more kinds, `question_set` and `template`, and three functions. Their content is in `library/templates/vision/`. Nothing reads it before story 36, which raises the version of the library to 2.
 
 ## Open questions
 

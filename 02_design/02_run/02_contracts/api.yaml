@@ -282,6 +282,7 @@ components:
                         title: { type: string }
                         status: { $ref: '#/components/schemas/ChunkStatus' }
                         reason: { type: string }
+                        page: { type: string, description: 'Address of the page of this chunk, from "#/" on. Only of the active run, and only when its stage has one. Added with story 38' }
             configuration:
               type: array
               description: Without models until 08_configuration has them
@@ -336,6 +337,7 @@ components:
             title: { type: string }
             revision: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Revision' }
             chunks: { type: array, items: { type: object, additionalProperties: false, required: [code, title, status, text], properties: { code: { $ref: '#/components/schemas/ChunkCode' }, title: { type: string }, status: { $ref: '#/components/schemas/ChunkStatus' }, text: { type: [string, 'null'] } } } }
+            questions: { type: array, items: { $ref: 'questions.yaml#/components/schemas/Question' }, description: 'Open and answered questions of this document, the open ones first. Added with story 38' }
     ComparisonAnswer:
       type: object
       additionalProperties: false

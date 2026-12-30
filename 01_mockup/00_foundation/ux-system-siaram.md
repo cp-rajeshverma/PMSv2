@@ -67,12 +67,12 @@ Keyboard use, visible focus and readable contrast are built in. See [the accessi
 
 | Mockup | Designed screens | States in the bar at the bottom |
 |---|---|---|
-| [SIA](mockups/sia/index.html) | One chunk page. Project setup and runs come from their own capability | Populated, empty, loading, error, no permission, blocking problem, locked revision, no-go in RAM, no approved project, as team member, as platform admin, folder problem, save failed, publish failed, as initiator, session ended, email not sent, wrong password, too many attempts, link expired |
+| [SIA](mockups/sia/index.html) | One chunk page. Project setup and runs come from their own capability | Populated, empty, loading, error, no permission, blocking problem, locked revision, no-go in RAM, no approved project, as team member, as platform admin, folder problem, save failed, publish failed, as initiator, session ended, email not sent, wrong password, too many attempts, link expired, no active run, cannot save here, no vision template |
 | [RAM](mockups/ram/index.html) | Overview, stage page with the gate | Populated, nothing published, loading, refresh failed, unreadable records, no-go with caveat, no approved project, as project admin, as platform admin, session ended, email not sent, wrong password, too many attempts, link expired |
 
 - Open them directly in a browser; no server is needed. All data is invented.
 - Other menu entries open a page that names the capability folder where they will be designed.
-- Screens of a capability live in its own folder and open inside the frame of SIA, or of both. So far: [project setup](../01_project/01_ux/EXPERIENCE.md) and [runs](../02_run/01_ux/EXPERIENCE.md) in SIA, and [user access](../04_user-access/01_ux/EXPERIENCE.md) in both.
+- Screens of a capability live in its own folder and open inside the frame of SIA, or of both. So far: [project setup](../01_project/01_ux/EXPERIENCE.md), [runs](../02_run/01_ux/EXPERIENCE.md) and the [vision](../05_vision/01_ux/EXPERIENCE.md) in SIA, and [user access](../04_user-access/01_ux/EXPERIENCE.md) in both.
 - The search box is shown but does nothing yet. The overview leaves the timeline, the list of changes, the module filter and the SIA card to `07_dashboard`.
 - To see one application without the other, empty the `url` near the top of its `app.js`.
 
@@ -107,6 +107,7 @@ Made by Rajesh Verma on 25 December 2026.
 | A project is archived, never deleted | [Project setup](../01_project/01_ux/EXPERIENCE.md#archive) |
 | Project folders are on the server only, with a default from the title | [Project setup](../01_project/01_ux/EXPERIENCE.md#default-folders) |
 | Only a project admin or platform admin starts, activates, publishes and deletes runs | [Runs](../02_run/01_ux/EXPERIENCE.md#who-can-do-what) |
+| On 30 December 2026: SIA is mainly used on a desktop computer. A phone is for reading and short actions | [Vision](../05_vision/01_ux/EXPERIENCE.md#phone-and-keyboard) |
 | Scripts of value stay on the server | [Artifacts and handoffs](#artifacts-and-handoffs) |
 
 ## Open questions
@@ -115,4 +116,3 @@ Made by Rajesh Verma on 25 December 2026.
 |---|---|---|---|---|
 | 1 | Is the release go/no-go recorded in SIA (REL-01) or in RAM (QLT-05)? | SIA holds the release checklist and its decision; RAM shows it | Rajesh Verma | `21_release` |
 | 2 | Is a formal accessibility target needed, such as WCAG 2.2 AA? | Good practice, not a claim of conformity | Rajesh Verma | The first customer use |
-| 3 | Is SIA mainly used on a desktop computer? | Yes. A phone is for reading and short actions | Rajesh Verma | `05_vision` |
