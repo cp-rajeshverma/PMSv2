@@ -2,7 +2,7 @@
 import { html } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
 import { projectOfNow } from '../../../../02_run/02_code/sia/browser/pages.mjs';
 
-export const ALL = '#/usage';
+const ALL = '#/usage';
 export const PRICES = '#/prices';
 export const usageAddress = (code) => `#/projects/${code}/usage`;
 
