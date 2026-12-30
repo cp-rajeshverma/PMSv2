@@ -1,0 +1,8 @@
+{
+  "code": "RULE-USE-11",
+  "message": "There is a model with this name already: claude-opus-5-6.",
+  "fields": {
+    "model": "There is a model with this name already."
+  },
+  "request": "k3f9-000127"
+}

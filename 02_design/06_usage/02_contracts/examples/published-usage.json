@@ -1,0 +1,97 @@
+{
+  "entries": [
+    {
+      "from": "2026-12-10T05:01:00Z",
+      "to": "2026-12-10T05:09:00Z",
+      "run": "RUN-002",
+      "stage": 0,
+      "text": "Vision chunk A drafted",
+      "use_case": "Vision",
+      "model": "Claude Opus 5.6",
+      "source": "estimated",
+      "tokens": 2269,
+      "cost": 25076,
+      "session": 1
+    },
+    {
+      "from": "2026-12-19T09:05:00Z",
+      "to": "2026-12-19T09:12:00Z",
+      "run": "RUN-003",
+      "stage": 0,
+      "text": "Asked what is missing in the vision",
+      "use_case": "Vision",
+      "model": "Claude Opus 5.6",
+      "source": "estimated",
+      "tokens": 1992,
+      "cost": 11536,
+      "session": 2
+    },
+    {
+      "from": "2026-12-19T10:10:00Z",
+      "to": "2026-12-19T10:15:00Z",
+      "run": "RUN-003",
+      "stage": 0,
+      "text": "Vision chunk A drafted",
+      "use_case": "Vision",
+      "model": "",
+      "source": "estimated",
+      "tokens": 2042,
+      "cost": null,
+      "session": 2
+    },
+    {
+      "from": "2026-12-19T11:20:00Z",
+      "to": "2026-12-19T11:25:00Z",
+      "run": "RUN-003",
+      "stage": 0,
+      "text": "Vision chunk B drafted",
+      "use_case": "Vision",
+      "model": "Claude Opus 5.6",
+      "source": "estimated",
+      "tokens": 3269,
+      "cost": 45076,
+      "session": 3
+    },
+    {
+      "from": "2026-12-24T18:59:18Z",
+      "to": "2026-12-25T05:52:31Z",
+      "run": null,
+      "stage": 0,
+      "text": "Survey of reference repo, BMad fit check and first step-by-step plan",
+      "use_case": "Platform roadmap",
+      "model": "Claude Opus 5.6",
+      "source": "measured",
+      "tokens": 638181,
+      "cost": 1276300,
+      "session": 4
+    },
+    {
+      "from": "2026-12-24T19:00:25Z",
+      "to": "2026-12-25T05:52:31Z",
+      "run": null,
+      "stage": 0,
+      "text": "Survey of reference repo, BMad fit check and first step-by-step plan",
+      "use_case": "Platform roadmap",
+      "model": "Claude Haiku 5.5",
+      "source": "measured",
+      "tokens": 119096,
+      "cost": 10300,
+      "session": 4
+    }
+  ],
+  "other_runs": {
+    "runs": 1,
+    "measured": {
+      "entries": 0,
+      "tokens": 0,
+      "cost": 0,
+      "without_price": 0
+    },
+    "estimated": {
+      "entries": 1,
+      "tokens": 2269,
+      "cost": 25076,
+      "without_price": 0
+    }
+  }
+}

@@ -1,0 +1,221 @@
+{
+  "data": [
+    {
+      "from": "2026-12-19T11:20:00Z",
+      "to": "2026-12-19T11:25:00Z",
+      "by": "Rajesh V",
+      "run": {
+        "run": "RUN-003",
+        "status": "active"
+      },
+      "stage": 0,
+      "type": "Draft",
+      "subtype": "Chunk B",
+      "text": "Vision chunk B drafted",
+      "use_case": "Vision",
+      "model": "Claude Opus 5.6",
+      "source": "estimated",
+      "requests": 1,
+      "tokens": {
+        "input": 1269,
+        "cache_write": 0,
+        "cache_read": 0,
+        "output": 2000
+      },
+      "total": 3269,
+      "estimate": {
+        "prompt_characters": 3424,
+        "answer_characters": 5400,
+        "characters_per_token": "2.7"
+      },
+      "cost": {
+        "amount": 45076,
+        "text": "$0.05"
+      },
+      "rates": {
+        "input": "4",
+        "output": "20"
+      },
+      "note": ""
+    },
+    {
+      "from": "2026-12-19T10:10:00Z",
+      "to": "2026-12-19T10:15:00Z",
+      "by": "Rajesh V",
+      "run": {
+        "run": "RUN-003",
+        "status": "active"
+      },
+      "stage": 0,
+      "type": "Draft",
+      "subtype": "Chunk A",
+      "text": "Vision chunk A drafted",
+      "use_case": "Vision",
+      "model": null,
+      "source": "estimated",
+      "requests": 1,
+      "tokens": {
+        "input": 1142,
+        "cache_write": 0,
+        "cache_read": 0,
+        "output": 900
+      },
+      "total": 2042,
+      "estimate": {
+        "prompt_characters": 3424,
+        "answer_characters": 2700,
+        "characters_per_token": "3"
+      },
+      "cost": null,
+      "rates": null,
+      "note": ""
+    },
+    {
+      "from": "2026-12-19T09:05:00Z",
+      "to": "2026-12-19T09:12:00Z",
+      "by": "Rajesh V",
+      "run": {
+        "run": "RUN-003",
+        "status": "active"
+      },
+      "stage": 0,
+      "type": "Questions",
+      "subtype": "What is missing",
+      "text": "Asked what is missing in the vision",
+      "use_case": "Vision",
+      "model": "Claude Opus 5.6",
+      "source": "estimated",
+      "requests": 1,
+      "tokens": {
+        "input": 1769,
+        "cache_write": 0,
+        "cache_read": 0,
+        "output": 223
+      },
+      "total": 1992,
+      "estimate": {
+        "prompt_characters": 4774,
+        "answer_characters": 600,
+        "characters_per_token": "2.7"
+      },
+      "cost": {
+        "amount": 11536,
+        "text": "$0.01"
+      },
+      "rates": {
+        "input": "4",
+        "output": "20"
+      },
+      "note": ""
+    }
+  ],
+  "sum": {
+    "entries": 3,
+    "tokens": 7303,
+    "tokens_estimated": 7303,
+    "cost": {
+      "amount": 56612,
+      "text": "$0.06"
+    },
+    "cost_estimated": {
+      "amount": 56612,
+      "text": "$0.06"
+    },
+    "without_price": 1
+  },
+  "runs": [
+    {
+      "run": {
+        "run": "RUN-003",
+        "status": "active"
+      },
+      "sum": {
+        "entries": 3,
+        "tokens": 7303,
+        "tokens_estimated": 7303,
+        "cost": {
+          "amount": 56612,
+          "text": "$0.06"
+        },
+        "cost_estimated": {
+          "amount": 56612,
+          "text": "$0.06"
+        },
+        "without_price": 1
+      }
+    },
+    {
+      "run": {
+        "run": "RUN-002",
+        "status": "deleted"
+      },
+      "sum": {
+        "entries": 1,
+        "tokens": 2269,
+        "tokens_estimated": 2269,
+        "cost": {
+          "amount": 25076,
+          "text": "$0.03"
+        },
+        "cost_estimated": {
+          "amount": 25076,
+          "text": "$0.03"
+        },
+        "without_price": 0
+      }
+    },
+    {
+      "run": {
+        "run": "RUN-001",
+        "status": "inactive"
+      },
+      "sum": {
+        "entries": 1,
+        "tokens": 2269,
+        "tokens_estimated": 2269,
+        "cost": {
+          "amount": 25076,
+          "text": "$0.03"
+        },
+        "cost_estimated": {
+          "amount": 25076,
+          "text": "$0.03"
+        },
+        "without_price": 0
+      }
+    },
+    {
+      "run": null,
+      "sum": {
+        "entries": 2,
+        "tokens": 757277,
+        "tokens_estimated": 0,
+        "cost": {
+          "amount": 1286600,
+          "text": "$1.29"
+        },
+        "cost_estimated": null,
+        "without_price": 0
+      }
+    }
+  ],
+  "stages": [
+    {
+      "stage": 0,
+      "name": "Initiation & Governance"
+    }
+  ],
+  "filters": {
+    "run": "RUN-003",
+    "stage": null,
+    "source": "estimated"
+  },
+  "page": 1,
+  "pages": 1,
+  "all": 7,
+  "can": {
+    "platform": {
+      "ok": true
+    }
+  }
+}

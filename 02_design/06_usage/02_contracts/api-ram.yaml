@@ -1,0 +1,97 @@
+openapi: 3.1.0
+x-only: ram
+info:
+  title: RAM, usage
+  version: 0.1.0
+  description: >-
+    Contract of the capability 06_usage in RAM. Only reading, from what SIA published last. Every route needs a signed-in
+    person who may see tokens and cost (RULE-USE-19), otherwise 403. No answer names a person (RULE-USE-20).
+servers:
+  - url: /api/v1
+security:
+  - session: []
+paths:
+  /projects/{code}/usage:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+    get:
+      operationId: readPublishedUsage
+      summary: The sums of a project, and by stage and outcome
+      x-feature: usage.read
+      responses:
+        '200': { description: The sums, content: { application/json: { schema: { $ref: '#/components/schemas/PublishedUsageAnswer' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /projects/{code}/usage/sessions:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+    get:
+      operationId: listUsageSessions
+      summary: The sessions of a project, newest first, 20 on a page
+      x-feature: usage.read
+      parameters:
+        - { name: page, in: query, description: A number after the last page gives the last page, schema: { type: integer, minimum: 1, maximum: 1000000, default: 1 } }
+      responses:
+        '200': { description: One page of the sessions, content: { application/json: { schema: { $ref: '#/components/schemas/SessionsAnswer' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: __Host-ram_session }
+  parameters:
+    Code: { name: code, in: path, required: true, schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' } }
+  responses:
+    Error: { description: 'What is wrong, in plain words', content: { application/json: { schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Error' } } } }
+  schemas:
+    PublishedUsageAnswer:
+      type: object
+      additionalProperties: false
+      required: [data, notices]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [state, published, sum, sessions, stages, other_runs]
+          properties:
+            state: { enum: [shown, not_published, no_usage], description: 'not_published: nothing of this project. no_usage: the last publish has none, for example because an earlier version of SIA wrote it' }
+            published: { anyOf: [{ type: object, additionalProperties: false, required: [run, at], properties: { run: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/RunCode' }, at: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' } } }, { type: 'null' }], description: 'Which run RAM shows, and when it was published. Null: nothing yet' }
+            sum: { $ref: 'common.yaml#/components/schemas/Sum', description: Of the whole project }
+            sessions: { type: integer, minimum: 0 }
+            stages:
+              type: array
+              description: Only stages with usage, in their order
+              items:
+                type: object
+                additionalProperties: false
+                required: [stage, name, sum, outcomes]
+                properties:
+                  stage: { $ref: 'common.yaml#/components/schemas/Stage' }
+                  name: { type: string }
+                  sum: { $ref: 'common.yaml#/components/schemas/Sum' }
+                  outcomes: { type: array, minItems: 1, description: 'The largest first', items: { type: object, additionalProperties: false, required: [name, sum], properties: { name: { type: [string, 'null'], description: 'Null: not stated' }, sum: { $ref: 'common.yaml#/components/schemas/Sum' } } } }
+            other_runs: { anyOf: [{ type: object, additionalProperties: false, required: [runs, sum], properties: { runs: { type: integer, minimum: 1 }, sum: { $ref: 'common.yaml#/components/schemas/Sum' } } }, { type: 'null' }], description: 'Runs that were never published. They are in "sum", and in no stage' }
+        notices: { $ref: '../../07_dashboard/02_contracts/api.yaml#/components/schemas/Notices' }
+    SessionsAnswer:
+      type: object
+      additionalProperties: false
+      required: [data, page, pages, total]
+      properties:
+        data:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            additionalProperties: false
+            required: [from, to, run, outcomes, activities, models, sum]
+            properties:
+              from: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
+              to: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
+              run: { anyOf: [{ $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/RunCode' }, { type: 'null' }] }
+              outcomes: { type: array, items: { type: string }, description: 'Each once. Empty: not stated' }
+              activities: { type: array, minItems: 1, items: { type: string }, description: 'What was done, in its order. Each text once' }
+              models: { type: array, items: { type: string }, description: 'Each once. Empty: not stated' }
+              sum: { $ref: 'common.yaml#/components/schemas/Sum' }
+        page: { type: integer, minimum: 1 }
+        pages: { type: integer, minimum: 1 }
+        total: { type: integer, minimum: 0 }

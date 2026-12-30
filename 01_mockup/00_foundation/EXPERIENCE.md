@@ -1,7 +1,7 @@
 ---
 name: SIARAM
 status: final
-updated: 2026-12-29
+updated: 2026-12-30
 sources:
   - ../../docs/feature-list.md
 ---
@@ -62,6 +62,7 @@ Both applications have the same frame (GEN-12):
 | Stage 7 | Release checklist | `21_release` |
 | Stage 8 | Go-live checklist; change requests | `22_operation` |
 | Configuration | Project setup | `01_project` |
+| | Model prices (internal roles only) | `06_usage` |
 | | Templates; compliance packs; models and routing; rubrics and metrics | `08_configuration` |
 | | People and roles | `04_user-access` |
 
@@ -133,7 +134,7 @@ Plain words for people who may not be technical. No exclamation marks, no apolog
 - Name things by what they are: run, chunk, document, revision, stage, gate.
 - A button keeps the same words in the page, the dialog and the message that follows.
 - Dates read "25 Dec 2026". Times use 24 hours.
-- RAM may be shown to customers, so its labels do not name AI tools. In SIA the check of drafts (GEN-07) is a project setting.
+- RAM may be shown to customers, so its labels do not name AI tools. The usage page does, because customers never see it. In SIA the check of drafts (GEN-07) is a project setting.
 
 ## Status Vocabulary
 
@@ -151,6 +152,7 @@ One list for both applications. A screen does not invent another word.
 | Gate | Awaiting decision, Go, No-go |
 | Check of a draft | Blocking, Warning, Passed |
 | Metric without a value | Not measured yet |
+| Usage | Measured, Estimated. Without a price: No price |
 
 Scores can carry two extra tags: "out of date" when the document changed after the score, and "unconfirmed" until a person confirms it.
 

@@ -1,0 +1,262 @@
+openapi: 3.1.0
+x-only: sia
+info:
+  title: SIA, usage
+  version: 0.1.0
+  description: >-
+    Contract of the capability 06_usage in SIA. Answers have `data` and `can`. An example of every answer is in `examples/`.
+    Every route needs a signed-in person who may see tokens and cost (RULE-USE-19): beside the feature the service asks
+    `seesCost`, and refuses with 403 `not_allowed`. Entries are made by the service, never by a request of their own.
+servers:
+  - url: /api/v1
+security:
+  - session: []
+paths:
+  /projects/{code}/usage:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+    get:
+      operationId: listUsage
+      summary: The usage of one project, newest first, 50 entries on a page, with the sums of what the filters leave
+      x-feature: usage.read
+      parameters:
+        - { name: run, in: query, description: 'RUN-003, or "none" for entries that are not from a run. A run without entries is ignored', schema: { type: string, pattern: '^(RUN-[0-9]{3,}|none)$' } }
+        - { name: stage, in: query, description: A stage without entries is ignored, schema: { $ref: 'common.yaml#/components/schemas/Stage' } }
+        - { name: source, in: query, schema: { $ref: 'common.yaml#/components/schemas/Source' } }
+        - { name: page, in: query, description: A number after the last page gives the last page, schema: { type: integer, minimum: 1, maximum: 1000000, default: 1 } }
+      responses:
+        '200': { description: One page of the entries, content: { application/json: { schema: { $ref: '#/components/schemas/UsageAnswer' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /usage/projects:
+    get:
+      operationId: listProjectUsage
+      summary: The sum of every project, with its customer. For platform admins
+      x-feature: usage.read_platform
+      responses:
+        '200': { description: 'Every project that has usage, by customer and title', content: { application/json: { schema: { $ref: '#/components/schemas/ProjectsAnswer' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+  /usage/models:
+    get:
+      operationId: listModels
+      summary: The price list, with earlier prices
+      x-feature: price.read
+      responses:
+        '200': { $ref: '#/components/responses/Models' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: addModel
+      summary: Add a model with its first price
+      x-feature: price.update
+      parameters:
+        - { $ref: '../../04_user-access/02_contracts/api.yaml#/components/parameters/RequestKey' }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AddModel' } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Models' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /usage/models/{model}:
+    parameters:
+      - { name: model, in: path, required: true, schema: { $ref: '#/components/schemas/ModelCode' } }
+    put:
+      operationId: updateModel
+      summary: Change what belongs to a model. Another price gets the next number and counts from now on
+      x-feature: price.update
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/UpdateModel' } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Models' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: __Host-sia_session }
+  parameters:
+    Code: { name: code, in: path, required: true, schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' } }
+  responses:
+    Models: { description: The price list, content: { application/json: { schema: { $ref: '#/components/schemas/ModelsAnswer' } } } }
+    Error: { description: 'What is wrong, in plain words', content: { application/json: { schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Error' } } } }
+  schemas:
+    ModelCode: { type: string, pattern: '^[a-z0-9][a-z0-9.-]{0,79}$', x-text: 'Enter the name that the provider uses in its API, for example claude-opus-5-6.' }
+    Name: { type: string, minLength: 1, maxLength: 40, x-text: 'Enter a name with up to 40 characters.' }
+    Dollars: { type: string, pattern: '^[0-9]{1,4}(\.[0-9]{1,6})?$', x-text: 'Enter US dollars for a million tokens, for example 4 or 0.125.', description: 'A text, so nothing is lost on the way. 0.125 is stored as 125000 millionths' }
+    DollarsOrNone: { anyOf: [{ $ref: '#/components/schemas/Dollars' }, { type: 'null' }], x-text: 'Enter US dollars for a million tokens, for example 0.2, or leave the field empty.' }
+    CharactersPerToken: { type: string, pattern: '^([1-9]|1[0-9])(\.[0-9])?$|^20(\.0)?$', x-text: 'Enter a number from 1 to 20, with one decimal place at most. For example 2.7.' }
+    Rates:
+      type: object
+      additionalProperties: false
+      description: US dollars for a million tokens
+      required: [input, output, cache_read, cache_write_5m, cache_write_1h]
+      properties:
+        input: { $ref: '#/components/schemas/Dollars' }
+        output: { $ref: '#/components/schemas/Dollars' }
+        cache_read: { $ref: '#/components/schemas/DollarsOrNone' }
+        cache_write_5m: { $ref: '#/components/schemas/DollarsOrNone', description: Kept for 5 minutes }
+        cache_write_1h: { $ref: '#/components/schemas/DollarsOrNone', description: Kept for 1 hour }
+    LongPrompt:
+      type: object
+      additionalProperties: false
+      required: [over, rates]
+      properties:
+        over: { type: integer, minimum: 1, maximum: 100000000, x-text: 'Enter a whole number of tokens, for example 100000.', description: These rates count for a prompt with more tokens than this }
+        rates: { $ref: '#/components/schemas/Rates' }
+    Price:
+      type: object
+      additionalProperties: false
+      required: [rates, long_prompt]
+      properties:
+        rates: { $ref: '#/components/schemas/Rates' }
+        long_prompt: { anyOf: [{ $ref: '#/components/schemas/LongPrompt' }, { type: 'null' }] }
+    SavedPrice:
+      type: object
+      additionalProperties: false
+      required: [number, since, by, rates, long_prompt]
+      properties:
+        number: { type: integer, minimum: 1 }
+        since: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
+        by: { type: [string, 'null'], description: 'Null: it came with SIA' }
+        rates: { $ref: '#/components/schemas/Rates' }
+        long_prompt: { anyOf: [{ $ref: '#/components/schemas/LongPrompt' }, { type: 'null' }] }
+    AddModel:
+      type: object
+      additionalProperties: false
+      required: [model, provider, name, model_version, characters_per_token, price]
+      properties:
+        model: { $ref: '#/components/schemas/ModelCode' }
+        provider: { $ref: '#/components/schemas/Name' }
+        name: { $ref: '#/components/schemas/Name' }
+        model_version: { type: string, maxLength: 20, description: Empty when the model has none }
+        characters_per_token: { $ref: '#/components/schemas/CharactersPerToken' }
+        price: { $ref: '#/components/schemas/Price' }
+    UpdateModel:
+      type: object
+      additionalProperties: false
+      required: [version, offered, characters_per_token, price]
+      properties:
+        version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }
+        offered: { type: boolean, description: 'False: nobody can choose it any more. Its entries and prices stay' }
+        characters_per_token: { $ref: '#/components/schemas/CharactersPerToken' }
+        price: { $ref: '#/components/schemas/Price' }
+    ModelsAnswer:
+      type: object
+      additionalProperties: false
+      required: [data, can]
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [model, provider, name, model_version, offered, characters_per_token, version, price, earlier]
+            properties:
+              model: { $ref: '#/components/schemas/ModelCode' }
+              provider: { type: string }
+              name: { type: string }
+              model_version: { type: string }
+              offered: { type: boolean }
+              characters_per_token: { type: string }
+              version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }
+              price: { $ref: '#/components/schemas/SavedPrice' }
+              earlier: { type: array, description: The newest first, items: { $ref: '#/components/schemas/SavedPrice' } }
+        can: { type: object, additionalProperties: false, required: [update], properties: { update: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' } } }
+    Entry:
+      type: object
+      additionalProperties: false
+      required: [from, to, by, run, stage, type, subtype, text, use_case, model, source, requests, tokens, total, estimate, cost, rates, note]
+      properties:
+        from: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
+        to: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
+        by: { type: [string, 'null'], description: 'Null: loaded from the token log' }
+        run: { anyOf: [{ $ref: '#/components/schemas/RunOfEntry' }, { type: 'null' }], description: 'Null: not from a run' }
+        stage: { $ref: 'common.yaml#/components/schemas/Stage' }
+        type: { type: string }
+        subtype: { type: string }
+        text: { type: string }
+        use_case: { type: string, description: 'The outcome. Empty: not stated' }
+        model: { type: [string, 'null'], description: 'Claude Opus 5.6. Null: not stated' }
+        source: { $ref: 'common.yaml#/components/schemas/Source' }
+        requests: { type: integer, minimum: 1 }
+        tokens:
+          type: object
+          additionalProperties: false
+          required: [input, cache_write, cache_read, output]
+          properties:
+            input: { $ref: 'common.yaml#/components/schemas/Tokens' }
+            cache_write: { $ref: 'common.yaml#/components/schemas/Tokens' }
+            cache_read: { $ref: 'common.yaml#/components/schemas/Tokens' }
+            output: { $ref: 'common.yaml#/components/schemas/Tokens' }
+        total: { $ref: 'common.yaml#/components/schemas/Tokens' }
+        estimate:
+          description: 'What an estimate was calculated from. Null: measured'
+          anyOf:
+            - type: 'null'
+            - type: object
+              additionalProperties: false
+              required: [prompt_characters, answer_characters, characters_per_token]
+              properties:
+                prompt_characters: { type: integer, minimum: 1 }
+                answer_characters: { type: integer, minimum: 1 }
+                characters_per_token: { type: string, description: 'As it was then: 2.7' }
+        cost: { $ref: 'common.yaml#/components/schemas/CostOrNone' }
+        rates: { anyOf: [{ type: object, additionalProperties: false, required: [input, output], properties: { input: { $ref: '#/components/schemas/Dollars' }, output: { $ref: '#/components/schemas/Dollars' } } }, { type: 'null' }], description: 'What the cost was calculated with. Null: no price, or the cost came with the token log' }
+        note: { type: string, description: Only from the token log }
+    RunOfEntry:
+      type: object
+      additionalProperties: false
+      required: [run, status]
+      properties:
+        run: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/RunCode' }
+        status: { enum: [active, inactive, deleted], description: Only a run that is not deleted is a link }
+    UsageAnswer:
+      type: object
+      additionalProperties: false
+      required: [data, sum, runs, stages, filters, page, pages, all, can]
+      properties:
+        data: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/Entry' } }
+        sum: { $ref: 'common.yaml#/components/schemas/Sum', description: Of everything that the filters leave }
+        runs:
+          type: array
+          description: 'Without the filters: every run with entries, the newest first, and last what is not from a run'
+          items:
+            type: object
+            additionalProperties: false
+            required: [run, sum]
+            properties:
+              run: { anyOf: [{ $ref: '#/components/schemas/RunOfEntry' }, { type: 'null' }] }
+              sum: { $ref: 'common.yaml#/components/schemas/Sum' }
+        stages: { type: array, description: 'Without the filters: the stages that have entries', items: { type: object, additionalProperties: false, required: [stage, name], properties: { stage: { $ref: 'common.yaml#/components/schemas/Stage' }, name: { type: string } } } }
+        filters:
+          type: object
+          additionalProperties: false
+          description: Which filters were used
+          required: [run, stage, source]
+          properties:
+            run: { type: [string, 'null'] }
+            stage: { anyOf: [{ $ref: 'common.yaml#/components/schemas/Stage' }, { type: 'null' }] }
+            source: { anyOf: [{ $ref: 'common.yaml#/components/schemas/Source' }, { type: 'null' }] }
+        page: { type: integer, minimum: 1 }
+        pages: { type: integer, minimum: 1 }
+        all: { type: integer, minimum: 0, description: Entries of the project without the filters }
+        can: { type: object, additionalProperties: false, required: [platform], properties: { platform: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed', description: Whether this person sees all projects } } }
+    ProjectsAnswer:
+      type: object
+      additionalProperties: false
+      required: [data, sum]
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [project, title, customer, archived, sum]
+            properties:
+              project: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' }
+              title: { type: string }
+              customer: { type: [string, 'null'], description: 'Null: the project names no customer yet' }
+              archived: { type: boolean }
+              sum: { $ref: 'common.yaml#/components/schemas/Sum' }
+        sum: { $ref: 'common.yaml#/components/schemas/Sum' }

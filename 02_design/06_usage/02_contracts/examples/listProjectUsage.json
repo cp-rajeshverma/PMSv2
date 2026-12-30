@@ -1,0 +1,52 @@
+{
+  "data": [
+    {
+      "project": "SDC",
+      "title": "Software Development Center",
+      "customer": "AISMITH",
+      "archived": false,
+      "sum": {
+        "entries": 1,
+        "tokens": 2042,
+        "tokens_estimated": 2042,
+        "cost": null,
+        "cost_estimated": null,
+        "without_price": 1
+      }
+    },
+    {
+      "project": "SIARAM",
+      "title": "AI SDLC Pipe Platform",
+      "customer": "SOFTSMITH",
+      "archived": false,
+      "sum": {
+        "entries": 7,
+        "tokens": 769118,
+        "tokens_estimated": 11841,
+        "cost": {
+          "amount": 1393364,
+          "text": "$1.39"
+        },
+        "cost_estimated": {
+          "amount": 106764,
+          "text": "$0.11"
+        },
+        "without_price": 1
+      }
+    }
+  ],
+  "sum": {
+    "entries": 8,
+    "tokens": 771160,
+    "tokens_estimated": 13883,
+    "cost": {
+      "amount": 1393364,
+      "text": "$1.39"
+    },
+    "cost_estimated": {
+      "amount": 106764,
+      "text": "$0.11"
+    },
+    "without_price": 2
+  }
+}

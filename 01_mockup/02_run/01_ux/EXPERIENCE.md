@@ -97,6 +97,7 @@ What needs another capability comes with it, for example "Open in RAM", the noti
 - "Hide chunks with the same text" leaves the differences. A document without any then says "Every chunk has the same text."
 - A part of the configuration that a run does not have says "Not recorded".
 - With the same run twice in the address the page says "Nothing to compare".
+- "Usage" reads as on the page of the run, for example "7,303 tokens, $0.06, estimated", see [usage](../../06_usage/01_ux/EXPERIENCE.md#words).
 - Scores are not here. They belong to RAM.
 - Nothing can be changed or copied from one run to the other on this page.
 

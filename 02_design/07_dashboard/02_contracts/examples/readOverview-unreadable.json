@@ -1,0 +1,20 @@
+{
+  "data": {
+    "project": "SIARAM",
+    "title": "AI SDLC Pipe Platform",
+    "customer": "SOFTSMITH",
+    "published": {
+      "run": "RUN-003",
+      "purpose": "BRD with one use case per chunk",
+      "started_at": "2026-12-18T03:35:00Z",
+      "at": "2026-12-24T13:00:00Z",
+      "by": "Rajesh V"
+    }
+  },
+  "notices": [
+    {
+      "kind": "bad",
+      "text": "Newer records cannot be read. They use format 2, and this RAM reads format 1. Update RAM, or publish again from a matching SIA. You see what was published before."
+    }
+  ]
+}

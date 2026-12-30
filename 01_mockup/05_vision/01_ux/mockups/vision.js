@@ -48,7 +48,7 @@
   ];
   const next = c => CHUNKS[CHUNKS.findIndex(x => x[0] === c) + 1]?.[0];
 
-  window.VisionScreens = function ({ common, retry, runs, activity, render, sample, current }) {
+  window.VisionScreens = function ({ usage, common, retry, runs, activity, render, sample, current }) {
     let answers = { ...SAMPLE }, rows = ROWS(), growth = '15', at = 0, savedAs = REV;
     let step = 'ready', missing = 'ready', known = 2, draftText = null, draftOf = '';
     let open = [{ id: 'OQ-001', text: 'By when does a chunk have to be approved?', from: 'Chunk B', now: 'Within one day', blocks: 'Target of OBJ-01', owner: 'Ravi Menon, product owner', done: false }, { id: 'OQ-002', text: 'Do reviewers need the pages in Hindi?', from: 'Chunk C', now: 'Not known yet', blocks: '', owner: '', done: false }];
@@ -153,8 +153,9 @@
     const promptCard = (size, extra) => `<section class="card"><h2>1. Prompt</h2><div class="row" style="margin-bottom:12px"><span class="tag num">${size} characters</span>${extra}</div>
       <div class="row"><button class="primary" id="copy">Copy prompt</button><span class="small muted">Run it in the assistant of your choice. What you copy leaves SIA, so use only an assistant that your company allows.</span></div>
       <details style="margin-top:12px"><summary>Read the prompt</summary><textarea readonly aria-label="Prompt" style="margin-top:8px">You write one part of the vision document of an application, from the answers of a person who may have no technical knowledge. (The filled-in prompt appears here.)</textarea></details></section>`;
-    const answerCard = shown => `<section class="card"><h2>2. Answer</h2><div class="field"><label for="ans">Whole answer</label><textarea id="ans" aria-describedby="ansh">${shown ? esc(`${START}\n…\n=== SIA END ===`) : ''}</textarea><span id="ansh" class="hint">Use the copy button of the code block, and paste everything from the first line to the last.</span></div><button id="read">Read the answer</button></section>`;
+    const answerCard = shown => `<section class="card"><h2>2. Answer</h2><div class="field"><label for="ans">Whole answer</label><textarea id="ans" aria-describedby="ansh">${shown ? esc(`${START}\n…\n=== SIA END ===`) : ''}</textarea><span id="ansh" class="hint">Use the copy button of the code block, and paste everything from the first line to the last.</span></div>${usage.choice()}<button id="read">Read the answer</button></section>`;
     const promptEvents = (v, done) => {
+      usage.choiceEvents(v);
       on(v, '#copy', () => toast('Prompt copied.'));
       on(v, '#read', () => {
         const a = v.querySelector('#ans'), h = v.querySelector('#ansh');

@@ -227,7 +227,7 @@ These times are from the tables before 28 December. The indexes are the same, so
 2. Activity in SIA: list, filters, pages, whole platform; latest entries on the run page (`ofRun` is built, with story 26).
 3. History for RAM without commits: freeze, contract, import, page in RAM.
 4. Commits.
-5. Working sessions, with `06_usage`.
+5. Working sessions, from the entries of `06_usage`. They need step 3.
 
 ## Decisions
 
@@ -251,6 +251,8 @@ On 28 December 2026:
 | The activity log has no triggers either. The service alone protects its entries | [Writing](#writing) |
 
 With it: new names and columns of the tables, and features instead of roles.
+
+Changed on 30 December 2026, as decided by Rajesh Verma with `06_usage`: working sessions come after step 3, and what the activity service of RAM [accepts](../../07_dashboard/01_solution/solution.md#signing-in-to-ram) from modules that both applications share.
 
 ## Open questions
 

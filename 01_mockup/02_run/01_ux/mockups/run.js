@@ -11,7 +11,7 @@
   const data = { 'AI SDLC Pipe Platform': {
     last: 3,
     runs: [
-      { id: 'RUN-003', purpose: 'BRD with one use case per chunk', status: 'Active', started: '18 Dec 2026', by: 'Rajesh V', tokens: 412000, cost: 3.1,
+      { id: 'RUN-003', purpose: 'BRD with one use case per chunk', status: 'Active', started: '18 Dec 2026', by: 'Rajesh V',
         conf: { profile: 'r0.1, saved 30 Nov 2026', packs: 'DPDP', models: 'r0.2' },
         docs: [vision('r0.4', [V, V, V, V, V]),
           ['Journeys and screens', 'SIARAM-UXJ-PROJECT', 'r0.2', [['UJ-01', 'Set up a project', V], ['UJ-02', 'Archive a project', V]], '#/journeys'],
@@ -19,12 +19,12 @@
         text: { 'Vision A': VISION_A, 'Vision B': 'Success: a chunk is drafted, checked and approved within a day.', 'Vision C': 'Business analysts, architects, reviewers, platform admins.', 'Vision D': '50 people, 50 projects, 20 runs for each project.', 'Vision E': 'Risks: model cost, and answers that look right but are not.',
           'Journeys and screens UJ-01': '1. Enter the title. 2. Choose the domain and the packs. 3. Send it for approval.', 'Journeys and screens UJ-02': '1. Select Archive project. 2. Its run is deactivated. 3. Its records stay.',
           'BRD A': 'Scope: setting up, approving and archiving projects.', 'BRD B': 'A project admin can save an idea with only a title and a code.', 'BRD C': 'A project admin can archive a finished project.' } },
-      { id: 'RUN-002', purpose: 'Second try with shorter journeys', status: 'Inactive', started: '9 Dec 2026', by: 'Rajesh V', tokens: 268000, cost: 1.95,
+      { id: 'RUN-002', purpose: 'Second try with shorter journeys', status: 'Inactive', started: '9 Dec 2026', by: 'Rajesh V',
         conf: { profile: 'r0.1, saved 30 Nov 2026', packs: 'DPDP', models: 'r0.1' },
         docs: [vision('r0.3', [V, V, V, V, V]), ['Journeys and screens', 'SIARAM-UXJ-PROJECT', 'r0.1', [['UJ-01', 'Set up a project', 'In review'], ['UJ-02', 'Archive a project', 'Draft']], '#/journeys']],
         text: { 'Vision A': VISION_A, 'Vision B': 'Success: every requirement has a test.', 'Vision C': 'Business analysts, architects, reviewers, platform admins.', 'Vision D': '50 people, 10 projects.', 'Vision E': 'Risks: model cost.',
           'Journeys and screens UJ-01': '1. Enter the title and the customer. 2. Send it for approval.', 'Journeys and screens UJ-02': '1. Select Archive project. 2. Its run is deactivated.' } },
-      { id: 'RUN-001', purpose: 'First attempt from the original idea', status: 'Inactive', started: '1 Dec 2026', by: 'Rajesh V', tokens: 74000, cost: 0.52,
+      { id: 'RUN-001', purpose: 'First attempt from the original idea', status: 'Inactive', started: '1 Dec 2026', by: 'Rajesh V',
         conf: { profile: 'r0.1, saved 30 Nov 2026', packs: 'DPDP', models: 'r0.1' },
         docs: [vision('r0.1', [V, V, 'Draft', 'Not started', 'Not started'])],
         text: { 'Vision A': 'A dashboard that shows the state of a project.', 'Vision B': 'Success: every requirement has a test.', 'Vision C': 'Project admins and reviewers.' } }
@@ -37,7 +37,7 @@
   const done = r => chunksOf(r).filter(c => c[2] === V).length;
   const progress = r => chunksOf(r).length ? `${done(r)} of ${chunksOf(r).length}` : 'None yet';
 
-  window.RunScreens = function ({ activity, common, retry, ram, gateNote, now, render, asMember, sample }) {
+  window.RunScreens = function ({ usage, activity, common, retry, ram, gateNote, now, render, asMember, sample }) {
     let P;
     const use = name => { P = data[name] = data[name] || { last: 0, runs: [], published: null }; };
     use(sample);
@@ -89,7 +89,7 @@
         onConfirm: (f, d) => {
           const purpose = f.get('purpose').trim();
           if (!purpose) { const i = d.querySelector('#purpose'), h = d.querySelector('#ph'); i.setAttribute('aria-invalid', 'true'); h.className = 'fail'; h.textContent = 'Say what the run is for.'; i.focus(); return false; }
-          const r = { id: 'RUN-' + String(++P.last).padStart(3, '0'), purpose, status: 'Active', started: today, by: 'Rajesh V', tokens: 0, cost: 0, conf: now(), docs: [], text: {} };
+          const r = { id: 'RUN-' + String(++P.last).padStart(3, '0'), purpose, status: 'Active', started: today, by: 'Rajesh V', conf: now(), docs: [], text: {} };
           if (old) { old.status = 'Inactive'; log(old, 'deactivated the run'); }
           P.runs.unshift(r); log(r, 'started the run'); populated();
           again(`${r.id} started. Publish it to show it in RAM.`);
@@ -121,7 +121,7 @@
       page.html = `${on ? gateNote(st) : `<div class="note info"><div><b>This run is not active.</b> Its documents can be read, not changed.${out ? ' RAM still shows it until another run is published.' : ''}</div></div>`}
         ${st === 'Publish failed' && on ? `<div class="note bad" role="alert"><div><b>${id} was not published.</b> The records could not be written. ${P.published ? `RAM still shows ${P.published.run} from ${P.published.at}.` : 'RAM shows nothing yet.'}</div><button data-again>Try again</button></div>` : ''}
         ${on && changed.length ? '<div class="note warn"><div><b>The configuration changed after this run started.</b> New prompts use the latest one. Saved drafts keep what they were built with.</div></div>' : ''}
-        <div class="card"><dl class="kv"><dt>Status</dt><dd>${badge(r.status)}</dd><dt>Started</dt><dd>${r.started}, by ${esc(r.by)}</dd><dt>Chunks validated</dt><dd class="num">${docs.length ? progress(r) : 'None yet'}</dd><dt>Last published</dt><dd id="pub">${pub}</dd></dl></div>
+        <div class="card"><dl class="kv"><dt>Status</dt><dd>${badge(r.status)}</dd><dt>Started</dt><dd>${r.started}, by ${esc(r.by)}</dd><dt>Chunks validated</dt><dd class="num">${docs.length ? progress(r) : 'None yet'}</dd>${usage.hidden(st) ? '' : `<dt>Usage</dt><dd class="num">${usage.fact(id)}</dd>`}<dt>Last published</dt><dd id="pub">${pub}</dd></dl></div>
         ${docs.length ? docs.map(([type, code, rev, chunks, href]) => `<section class="card"><h2>${type} <span class="tag mono">${code}</span> <span class="tag">${rev}</span> <a class="small" href="#/runs/${id}/read/${code}">Read<span class="sr"> ${type} of ${id}</span></a></h2><div class="chunks">${chunks.map(c => chunk(c, href)).join('')}</div></section>`).join('')
           : state(on ? { title: 'No documents yet', text: 'Documents appear here once the first draft is saved. The vision canvas is the first step.', action: '<a class="btn primary" href="#/vision">Open the vision canvas</a>' } : { title: 'No documents in this run', text: 'Nothing was saved in it.' })}
         <section class="card"><h2>Configuration</h2><div class="scroll"><table><thead><tr><th>Part</th><th>When the run started</th><th>Now</th><th>Result</th></tr></thead><tbody>${PARTS.map(([k, n]) => `<tr><td>${n}</td><td>${esc(r.conf[k])}</td><td>${esc(conf[k])}</td><td>${conf[k] === r.conf[k] ? '<span class="muted">Same</span>' : '<b>Changed</b>'}</td></tr>`).join('')}</tbody></table></div></section>
@@ -163,8 +163,8 @@
       const page = { crumbs: ['Work', ['Runs', '#/runs'], 'Compare'], title: `Compare ${x} and ${y}`, intro: 'Nothing is changed here.', after: compareEvents };
       page.html = common(st === 'Empty' ? '' : st, 'The comparison');
       if (page.html) return page;
-      const cost = r => r.tokens ? `${r.tokens.toLocaleString('en-GB')} tokens, $${r.cost.toFixed(2)}` : 'Not measured yet';
-      const facts = [['Purpose', r => esc(r.purpose)], ['Status', r => badge(r.status) + (inRam(r) ? ' <span class="tag">In RAM</span>' : '')], ['Started', r => r.started], ['Documents', r => r.docs.length], ['Chunks validated', progress], ['Usage', cost], ...PARTS.map(([k, n]) => [n, r => esc(r.conf[k])])];
+      const cost = r => usage.fact(r.id);
+      const facts = [['Purpose', r => esc(r.purpose)], ['Status', r => badge(r.status) + (inRam(r) ? ' <span class="tag">In RAM</span>' : '')], ['Started', r => r.started], ['Documents', r => r.docs.length], ['Chunks validated', progress], ...(usage.hidden(st) ? [] : [['Usage', cost]]), ...PARTS.map(([k, n]) => [n, r => esc(r.conf[k])])];
       const types = [...new Set([...a.docs, ...b.docs].map(d => d[0]))];
       let same = 0, different = 0, only = 0;
       const docs = types.map(type => {

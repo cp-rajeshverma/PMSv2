@@ -1,0 +1,18 @@
+{
+  "data": {
+    "state": "not_published",
+    "published": null,
+    "sum": {
+      "entries": 0,
+      "tokens": 0,
+      "tokens_estimated": 0,
+      "cost": null,
+      "cost_estimated": null,
+      "without_price": 0
+    },
+    "sessions": 0,
+    "stages": [],
+    "other_runs": null
+  },
+  "notices": []
+}
