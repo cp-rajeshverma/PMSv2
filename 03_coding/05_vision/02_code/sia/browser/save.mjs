@@ -3,7 +3,7 @@ import { ask } from '../../../../00_foundation/02_code/packages/browser/api.mjs'
 import { html, show } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
 import { say } from '../../../../00_foundation/02_code/packages/browser/message.mjs';
 import { isUnclear, textOfRefusal } from '../../../../02_run/02_code/sia/browser/pages.mjs';
-import { canvasOf, changedKeys, keep } from './canvas.mjs';
+import { canvasOf, changedKeys, keep, withoutTyped } from './canvas.mjs';
 import { apiOf, listOf, readVision } from './places.mjs';
 import { bodyOf, marksOf, placesOfFields, problemsIn } from './typed.mjs';
 
@@ -74,12 +74,16 @@ export async function sendAnswers(work, as = 'update') {
     const { revision } = answer.data;
     const isNext = canvas.seen !== null && revision !== canvas.seen.revision;
     say(`Answers saved ${isNext ? 'as' : 'in'} ${revision}.`);
-    if (isShown()) replace(canvasOf({ code, run, answer, text }), { focus: `[data-save="${as}"]` });
+    if (isShown()) replace(withoutTyped({ ...canvas, ...answer }), { focus: `[data-save="${as}"]` });
   } catch (error) {
+    if (!isShown()) throw error; // the person has left, and gave the text up
     if (error.status === 401 || error.code === 'other_person') throw stays(error);
     if (isUnclear(error)) {
-      canvas.sent = changed; // nobody knows whether it is saved
-      if (isShown()) keep(canvas);
+      // Nobody knows whether it is saved.
+      canvas.sent = changed;
+      const rows = canvas.values.rows.filter(({ key }) => changed.includes(key));
+      canvas.sentRows = [...canvas.sentRows, ...structuredClone(rows)];
+      keep(canvas);
       throw stays(error);
     }
     const places = placesOfFields(error.fields ?? {}, body);
@@ -97,13 +101,13 @@ function showWrong({ id, go }, wrong) {
 
 /** The server said no, so the page shows something else than the server has: the run, the role or the answers of now. */
 async function showNow({ canvas, isShown, replace }, error) {
-  const { code, run, text, values, base, seen, sent } = canvas;
+  const { code, run, text, values, base, seen, sent, sentRows, gone } = canvas;
   const answer = await readVision(code, run).catch(() => {
     throw stays(error);
   });
   if (!isShown()) return;
   const isConflict = error.code === 'changed';
-  const next = canvasOf({ code, run, answer, text, typed: { values, base, seen, sent } });
+  const next = canvasOf({ code, run, answer, text, typed: { values, base, seen, sent, sentRows, gone } });
   if (next.isSavedAlready) say('Your text is saved already.');
   if (isConflict && next.differs) next.message = textOfRefusal(error);
   replace(next, isConflict ? {} : { problem: error.message });

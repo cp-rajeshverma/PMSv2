@@ -2,25 +2,34 @@
 // chooses. Also for text that comes back after somebody else has saved.
 import { html } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
-import { keep } from './canvas.mjs';
+import { allParts, hasGone, keep } from './canvas.mjs';
 import { listOf } from './places.mjs';
-import { namesOf, valuesOf } from './typed.mjs';
+import { differentCells, valuesOf } from './typed.mjs';
 
 const startsLarge = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
-export function conflictCard({ data, can, saved, values, differs, message }) {
+export function conflictCard(canvas) {
+  const { data, can, saved, values, differs, gone, message } = canvas;
   const [first, ...others] = (message ?? whySaved(data)).split(/(?<=\.) /);
-  const names = namesOf(differs);
+  const names = allParts(canvas);
   const isOne = names.length === 1 && names[0] !== 'the volumes';
   return html`<section class="card" aria-labelledby="differs">
     <div class="note warn" role="alert"><div><b>${first}</b> ${others.join(' ')} ${startsLarge(listOf(names))} ${isOne ? 'differs' : 'differ'}. Your text is still here.</div></div>
     <h2 id="differs">What differs</h2>
     <div class="scroll" tabindex="0" role="region" aria-labelledby="differs" data-differs><table>
       <thead><tr><th scope="col">Answer</th><th scope="col">Saved</th><th scope="col">Your text</th></tr></thead>
-      <tbody>${differs.map((key) => rowOf(key, { data, saved, values }))}</tbody></table></div>
+      <tbody>${differs.map((key) => rowOf(key, { data, saved, values }))}${Object.entries(gone).map(goneRow)}</tbody></table></div>
+    ${hasGone(canvas) && html`<p class="under" data-no-place>${noPlaceText(gone)}</p>`}
     <div class="row under"><button type="button" data-use-saved>Use the saved version</button>
       ${can.save.ok && html`<button type="button" class="primary" data-keep-mine>Keep my text</button>`}</div>
     ${!can.save.ok && html`<p class="small muted under">${can.save.why} Your text stays in this browser for 7 days.</p>`}</section>`;
+}
+const goneRow = ([id, { text, question }]) =>
+  html`<tr><th scope="row">${id} ${question}</th><td>${REMOVED}</td><td>${text}</td></tr>`;
+/** Also for the notice that stays afterwards. */
+export function noPlaceText(gone) {
+  const ids = Object.keys(gone);
+  return `${listOf(ids)} ${ids.length === 1 ? 'was' : 'were'} removed, so your text cannot be saved there any more. Copy your text to another place if you still need it.`;
 }
 /** Text from the store, after a reload. */
 const whySaved = ({ saved, revision }) =>
@@ -51,14 +60,13 @@ function partOf(key, { data, saved, values }) {
   }
   const [one, other] = [saved, values].map(({ rows }) => rows.find((row) => row.key === key));
   const { id, what } = one ?? other;
-  return [`${id ?? 'New row'} ${what}`, ...differentCells(one, other)];
+  return [`${id ?? 'New row'} ${what}`, ...cellsOf(one, other)];
 }
 const COLUMNS = { what: 'What', who: 'Who or which', normal: 'Normal', busiest: 'Busiest', when: 'When is it busiest' };
 /** Only the cells that differ, because the others say nothing. */
-function differentCells(one, other) {
-  const names = Object.keys(COLUMNS).filter((name) =>
-    one && other ? one[name] !== other[name] : (one ?? other)[name],
-  );
+function cellsOf(one, other) {
+  const different = one && other && differentCells(one, other);
+  const names = Object.keys(COLUMNS).filter((name) => (different ? different.includes(name) : (one ?? other)[name]));
   const cells = (row) => {
     if (row) return names.map((name) => `${COLUMNS[name]}: ${row[name] || 'empty'}`).join('\n');
     return other?.id === null ? NOT_THERE : REMOVED;
@@ -74,7 +82,7 @@ export function startConflict(view, canvas, showNext) {
   const chosen = { ...canvas, differs: undefined, message: undefined };
   view.querySelector('[data-use-saved]').onclick = () => {
     text.drop();
-    showNext({ ...chosen, values: saved });
+    showNext({ ...chosen, values: saved, gone: {} }); // the person has seen all of it above
   };
   const mine = view.querySelector('[data-keep-mine]');
   if (!mine) return;

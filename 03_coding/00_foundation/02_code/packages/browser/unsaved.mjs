@@ -43,7 +43,7 @@ export function textOf(item) {
       Object.assign(text, { isUnsaved, mayWait: false });
       open = text;
     },
-    /** With every change. name: how a person knows it. */
+    /** With every change. name: how a person knows it. Empty when nobody typed it: then signing out does not ask about it. */
     keep(name, value) {
       const now = keepText(person, item, { name, value });
       isCurrent = now !== undefined;
@@ -89,7 +89,7 @@ export const leaving = {
 /** For signing out: the names of everything that this person has not saved, also in other tabs. */
 export function unsavedNames() {
   const names = keptTexts(person).map(({ name }) => name);
-  return open?.isUnsaved && !open.isStored() ? [...names, open.name] : names;
+  return (open?.isUnsaved && !open.isStored() ? [...names, open.name] : names).filter(Boolean);
 }
 export function forgetUnsaved() {
   if (open) open.isUnsaved = false;

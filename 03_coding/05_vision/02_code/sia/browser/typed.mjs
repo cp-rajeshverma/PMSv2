@@ -23,7 +23,8 @@ export function growthOf(text) {
   return typed !== undefined && Number(typed) <= 500 ? Number(typed) : undefined;
 }
 
-/* ---- Values: { answers: { Q01: { text, does_not_apply } }, rows, growth, later: { 'LA-01': { text, removed } } } ---- */
+// Values: { answers: { Q01: { text, does_not_apply, question } }, rows, growth, later: { 'LA-01': { text, removed, question } } }.
+// question: its words, so that a typed text can still be shown with them when the question is gone.
 const typedFigure = (figure) => (figure === null ? '' : String(figure));
 
 /** What is saved, in the form in which a person changes it. Figures stay as they are typed, also wrong ones. */
@@ -31,14 +32,14 @@ export const valuesOf = ({ steps, volumes, growth, later }) => ({
   answers: Object.fromEntries(
     steps
       .flatMap(({ questions }) => questions)
-      .map(({ id, answer, does_not_apply }) => [id, { text: answer, does_not_apply }]),
+      .map(({ id, text: question, answer, does_not_apply }) => [id, { text: answer, does_not_apply, question }]),
   ),
   rows: volumes.map(({ id, what, who, normal, busiest, when }) => ({
     ...{ key: id, id, what, who, when },
     ...{ normal: typedFigure(normal), busiest: typedFigure(busiest) },
   })),
   growth: String(growth),
-  later: Object.fromEntries(later.map(({ id, answer }) => [id, { text: answer, removed: false }])),
+  later: Object.fromEntries(later.map(({ id, question, answer }) => [id, { text: answer, removed: false, question }])),
 });
 /** A row that SIA does not know yet. It gets its number with the save (RULE-VIS-10). */
 export const newRow = () => ({
@@ -58,15 +59,23 @@ const areValues = (values) =>
   isText(values.growth) &&
   Object.values(values.later ?? { none: 0 }).every(isEntry('removed'));
 /** What is stored in the browser can be of another version of this page. */
-export const isTyped = (typed) => areValues(typed?.values) && areValues(typed.base) && Array.isArray(typed.sent);
+export const isTyped = (typed) =>
+  areValues(typed?.values) &&
+  areValues(typed.base) &&
+  Array.isArray(typed.sent) &&
+  (typed.sentRows ?? []).every(isRow) &&
+  Object.values(typed.gone ?? {}).every(({ text }) => isText(text));
 
 const isOfRow = (key) => /^(?:VOL|new)-/.test(key);
 
 /* ---- Comparing ---- */
 const lookOfAnswer = ({ text, does_not_apply }) => (does_not_apply ? 'none' : `text ${lookOfText(text)}`);
 const lookOfFigure = (text) => figureOf(text) ?? text.trim();
-const lookOfRow = ({ what, who, normal, busiest, when }) =>
-  JSON.stringify([...[what, who, when].map(lookOfText), ...[normal, busiest].map(lookOfFigure)]);
+const CELLS = { what: lookOfText, who: lookOfText, when: lookOfText, normal: lookOfFigure, busiest: lookOfFigure };
+/** The names of the cells that differ. */
+export const differentCells = (one, other) =>
+  Object.keys(CELLS).filter((name) => CELLS[name](one[name]) !== CELLS[name](other[name]));
+const lookOfRow = (row) => JSON.stringify(Object.entries(CELLS).map(([name, lookOf]) => lookOf(row[name])));
 const lookOfLater = ({ text, removed }) => (removed ? 'removed' : `text ${lookOfText(text)}`);
 const looksOf = ({ answers, rows, growth, later }) => ({
   ...Object.fromEntries(Object.entries(answers).map(([id, one]) => [id, lookOfAnswer(one)])),
@@ -91,34 +100,79 @@ export const changedIn = ({ values, base, sent }) => [...new Set([...differences
 
 /**
  * What a person typed, on top of what is saved now. What the person did not touch follows the saved one: otherwise it would
- * take back what somebody else saved (AD-9).
+ * take back what somebody else saved (AD-9). typed: { values, base, sent, sentRows }, see changedIn. sentRows: the rows as
+ * they were in a save without an answer.
  */
 export function mergedOnto(saved, typed) {
-  const { values, base } = typed;
-  const changed = changedIn(typed);
+  const { values, base, sent, sentRows } = withNumbers(saved, typed);
+  const changed = changedIn({ values, base, sent });
   const isMine = (key) => changed.includes(key);
   const choose = (part) =>
     Object.fromEntries(Object.entries(saved[part]).map(([id, one]) => [id, (isMine(id) && values[part][id]) || one]));
   return {
     answers: choose('answers'),
-    rows: mergedRows(saved, { values, base, isMine }),
+    rows: mergedRows(saved, { values, base, sentRows, isMine }),
     growth: isMine('growth') ? values.growth : saved.growth,
     later: choose('later'),
   };
 }
-function mergedRows(saved, { values, base, isMine }) {
-  const mine = new Map(values.rows.map((row) => [row.key, row]));
-  const has = (rows, key) => rows.some((row) => row.key === key);
+
+/**
+ * Typed texts whose question is not there any more, because somebody removed it or the library did: { 'LA-01': { text,
+ * question } }. They can never be saved there, and only the person decides that they are not needed (BR-VIS-03).
+ */
+export function goneIn(saved, typed) {
+  const changed = changedIn(typed);
+  const { answers, later } = typed.values;
+  const isLost = ([id, { text, removed, does_not_apply }]) =>
+    !(id in saved.answers || id in saved.later) &&
+    changed.includes(id) &&
+    !removed &&
+    !does_not_apply &&
+    lookOfText(text) !== '';
+  const lost = [...Object.entries(answers), ...Object.entries(later)].filter(isLost);
+  return Object.fromEntries(lost.map(([id, { text, question = '' }]) => [id, { text, question }]));
+}
+
+/** A new row whose save had no answer is there already, with its number. From then on it is that row, also when it changed. */
+function withNumbers(saved, { values, base, sent, sentRows = [] }) {
+  const known = base.rows.map(({ key }) => key);
+  const numbers = new Map(); // by the key of the new row
+  const asSent = [];
+  for (const { id, ...row } of saved.rows.filter(({ key }) => !known.includes(key))) {
+    const found = [...sentRows, ...values.rows].find(
+      (one) => one.id === null && !numbers.has(one.key) && lookOfRow(one) === lookOfRow(row),
+    );
+    if (!found) continue; // of somebody else
+    numbers.set(found.key, id);
+    asSent.push({ ...found, key: id, id });
+  }
+  const numbered = (row) => {
+    const id = numbers.get(row.key);
+    return id ? { ...row, key: id, id } : row;
+  };
+  return {
+    values: { ...values, rows: values.rows.map(numbered) },
+    base: { ...base, rows: [...base.rows, ...asSent] },
+    sent: sent.map((key) => numbers.get(key) ?? key),
+    sentRows: sentRows.filter(({ key }) => !numbers.has(key)),
+  };
+}
+
+function mergedRows(saved, { values, base, sentRows, isMine }) {
+  const [mine, before, now] = [values, base, saved].map(({ rows }) => new Map(rows.map((row) => [row.key, row])));
   const kept = saved.rows.flatMap((row) => {
-    if (!isMine(row.key)) return [row];
-    return mine.has(row.key) ? [mine.get(row.key)] : []; // removed by this person
+    const was = before.get(row.key);
+    if (!was) return [row]; // of somebody else
+    const own = mine.get(row.key);
+    if (!own) return []; // removed by this person
+    const versions = [own, ...sentRows.filter(({ key }) => key === row.key)];
+    const touched = versions.flatMap((one) => differentCells(one, was));
+    return [{ ...row, ...Object.fromEntries(touched.map((name) => [name, own[name]])) }];
   });
   // Changed by this person, and removed by somebody else.
-  const gone = values.rows.filter(({ id, key }) => id !== null && isMine(key) && !has(saved.rows, key));
-  // A new row whose save had no answer is there already, with its number.
-  const added = saved.rows.filter(({ key }) => !has(base.rows, key)).map(lookOfRow);
-  const fresh = values.rows.filter((row) => row.id === null && !added.includes(lookOfRow(row)));
-  return [...kept, ...gone, ...fresh];
+  const gone = values.rows.filter(({ id, key }) => id !== null && isMine(key) && !now.has(key));
+  return [...kept, ...gone, ...values.rows.filter(({ id }) => id === null)];
 }
 
 /* ---- For the person ---- */
@@ -145,7 +199,9 @@ export function marksOf({ steps, volume_marks, later }, keys) {
 /* ---- Saving ---- */
 const tooLong = (text, most) =>
   [...text].length > most ? `This has more than ${most.toLocaleString('en-US')} characters.` : undefined;
-export const problemOfAnswer = ({ text }) => tooLong(text, LONGEST.answer);
+/** The text before "Does not apply" is only on the page, so it stops nothing. */
+export const problemOfAnswer = ({ text, does_not_apply }) =>
+  does_not_apply ? undefined : tooLong(text, LONGEST.answer);
 export const problemOfFigure = (text) => {
   if (figureOf(text) !== undefined) return undefined;
   return /^[\d ,]{13,}$/.test(text.trim())

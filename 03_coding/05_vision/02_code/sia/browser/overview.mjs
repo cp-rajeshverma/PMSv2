@@ -6,7 +6,7 @@ import { badge } from '../../../../00_foundation/02_code/packages/browser/status
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
 import { askApproved } from '../../../../01_project/02_code/sia/browser/pages.mjs';
 import { askFirst, notFound } from '../../../../02_run/02_code/sia/browser/pages.mjs';
-import { answersText, canvasOf, unsavedParts } from './canvas.mjs';
+import { allParts, answersText, canvasOf, hasGone, placeOfPart } from './canvas.mjs';
 import { apiOf, CANVAS, crumbsOf, listOf, missingAddress, noticesOf, questionAddress, readVision } from './places.mjs';
 
 /** problem: what the server said to an action. The page shows it above everything as it is now. */
@@ -38,7 +38,7 @@ function openedPage(code, answer, problem) {
     after(view, showPage) {
       const reload = (refused) => showPage(overviewPage(code, run, refused));
       // What was typed is not on this page, so leaving it loses nothing.
-      text.open({ isUnsaved: unsavedParts(canvas).length > 0 });
+      text.open({ isUnsaved: allParts(canvas).length > 0 });
       text.mayWait = true;
       const discard = view.querySelector('[data-discard]');
       if (discard)
@@ -56,19 +56,14 @@ function openedPage(code, answer, problem) {
 const nextQuestion = ({ steps, progress }) => progress.missing[0] ?? steps[0].questions[0].id;
 
 const unsavedNotice = ({ code, run }, canvas) => {
-  const parts = unsavedParts(canvas);
+  const parts = allParts(canvas);
   return (
     parts.length > 0 &&
     html`<div class="note info" data-back><div><b>Some of your text is not saved yet.</b> It is from ${timeOf(canvas.text.earlier.at)}: ${listOf(parts)}.</div>
       <a class="btn" href="${questionAddress(code, run, placeOfPart(parts[0], canvas.data))}">Open the questions</a>
-      <button type="button" data-discard>Discard</button></div>`
+      ${/* a text that can only be copied has to be seen first */ !hasGone(canvas) && html`<button type="button" data-discard>Discard</button>`}</div>`
   );
 };
-const placeOfPart = (part, { later }) => {
-  if (/^Q/.test(part)) return part;
-  return /^LA-/.test(part) && later.length > 0 ? 'later' : 'volumes';
-};
-
 /* ---- Before the first save ---- */
 const noAnswers = ({ code, run }, { data, can }) => html`<div class="state"><h2>No answers yet</h2>
   <p>There are ${data.progress.questions} questions in ${data.steps.length} steps. You do not have to answer them all at once, and no technical knowledge is needed.</p>

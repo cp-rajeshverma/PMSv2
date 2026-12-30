@@ -1,14 +1,27 @@
 // The questions of the vision canvas, one at a time, with the table of volumes and what was answered later. All of them
 // are one text for the save pair: moving between them saves nothing and asks nothing.
 import { askOnce } from '../../../../00_foundation/02_code/packages/browser/api.mjs';
-import { noticeOf, noticePlace, startForm } from '../../../../00_foundation/02_code/packages/browser/form.mjs';
+import { field, noticeOf, noticePlace, startForm } from '../../../../00_foundation/02_code/packages/browser/form.mjs';
 import { html, show } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
 import { loadPage } from '../../../../00_foundation/02_code/packages/browser/load.mjs';
 import { badge } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
 import { notFound } from '../../../../02_run/02_code/sia/browser/pages.mjs';
-import { answersText, canvasOf, isAnswered, isFixed, keep, openText, placesOf, unsavedParts } from './canvas.mjs';
-import { conflictCard, startConflict } from './conflict.mjs';
+import {
+  allParts,
+  answersText,
+  canvasOf,
+  hasGone,
+  isAnswered,
+  isFixed,
+  keep,
+  openText,
+  placeOfPart,
+  placesOf,
+  unsavedParts,
+  withoutTyped,
+} from './canvas.mjs';
+import { conflictCard, noPlaceText, startConflict } from './conflict.mjs';
 import { laterCard, startLater } from './later.mjs';
 import {
   apiOf,
@@ -36,12 +49,19 @@ export const questionsPage = (code, run, place) =>
       const text = answersText(code, run); // read now, because another tab can have changed it while the page was loading
       const { value: typed, at: backAt } = text.earlier ?? {};
       const canvas = canvasOf({ code, run, answer, text, typed, backAt });
-      const wanted = place ?? placesOf(canvas.data)[0]?.id;
+      const wanted = placeFor(canvas, place);
       const page = placePage(canvas, wanted);
-      return place || !wanted ? page : { ...page, after: withAddress(canvas, wanted, page.after) };
+      return place === wanted || !wanted ? page : { ...page, after: withAddress(canvas, wanted, page.after) };
     },
     failed: notFound(code, 'run'),
   });
+/** An address whose place is gone, for example with the last later answer, leads to what the person typed. */
+function placeFor(canvas, place) {
+  const places = placesOf(canvas.data).map(({ id }) => id);
+  if (!place) return places[0];
+  const [part] = allParts(canvas);
+  return places.length > 0 && !places.includes(place) && part ? placeOfPart(part, canvas.data) : place;
+}
 const withAddress =
   ({ code, run }, place, after) =>
   (view, showPage) => {
@@ -66,7 +86,7 @@ function placePage(canvas, id, { problem, fields } = {}) {
   const place = places[at];
   return {
     ...page,
-    content: html`${above}${canvas.differs ? conflictCard(canvas) : backNotice(canvas)}
+    content: html`${above}${canvas.differs ? conflictCard(canvas) : html`${backNotice(canvas)}${goneCard(canvas)}`}
       ${stepsCard(canvas, places, at)}<form novalidate>${cardOf(canvas, place, moves(canvas, places, at))}
       ${noticePlace}<div data-save-pair>${savePair(canvas)}</div></form>`,
     after(view, showPage) {
@@ -74,7 +94,8 @@ function placePage(canvas, id, { problem, fields } = {}) {
       const work = workOf(view, showPage, { canvas, id });
       startMoving(view, work);
       startConflict(view, canvas, (next) => showPage(placePage(next, id)));
-      startDiscard(view, canvas, () => showPage(placePage(savedOnly(canvas), id)));
+      startDiscard(view, () => showPage(placePage(withoutTyped(canvas), id)));
+      startGone(view, canvas, () => showPage(placePage(canvas, id)));
       const form = startForm(view, { send: (_values, button) => sendAnswers(work, button?.dataset.save) });
       START[place.id]?.(view, { ...work, form });
       if (place.question) startAnswer(view, { ...work, form, question: place.question });
@@ -86,11 +107,9 @@ function placePage(canvas, id, { problem, fields } = {}) {
 }
 const START = { volumes: startVolumes, later: startLater };
 
-/** The same answers without what was typed. */
-const savedOnly = ({ code, run, data, can, text }) => canvasOf({ code, run, answer: { data, can }, text });
-
 /** What the parts of a page need: go to another place, tell about a change, and show other answers. */
 const workOf = (view, showPage, { canvas, id }) => {
+  const form = view.querySelector('form'); // of this page: the next one has another in the same place
   /**
    * more: see placePage. focus: a selector. The frame puts the keyboard on the title, which is right after "Next", but not
    * after a save or when something is wrong in a field.
@@ -103,8 +122,8 @@ const workOf = (view, showPage, { canvas, id }) => {
   return {
     ...{ view, canvas, id },
     /** Sending: nothing can be typed, and the answers of now are on their way. */
-    isBusy: () => view.querySelector('form').hasAttribute('aria-busy'),
-    isShown: () => view.querySelector('form')?.isConnected === true,
+    isBusy: () => form.hasAttribute('aria-busy'),
+    isShown: () => form.isConnected,
     go(next, more) {
       history.replaceState(history.state, '', questionAddress(canvas.code, canvas.run, next));
       scrollTo(0, 0);
@@ -243,15 +262,42 @@ function startAnswer(view, { canvas, question, form, go, changed, isBusy }) {
 /* ---- Text from before ---- */
 const backNotice = (canvas) =>
   canvas.backAt &&
+  unsavedParts(canvas).length > 0 &&
   html`<div class="note info" data-back><div><b>Your text from ${timeOf(canvas.backAt)} is back.</b> It is not saved yet: ${listOf(unsavedParts(canvas))}.</div>
     <button type="button" data-discard>Discard</button></div>`;
-function startDiscard(view, canvas, showSaved) {
+function startDiscard(view, showSaved) {
   const button = view.querySelector('[data-discard]');
   if (!button) return;
   button.onclick = () => {
-    canvas.text.drop();
     showSaved();
   };
+}
+
+/** Text whose question is gone. It can only be copied, and stays until the person dismisses it. */
+const goneCard = (canvas) =>
+  hasGone(canvas) &&
+  html`<section class="card" data-gone aria-labelledby="gone"><h2 id="gone">Text without a place</h2>
+    <p class="above">${noPlaceText(canvas.gone)}</p>${Object.entries(canvas.gone).map(
+      ([id, { text, question }]) =>
+        html`${field({
+          ...{
+            name: `gone-${id}`,
+            label: question || id,
+            type: 'lines',
+            value: text,
+            autocomplete: 'off',
+            isFixed: true,
+          },
+          hint: id,
+        })}<p class="above"><button type="button" class="quiet danger" data-dismiss="${id}">Remove this text<span class="sr"> ${id}</span></button></p>`,
+    )}</section>`;
+function startGone(view, canvas, showAgain) {
+  for (const button of view.querySelectorAll('[data-dismiss]'))
+    button.onclick = () => {
+      delete canvas.gone[button.dataset.dismiss];
+      keep(canvas);
+      showAgain();
+    };
 }
 
 /* ---- Coming back to the tab ---- */
@@ -270,7 +316,7 @@ function whenLookedAt(view, { canvas, replace, isBusy }) {
     if (!answer || !form.isConnected || isBusy()) return;
     const isOther = answer.data.version !== canvas.data.version || answer.can.save.ok !== canvas.can.save.ok;
     if (!isOther) return;
-    if (unsavedParts(canvas).length === 0) return replace(savedOnly({ ...canvas, ...answer }));
+    if (unsavedParts(canvas).length === 0) return replace(withoutTyped({ ...canvas, ...answer }));
     // What was typed stays on top of the version that it began with. So a save still finds what somebody else saved.
     canvas.can = answer.can;
     canvas.data.notices = answer.data.notices;

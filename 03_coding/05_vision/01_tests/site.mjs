@@ -42,7 +42,8 @@ const SIMULATE = `if (!window.rules) {
     if (rule.how === 'fail') throw new TypeError('gone');
     const answer = await real(address, given);
     if (rule.how === 'lose') throw new TypeError('lost');
-    if (rule.how === 'hold') await new Promise((done) => { window.waiting.push(done); });
+    if (rule.how.startsWith('hold')) await new Promise((done) => { window.waiting.push(done); });
+    if (rule.how === 'hold-and-fail') { setTimeout(() => { window.lost = 1; }, 300); throw new TypeError('lost'); }
     if (rule.how !== 'change' || !answer.ok) return answer;
     const content = await answer.json();
     rule.work(content);
@@ -139,7 +140,7 @@ export async function siteOf(
           return { ...row, normal, busiest };
         }),
       growth: growth ?? data.growth,
-      later: data.later.map(({ id: one, answer }) => ({ id: one, answer })),
+      later: data.later.filter((one) => !drop.includes(one.id)).map(({ id: one, answer }) => ({ id: one, answer })),
     };
     const { status, body: answer } = await send('PUT', '/answers', { by, run, body });
     assert.equal(status, 200, JSON.stringify(answer));

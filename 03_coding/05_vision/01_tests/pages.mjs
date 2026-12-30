@@ -435,6 +435,26 @@ const tests = [
       await goOn(`${VISION}/questions/volumes`, 'Questions');
       await atQuestion('volumes');
       await type('normal-1', '1.5');
+      await place.click('nav [data-go=Q18]');
+      await place.next('Q19');
+      await place.next('Q20');
+      await place.next('later');
+      await type('LA-01', `${long}2`);
+      await saveAs(meera, { drop: ['LA-01'] });
+      await place.click('[data-save=update]');
+      await atQuestion('volumes'); // the wrong figure is said first
+      await type('normal-1', '');
+      await place.click('[data-save=update]');
+      await until("document.querySelector('[data-no-place]') !== null");
+      await wideAndPhone('a conflict with a text that has no place');
+      await place.click('[data-keep-mine]');
+      await until("document.querySelector('[data-gone]') !== null");
+      await wideAndPhone('a text without a place');
+      await place.click('[data-dismiss=LA-01]');
+      await until("document.querySelector('[data-gone]') === null");
+      await goOn(`${VISION}/questions/volumes`, 'Questions');
+      await atQuestion('volumes');
+      await type('normal-1', '1.5');
       await choose('Add a row');
       await wideAndPhone('a wrong figure');
       await saveAs(meera, { answers: { Q01: `${long}2` }, figures: { 'VOL-01': [7, 7] } });

@@ -120,6 +120,10 @@ export const questionPageTests = ({ siteOf }) => {
         await choose('Answer it after all');
         await site.until("document.querySelector('#answer') !== null");
         assert.deepEqual([await typedIn('answer'), await focused()], ['Only for us', 'answer']);
+        // What is not sent cannot be too long.
+        await site.read(
+          "{ const one = document.querySelector('#answer'); one.value = 'x'.repeat(4001); one.dispatchEvent(new Event('input', { bubbles: true })); }",
+        );
         await choose('Does not apply');
         await atQuestion('Q08');
         await save('Answers saved in r0.1.');
