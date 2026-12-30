@@ -123,6 +123,13 @@ const figureText = (text) =>
 
 const isFigure = (value) => value === null || typeof value === 'number';
 const saysText = (text) => (text === '' ? 'nothing' : quoted(text));
+/** Two long texts from shortly before the place where they differ. Otherwise a message would show the same twice. */
+function fromDifference(one, other) {
+  let index = 0;
+  while (index < one.length && one[index] === other[index]) index += 1;
+  const from = index < 60 ? 0 : index - 20;
+  return [one, other].map((text) => (from > 0 && text !== '' ? `…${text.slice(from)}` : text));
+}
 
 /** One table of §10 against what SIA gave. wanted: { columns, rows }. source: where a figure is from. */
 function wrongVolumes(parts, section, wanted, source) {
@@ -164,10 +171,11 @@ function wrongVolumes(parts, section, wanted, source) {
       return row.flatMap((value, index) => {
         const [says, typed] = [cleanLine(cells[index]), cleanLine(String(value ?? ''))];
         if ((isFigure(value) ? figureText(says) : says) === typed) return [];
-        const given = isFigure(value) ? `${typed} ${source}` : `${quoted(typed)} was typed`;
+        const [wrong, wantedText] = fromDifference(says, typed);
+        const given = isFigure(value) ? `${typed} ${source}` : `${quoted(wantedText)} was typed`;
         const right = typed === '' ? 'nothing was typed' : given;
         return [
-          `${id}, ${wanted.columns[index]} in section ${section}: the draft says ${saysText(says)}, and ${right}.`,
+          `${id}, ${wanted.columns[index]} in section ${section}: the draft says ${saysText(wrong)}, and ${right}.`,
         ];
       });
     }),

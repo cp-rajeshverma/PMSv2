@@ -1,5 +1,5 @@
 // What stage 1 gets from the vision (BR-VIS-11, RULE-VIS-26). It is read each time and never copied, so it is always of now.
-import { documentOf, statesOf, textIn } from './draft.mjs';
+import { documentOf, draftIn, NOT_STARTED, statusIn } from './draft.mjs';
 import { tablesOf, withRows } from './named.mjs';
 import { contentIn, GROWTH, NOT_LOADED_NOTICE } from './read.mjs';
 import * as store from './store.mjs';
@@ -8,13 +8,12 @@ import { revisionText, together } from './words.mjs';
 
 const VALIDATED = 'validated';
 const OUTDATED = 'needs_regeneration';
-const NOT_STARTED = 'not_started';
 const chunksText = (codes) => `${codes.length === 1 ? 'Chunk' : 'Chunks'} ${together(codes)}`;
 
 /** How far the chunks are: which are not validated, need regeneration or are missing. parts: with chunk, status and rows. */
 function noticesOf(parts, states) {
   const byChunk = Map.groupBy(parts, ({ chunk }) => chunk);
-  const statusOf = (chunk) => states.get(chunk)?.status ?? NOT_STARTED;
+  const statusOf = (chunk) => statusIn(states, chunk);
   const codesWith = (isMine) => [...byChunk.keys()].filter((chunk) => isMine(statusOf(chunk)));
   const isAnyValidated = [...states.keys()].some((chunk) => statusOf(chunk) === VALIDATED);
   const waiting = codesWith((status) => ![VALIDATED, OUTDATED, NOT_STARTED].includes(status));
@@ -47,14 +46,14 @@ export const contexts = ({ database, runs, reading }) => ({
     const row = store.findInput(database, place.id);
     const { volumes, growth } = row || loaded ? contentIn(row, loaded?.set) : { volumes: [], growth: GROWTH };
     const template = loaded?.template ?? { chunks: [] };
-    const states = statesOf(runs, { code, run, template });
-    const parts = Object.values(withRows(template.chunks.flatMap(tablesOf), (chunk) => textIn(states, chunk)));
-    const { revision = null } = [...states.values()].find(Boolean) ?? {};
+    const { states, textOf } = draftIn(runs, { code, run, template });
+    const parts = Object.values(withRows(template.chunks.flatMap(tablesOf), textOf));
+    const { revision = null } = [...states.values()][0] ?? {};
     return {
       data: {
         ...{ run, document: documentOf(code), revision },
         parts: parts.map(({ part, title, chunk, columns, rows }) => ({
-          ...{ part, title, chunk, status: states.get(chunk)?.status ?? NOT_STARTED },
+          ...{ part, title, chunk, status: statusIn(states, chunk) },
           ...{ columns, rows: rows ?? [] },
         })),
         volumes: {

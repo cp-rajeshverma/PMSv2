@@ -73,6 +73,15 @@ test('BR-VIS-10: only the file of the current revision has questions, and an ear
   );
 });
 
+test('BR-VIS-10: a file of an earlier revision that is written later has no questions', async (t) => {
+  const { save, runJobs, read: readFile } = await filesOf(t);
+  save('A', 'One', { questions: [WHO] });
+  save('A', 'Two', { as: 'revision' }); // before the job has written the first one
+  await runJobs();
+  assert.equal(readFile(), contentOf(['One', null, null]));
+  assert.match(readFile({ revision: 'r0.2' }), /\n## Open questions\n/);
+});
+
 test('BR-VIS-10, BR-RUN-09: a published run has all questions as they are at that moment, in the form that RAM reads', async (t) => {
   const { save, published, changeQuestion, ofRam, listQuestions, later } = await publishesOf(t);
   const check = new Ajv({ strict: false }).compile(read('open-questions.schema.json'));

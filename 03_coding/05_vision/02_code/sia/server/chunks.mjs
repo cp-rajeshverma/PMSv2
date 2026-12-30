@@ -1,7 +1,16 @@
 // One chunk of the draft: its page (AD-3), and saving its text (BR-VIS-06, RULE-VIS-19, RULE-VIS-20).
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
 import { beginning as beginningOf } from './begin.mjs';
-import { checkDraft, definitionOf, documentOf, inputsNow, statesOf, textIn, whyNoDraft } from './draft.mjs';
+import {
+  checkDraft,
+  definitionOf,
+  documentOf,
+  draftIn,
+  inputsNow,
+  NOT_STARTED,
+  statusIn,
+  whyNoDraft,
+} from './draft.mjs';
 import { chunkOf } from './named.mjs';
 import { changesSince, markOutdated, outdatedByText } from './outdated.mjs';
 import { sectionsIn } from './prompts.mjs';
@@ -11,7 +20,7 @@ import * as store from './store.mjs';
 import { revisionNumber, revisionText } from './words.mjs';
 
 /** Before the first saved chunk there is no document. The first save makes r0.1, whichever button was used. */
-const NEW = { status: 'not_started', reason: '', text: null, locked: false, built_with: null };
+const NEW = { status: NOT_STARTED, reason: '', text: null, locked: false, built_with: null };
 const OLD_PAGE = 'Load the page again.';
 
 const notThere = () => new Refusal(404, 'not_found', 'This chunk does not exist, or you cannot open it.');
@@ -65,21 +74,20 @@ export function chunks({ database, now, access, projects, runs, reading }) {
       ...{ saves: savesOf(state.revision ? state : null), before: null, next: null, notices: place.notices },
       ...more,
     });
+    if (parts && !chunkOf(parts.template, name)) throw notThere();
+    const state = runs.readChunk(code, run, document, name) ?? NEW;
     if (!parts) {
       const none = allowed(why ?? NOT_LOADED);
-      const state = runs.readChunk(code, run, document, name) ?? NEW;
       const notices = [...place.notices, NOT_LOADED_NOTICE];
       return { data: pageOf(state, { notices }), can: { prompt: none, save: none } };
     }
     const { set, template } = parts;
     const chunk = chunkOf(template, name);
-    if (!chunk) throw notThere();
     const content = contentIn(store.findInput(database, place.id), set);
-    const draft = { set, template, content, states: statesOf(runs, { code, run, template }) };
-    const state = draft.states.get(name) ?? NEW;
+    const draft = draftIn(runs, { code, run, set, template, content });
     const index = template.chunks.indexOf(chunk);
     const before = template.chunks[index - 1]?.code;
-    const { status: statusBefore = 'not_started' } = draft.states.get(before) ?? {};
+    const statusBefore = statusIn(draft.states, before);
     const can = allowed(why ?? whyNoDraft(draft, chunk)?.[1]);
     const data = pageOf(state, {
       ...{ title: chunk.title, name: chunk.sections.join(', ') },
@@ -118,7 +126,7 @@ export function chunks({ database, now, access, projects, runs, reading }) {
         const { set, template, saved: content } = state;
         const chunk = chunkOf(template, name);
         if (!chunk) throw notThere();
-        const draft = { set, template, content, states: statesOf(runs, { code, run, template }) };
+        const draft = draftIn(runs, { code, run, set, template, content });
         const why = whyNoDraft(draft, chunk);
         if (why) refuse(...why);
         checkMadeFrom(made_from, state);
@@ -128,6 +136,7 @@ export function chunks({ database, now, access, projects, runs, reading }) {
         const other = open_questions.find(({ section }) => !numbers.includes(section));
         if (other) refuse('unknown_section', `Chunk ${name} has no section ${other.section}. ${OLD_PAGE}`);
 
+        const before = draft.textOf(name); // it is another one after the save
         const where = { run, document: documentOf(code), chunk: name };
         const definition = definitionOf(template);
         const built_with = made_from.configuration;
@@ -139,7 +148,7 @@ export function chunks({ database, now, access, projects, runs, reading }) {
         const questions = open_questions.map(({ question, ...one }) => ({ ...one, text: question }));
         runs.addQuestions(transaction, state.person, code, { ...where, questions });
         keepDraft(transaction, state, name, made_from);
-        const outdated = outdatedByText(template, chunk, textIn(draft.states, name), text); // RULE-VIS-22
+        const outdated = outdatedByText(template, chunk, before, text); // RULE-VIS-22
         markOutdated(transaction, runs, { ...where, code, states: draft.states, outdated });
         return result;
       });

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { laterModules } from '../02_code/sia/server/later-modules.mjs';
 import { deletesOf } from './deleting.mjs';
-import { definitionOf, stageOf } from './stage.mjs';
+import { DOCUMENT, definitionOf, stageOf } from './stage.mjs';
 import { switchesOf } from './switching.mjs';
 
 test('RULE-RUN-07, BR-PRJ-11: a stage says the same about a run as its page, with the reason why nothing can be saved', async (t) => {
@@ -96,4 +96,24 @@ test('BR-RUN-06: a chunk of the active run leads to the page of its stage, and o
   assert.deepEqual(await pages('RUN-001'), all);
   await switched(deactivate, 'RUN-001');
   assert.deepEqual(await pages('RUN-001'), [none, none]);
+});
+
+test('S07-3: a stage gets how far its chunks are without their texts, also of an inactive run', async (t) => {
+  const place = await switchesOf(t, 1);
+  const { runs, started } = place;
+  const { save, set } = stageOf(place);
+  assert.deepEqual(runs.chunkStates('SDC', 'RUN-001', DOCUMENT), []);
+  save('B', 'Goals', { as: 'revision' });
+  set('B', 'needs_regeneration', { by: null, reason: 'Users changed.' });
+  await started('Attempt 2', 'RUN-001');
+  const state = (chunk, version, status, reason) => ({ chunk, revision: 'r0.1', version, status, reason });
+  assert.deepEqual(runs.chunkStates('SDC', 'RUN-001', DOCUMENT), [
+    state('A', 1, 'not_started', ''),
+    state('B', 3, 'needs_regeneration', 'Users changed.'),
+    state('C', 1, 'not_started', ''),
+  ]);
+  const { revision, version, status, reason } = runs.readChunk('SDC', 'RUN-001', DOCUMENT, 'B');
+  assert.deepEqual(runs.chunkStates('SDC', 'RUN-001', DOCUMENT)[1], state('B', version, status, reason));
+  assert.deepEqual([revision, runs.chunkStates('SDC', 'RUN-002', DOCUMENT)], ['r0.1', []]);
+  assert.throws(() => runs.chunkStates('SDC', 'RUN-009', DOCUMENT), { status: 404 });
 });

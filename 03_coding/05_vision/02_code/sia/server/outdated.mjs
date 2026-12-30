@@ -81,7 +81,7 @@ export function outdatedByText(template, chunk, before, after) {
 export function markOutdated(transaction, runs, { code, run, document, states, outdated }) {
   for (const [chunk, reason] of Object.entries(outdated)) {
     const state = states.get(chunk);
-    if (!state || state.text === null || state.status === 'needs_regeneration') continue;
+    if (!state || ['not_started', 'needs_regeneration'].includes(state.status)) continue;
     const given = { run, document, chunk, status: 'needs_regeneration', reason, version: state.version };
     runs.setStatus(transaction, null, code, given);
   }

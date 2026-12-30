@@ -240,6 +240,13 @@ export function saving({ database, now, activity, access, projects, files }) {
     });
   };
 
+  /** Of a page that reads, so in every state. */
+  const runWith = (code, run) => {
+    const found = store.findRun(database, projects.findProject(code).id, runNumber(run));
+    if (!found) throw new Refusal(404, 'not_found', 'This run does not exist, or you cannot open it.');
+    return found;
+  };
+
   return {
     requireActive,
 
@@ -258,11 +265,21 @@ export function saving({ database, now, activity, access, projects, files }) {
       }
     },
 
-    // The next two only read. The check of the route has found the project, and whether this person may read it.
+    // The next three only read. The check of the route has found the project, and whether this person may read it.
 
     /** RULE-RUN-12: what a stage keeps with a prompt that it makes now, and hands back with the text: { profile, packs }. */
     configurationMarks: (code) =>
       Object.fromEntries(partsOf(projects.snapshot(code)).map(({ part, mark }) => [part, mark])),
+
+    /**
+     * How far the chunks of a document are, without their texts (S07-3): [{ chunk, revision: of the document, version, status,
+     * reason }], or an empty list when the run does not have the document yet. Only one that is "not_started" has no text.
+     */
+    chunkStates: (code, run, document) =>
+      documentStore.chunkStates(database, runWith(code, run).id, document).map((row) => ({
+        ...{ chunk: row.code, revision: revisionText(row.revision), version: row.version },
+        ...{ status: row.status, reason: row.status_reason },
+      })),
 
     /**
      * For the page of a stage: { revision, version, status, reason, text, locked: whether the next save starts another
@@ -270,8 +287,7 @@ export function saving({ database, now, activity, access, projects, files }) {
      * there is none yet. Null when the run does not have the document yet. The page hands revision and version back as "seen".
      */
     readChunk(code, run, document, chunk) {
-      const found = store.findRun(database, projects.findProject(code).id, runNumber(run));
-      if (!found) throw new Refusal(404, 'not_found', 'This run does not exist, or you cannot open it.');
+      const found = runWith(code, run);
       const row = documentStore.findChunk(database, { run: found.id, document, chunk });
       if (row) return stateOf(row);
       if (documentStore.hasDocument(database, found.id, document)) throw notThere();

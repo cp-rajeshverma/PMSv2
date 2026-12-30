@@ -24,6 +24,14 @@ export const listChunks = (database, run) =>
     [run],
   );
 
+/** The chunks of one document without their texts, which can be long (S07-3). */
+export const chunkStates = (database, run, document) =>
+  database.all(
+    `SELECT c.code, c.status, c.status_reason, c.version, d.revision FROM document d
+     JOIN document_chunk c ON c.document_id = d.id WHERE d.run_id = ? AND d.code = ? ORDER BY c.position`,
+    [run, document],
+  );
+
 /** One document of a run: { id, code, title, stage, revision }, or undefined. */
 export const findDocument = (database, run, code) =>
   database.get('SELECT id, code, title, stage, revision FROM document WHERE run_id = ? AND code = ?', [run, code]);

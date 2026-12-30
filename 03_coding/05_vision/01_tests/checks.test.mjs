@@ -302,6 +302,25 @@ test('RULE-VIS-16: each cell of both tables has to be as typed or calculated, an
   assert.deepEqual(await find(`${first}${second}`, `${second}${first}`), FINE);
 });
 
+test('RULE-VIS-16: another value in any single cell of the two tables is found, and only there', async (t) => {
+  const { checks } = await draftsOf(t);
+  const lines = TEXTS.D.split('\n');
+  let count = 0;
+  for (const [index, line] of lines.entries()) {
+    if (!line.startsWith('| VOL-')) continue;
+    const cells = line.split('|');
+    // The id is the first cell. Without it the row is another one, which has its own message.
+    for (let place = 2; place < cells.length - 1; place += 1) {
+      const text = lines.with(index, cells.with(place, ' 7 ').join('|')).join('\n');
+      const { blocking } = await checks('D', text);
+      assert.equal(blocking.length, 1, text);
+      assert.ok(blocking[0].startsWith(`${cells[1].trim()}, `), blocking[0]);
+      count += 1;
+    }
+  }
+  assert.equal(count, 5 * 5 + 5 * 6);
+});
+
 test('RULE-VIS-16: signs between thousands make no difference, and a text with "|" or "\\\\" is compared as it was typed', async (t) => {
   const { checks, save, prompt } = await draftsOf(t);
   const rows = [
@@ -323,6 +342,19 @@ test('RULE-VIS-16: signs between thousands make no difference, and a text with "
   // A line that is not protected ends the cell, so the row has one cell more.
   const [text] = (await checks('D', given.replace('Users \\| guests', 'Users | guests'))).blocking;
   assert.match(text, /^VOL-01 in section 10\.1 has 7 cells and not 6\./);
+});
+
+test('RULE-VIS-16: a long text is shown from the place where it differs', async (t) => {
+  const { checks, save, prompt } = await draftsOf(t);
+  const long = 'a word '.repeat(25);
+  await save({ volumes: [row('VOL-01', `${long}and the end`, { normal: 1 })] });
+  const { text } = (await prompt({}, 'D')).body.data;
+  const given = text.slice(text.indexOf('## 10. Volumes'), text.indexOf('<Seasons')).concat('None\n');
+  const { blocking } = await checks('D', given.replace('and the end', 'and no end'));
+  assert.match(
+    blocking[0],
+    /^VOL-01, What in section 10\.1: the draft says "….{10,30} and no end", and "….{10,30} and the end" was typed\.$/,
+  );
 });
 
 test('RULE-VIS-16: without any figure the draft says so, and has no table', async (t) => {
