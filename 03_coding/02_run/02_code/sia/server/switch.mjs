@@ -40,7 +40,8 @@ export function switching({ database, now, activity, access, projects, reading }
   const changed = (run, person) => {
     const by = access.nameOfUser(run.changed_by);
     const who = run.changed_by === person.id ? 'You' : by;
-    const did = run.is_active === 0 ? 'deactivated' : run.version === 1 ? 'started' : 'activated';
+    const switched = run.is_active === 0 ? 'deactivated' : run.version === 1 ? 'started' : 'activated';
+    const did = run.deleted_at === null ? switched : 'deleted';
     return new Refusal(409, 'changed', `${who} ${did} ${runCode(run.number)} in the meantime, so nothing was done.`, {
       changed: { at: run.changed_at, by },
     });

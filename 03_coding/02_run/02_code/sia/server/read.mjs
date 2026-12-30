@@ -3,15 +3,13 @@ import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs'
 import { runCode } from './codes.mjs';
 import { comparedParts, noticesOf, partsOf } from './configuration.mjs';
 import { documentsOf, notValidated, progressOf } from './documents.mjs';
-import { PUBLISH_FEATURE } from './published.mjs';
+import { DELETE_FEATURE, PUBLISH_FEATURE } from './published.mjs';
 import { START_FEATURE } from './start.mjs';
 import * as store from './store.mjs';
 import { runOf, SWITCH_FEATURE, whyNoSwitch } from './switch.mjs';
 
 const allowed = (why) => (why === undefined ? { ok: true } : { ok: false, why });
 
-/** What no story has built yet. Each of these leaves this list with the story that brings it. */
-const NOT_YET = allowed('SIA cannot do this yet.');
 const LATEST = 8; // entries of the activity log, as in the contract
 const ARCHIVED = 'This project is archived. Its runs can be read, and nothing about them changes.';
 const NOT_APPROVED = 'This project is not approved yet. Its first run can start after a platform admin approved it.';
@@ -69,9 +67,12 @@ export function reading({ database, activity, access, projects, published }) {
     const why = whyNot(person, project, code, SWITCH_FEATURE, 'Ask a project admin to activate or deactivate a run.');
     const switchTo = (row, isActive) => allowed(why ?? whyNoSwitch(row, isActive)?.[1]);
     const whyNoPublish = whyNot(person, project, code, PUBLISH_FEATURE, 'Ask a project admin to publish a run.');
+    const whyNoDelete = whyNot(person, project, code, DELETE_FEATURE, 'Ask a project admin to delete a run.');
+    const whyNotDeleted = published.deletionIn(project, code);
     return (row) => ({
       ...{ activate: switchTo(row, 1), deactivate: switchTo(row, 0) },
-      ...{ publish: allowed(whyNoPublish ?? published.whyNot(project, code, row)?.[1]), delete: NOT_YET },
+      publish: allowed(whyNoPublish ?? published.whyNot(project, code, row)?.[1]),
+      delete: allowed(whyNoDelete ?? whyNotDeleted(row)?.[1]),
     });
   };
 

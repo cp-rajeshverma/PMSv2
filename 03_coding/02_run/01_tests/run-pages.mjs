@@ -277,7 +277,10 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
         await said('RUN-002 deactivated.');
         await hasStatus('Inactive');
         assert.equal(await read('document.activeElement.tagName'), 'H1');
-        assert.deepEqual([await buttons(), await notices()], [['Activate RUN-002'], ['No run is active.']]);
+        assert.deepEqual(
+          [await buttons(), await notices()],
+          [['Delete run RUN-002', 'Activate RUN-002'], ['No run is active.']],
+        );
         assert.equal(activeOf(), null);
         const latest = async () => (await texts('[data-activity] li'))[0];
         assert.match(await latest(), new RegExp(`^${TIME} · Rajesh V, Project admin · deactivated the run$`));
@@ -312,7 +315,7 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
         await hasStatus('Inactive');
         await noDialog();
         assert.match(await text('[role=alert][data-problem]'), problem('deactivated RUN-002'));
-        assert.deepEqual(await buttons(), ['Activate RUN-002']);
+        assert.deepEqual(await buttons(), ['Delete run RUN-002', 'Activate RUN-002']);
         assert.equal(await text('#message'), '');
 
         // The page names RUN-001 as the one to replace, and it is not active any more.
@@ -341,7 +344,7 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
         assert.deepEqual(await buttons(), []);
         assert.equal(
           await text('[data-why]'),
-          'Ask a project admin to activate or deactivate a run. Ask a project admin to publish a run.',
+          'Ask a project admin to activate or deactivate a run. Ask a project admin to publish a run. Ask a project admin to delete a run.',
         );
         const said = (await texts('[data-activity] li')).map((line) => line.split(' · ').slice(1).join(', '));
         const [on, off] = ['activated', 'deactivated'].map((what) => `Meera Shah, Project admin, ${what} the run`);
@@ -563,7 +566,7 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
         assert.deepEqual(await publishButtons(), []);
         assert.equal(
           await text('[data-why]'),
-          'Ask a project admin to activate or deactivate a run. Ask a project admin to publish a run.',
+          'Ask a project admin to activate or deactivate a run. Ask a project admin to publish a run. Ask a project admin to delete a run.',
         );
         assert.match(await lastPublished(), /, by Meera Shah · 1 change since$/);
       },

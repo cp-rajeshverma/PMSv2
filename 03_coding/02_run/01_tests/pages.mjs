@@ -1,5 +1,6 @@
 // The pages of runs and the project selector in a real browser, with the real modules of SIA. One file for each browser uses
-// it. The page of one run and reading a document are in run-pages.mjs, and comparing in compare-pages.mjs.
+// it. The page of one run and reading a document are in run-pages.mjs, comparing in compare-pages.mjs, and deleting in
+// delete-pages.mjs.
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { browserTests, CONTRAST, FITS } from '../../00_foundation/01_tests/browser.mjs';
@@ -8,6 +9,7 @@ import { toolsOf } from '../../01_project/01_tests/project-pages.mjs';
 import { freePort } from '../../04_user-access/01_tests/pages.mjs';
 import { cheapHash, PASSWORD } from '../../04_user-access/01_tests/site.mjs';
 import { comparePageTests } from './compare-pages.mjs';
+import { deletePageTests } from './delete-pages.mjs';
 import { treeOf } from './filing.mjs';
 import { runPageTests } from './run-pages.mjs';
 import { stageOf } from './stage.mjs';
@@ -162,8 +164,15 @@ const tests = [
       assert.deepEqual([documents, validated], ['0', 'None yet']);
       const links = "[...document.querySelectorAll('tbody a')].map((one) => one.getAttribute('href'))";
       assert.deepEqual(await read(links), [`${RUNS}/RUN-002`, `${RUNS}/RUN-001`]);
-      assert.deepEqual(await texts('#view button'), ['Compare', 'New run', 'Deactivate RUN-002', 'Activate RUN-001']);
-      assert.equal(await text('[data-notices], [data-why]'), undefined);
+      assert.deepEqual(await texts('#view button'), [
+        'Compare',
+        'New run',
+        'Deactivate RUN-002',
+        'Activate RUN-001',
+        'Delete RUN-001',
+      ]);
+      assert.equal(await text('[data-notices]'), undefined);
+      assert.equal(await text('[data-why]'), 'An active run cannot be deleted.');
 
       // Documents and chunks are counted by the server.
       change((transaction) => {
@@ -334,7 +343,9 @@ const tests = [
       await listed(['RUN-002', 'Attempt 2', INACTIVE], ['RUN-001', 'Attempt 1', INACTIVE]);
       assert.equal(activeOf(), null);
       assert.ok((await text('[data-notices]')).startsWith(NONE_ACTIVE));
-      assert.deepEqual(await texts('#view button'), ['Compare', 'New run', 'Activate RUN-002', 'Activate RUN-001']);
+      assert.deepEqual(await texts('#view button'), [
+        ...['Compare', 'New run', 'Activate RUN-002', 'Delete RUN-002', 'Activate RUN-001', 'Delete RUN-001'],
+      ]);
 
       await pressSwitch('activate', 'RUN-002');
       await inDialog('Activate RUN-002?');
@@ -470,8 +481,8 @@ const tests = [
       assert.deepEqual(await menu(), ['Runs', 'Your account']);
       assert.deepEqual(await texts('th'), ['Select to compare', ...COLUMNS]);
       assert.deepEqual(await texts('#view button'), ['Compare']);
-      const why = 'Ask a project admin to start a run. Ask a project admin to activate or deactivate a run.';
-      assert.equal(await text('[data-why]'), why);
+      const why = ['start', 'activate or deactivate', 'delete'].map((what) => `Ask a project admin to ${what} a run.`);
+      assert.equal(await text('[data-why]'), why.join(' '));
       deactivateRun('RUN-002');
       await open(`${address}/`);
       await ready();
@@ -906,6 +917,10 @@ const tests = [
 /** name: Edge or Chrome. */
 const given = { siteOf, people: { meera, rajesh, tom } };
 export const runTests = (name) =>
-  browserTests(name, [...tests, ...runPageTests(given), ...comparePageTests(given)], (parts) => {
-    ({ browser, pages } = parts);
-  });
+  browserTests(
+    name,
+    [...tests, ...runPageTests(given), ...comparePageTests(given), ...deletePageTests(given)],
+    (parts) => {
+      ({ browser, pages } = parts);
+    },
+  );

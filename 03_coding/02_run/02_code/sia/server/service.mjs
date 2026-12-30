@@ -1,6 +1,8 @@
 // The runs of SIA. Every rule about them is in this folder (ADR-010). Other modules use only this file.
 import { comparing } from './compare.mjs';
 import contract from './contract.json' with { type: 'json' };
+import { DELETE_ACTIONS, deleting } from './delete.mjs';
+import { deletedFiles } from './deleted-files.mjs';
 import { documentFiles } from './document-files.mjs';
 import { featuresOf } from './features.mjs';
 import { PUBLISH_ACTIONS, publishing as publishingOf } from './publish.mjs';
@@ -19,7 +21,7 @@ import { SWITCH_ACTIONS, switching as switchingOf } from './switch.mjs';
  * server log. A command has none of these four.
  */
 export function runService({ database, now, activity, access, projects, folders, exchange, jobs, log }) {
-  activity.declare([...START_ACTIONS, ...SWITCH_ACTIONS, ...SAVE_ACTIONS, ...PUBLISH_ACTIONS]);
+  activity.declare([...START_ACTIONS, ...SWITCH_ACTIONS, ...SAVE_ACTIONS, ...PUBLISH_ACTIONS, ...DELETE_ACTIONS]);
   access.declareFeatures(featuresOf(access.rolesInProject));
   projects.onCustomerChange((transaction, { project }) => {
     store.changeOrganization(transaction, { project: project.id, org: project.org_id });
@@ -34,6 +36,7 @@ export function runService({ database, now, activity, access, projects, folders,
     ...{ database, now, activity, access, projects, exchange, jobs, log },
     ...{ parts, published, switching, reading },
   });
+  const removal = deletedFiles({ database, now, projects, folders, exchange, jobs, log, inTurn: files.inTurn });
   return {
     ...reading, // listRuns, getRun
     ...documentReading({ database, projects }), // readDocument
@@ -43,7 +46,8 @@ export function runService({ database, now, activity, access, projects, folders,
     deactivateRun: switching.deactivateRun,
     publishRun: publishing.publishRun,
     register: parts.register, // for modules that are built later
-    whyNoDeletion: published.whyNoDeletion, // for deleting a run
+    ...deleting({ database, now, activity, access, projects, published, switching, files: removal }), // deleteRun
+    whyNoDeletion: published.whyNoDeletion, // only for tests
     // For the stages: requireActive, change, configurationMarks, readChunk, saveChunk, setStatus
     ...saving({ database, now, activity, access, projects, files }),
 
@@ -79,5 +83,6 @@ export const runApi = (runs) => ({
     activateRun: ({ person, path, body }) => runs.activateRun(person, path.code, path.run, body),
     deactivateRun: ({ person, path, body }) => runs.deactivateRun(person, path.code, path.run, body),
     publishRun: ({ person, path, body }) => runs.publishRun(person, path.code, path.run, body),
+    deleteRun: ({ person, path, query }) => runs.deleteRun(person, path.code, path.run, query),
   },
 });

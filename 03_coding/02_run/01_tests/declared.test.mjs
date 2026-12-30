@@ -39,6 +39,11 @@ const TRIES = {
     place.change((transaction) => transaction.run("DELETE FROM job WHERE kind = 'run_publish'"));
     await place.runJobs();
   },
+  run_delete: async (place) => {
+    await place.started('One');
+    await place.started('Two', 'RUN-001');
+    await place.send('DELETE', '/projects/SDC/runs/RUN-001?version=2', { cookie: place.cookies[PEOPLE.rajesh] });
+  },
   chunk_save: (place) => withText(place),
   chunk_save_revision: async (place) => (await withText(place)).save('A', 'Two', { as: 'revision' }),
   chunk_send_for_review: async (place) => (await withText(place)).set('A', 'in_review'),

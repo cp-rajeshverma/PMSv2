@@ -315,7 +315,7 @@ components:
       additionalProperties: false
       required: [data]
       properties:
-        data: { type: object, additionalProperties: false, required: [run, deleted, files_kept], properties: { run: { $ref: '#/components/schemas/RunCode' }, deleted: { const: true }, files_kept: { type: array, items: { type: string }, description: 'Files in the output folder that someone changed by hand. They stay' } } }
+        data: { type: object, additionalProperties: false, required: [run, deleted, files_kept, files_not_checked], properties: { run: { $ref: '#/components/schemas/RunCode' }, deleted: { const: true }, files_kept: { type: array, items: { type: string }, description: 'Files in the output folder that someone changed by hand. They stay' }, files_not_checked: { type: boolean, description: 'SIA could not look at every file, or not remove it yet. It tries again by itself, and more files can stay' } } }
     DocumentAnswer:
       type: object
       additionalProperties: false

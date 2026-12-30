@@ -181,6 +181,17 @@ test('AD-5: a file that a person changed is neither overwritten nor removed', as
   assert.deepEqual(readdirSync(output), ['.keep', 'a.md', 'b.md']);
 });
 
+test('AD-5: what an attempt to write a document left goes with it, also when the document stays', async (t) => {
+  const { folders, output } = setup(t);
+  const { hash } = await folders.write(output, 'runs/a.md', 'one\n');
+  writeFileSync(join(output, 'runs', 'a.md.unfinished'), 'on');
+  assert.equal(await folders.remove(output, 'runs/a.md', { known: [] }), 'changed_by_hand');
+  assert.deepEqual(readdirSync(join(output, 'runs')), ['a.md']);
+  writeFileSync(join(output, 'runs', 'a.md.unfinished'), 'on');
+  assert.equal(await folders.remove(output, 'runs/a.md', { known: [hash] }), 'removed');
+  assert.equal(readdirSync(output).includes('runs'), false);
+});
+
 test('AD-5: other line endings, a repeated job and a missing file are not a change by a person', async (t) => {
   const { folders, output } = setup(t);
   const { hash } = await folders.write(output, 'a.md', 'one\ntwo\n');

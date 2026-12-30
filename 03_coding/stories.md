@@ -71,7 +71,7 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 | 30 | Run page, and reading a document | RUN-04, 05, BR-RUN-06, 07, RULE-RUN-07, 11 | Done, `5ab670e` |
 | 31 | Publish: freeze, write the file, failure, after a restore. Server | BR-RUN-09, 11, RULE-RUN-13 to 17 | Done, `2b4bad8` |
 | 32 | Publish on the run page | RUN-06, 11, BR-RUN-10, RULE-RUN-13 to 15 | Done, `8bed76f` |
-| 33 | Delete a run, also from the output folder and the exchange folder. Server and page | RUN-10, BR-RUN-12, RULE-RUN-03, 18, 19 | Open |
+| 33 | Delete a run, also from the output folder and the exchange folder. Server and page | RUN-10, BR-RUN-12, RULE-RUN-03, 18, 19 | Done, `f4bd7e7` |
 | 34 | Compare two runs. Server and page | RUN-07, BR-RUN-08, RULE-RUN-20, 21 | Done, `1114253` |
 | 35 | Key flow in Edge and Chrome, and every requirement and rule with its test. `02_run` joins the complete capabilities in `check/requirements.mjs` | S09-2, S09-3 | Open |
 
@@ -311,6 +311,22 @@ Decided while stories 32 and 34 were built, on 30 December 2026, and reported to
 | 34 | Chunks without a text in both runs are shown and not counted |
 | 34 | Boxes and "Compare" are there from two runs on. Ticks are gone when the page loads again |
 | 33 | `askFirst` in `browser/switch.mjs` asks before an action on a run, and handles a conflict and a lost answer. After a deletion the page has to lead to the list |
+
+Decided while story 33 was built, on 30 December 2026, and reported to Rajesh Verma with it. Details are in the [design](../02_design/02_run/01_solution/solution.md#deleting).
+
+| Story | Decided |
+|---|---|
+| 33 | The answer says when SIA could not look at every file (new field `files_not_checked`), and the page says so. The run is deleted anyway, because its text is in the database |
+| 33 | A file that the page named as changed by hand stays for good, also when somebody puts it back before the job runs |
+| 33 | Somebody else who deletes the same run gets 409 with who and when. Every other request to a deleted run gets 404 |
+| 33 | The job reads the run inside each older file of the exchange folder, because after a restore the database does not know all numbers |
+| 33 | A second job looks every night at 04:00 for what is left. An output folder that is not there counts as unknown, not as empty |
+| 33 | A run whose file is the newest one in the exchange folder is not deleted either, for example because a later file was lost |
+| 33 | What an interrupted write left in the two folders goes too, because it holds the text |
+| 33 | While nobody knows what RAM shows, no page says that RAM shows a run |
+| 33 | The transaction takes about 100 ms for 2,000 chunks and not 11, because SIA overwrites deleted text. This stays |
+| 33 | The question names reviews and usage as the mockup does, although neither exists yet |
+| 35 | A deletion in the key flow needs another run in RAM first, or a run that was never published |
 
 ## Open points
 

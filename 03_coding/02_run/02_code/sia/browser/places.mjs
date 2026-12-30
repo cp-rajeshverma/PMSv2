@@ -30,13 +30,16 @@ export const noticesAbove = (problem, notices) =>
 
 export const progressText = ({ chunks, validated }) => (chunks > 0 ? `${validated} of ${chunks}` : 'None yet');
 
-/** For loadPage: undefined for every other error. what: run or document. */
-export const notFound = (code, what) => (error) =>
+/**
+ * For loadPage: undefined for every other error. what: run or document. problem: what the server said to an action before,
+ * for example who has deleted the run.
+ */
+export const notFound = (code, what, problem) => (error) =>
   error.status === 404
     ? {
         title: `${what === 'run' ? 'Run' : 'Document'} not found`,
         crumbs: ['Work', 'Not found'],
-        content: html`<div class="state"><h2>This ${what} does not exist, or you cannot open it</h2>
+        content: html`${noticesAbove(error.message === problem ? undefined : problem, [])}<div class="state"><h2>This ${what} does not exist, or you cannot open it</h2>
           <p>The address may be old, or the ${what} may have been deleted.</p>
           <a class="btn" href="${runsAddress(code)}">Go to the runs</a></div>`,
       }

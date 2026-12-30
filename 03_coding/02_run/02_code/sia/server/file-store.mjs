@@ -58,3 +58,34 @@ export const setOutdated = (transaction, { document, revision, at }) =>
      WHERE document_id = :document AND revision = :revision AND is_active = 1`,
     [{ document, revision, at }],
   );
+
+/* ---- Files of a deleted run ---- */
+/** One row in every state, or undefined. */
+export const findFile = (database, id) => database.get('SELECT * FROM document_file WHERE id = ?', [id]);
+
+/**
+ * Switches the files of a run off, for the job that removes them. changed, clean: the ids of those that were looked at. The
+ * others keep "changed_by_hand", or get "failed": nobody knows what is there.
+ */
+export const releaseFiles = (transaction, { run, changed, clean, at, by }) =>
+  transaction.run(
+    `UPDATE document_file SET is_active = 0, document_id = NULL, changed_at = :at, changed_by = :by,
+       problem = CASE WHEN id IN (SELECT value FROM json_each(:changed)) THEN 'changed_by_hand'
+         WHEN id IN (SELECT value FROM json_each(:clean)) THEN NULL
+         WHEN problem = 'changed_by_hand' THEN problem ELSE 'failed' END
+     WHERE run_id = :run AND is_active = 1`,
+    [{ run, changed: JSON.stringify(changed), clean: JSON.stringify(clean), at, by }],
+  );
+
+/** Of one deleted run, or of all when none is given. */
+export const releasedFiles = (database, run = null) =>
+  run === null
+    ? database.all('SELECT * FROM document_file WHERE is_active = 0 ORDER BY id')
+    : database.all('SELECT * FROM document_file WHERE run_id = ? AND is_active = 0 ORDER BY path, id', [run]);
+
+export const setProblem = (transaction, { id, problem, at }) =>
+  transaction.run('UPDATE document_file SET problem = :problem, changed_at = :at WHERE id = :id', [
+    { id, problem, at },
+  ]);
+
+export const removeRow = (transaction, id) => transaction.run('DELETE FROM document_file WHERE id = ?', [id]);

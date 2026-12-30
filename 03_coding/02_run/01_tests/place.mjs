@@ -22,6 +22,7 @@ const schemaOf = (name) => ajv.compile({ $ref: `https://x/run#/components/schema
 const [fitsRun, fitsList] = ['RunAnswer', 'RunListAnswer'].map(schemaOf);
 const fitsError = ajv.compile({ $ref: 'https://x/common#/components/schemas/Error' });
 
+export const fitsDeleted = schemaOf('DeletedAnswer');
 const fitsDocument = schemaOf('DocumentAnswer');
 const [fitsComparison, fitsChunkPair] = ['ComparisonAnswer', 'ChunkPairAnswer'].map(schemaOf);
 

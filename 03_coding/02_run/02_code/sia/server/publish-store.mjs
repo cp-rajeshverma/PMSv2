@@ -98,3 +98,7 @@ export const lastChunkChange = (database, run) =>
      WHERE d.run_id = ? AND c.status <> 'not_started' ORDER BY c.changed_at DESC, c.changed_by IS NULL, c.id DESC LIMIT 1`,
     [run],
   );
+
+/** The run of one file in the exchange folder: { run_id }, or undefined when SIA does not know this number. */
+export const findBySequence = (database, project, sequence) =>
+  database.get('SELECT run_id FROM run_publish WHERE project_id = ? AND sequence = ?', [project, sequence]);
