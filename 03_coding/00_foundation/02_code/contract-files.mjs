@@ -34,6 +34,15 @@ const CONTRACTS = [
     target: '02_run/02_code/sia/server/published-run.schema.json',
   },
   {
+    source: '02_design/02_run/02_contracts/questions.yaml',
+    app: 'sia',
+    target: '02_run/02_code/sia/server/questions-contract.json',
+  },
+  {
+    source: '02_design/02_run/02_contracts/open-questions.schema.json',
+    target: '02_run/02_code/sia/server/open-questions.schema.json',
+  },
+  {
     source: '02_design/04_user-access/02_contracts/api.yaml',
     app: 'sia',
     target: '04_user-access/02_code/sia/server/contract.json',

@@ -19,8 +19,8 @@ const NO_SAVING = 'so nothing can be saved.';
 
 const statusOf = (row) => (row.is_active === 1 ? 'active' : 'inactive');
 
-/** published: of published.mjs. */
-export function reading({ database, activity, access, projects, published }) {
+/** published: of published.mjs. later: of later-modules.mjs. */
+export function reading({ database, activity, access, projects, published, later }) {
   const activeOf = (project) => {
     const active = store.activeRun(database, project.id);
     return active ? runCode(active.number) : null;
@@ -132,7 +132,9 @@ export function reading({ database, activity, access, projects, published }) {
       const project = projects.findProject(code);
       const row = runOf(database, project, run);
       const active = activeOf(project);
-      const documents = documentsOf(database, row.id, projects.outputFolder(code));
+      // Only the active run can be worked on, so only its chunks lead to a page.
+      const pageOf = (type, chunk) => (active === run ? later.pageOf(type, { code, run, chunk }) : undefined);
+      const documents = documentsOf(database, row.id, projects.outputFolder(code), pageOf);
       const configuration = comparedParts(store.configurationOf(database, row.id), partsOf(projects.snapshot(code)));
       return {
         data: {

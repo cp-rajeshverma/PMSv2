@@ -61,6 +61,7 @@ export function deleteRun(transaction, { run, at, by }) {
     [run],
   );
   transaction.run('DELETE FROM document_chunk WHERE document_id IN (SELECT id FROM document WHERE run_id = ?)', [run]);
+  transaction.run('DELETE FROM open_question WHERE run_id = ?', [run]);
   transaction.run('DELETE FROM document WHERE run_id = ?', [run]);
   transaction.run('DELETE FROM run_configuration WHERE run_id = ?', [run]);
   transaction.run(
@@ -85,6 +86,10 @@ export function changeOrganization(transaction, { project, org }) {
   );
   transaction.run(
     'UPDATE document SET org_id = :org WHERE run_id IN (SELECT id FROM run WHERE project_id = :project)',
+    values,
+  );
+  transaction.run(
+    'UPDATE open_question SET org_id = :org WHERE run_id IN (SELECT id FROM run WHERE project_id = :project)',
     values,
   );
   transaction.run(
@@ -124,6 +129,8 @@ export const idsOfOthers = (database) =>
          GROUP BY org_id, created_by, changed_by
        UNION ALL SELECT 'document_file', org_id, created_by, changed_by, count(*) FROM document_file WHERE is_active = 1
          GROUP BY org_id, created_by, changed_by
+       UNION ALL SELECT 'open_question', org_id, created_by, changed_by, count(*) FROM open_question WHERE is_active = 1
+         GROUP BY org_id, created_by, changed_by
        UNION ALL SELECT 'run_publish', org_id, created_by, changed_by, count(*) FROM run_publish WHERE is_active = 1
          GROUP BY org_id, created_by, changed_by
      ), ids AS (
@@ -152,6 +159,10 @@ export const lostRows = (database) =>
          WHERE is_active = 1 AND document_id NOT IN (SELECT id FROM document)
        UNION ALL SELECT 'chunk_text', 'chunk_id' FROM chunk_text
          WHERE is_active = 1 AND chunk_id NOT IN (SELECT id FROM document_chunk)
+       UNION ALL SELECT 'open_question', 'run_id' FROM open_question
+         WHERE is_active = 1 AND run_id NOT IN (SELECT id FROM run)
+       UNION ALL SELECT 'open_question', 'document_id' FROM open_question
+         WHERE is_active = 1 AND document_id NOT IN (SELECT id FROM document)
        UNION ALL SELECT 'document_file', 'run_id' FROM document_file
          WHERE is_active = 1 AND run_id NOT IN (SELECT id FROM run)
        UNION ALL SELECT 'document_file', 'document_id' FROM document_file

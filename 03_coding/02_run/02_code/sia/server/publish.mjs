@@ -9,6 +9,7 @@ import { revisionText } from './documents.mjs';
 import * as publishes from './publish-store.mjs';
 import { KIND, PUBLISH_FEATURE } from './published.mjs';
 import schema from './published-run.schema.json' with { type: 'json' };
+import { lastQuestionChange } from './question-store.mjs';
 import * as store from './store.mjs';
 import { runOf } from './switch.mjs';
 
@@ -49,12 +50,16 @@ export function publishing(given) {
     return { name, who: id === person.id ? 'You' : name };
   };
 
-  /** BR-RUN-10: somebody saved a chunk or changed its status since the dialog was opened. */
+  /** BR-RUN-10: somebody saved a chunk, changed its status or changed an open question since the dialog was opened. */
   const savedSince = (row, person) => {
-    const last = publishes.lastChunkChange(database, row.id);
-    if (!last) return conflict(`${runCode(row.number)} changed`);
+    const chunk = publishes.lastChunkChange(database, row.id);
+    if (!chunk) return conflict(`${runCode(row.number)} changed`);
+    const question = lastQuestionChange(database, row.id);
+    const isQuestion = question !== undefined && question.changed_at >= chunk.changed_at;
+    const last = isQuestion ? question : chunk;
     const { name, who } = whoDid(last.changed_by, person);
-    return conflict(`${who} changed a chunk of ${runCode(row.number)}`, last.changed_at, name);
+    const what = isQuestion ? 'an open question' : 'a chunk';
+    return conflict(`${who} changed ${what} of ${runCode(row.number)}`, last.changed_at, name);
   };
 
   /** Another publish since the dialog was opened: RAM shows it, or it is on its way. shown: of the store, or undefined. */

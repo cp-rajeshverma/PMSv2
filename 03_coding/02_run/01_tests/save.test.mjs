@@ -20,10 +20,13 @@ const HERE = 'RUN-001';
 const changedMessage = (who, did = 'changed this chunk') => `${who} ${did} in the meantime, so nothing was done.`;
 
 test('BR-RUN-01: the first save makes the document with all its chunks, and only one of them has a text', async (t) => {
-  const { save, rows, open } = await withStage(t);
+  const { save, rows, open, runs } = await withStage(t);
   assert.equal(open('A').seen, null);
   const state = save('B', 'Goals');
-  assert.deepEqual(state, { revision: 'r0.1', version: 2, status: 'draft', reason: '', text: 'Goals' });
+  assert.deepEqual(state, {
+    ...{ revision: 'r0.1', version: 2, status: 'draft', reason: '', text: 'Goals' },
+    ...{ locked: false, built_with: runs.configurationMarks('SDC') },
+  });
   const at = '2026-12-27T10:00:00Z';
   const stamp = { org_id: 2, is_active: 1, created_at: at, created_by: rajesh, changed_at: at, changed_by: rajesh };
   const run = { run_id: rows('run')[0].id };
@@ -149,19 +152,27 @@ test('GEN-06: a new document starts with r0.1, whichever button was used', async
 });
 
 test('GEN-06: a validated text is locked and never changes, so the next save starts the next revision', async (t) => {
-  const { save, set, rows, textsOf } = await withStage(t);
+  const { save, set, rows, textsOf, runs } = await withStage(t);
+  const locked = (chunk) => runs.readChunk('SDC', HERE, DOCUMENT, chunk).locked;
   save('A', 'One');
   save('B', 'Goals');
+  assert.deepEqual([locked('A'), locked('B'), locked('C')], [false, false, false]);
   assert.equal(set('A', 'validated').status, 'validated');
+  assert.deepEqual([locked('A'), locked('B')], [true, false]);
+  // It stays locked when it needs regeneration, so this does not follow from the status.
+  assert.equal(set('A', 'needs_regeneration', { by: null, reason: 'Goals changed.' }).locked, true);
   assert.deepEqual(textsOf(), [
     [1, 1, 'One', 1],
     [2, 1, 'Goals', 0],
   ]);
-  const [locked] = rows('chunk_text');
+  const [first] = rows('chunk_text');
   // Another chunk of the same revision is not locked.
   assert.equal(save('B', 'More goals').revision, 'r0.1');
-  assert.deepEqual(save('A', 'Two'), { revision: 'r0.2', version: 4, status: 'draft', reason: '', text: 'Two' });
-  assert.deepEqual(rows('chunk_text')[0], locked);
+  assert.deepEqual(save('A', 'Two'), {
+    ...{ revision: 'r0.2', version: 5, status: 'draft', reason: '', text: 'Two' },
+    ...{ locked: false, built_with: runs.configurationMarks('SDC') },
+  });
+  assert.deepEqual(rows('chunk_text')[0], first);
   assert.equal(save('A', 'Three').revision, 'r0.2');
   // Locked in r0.2, and since then the text of A in r0.3 too, which is the same one.
   set('A', 'validated');

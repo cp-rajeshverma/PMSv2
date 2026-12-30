@@ -1,12 +1,14 @@
 // Saving the answers of a run (BR-VIS-03, BR-VIS-04): the whole canvas, those of an earlier run, and answers to questions
 // that came back. All of them belong to the run that the page shows, and only while it is active (RULE-VIS-03).
-import { timeText } from '../../../../00_foundation/02_code/packages/database.mjs';
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
 import { cleanInput, differences, isSaved, lastPrepared, preparedContent, readLater, readSave } from './answers.mjs';
-import { SAVE_FEATURE } from './features.mjs';
+import { beginning as beginningOf } from './begin.mjs';
+import { documentOf, statesOf } from './draft.mjs';
+import { markOutdated, outdatedByAnswers } from './outdated.mjs';
 import { sectionsOf } from './prompts.mjs';
-import { answerFirst, contentIn, NO_EARLIER, NOT_LOADED, neededToAsk, revisionText, runCode } from './read.mjs';
+import { NO_EARLIER, neededToAsk } from './read.mjs';
 import * as store from './store.mjs';
+import { answerFirst, revisionText, runCode } from './words.mjs';
 
 const REVISION = 'Revision';
 const QUESTIONS = 'Questions';
@@ -27,28 +29,7 @@ const SAVED_ALREADY = new Error('These answers are saved already');
 
 /** runs: the service of 02_run. reading: of read.mjs. */
 export function saving({ now, activity, access, projects, runs, reading }) {
-  /**
-   * What every change has in common, inside its transaction and in this order: the role, the run, the library. Gives the
-   * run, the parts of the library, the answers as they are, and who does it.
-   */
-  const begin = (transaction, person, code, run) => {
-    // Again: the check was before the content arrived, and a role that was taken away counts at once (RULE-ACC-10).
-    const role = access.roleWith(person.id, SAVE_FEATURE, projects.findProject(code));
-    if (!role) {
-      const message = 'You cannot change the answers of this vision any more. Ask a project admin.';
-      throw new Refusal(403, 'not_allowed', message);
-    }
-    runs.placeOf(code, run); // a run that is not there is said before one that is not active
-    const active = runs.requireActive(code, run);
-    const parts = reading.loaded();
-    if (!parts) throw new Refusal(422, 'not_loaded', `${NOT_LOADED} A platform admin imports the library first.`);
-    const row = store.findInput(transaction, active.id);
-    return {
-      ...{ run: active, ...parts, row, saved: contentIn(row, parts.set) },
-      person: { id: person.id, name: person.name, role },
-      stamp: { org: active.project.org_id, at: timeText(now()), by: person.id },
-    };
-  };
+  const begin = beginningOf({ now, access, projects, runs, reading });
 
   /** AD-9: who saved, and when. */
   const conflict = ({ row, person }) => {
@@ -62,7 +43,7 @@ export function saving({ now, activity, access, projects, runs, reading }) {
 
   /** Writes what was checked, with its entry. numbers: { revision, lastVolume, lastLater }. */
   const write = (transaction, state, { content, ...numbers }, { action, text }) => {
-    const { run, row, set, saved, person, stamp } = state;
+    const { run, row, set, template, saved, person, stamp } = state;
     const values = { ...stamp, ...numbers, content: JSON.stringify(content) };
     const input =
       row?.id ?? store.addInput(transaction, { ...values, project: run.project.id, run: run.id, number: run.number });
@@ -81,6 +62,12 @@ export function saving({ now, activity, access, projects, runs, reading }) {
       project: { id: run.project.id, code: run.project.code },
       changed: changed.filter((one) => one.before !== one.after),
     });
+    // RULE-VIS-21. Before the first save no chunk can have a text (RULE-VIS-01).
+    const outdated = row ? outdatedByAnswers({ set, template }, saved, content) : {};
+    if (Object.keys(outdated).length === 0) return;
+    const place = { code: run.project.code, run: run.run };
+    const states = statesOf(runs, { ...place, template });
+    markOutdated(transaction, runs, { ...place, document: documentOf(place.code), states, outdated });
   };
 
   /**
