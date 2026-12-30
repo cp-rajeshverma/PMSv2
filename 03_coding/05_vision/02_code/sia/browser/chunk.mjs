@@ -242,8 +242,8 @@ function insteadOf({ code, run, chunk, loaded: { vision, answer, unsaved } }, re
     );
   if (unsaved.length > 0) return saveFirst({ code, run }, unsaved, vision.data);
   const why = refused ?? can.prompt.why;
-  const [first] = vision.data.document.chunks.filter(
-    ({ code: one, status }) => one < chunk && status === 'not_started' && new RegExp(`\\b${one}\\b`).test(why),
+  const first = vision.data.document.chunks.find(
+    ({ code: one }) => one < chunk && new RegExp(`\\b${one}\\b`).test(why),
   );
   return state(
     first ? 'Another chunk comes first' : 'Nothing can be drafted now',
