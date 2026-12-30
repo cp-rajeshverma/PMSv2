@@ -144,6 +144,10 @@ th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: le
 th { color: var(--muted); font-size: var(--fs-label); font-weight: 600; white-space: nowrap; }
 tbody tr:last-child > * { border-bottom: 0; }
 tbody tr:hover td { background: var(--bg); }
+/* An id stays on one line. The table scrolls instead */
+td.mono { white-space: nowrap; }
+/* A date, a run number or an amount: never over two lines. The table scrolls instead */
+td.oneline { white-space: nowrap; }
 /* Activity: filters in one row, entries grouped by day */
 .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: var(--s2) var(--s3); align-items: end; }
 .filters .field { margin: 0; min-width: 0; }
