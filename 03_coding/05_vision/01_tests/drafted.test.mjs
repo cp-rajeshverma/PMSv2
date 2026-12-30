@@ -38,7 +38,7 @@ const ends = (state, ...wanted) => ({
 
 test('RULE-VIS-20: a corrected text keeps what it was built with, and the one of the answer that it came from', () => {
   const chunk = chunkOf();
-  const typed = withText(emptyState(), 'Better', chunk);
+  const typed = withText(emptyState(), 'Better', chunk, marks(9)); // 9: of the prompt that the page shows
   assert.deepEqual(bodyOf(typed, chunk, 'update'), {
     ...{ as: 'update', seen: SEEN, text: 'Better', made_from: marks(1), open_questions: [] },
   });

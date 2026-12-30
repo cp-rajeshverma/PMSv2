@@ -32,9 +32,9 @@ export const chunkUnsavedPageTests = ({ siteOf }) => {
           new RegExp(`^What you typed ${TODAY} is back\\. It is not saved yet\\.`),
         );
         await readAnswer(await answerFor('B', [WHEN, WHO]));
-        await decide(0, 'open');
-        await type('answer-1', 'Two others.');
         await type('text', OWN);
+        await decide(0, 'open'); // the last changes are decisions, so they are kept by themselves
+        await type('answer-1', 'Two others.');
         assert.deepEqual(
           (await stored()).map(({ item, name }) => [item, name]),
           [['vision/SDC/RUN-002/B', 'SDC, chunk B of the vision in RUN-002']],
