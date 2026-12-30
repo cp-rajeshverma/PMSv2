@@ -139,15 +139,18 @@ async function sendText(work, as) {
   location.hash = saved.next ? chunkAddress(code, run, saved.next) : visionAddress(code, run);
 }
 
+const BLOCKED = 'RULE-VIS-19'; // the code of the server for a text with a blocking problem
+const NOT_SAVED = 'Nothing was saved, because the text has a problem. It is named under "Check".';
+
 /** The server said no. */
 async function showRefusal(work, error) {
   const { state, isShown, showState, reload } = work;
   if (error.fields?.text) throw error;
-  if (error.status === 422) {
+  if (error.code === BLOCKED) {
     // The text was changed since the last check. The page shows what is wrong with it, and where.
     const answer = await checkOf(work).catch(() => undefined);
     if (!isShown()) return;
-    if (answer && !answer.can.save.ok) return showState(withCheck(state, answer), '#check');
+    if (answer && !answer.can.save.ok) return showState(withCheck(state, answer), '#check', NOT_SAVED);
   }
   const message = textOfRefusal(error);
   reload(error.code === 'changed' ? `${message} Your text is still here.` : message);

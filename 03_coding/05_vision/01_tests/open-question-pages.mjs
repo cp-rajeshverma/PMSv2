@@ -158,7 +158,7 @@ export const openQuestionPageTests = ({ siteOf }) => {
         await type('answer', 'x'.repeat(1001));
         await confirm();
         await until("document.querySelector('dialog #answer')?.getAttribute('aria-invalid') === 'true'");
-        assert.equal(await site.text('dialog #answer-hint'), 'Write an answer of up to 1,000 characters.');
+        assert.equal(await site.text('dialog #answer-hint'), 'Enter at most 1000 characters.');
         await type('answer', 'In April.');
         deactivateRun('RUN-002');
         await confirm();

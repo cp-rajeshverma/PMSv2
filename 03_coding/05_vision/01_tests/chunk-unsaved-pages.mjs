@@ -109,7 +109,7 @@ export const chunkUnsavedPageTests = ({ siteOf }) => {
         assert.deepEqual([await stored(), await pair()], [[], ['Nothing has changed.', true]]);
         // Two tabs of one person: the second save is asked too.
         const tab = await openTab(`${VISION}/B`, TITLES.B);
-        await tab.type('text', 'Of the second tab');
+        await tab.type('text', HERS);
         await type('text', OWN);
         await click('[data-save=update]');
         await site.atChunk('C');
@@ -237,7 +237,7 @@ export const chunkUnsavedPageTests = ({ siteOf }) => {
         const site = await onChunk(t, 'B', { chunks: 'B' });
         const { type, click, says, pair, written, deactivateRun, activateRun, goOn, openChunk, look, until, read } =
           site;
-        await type('text', 'Typed');
+        await type('text', HERS);
         deactivateRun('RUN-002');
         await click('[data-save=update]');
         await says('[data-problem]', 'nothing');
@@ -245,7 +245,7 @@ export const chunkUnsavedPageTests = ({ siteOf }) => {
         assert.deepEqual(
           [await written(), await pair()],
           [
-            'Typed',
+            HERS,
             [
               'No run is active, so nothing can be saved. A project admin can activate one. What you typed stays in this browser for 7 days, and can be saved once saving is possible again.',
               true,

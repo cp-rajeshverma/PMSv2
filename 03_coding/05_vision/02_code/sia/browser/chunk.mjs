@@ -157,10 +157,10 @@ function workOf(view, showPage, page, state) {
       text.keep(isTyped ? `${code}, chunk ${chunk} of the vision in ${run}` : '', next);
       text.mayWait = mayWait(work.can, next);
     },
-    /** The same page with another state. focus: a selector. */
-    showState(next, focus) {
+    /** The same page with another state. focus: a selector. problem: as for chunkPage. */
+    showState(next, focus, problem) {
       work.keep(next);
-      showPage(openedPage({ ...page, problem: undefined, backAt: undefined, isConflict: false }, next));
+      showPage(openedPage({ ...page, problem, backAt: undefined, isConflict: false }, next));
       if (focus) view.querySelector(focus)?.focus();
     },
     /** Asks the server for everything again, and keeps the state. */

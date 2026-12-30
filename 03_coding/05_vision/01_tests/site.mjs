@@ -346,5 +346,5 @@ export async function siteOf(
     await tab.simulate();
     return tab;
   };
-  return { ...sia, ...tools, ...doing, openTab, address };
+  return { ...sia, ...tools, ...doing, saveProject: sia.save, openTab, address };
 }

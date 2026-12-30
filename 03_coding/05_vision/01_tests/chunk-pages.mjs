@@ -169,6 +169,7 @@ export const chunkPageTests = ({ siteOf }) => {
         assert.equal((await pair())[1], false);
         await click('[data-save=update]');
         await until("document.activeElement.id === 'check' && document.querySelector('.checks .bad') !== null");
+        assert.match(await site.text('[data-problem]'), /^Nothing was saved, because the text has a problem\./);
         assert.match((await texts('.checks li'))[0], /^✕Blocking.*6/);
         assert.deepEqual([await written(), (await pair())[1], await statusOf('B')], [wrong, true, 'not_started']);
         await type('text', ' ');
@@ -433,7 +434,11 @@ export const chunkPageTests = ({ siteOf }) => {
         await click('[data-save=update]');
         await site.atChunk('C');
         assert.deepEqual((await sentTo('/chunks/B', 'PUT'))[0].body.made_from, made_from);
-        assert.deepEqual(await stored(), []);
+        // Only the marks of the copied prompt are left. They have no name, because nobody typed them.
+        assert.deepEqual(
+          (await stored()).map(({ name }) => name),
+          [''],
+        );
         // Copied again, so the next answer belongs to the prompt of now.
         await site.openChunk('B');
         await click('[data-copy]');
@@ -450,11 +455,8 @@ export const chunkPageTests = ({ siteOf }) => {
         const tab = await site.openTab(`${VISION}/questions/Q03`, 'Questions');
         await tab.type('answer', 'Not saved');
         await site.reload(TITLES.B);
-        assert.equal(await site.text('[data-instead] h2'), 'Save your answers first');
-        assert.equal(
-          await site.text('[data-instead] p'),
-          'The prompt is made from your saved answers. Not saved yet: Q03.',
-        );
+        assert.equal(await site.text('.state h2'), 'Save your answers first');
+        assert.equal(await site.text('.state p'), 'The prompt is made from your saved answers. Not saved yet: Q03.');
         assert.deepEqual([await site.has('#prompt'), await site.has('[data-kept]')], [false, true]);
         assert.equal((await site.written()).trim(), TEXTS.B.trim()); // it can still be read
         await tab.save('Answers saved in r0.1.');
