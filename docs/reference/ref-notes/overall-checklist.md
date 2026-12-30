@@ -34,6 +34,8 @@
 - [ ] **Commit and push only after reading the result of the full check itself:** the exit code of a command that is chained after it says nothing about the check. The design of `05_vision` was pushed once with a failed check that way.
 - [ ] **After changing an approved contract, run the tests of its capability before the review:** the contract check alone does not find a reference that the tests cannot follow.
 - [ ] **Test an update with an installation that the code on `main` made, not with a rebuilt one:** only that has the tables and the library that real installations have.
+- [ ] **Keep the computer awake during long checks, and discard results from a time when it slept:** such a result is neither passed nor failed. While `05_vision` was built, four key flows ended with a time limit only because the computer slept. The Windows event log (Kernel-Power) says when it did.
+- [ ] **Test every pattern that reads pasted text with a very long repeated text:** two repetitions side by side, such as `\s*§?\s*`, need far more time with each character. The review of story 38 found one that blocked the whole server for 12 seconds with one pasted answer.
 - [ ] **Verify coding CLI hooks & versions:**
   - [ ] Confirm `antigravity` (`agy >= 1.1.3`), `claude` (`>= 2.1.78` if used, for `StopFailure` hook support), and/or `gemini` (`>= 0.46`) are installed on `PATH`.
   - [ ] Complete one-time interactive trust/authentication per CLI (`agy`, `claude`, `gemini`) so headless/spawned sessions do not hang on first-run dialogs.
