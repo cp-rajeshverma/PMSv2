@@ -17,7 +17,7 @@ sources:
 
 # Usage solution
 
-How SIA and RAM build what the [usage BRD](../../../01_mockup/06_usage/02_brd/BRD.md) asks for. The [architecture](../../00_foundation/01_architecture/architecture.md) and the [standards](../../00_foundation/03_standards/README.md) apply. This document says only what they leave open. It was compared with the code as of 30 December 2026.
+How SIA and RAM build what the [usage BRD](../../../01_mockup/06_usage/02_brd/BRD.md) asks for. The [architecture](../../00_foundation/01_architecture/architecture.md) and the [standards](../../00_foundation/03_standards/README.md) apply. This document says only what they leave open. It fits the code of SIA after stories 40 and 41. The part of RAM was compared with the code as of 30 December 2026.
 
 | Part | File |
 |---|---|
@@ -55,6 +55,8 @@ flowchart LR
 |---|---|---|
 | `countAnswer(person, {...})` | Adds one estimated entry, or nothing when it is there already. See [below](#counting-an-answer) | `05_vision`, every later stage with copy and paste |
 | `modelChoices()` | The offered models: `[{ model, name }]`, by name | `05_vision` |
+| `requireOffered(model)` | Refuses a model that is not offered, before an answer is read. So the rule stays here | `05_vision` |
+| `previewTokenLog`, `loadTokenLog` | What a token log would add, and adding it | The command `token-log` |
 | `lostRows()`, `loadFirst()` | For the nightly look, and for the first start | `start.mjs` |
 
 Adding a measured entry comes with the first call that SIA makes itself (S02-7). The table has every column for it.
@@ -158,7 +160,7 @@ shown  = (cost + 5,000) / 10,000 cents, without the rest
 - **`updateModel`** sends everything that belongs to the model. When a price differs, it gets the next number, with both rows. When only the other values differ, there is no new price. A save without a difference writes nothing.
 - **Conflict and repeat** as everywhere: `version`, 409 with who and when. A repeat is one when the version is one higher, the same person made the last change, and the content is the same.
 - **Amounts travel as text,** `0.125`, because a decimal number of JavaScript is not exact. At most six decimal places.
-- **Refused with 422:** a code that is there already, and a limit for long prompts without its two needed prices.
+- **Refused with 422:** a code that is there already. A limit for long prompts without its two needed prices does not fit the contract, so it is refused with 400 at the fields.
 
 | Action | Sentence | Area |
 |---|---|---|
@@ -171,8 +173,8 @@ Declared fields: `Price` with the numbers before and after, `Offered`, `Characte
 ### Reading
 
 - **`listUsage`** asks the run service for the status of its runs, see [02_run](#what-changes-in-other-modules). Order: `ended_at`, then the number of the entry.
-- **`runs` and `stages`** in the answer do not follow the filters, so the lists of the filters stay complete. A filter that has no entries is ignored, and `filters` says which were used.
-- **`listProjectUsage`** adds up in one query over all projects. Title, customer and status come from the project service.
+- **`runs` and `stages`** in the answer do not follow the filters, so the lists of the filters stay complete. A run or a stage without entries is ignored, and `filters` says which were used. `source` is never ignored: "Measured" can have no entry.
+- **`listProjectUsage`** adds up in one query over all projects. It reads the table without an index, which was about four times faster when the entries of the projects are mixed. Title, customer and status come from the project service.
 
 ### Usage of a run
 
@@ -231,24 +233,16 @@ Nothing that exists changes its meaning.
 | `02_run`, `getRun`, `compareRuns` | Fill `facts`, which are empty lists today. `compareRuns` does not get the person yet, so its handler hands it over | 40 |
 | `02_run`, service | `statusesOf(code)`: `[{ number, status }]` of every run, also `deleted` | 40 |
 | `02_run`, pages | Show `facts`, which no page does today: on the page of a run after "Chunks validated", in the comparison after the same line. A test says today that the comparison has no tokens, and changes | 41 |
-| `05_vision`, service | Gets `usage: { countAnswer, modelChoices }`. The handler of `checkAnswer` hands over the person, which it does not today | 40 |
+| `05_vision`, service | Gets `usage: { countAnswer, modelChoices, requireOffered }`. The handler of `checkAnswer` hands over the person, which it does not today | 40 |
 | `05_vision`, contract | See below | 40 |
 | `05_vision`, pages | The list beside the pasted answer in `answerCard`, for both pages. The choice is a setting in `keep`, `model`. `startReading` in `prompt.mjs` shows `fields.model` of a refusal at the list; today every other 422 than one about the content loads the page again. `withText` in `drafted.mjs` compares `made_from` without `at`, otherwise a text that is as saved would stay as unsaved | 41 |
 | `modules.mjs`, `start.mjs`, `contract-files.mjs`, `package.json`, `build.mjs` | The new module, its two contracts and the schema, and the command `token-log` | 40 |
 | Foundation | `packages/stages.mjs` with the names of the nine stages, for SIA and RAM. The activity service of SIA takes them from there | 40 |
+| Foundation, `input.mjs` | A wrong field deeper than two levels is named with its whole path, `price.rates.input`. Otherwise the two inputs of a price would have the same name | 40 |
 | `03_activity-log`, RAM | See [07_dashboard](../../07_dashboard/01_solution/solution.md#signing-in-to-ram) | 42 |
 | Theme | A class for cells whose text is never broken. First in `01_mockup/00_foundation/theme/` (S11-3). The mockup writes it at the cell | 41 |
 
-**The contract of the vision** stays as it is until story 40, because its `contract.json` is compared with it. Then `api.yaml` gets exactly this, and the summary of `checkAnswer` becomes "Read and check a pasted answer, or a text that was corrected by hand. Saves no text. A pasted answer is counted in `06_usage`":
-
-```yaml
-MadeFrom:      # properties, not required: a text that an earlier version kept in the browser does not have it
-  at: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
-CheckAnswer:   # properties, not required
-  model: { anyOf: [{ $ref: '../../06_usage/02_contracts/api-sia.yaml#/components/schemas/ModelCode' }, { type: 'null' }] }
-PromptAnswer:  # in data, required
-  models: { type: array, items: { type: object, additionalProperties: false, required: [model, name], properties: { model: { $ref: '../../06_usage/02_contracts/api-sia.yaml#/components/schemas/ModelCode' }, name: { type: string } } } }
-```
+**The contract of the vision** got three parts with story 40: `at` in `MadeFrom`, which is not required, because a text that an earlier version kept in the browser does not have it; `model` in `CheckAnswer`, a code or null, not required; and `models` in the answer with a prompt, always there.
 
 - `made_from.at` is only for counting. It is not saved with the draft, and `madeFrom` of a saved text has none.
 - A new prompt after "Add my answers and ask again" has a new time, so the next entry begins there.
@@ -267,20 +261,23 @@ PromptAnswer:  # in data, required
 
 ## Speed
 
-Tried on 30 December 2026 with Node.js 26.15.1, with these tables and a program of the same rules, on disk with the settings of the database: 300,000 entries, 6,000 for each of 50 projects, 141 MB. Without HTTP:
+Measured on 30 December 2026 with Node.js 26.15.1. SIA with its real code, RAM with these tables and a program of the same rules, on disk with the settings of the database: 300,000 entries, 6,000 for each of 50 projects, 141 MB. Without HTTP:
 
-| Action | Middle value | Slowest |
-|---|---|---|
-| Count one answer | 2 ms | 50 ms |
-| First page of a project with all sums | 12 ms | 20 ms |
-| Sum of one run | 0.5 ms | 0.8 ms |
-| All projects | 353 ms | 421 ms |
-| Freeze the part of a project, 1.3 MB | 76 ms | 81 ms |
-| RAM: take over the part | 96 to 122 ms | 170 ms |
-| RAM: by stage and outcome | 22 ms | 54 ms |
-| RAM: one page of sessions | 33 ms | 42 ms |
+| Action | Middle value | Slowest | When the entries of all projects are mixed one by one |
+|---|---|---|---|
+| Count one answer | 1 ms | 8 ms | 1 ms, slowest 6 ms |
+| First page of a project with all sums | 10 ms | 12 ms | 38 ms, slowest 50 ms |
+| Whole page of a run, with its sum | 1 ms | 3 ms | 2 ms, slowest 6 ms |
+| All projects | 311 ms | 350 ms | 265 ms, slowest 350 ms |
+| Freeze the part of a project, every run published, 1.4 MB | 43 ms | 55 ms | 97 ms, slowest 115 ms |
+| Look of the night | 548 ms | 576 ms | 1.7 s, slowest 1.9 s |
+| Another customer for a project | 95 ms | 95 ms | 1 s |
+| Load a token log of 60,000 lines | 3.7 s | | 3.7 s |
+| RAM: take over the part | 96 to 122 ms | 170 ms | |
+| RAM: by stage and outcome | 22 ms | 54 ms | |
+| RAM: one page of sessions | 33 ms | 42 ms | |
 
-"All projects" is above 200 ms. This is accepted: only platform admins open it, and it stays below the target of 1 second. Freezing adds to the 363 ms that the largest run needs today. Story 40 measures again with the real code.
+"All projects" is above 200 ms. This is accepted: only platform admins open it, and it stays below the target of 1 second. Freezing adds to the 363 ms that the largest run needs today. Another customer is rare, and the look runs at night.
 
 ## Order of building
 
