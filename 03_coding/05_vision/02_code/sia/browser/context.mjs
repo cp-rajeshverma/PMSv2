@@ -48,7 +48,7 @@ const volumesCard = ({ code, run }, { revision, growth, rows }) =>
     columns: ['Id', 'What', 'Who or which', 'Normal', 'Busiest', 'When is it busiest', ...YEARS],
     rows: rows.map(({ id, what, who, normal, busiest, when, five_years: years }) => [
       ...[id, what, who, figure(normal), figure(busiest), when],
-      ...(years ?? YEARS.map(() => null)).map(figure),
+      ...(years?.map(numberOf) ?? YEARS.map(() => '')), // without a normal figure there are none
     ]),
     none: 'The table of volumes has no rows.',
     below: html`<p class="small muted under">Growth: ${growth}% a year.</p>`,
