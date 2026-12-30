@@ -94,6 +94,10 @@ export const pricePageTests = ({ siteOf }) => {
         await goOn(USAGE, 'Usage');
         const before = await tiles();
         await goOn(PRICES, TITLE);
+        await site.size(1280);
+        const hidden =
+          "{ const { scrollWidth, clientWidth } = document.querySelector('.scroll'); scrollWidth - clientWidth; }";
+        assert.equal(await read(hidden), 0); // on a usual screen the button to change is seen completely
         await read(`document.querySelector('[data-edit="${OPUS}"]').focus()`);
         await press('Enter');
         await inDialog('Change Claude Opus 5.6');

@@ -561,21 +561,17 @@ const tests = [
 ];
 
 const given = { siteOf: site };
-/** name: Edge or Chrome. */
+/** Two files for each browser, because one would need nearly all the time that a file has. name: Edge or Chrome. */
+const run = (name, some) =>
+  browserTests(name, some, (parts) => {
+    ({ browser, pages } = parts);
+  });
 export const runTests = (name) =>
-  browserTests(
-    name,
-    [
-      ...tests,
-      ...questionPageTests(given),
-      ...unsavedPageTests(given),
-      ...volumePageTests(given),
-      ...missingPageTests(given),
-      ...chunkPageTests(given),
-      ...chunkUnsavedPageTests(given),
-      ...openQuestionPageTests(given),
-    ],
-    (parts) => {
-      ({ browser, pages } = parts);
-    },
-  );
+  run(name, [...tests, ...questionPageTests(given), ...unsavedPageTests(given), ...volumePageTests(given)]);
+export const chunkTests = (name) =>
+  run(name, [
+    ...missingPageTests(given),
+    ...chunkPageTests(given),
+    ...chunkUnsavedPageTests(given),
+    ...openQuestionPageTests(given),
+  ]);

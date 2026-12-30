@@ -58,7 +58,8 @@ const HEADS = {
 const columns = (can) => [
   'Model',
   ...RATES.map(([rate, label]) => HEADS[rate] ?? label),
-  ...['Characters for one token', 'Since'],
+  html`Characters <br>for one token`,
+  'Since',
   ...(can.update.ok ? [html`<span class="sr">Actions</span>`] : []),
 ];
 const tableOf = (models, can) => html`<section class="card">
