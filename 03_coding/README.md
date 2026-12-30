@@ -69,7 +69,9 @@ The link is shown only in the console, and not stored. Each use is in the activi
 
 ## Library
 
-The domains, regions, kinds of data and compliance packs that projects choose from. How it works is in the [design](../02_design/08_configuration/01_solution/solution.md).
+The domains, regions, kinds of data and compliance packs that projects choose from, and the questions, templates and prompts of the stages. How it works is in the [design](../02_design/08_configuration/01_solution/solution.md).
+
+**A stage** has a folder in `library/templates/`: `questions.yaml`, `template.yaml`, the text of each chunk in `<code>.md`, and the prompts `missing.md` and `draft.md`. Until version 2 is imported, the pages of the vision say that the questions are not loaded yet. Everything else works.
 
 **To change it:** edit the files in `library/`, raise `version` in `library.yaml`, run `npm run library-file`, and commit both. The command names every mistake, also compared with the branch `main`. Run `git fetch` before, because it compares with the `main` that this computer knows.
 
@@ -90,7 +92,7 @@ A platform admin decides, and the reason should say who it was. It is in the act
 | `library_older` | An earlier build runs |
 | `library_wrong` | The library of the build has mistakes, all named. When nothing is loaded yet, SIA does not start |
 
-In all of them SIA goes on with what is loaded. Other modules get the lists with `current()` of the library service. `modules.mjs` hands it to the project service. A test of projects has the real library, see `siaOf` in `01_project/01_tests/place.mjs`. What an import means for projects is tested in `08_configuration/01_tests/projects.test.mjs`.
+In all of them SIA goes on with what is loaded. Other modules get the lists with `current()` of the library service, without questions and templates, because it is asked often. A stage gets its own with `questionSet(id)` and `template(id)`. `modules.mjs` hands them over. A test of projects has the real library, see `siaOf` in `01_project/01_tests/place.mjs`. What an import means for projects is tested in `08_configuration/01_tests/projects.test.mjs`.
 
 ## Backup
 
