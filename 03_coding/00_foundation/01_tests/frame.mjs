@@ -37,7 +37,7 @@ async function place(t) {
     const organization = { name: 'SOFTSMITH' };
     const more = { email: 'ana@x.example', projects: [], signed_in };
     const data = { name: NAME, platform_admin: true, initiator: false, organization, ...more };
-    return { data, can: { setup: { ok: false } } };
+    return { data, can: { setup: { ok: false }, cost: { ok: false } } };
   };
   const server = createServer({
     ...{ log: createLog({ write() {}, now: () => new Date() }), health: {}, address: 'http://127.0.0.1' },
