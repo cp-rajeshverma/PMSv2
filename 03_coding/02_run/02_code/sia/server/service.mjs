@@ -59,7 +59,7 @@ export function runService({ database, now, activity, access, projects, folders,
     register: later.register, // for modules that are built later
     ...deleting({ database, now, activity, access, projects, published, switching, later, files: removal }), // deleteRun
     whyNoDeletion: published.whyNoDeletion, // only for tests
-    ...saves, // for the stages: requireActive, change, configurationMarks, readChunk, saveChunk, setStatus
+    ...saves, // for the stages: requireActive, change, configurationMarks, chunkStates, readChunk, saveChunk, setStatus
     ...questions, // listQuestions, updateQuestion. For the stages: addQuestions, questionsOf
 
     /** For the nightly look of a module that keeps something for a run: whether there is one with this id. */

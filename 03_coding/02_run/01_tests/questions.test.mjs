@@ -295,3 +295,31 @@ test('RUN-04, BR-VIS-10: a document is read with its own questions, and one with
   );
   assert.equal(await read('SDC-BRD-PROJECT'), undefined);
 });
+
+test('S07-2: questions are found with an index, however many other runs have', async (t) => {
+  const { database, rows } = await withQuestions(t);
+  const store = await import('../02_code/sia/server/question-store.mjs');
+  const asked = [];
+  const note = (sql, values) => {
+    asked.push([sql, values]);
+    return { number: 0 };
+  };
+  const [{ run_id, document_id }] = rows('open_question');
+  for (const [read, ...values] of [
+    ...[
+      [store.findQuestion, run_id, 1],
+      [store.questionsOfRun, run_id, 5],
+      [store.questionsOfDocument, document_id],
+    ],
+    ...[
+      [store.highestNumber, run_id],
+      [store.lastQuestionChange, run_id],
+    ],
+  ])
+    read({ get: note, all: note }, ...values);
+  assert.equal(asked.length, 5);
+  for (const [sql, values] of asked) {
+    const steps = database.all(`EXPLAIN QUERY PLAN ${sql}`, values).map(({ detail }) => detail);
+    for (const step of steps) assert.doesNotMatch(step, /^SCAN/, steps.join('\n'));
+  }
+});

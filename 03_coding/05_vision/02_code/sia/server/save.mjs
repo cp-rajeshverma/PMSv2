@@ -66,7 +66,7 @@ export function saving({ now, activity, access, projects, runs, reading }) {
     const outdated = row ? outdatedByAnswers({ set, template }, saved, content) : {};
     if (Object.keys(outdated).length === 0) return;
     const place = { code: run.project.code, run: run.run };
-    const states = statesOf(runs, { ...place, template });
+    const states = statesOf(runs, place);
     markOutdated(transaction, runs, { ...place, document: documentOf(place.code), states, outdated });
   };
 

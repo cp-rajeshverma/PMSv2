@@ -14,42 +14,56 @@ export const definitionOf = (template) => ({
   chunks: template.chunks.map(({ code, title }) => ({ code, title })),
 });
 
-/** The state of every chunk by its code, as readChunk of the run service gives it: null while there is no document. */
-export const statesOf = (runs, { code, run, template }) =>
-  new Map(template.chunks.map((chunk) => [chunk.code, runs.readChunk(code, run, documentOf(code), chunk.code)]));
-export const textIn = (states, chunk) => states.get(chunk)?.text ?? null;
+export const NOT_STARTED = 'not_started';
+/** How far every chunk is, by its code, without the texts: { revision, version, status, reason }. Empty: no document yet. */
+export const statesOf = (runs, { code, run }) =>
+  new Map(runs.chunkStates(code, run, documentOf(code)).map(({ chunk, ...state }) => [chunk, state]));
+export const statusIn = (states, chunk) => states.get(chunk)?.status ?? NOT_STARTED;
 /** The chunks that have a text, among these codes (RULE-VIS-21). */
-export const withText = (states, codes) => codes.filter((code) => textIn(states, code) !== null);
-
-/** What a chunk names from those before, with the rows of now: { goals: { title, section, columns, rows: or null } }. */
-export const earlierOf = ({ template, states }, chunk) =>
-  withRows(earlierTables(template, chunk), (code) => textIn(states, code));
+export const withText = (states, codes) => codes.filter((code) => statusIn(states, code) !== NOT_STARTED);
 
 /**
- * Why a chunk cannot be drafted or saved now, as [code, text], or undefined (RULE-VIS-01, RULE-VIS-13). draft: { set, template,
- * content: the saved answers, states }.
+ * The draft of a run together with what it is made from: { set, template, content: the saved answers, states, textOf(chunk): its
+ * saved text, or null, earlierOf(chunk): what a chunk names from those before, with the rows of now: { goals: { title, section,
+ * columns, rows: or null } } }. A text is read when it is needed, and only once.
  */
+export function draftIn(runs, { code, run, set, template, content }) {
+  const states = statesOf(runs, { code, run });
+  const texts = new Map();
+  const textOf = (chunk) => {
+    if (withText(states, [chunk]).length === 0) return null;
+    if (!texts.has(chunk)) texts.set(chunk, runs.readChunk(code, run, documentOf(code), chunk).text);
+    return texts.get(chunk);
+  };
+  const tables = new Map();
+  const earlierOf = (chunk) => {
+    if (!tables.has(chunk)) tables.set(chunk, withRows(earlierTables(template, chunk), textOf));
+    return tables.get(chunk);
+  };
+  return { set, template, content, states, textOf, earlierOf };
+}
+
+/** Why a chunk cannot be drafted or saved now, as [code, text], or undefined (RULE-VIS-01, RULE-VIS-13). draft: of draftIn. */
 export function whyNoDraft(draft, chunk) {
   const { missing } = progressOf(draft.set, draft.content);
   if (missing.length > 0) return ['RULE-VIS-01', answerFirst(missing)];
-  const empty = (chunk.earlier ?? []).filter((code) => textIn(draft.states, code) === null);
+  const empty = (chunk.earlier ?? []).filter((code) => statusIn(draft.states, code) === NOT_STARTED);
   if (empty.length === 1) return ['RULE-VIS-13', `Chunk ${empty[0]} has no text yet. Draft it first.`];
   if (empty.length > 1) return ['RULE-VIS-13', `Chunks ${together(empty)} have no text yet. Draft them first.`];
   // A later template can want other columns than those that were saved.
-  const unread = Object.values(earlierOf(draft, chunk)).find(({ rows }) => rows === null);
+  const unread = Object.values(draft.earlierOf(chunk)).find(({ rows }) => rows === null);
   if (!unread) return undefined;
   const what = `The ${unread.title.toLowerCase()} in chunk ${unread.chunk} cannot be read`;
   return ['RULE-VIS-13', `${what}. Draft chunk ${unread.chunk} again first.`];
 }
 
 /** What the prompt of a chunk would be made from now, as in the contract. */
-export const inputsNow = (draft, chunk) => inputsOfChunk({ ...draft, chunk, earlier: earlierOf(draft, chunk) });
+export const inputsNow = (draft, chunk) => inputsOfChunk({ ...draft, chunk, earlier: draft.earlierOf(chunk) });
 
 /** The checks of a text against everything that is saved now. warnings: of reading the answer. */
 export function checkDraft(draft, chunk, { text, made_from, warnings = [] }) {
-  const earlier = earlierOf(draft, chunk);
-  const now = inputsOfChunk({ ...draft, chunk, earlier });
-  const changes = changesSince(made_from.inputs, now, draft.template).map(
+  const earlier = draft.earlierOf(chunk);
+  const changes = changesSince(made_from.inputs, inputsNow(draft, chunk), draft.template).map(
     (what) => `${what} changed since this prompt was made.`,
   );
   return checksOf({ text, template: draft.template, chunk, content: draft.content, earlier, changes, warnings });

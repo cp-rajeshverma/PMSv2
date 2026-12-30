@@ -1,10 +1,10 @@
 // Prompts and answers (BR-VIS-05, BR-VIS-07, BR-VIS-08): the prompt that a person copies, and the answer that comes back.
 // SIA sends nothing (RULE-VIS-27), and neither the prompt nor the answer is stored or logged.
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
-import { checkDraft, documentOf, earlierOf, statesOf, whyNoDraft } from './draft.mjs';
+import { checkDraft, documentOf, draftIn, inputsNow, whyNoDraft } from './draft.mjs';
 import { chunkOf } from './named.mjs';
 import { changesSince } from './outdated.mjs';
-import { chunkPrompt, inputsOfChunk, inputsOfMissing, missingPrompt, sectionsIn, sectionsOf } from './prompts.mjs';
+import { chunkPrompt, inputsOfMissing, missingPrompt, sectionsIn, sectionsOf } from './prompts.mjs';
 import { contentIn, NOT_LOADED, neededToAsk } from './read.mjs';
 import { cleanDraft, readDraft, readMissing } from './read-answer.mjs';
 import * as store from './store.mjs';
@@ -33,7 +33,7 @@ export function asking({ database, projects, runs, library, reading, newMark }) 
 
   /** The same with the saved chunks, or the reason why this one cannot be drafted (RULE-VIS-01, RULE-VIS-13). */
   const draftOf = (state, code, run) => {
-    const draft = { ...state, states: statesOf(runs, { code, run, template: state.template }) };
+    const draft = draftIn(runs, { ...state, code, run });
     const why = whyNoDraft(draft, state.chunk);
     if (why) refuse(...why);
     return draft;
@@ -48,15 +48,22 @@ export function asking({ database, projects, runs, library, reading, newMark }) 
   };
   const forChunk = (state, code, run) => {
     const draft = draftOf(state, code, run);
-    const { template, chunk } = draft;
+    const { template, chunk } = state;
     const project = projects.describe(code);
     const packs = project.packs.map(({ id }) => id);
     const rules = library.rulesFor(packs, { stage: template.stage, artifact: template.artifact });
-    const parts = { ...draft, earlier: earlierOf(draft, chunk) };
     const questions = runs.questionsOf(code, run, documentOf(code));
     return {
-      text: chunkPrompt({ ...parts, project, questions, rules, mark: newMark() }),
-      inputs: inputsOfChunk(parts),
+      text: chunkPrompt({
+        ...draft,
+        chunk,
+        earlier: draft.earlierOf(chunk),
+        project,
+        questions,
+        rules,
+        mark: newMark(),
+      }),
+      inputs: inputsNow(draft, chunk),
       packs: rules.map(({ short_name }) => short_name),
     };
   };
@@ -72,8 +79,7 @@ export function asking({ database, projects, runs, library, reading, newMark }) 
     }));
     return { text: '', questions, checks: [...warnings, ...checks] };
   };
-  const checkChunk = (draft, { kind, content: given, made_from }) => {
-    const { chunk } = draft;
+  const checkChunk = (draft, chunk, { kind, content: given, made_from }) => {
     const read = kind === 'text' ? { text: cleanDraft(given), questions: [] } : readDraft(given, sectionsIn(chunk));
     // It has to be copied again first, so nothing else is said (RULE-VIS-14).
     if (read.problem) return { text: '', questions: [], checks: [{ result: 'blocking', text: read.problem }] };
@@ -104,7 +110,7 @@ export function asking({ database, projects, runs, library, reading, newMark }) 
      */
     checkAnswer(code, run, prompt, given) {
       const state = begin(code, run, prompt);
-      const data = state.chunk ? checkChunk(draftOf(state, code, run), given) : checkMissing(state, given);
+      const data = state.chunk ? checkChunk(draftOf(state, code, run), state.chunk, given) : checkMissing(state, given);
       return { data, can: { save: isBlocked(data.checks) ? { ok: false, why: CORRECT } : { ok: true } } };
     },
   };

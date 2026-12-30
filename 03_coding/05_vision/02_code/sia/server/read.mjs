@@ -1,6 +1,6 @@
 // The vision of one run as the pages get it, and what this person may do now (AD-3).
 import { isInVolumes, isLeftOut, preparedContent, progressOf } from './answers.mjs';
-import { documentOf, statesOf, withText } from './draft.mjs';
+import { documentOf, statesOf, statusIn, withText } from './draft.mjs';
 import { SAVE_FEATURE } from './features.mjs';
 import { hasVolumes, sectionsIn } from './prompts.mjs';
 import * as store from './store.mjs';
@@ -64,8 +64,8 @@ export function reading({ database, access, projects, runs, library }) {
 
   const chunksOf = (template, states) =>
     template.chunks.map(({ code, title, sections }) => {
-      const { status = 'not_started', reason = '' } = states.get(code) ?? {};
-      return { code, title, name: sections.join(', '), status, reason };
+      const reason = states.get(code)?.reason ?? '';
+      return { code, title, name: sections.join(', '), status: statusIn(states, code), reason };
     });
 
   /** Why this person cannot write into this run now, or undefined. place: of placeOf. */
@@ -115,11 +115,11 @@ export function reading({ database, access, projects, runs, library }) {
       const missing = progress.missing;
       const why = whyNoWrite(person, place);
       const first = neededToAsk(set, content);
-      const states = statesOf(runs, { code, run, template });
+      const states = statesOf(runs, { code, run });
       const marksOf = (codes) => withText(states, codes);
       const codesWith = (isMine) => template.chunks.filter(isMine).map((chunk) => chunk.code);
       const holds = (number) => (chunk) => sectionsIn(chunk).some((section) => section.number === number);
-      const { revision = null } = [...states.values()].find(Boolean) ?? {};
+      const { revision = null } = [...states.values()][0] ?? {};
       return {
         data: {
           ...common,
