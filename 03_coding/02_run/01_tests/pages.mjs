@@ -1,5 +1,5 @@
 // The pages of runs and the project selector in a real browser, with the real modules of SIA. One file for each browser uses
-// it. The page of one run and reading a document are in run-pages.mjs.
+// it. The page of one run and reading a document are in run-pages.mjs, and comparing in compare-pages.mjs.
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { browserTests, CONTRAST, FITS } from '../../00_foundation/01_tests/browser.mjs';
@@ -7,6 +7,7 @@ import { PEOPLE, siaOf } from '../../01_project/01_tests/place.mjs';
 import { toolsOf } from '../../01_project/01_tests/project-pages.mjs';
 import { freePort } from '../../04_user-access/01_tests/pages.mjs';
 import { cheapHash, PASSWORD } from '../../04_user-access/01_tests/site.mjs';
+import { comparePageTests } from './compare-pages.mjs';
 import { treeOf } from './filing.mjs';
 import { runPageTests } from './run-pages.mjs';
 import { stageOf } from './stage.mjs';
@@ -89,10 +90,12 @@ async function siteOf(t, { runs: count = 2 } = {}) {
       await read(`location.hash = '${hash}'`);
       if (hash !== '#/') await until(`location.hash === '${hash}'`); // that one becomes the first page at once
     };
+    /** The cells of a row, without the box for comparing. */
+    const cellsOf = (row) => texts(`tbody tr:nth-child(${row}) td:not(:has([data-pick]))`);
     /** The rows once they are these: run, purpose, status. */
     const listed = (...wanted) =>
       until(
-        `JSON.stringify([...document.querySelectorAll('tbody tr')].map((row) => [...row.cells].slice(0, 3).map((one) => one.textContent.trim()))) === ${JSON.stringify(JSON.stringify(wanted))}`,
+        `JSON.stringify([...document.querySelectorAll('tbody tr')].map((row) => [...row.cells].filter((one) => !one.querySelector('[data-pick]')).slice(0, 3).map((one) => one.textContent.trim()))) === ${JSON.stringify(JSON.stringify(wanted))}`,
       );
     const choose = (title) =>
       read(
@@ -105,7 +108,21 @@ async function siteOf(t, { runs: count = 2 } = {}) {
     const menu = () => texts('.side a .t');
     const pressSwitch = (name, run) => read(`document.querySelector('[data-switch=${name}][data-run=${run}]').click()`);
     const confirm = () => read("document.querySelector('dialog form .row button:not([data-cancel])').click()");
-    const more = { titled, text, texts, ready, signIn, signedIn, goTo, listed, choose, chosen, isChosen, options };
+    const more = {
+      titled,
+      text,
+      texts,
+      ready,
+      signIn,
+      signedIn,
+      goTo,
+      cellsOf,
+      listed,
+      choose,
+      chosen,
+      isChosen,
+      options,
+    };
     const tools = toolsOf({ ...tab, texts });
     return { ...tab, ...tools, ...more, menu, pressSwitch, confirm };
   };
@@ -135,17 +152,17 @@ const tests = [
       await signedIn(rajesh);
       assert.equal(await read('location.hash'), RUNS);
       await listed(...TWO);
-      assert.deepEqual(await texts('th'), [...COLUMNS, 'Actions']);
+      assert.deepEqual(await texts('th'), ['Select to compare', ...COLUMNS, 'Actions']);
       assert.deepEqual(await texts('.crumb li'), ['Work', SDC, 'Runs']);
       assert.deepEqual(await menu(), ['Runs', 'Project setup', 'Your account']);
       assert.equal(await text('.side [aria-current] .t'), 'Runs');
       assert.equal(await chosen(), SDC);
-      const [started, documents, validated] = (await texts('tbody tr:first-child td')).slice(3);
+      const [started, documents, validated] = (await site.cellsOf(1)).slice(3);
       assert.match(started, /^(today|yesterday), \d\d:\d\d$/);
       assert.deepEqual([documents, validated], ['0', 'None yet']);
       const links = "[...document.querySelectorAll('tbody a')].map((one) => one.getAttribute('href'))";
       assert.deepEqual(await read(links), [`${RUNS}/RUN-002`, `${RUNS}/RUN-001`]);
-      assert.deepEqual(await texts('#view button'), ['New run', 'Deactivate RUN-002', 'Activate RUN-001']);
+      assert.deepEqual(await texts('#view button'), ['Compare', 'New run', 'Deactivate RUN-002', 'Activate RUN-001']);
       assert.equal(await text('[data-notices], [data-why]'), undefined);
 
       // Documents and chunks are counted by the server.
@@ -165,7 +182,7 @@ const tests = [
       });
       await open(`${address}/`);
       await ready();
-      assert.deepEqual((await texts('tbody tr:first-child td')).slice(4, 6), ['1', '2 of 3']);
+      assert.deepEqual((await site.cellsOf(1)).slice(4, 6), ['1', '2 of 3']);
       assert.deepEqual(site.problems, []);
     },
   ],
@@ -173,8 +190,7 @@ const tests = [
     'BR-RUN-01, BR-RUN-06, BR-PRJ-10: the page counts what was saved, and starting and activating a run leaves the files of the others alone',
     async (t) => {
       const site = await siteOf(t, { runs: 1 });
-      const { signedIn, listed, click, type, confirm, said, pressSwitch, texts, inside, change, runJobs, projectId } =
-        site;
+      const { signedIn, listed, click, type, confirm, said, pressSwitch, inside, change, runJobs, projectId } = site;
       const { save, set } = stageOf(site);
       const output = inside('sdc', 'sia');
       mkdirSync(output, { recursive: true });
@@ -184,7 +200,7 @@ const tests = [
           projectId('SDC'),
         ]),
       );
-      const numbers = async (row) => (await texts(`tbody tr:nth-child(${row}) td`)).slice(4, 6);
+      const numbers = async (row) => (await site.cellsOf(row)).slice(4, 6);
       save('A', 'First');
       save('B', 'Second');
       set('A', 'validated');
@@ -318,7 +334,7 @@ const tests = [
       await listed(['RUN-002', 'Attempt 2', INACTIVE], ['RUN-001', 'Attempt 1', INACTIVE]);
       assert.equal(activeOf(), null);
       assert.ok((await text('[data-notices]')).startsWith(NONE_ACTIVE));
-      assert.deepEqual(await texts('#view button'), ['New run', 'Activate RUN-002', 'Activate RUN-001']);
+      assert.deepEqual(await texts('#view button'), ['Compare', 'New run', 'Activate RUN-002', 'Activate RUN-001']);
 
       await pressSwitch('activate', 'RUN-002');
       await inDialog('Activate RUN-002?');
@@ -452,8 +468,8 @@ const tests = [
       await signedIn(tom);
       await listed(...TWO);
       assert.deepEqual(await menu(), ['Runs', 'Your account']);
-      assert.deepEqual(await texts('th'), COLUMNS);
-      assert.deepEqual(await texts('#view button'), []);
+      assert.deepEqual(await texts('th'), ['Select to compare', ...COLUMNS]);
+      assert.deepEqual(await texts('#view button'), ['Compare']);
       const why = 'Ask a project admin to start a run. Ask a project admin to activate or deactivate a run.';
       assert.equal(await text('[data-why]'), why);
       deactivateRun('RUN-002');
@@ -471,7 +487,7 @@ const tests = [
       await open(`${address}/`);
       await site.signIn(elena);
       assert.equal(await read('location.hash'), RUNS);
-      assert.deepEqual(await texts('#view button'), []);
+      assert.deepEqual(await texts('#view button'), ['Compare']);
     },
   ],
   [
@@ -654,7 +670,7 @@ const tests = [
         await text('[data-notices]'),
         'This project is archived. Its runs can be read, and nothing about them changes.',
       );
-      assert.deepEqual(await texts('#view button'), []);
+      assert.deepEqual(await texts('#view button'), ['Compare']);
       assert.deepEqual([await options(), await chosen()], [['Choose a project', OCP], 'Choose a project']);
       assert.deepEqual(await texts('.crumb li'), ['Work', 'SDC', 'Runs']);
       approve('NEW');
@@ -781,7 +797,7 @@ const tests = [
       await signedIn(rajesh);
       assert.equal(await read("document.querySelectorAll('tbody tr').length"), 500);
       assert.equal(await text('#view .note'), 'There are more runs than this page can show. The newest 500 are here.');
-      assert.equal(await text('tbody tr td'), 'RUN-501');
+      assert.equal((await site.cellsOf(1))[0], 'RUN-501');
       await read("document.querySelector('[data-new]').click()");
       await site.inDialog('RUN-001 is active'); // also when its row is not shown
     },
@@ -888,7 +904,8 @@ const tests = [
 ];
 
 /** name: Edge or Chrome. */
+const given = { siteOf, people: { meera, rajesh, tom } };
 export const runTests = (name) =>
-  browserTests(name, [...tests, ...runPageTests({ siteOf, people: { meera, rajesh, tom } })], (parts) => {
+  browserTests(name, [...tests, ...runPageTests(given), ...comparePageTests(given)], (parts) => {
     ({ browser, pages } = parts);
   });

@@ -1,4 +1,5 @@
 // The runs of SIA. Every rule about them is in this folder (ADR-010). Other modules use only this file.
+import { comparing } from './compare.mjs';
 import contract from './contract.json' with { type: 'json' };
 import { documentFiles } from './document-files.mjs';
 import { featuresOf } from './features.mjs';
@@ -36,6 +37,7 @@ export function runService({ database, now, activity, access, projects, folders,
   return {
     ...reading, // listRuns, getRun
     ...documentReading({ database, projects }), // readDocument
+    ...comparing({ database, projects, published }), // compareRuns, compareChunk
     ...starting({ now, activity, access, projects, switching, reading }), // startRun
     activateRun: switching.activateRun,
     deactivateRun: switching.deactivateRun,
@@ -72,6 +74,8 @@ export const runApi = (runs) => ({
     startRun: ({ person, path, body, change }) => runs.startRun(person, path.code, body, change),
     getRun: ({ person, path }) => runs.getRun(person, path.code, path.run),
     readDocument: ({ path }) => runs.readDocument(path.code, path.run, path.document),
+    compareRuns: ({ path }) => runs.compareRuns(path.code, path.left, path.right),
+    compareChunk: ({ path }) => runs.compareChunk(path.code, path.left, path.right, path.document, path.chunk),
     activateRun: ({ person, path, body }) => runs.activateRun(person, path.code, path.run, body),
     deactivateRun: ({ person, path, body }) => runs.deactivateRun(person, path.code, path.run, body),
     publishRun: ({ person, path, body }) => runs.publishRun(person, path.code, path.run, body),

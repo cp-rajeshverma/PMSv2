@@ -32,9 +32,9 @@ export function publishedRuns({ database, access, exchange, parts }) {
     return isOpen && isBehind && !isOnItsWay ? [{ kind: 'warn', text: LATER }] : [];
   };
 
-  /** BR-RUN-11: the person is told, and what RAM shows meanwhile. Only on the active run, where it can be tried again. */
+  /** BR-RUN-11: the person is told, and what RAM shows meanwhile. Also when the run is not active any more. */
   const failureOf = (row, { newest, shown, isBehind }) => {
-    if (row.is_active !== 1 || newest?.state !== 'failed' || newest.run_id !== row.id) return [];
+    if (newest?.state !== 'failed' || newest.run_id !== row.id) return [];
     const inRam = !shown
       ? 'RAM shows nothing of this project yet.'
       : `RAM still shows ${shown.run_id === row.id ? 'it as it was published before' : runCode(shown.number)}.`;
@@ -96,8 +96,8 @@ export function publishedRuns({ database, access, exchange, parts }) {
      * "published" of the page of a run. state: "waiting" also while another run of the project is on its way, because this
      * one cannot be published meanwhile. "failed" only when the newest publish of the project was of this run.
      */
-    ofRun(project, row) {
-      const { newest, shown, isOnItsWay } = stateOf(project);
+    ofRun(project, code, row) {
+      const { newest, shown, isBehind, isOnItsWay } = stateOf(project, code);
       const isShown = shown?.run_id === row.id;
       const hasFailed = newest?.state === 'failed' && newest.run_id === row.id;
       return {
@@ -105,6 +105,7 @@ export function publishedRuns({ database, access, exchange, parts }) {
         shown: shown
           ? { run: runCode(shown.number), at: shown.created_at, by: access.nameOfUser(shown.created_by) }
           : null,
+        may_be_later: isBehind,
         changes_since: isShown ? row.changes - shown.changes : null,
         state: isOnItsWay ? 'waiting' : hasFailed ? 'failed' : 'idle',
       };

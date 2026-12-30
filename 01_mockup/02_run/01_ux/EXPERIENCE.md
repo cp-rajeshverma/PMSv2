@@ -66,18 +66,18 @@ From top to bottom:
 
 1. **Actions.** Active run: "Open in RAM" if RAM shows it, "Deactivate" and "Publish". Inactive run: "Delete run" and "Activate".
 2. **Notices** that apply: archived project, no active run or this one not active, no-go in RAM, not published, configuration changed.
-3. **Summary:** status, who started it and when, chunks validated, last published with the number of changes since.
+3. **Summary:** status, who started it and when, chunks validated, last published with the number of changes since. Otherwise "Not published yet", or that this run is not in RAM when an earlier publish of it can have been replaced, and what RAM shows.
 4. **Documents:** one card each with id, revision and its chunks. A chunk of the active run opens its page, as soon as its stage has one. "Read" opens the whole document, in every run. A line on the card says when its file is not in the output folder yet, could not be written, or was changed by hand and is left alone.
 5. **Configuration:** project profile, compliance packs, models and routing, each when the run started and now, marked "Changed" or "Same". Models and routing are there once they can be configured. A plain save of the project counts as a change, so the date is shown too. A line explains "Same" with two revisions, and "Changed" with the same date twice.
 6. **Recent activity:** the latest eight entries, and a link to all entries of this run in [Activity](../../03_activity-log/01_ux/EXPERIENCE.md#activity-in-sia).
 
 ## Publishing
 
-- "Publish" asks first. It names the documents and chunks, how many are not validated yet, and which run it replaces in RAM.
+- "Publish" asks first. It lists the documents, and says how many chunks are validated, how many are not, how many have no text yet, and which run it replaces in RAM.
 - It is off when there is nothing to publish: no document yet, or no change since the last time. The summary says which.
 - RAM shows one run of a project at a time: the one published last.
 - While another run of the project is being published, "Publish" is off and says which one.
-- If publishing fails, a red notice on the active run says what RAM still shows, with "Try again". Nothing is published in part.
+- If publishing fails, a red notice on that run says what RAM still shows, also when the run is not active any more. "Try again" is there for whoever can publish the run now. Nothing is published in part.
 
 ## Deleting
 
@@ -92,7 +92,9 @@ From top to bottom:
 - The lower number is always on the left.
 - **At a glance:** purpose, status, start, documents, chunks validated, tokens and cost, and the configuration each run started with. Tokens and cost are shown to internal roles only (USE-07).
 - **Chunks:** by document, each marked "Same text", "Different text", "Text only in RUN-003" or "No text to compare". Opening one shows both texts and statuses side by side.
-- "Hide chunks with the same text" leaves the differences.
+- "Hide chunks with the same text" leaves the differences. A document without any then says "Every chunk has the same text."
+- A part of the configuration that a run does not have says "Not recorded".
+- With the same run twice in the address the page says "Nothing to compare".
 - Scores are not here. They belong to RAM.
 - Nothing can be changed or copied from one run to the other on this page.
 
@@ -108,9 +110,9 @@ The bar at the bottom of the mockup switches between them.
 | Run or document not found | "This run does not exist, or you cannot open it", with a link to the runs. Not drawn in the mockup |
 | Project not approved yet | Only with its address: a notice that its first run can start after the approval. Not drawn in the mockup |
 | No-go in RAM | A notice on the active run |
-| Publish failed | A red notice on the active run |
-| RAM may show a later publish than SIA knows, after a restore | A notice on Runs and on every run: "Publish again." Not while the project is archived. Until then no run of the project can be deleted. Not drawn in the mockup |
-| Archived project | A notice that the project is archived. Everything can be read, and there are no actions. Not drawn in the mockup |
+| Publish failed | A red notice on the run that was not published, active or not |
+| RAM may show a later publish than SIA knows, after a restore | A notice on Runs and on every run: "Publish again." Not while the project is archived. Until then no run of the project can be deleted, and neither the summary nor the question of "Publish" says what RAM shows. Not drawn in the mockup |
+| Archived project | A notice that the project is archived. Everything can be read and compared, and nothing can be changed. Not drawn in the mockup |
 | As team member | No run actions and no Configuration menu |
 | Someone else changed the run | The action is not carried out. A notice says who did what and when, and the page shows the new status. Not drawn in the mockup |
 

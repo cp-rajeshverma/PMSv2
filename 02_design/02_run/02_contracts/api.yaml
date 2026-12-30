@@ -145,6 +145,7 @@ paths:
       responses:
         '200': { description: Both texts, content: { application/json: { schema: { $ref: '#/components/schemas/ChunkPairAnswer' } } } }
         '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
 components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: __Host-sia_session }
@@ -292,7 +293,7 @@ components:
             published:
               type: object
               additionalProperties: false
-              required: [in_ram, shown, changes_since, state]
+              required: [in_ram, shown, may_be_later, changes_since, state]
               properties:
                 in_ram: { type: boolean, description: RAM shows this run }
                 shown:
@@ -300,6 +301,7 @@ components:
                   anyOf:
                     - type: 'null'
                     - { type: object, additionalProperties: false, required: [run, at, by], properties: { run: { $ref: '#/components/schemas/RunCode' }, at: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }, by: { type: string } } }
+                may_be_later: { type: boolean, description: 'RAM may show a later publish than SIA knows, for example after a restore. Then "shown" is only what SIA knows' }
                 changes_since: { type: [integer, 'null'], minimum: 0, description: Null when RAM does not show this run }
                 state: { enum: [idle, waiting, failed], description: 'Of the project. Waiting: a publish is on its way, also of another run, and the page asks again every 2 seconds. Failed: the newest publish was of this run and has failed' }
             facts: { $ref: '#/components/schemas/Facts' }

@@ -140,6 +140,9 @@ All rules are in the service (ADR-010). The last column names the function that 
 - **With the keyboard:** an arrow key or a letter only moves through the closed selector. The project opens with Enter, so everybody can reach each one. Leaving the selector without Enter opens nothing.
 - **Notices of the list** come from the server: the project is archived, it is not approved yet, or no run is active.
 - **The page of a run** first says why nothing can be saved, with one notice: the project is archived or not approved, no run is active, or this run is not. Then comes what concerns publishing, then a changed configuration.
+- **"Publish"** is on the active run. It is off, with the reason in the summary, when only the run or another publish is in the way. Whoever may not publish has no button, and reads who can. An inactive run has none.
+- **"Last published"** says when, by whom and how many changes since. "Not published yet" stands there only when that is sure: RAM shows nothing of the project, or this run started after the publish that RAM shows. An earlier run can have been published and replaced, so there it says "RUN-001 is not in RAM. RAM shows RUN-002."
+- **While a publish is on its way** the page asks for the run every 2 seconds, until it is left. It asks by itself, so it does not keep the session alive and opens no sign-in. After a 401 it asks every 30 seconds. While a question is open it neither asks nor changes anything. Afterwards only the parts of the page that differ are drawn again, so focus and scrolling stay.
 - **A chunk is no link** before its stage has a page. The reason of "Rework" and "Needs regeneration" stands on that page, not on the card.
 - **Activating and deactivating** use the same dialogs on both pages. After a conflict the page of a run also loads again, with who did what and when above it.
 - **Reading a document** shows each text as it was saved, with its spaces and line breaks, and never as HTML. A run or document that does not exist, or that the person may not see, is "not found", with a link to the runs.
@@ -239,11 +242,11 @@ sequenceDiagram
   R->>X: looks every 10 seconds
 ```
 
-- The request carries what the dialog described. If a chunk was saved since, SIA answers 409 and the dialog shows the new numbers. Nobody publishes something they did not see.
+- The request carries what the dialog described. If a chunk was saved since, SIA answers 409 and the dialog shows the new numbers. Nobody publishes something they did not see. When another publish was started since, the answer is 409 too, with who published which run and when.
 - The content is frozen, so work can go on while the file is written.
 - The number is one higher than the highest in `run_publish` and in the exchange folder. After a restore the database can be behind. SIA looks into the folder before the transaction, for 3 seconds at most. If the folder cannot be reached, the number of the database or of the last look is used. If it turns out to be taken, the publish is "failed" at once, and "Try again" takes a new one. The same holds for content that does not fit its schema, because another attempt would not help.
 - **Order of the reasons** why a run cannot be published: the project, the role, the run is not active, no document, nothing changed, another publish is on its way.
-- **`published.state`** is about the project: "waiting" also while another run is on its way, because this one cannot be published meanwhile. "Failed" only when the newest publish was of this run. The notice about a failure stands only on the active run, where it can be tried again.
+- **`published.state`** is about the project: "waiting" also while another run is on its way, because this one cannot be published meanwhile. "Failed" only when the newest publish was of this run. The notice about a failure stands on that run, also when it is not active any more or the project is archived. "Try again" is beside it only for somebody who can publish the run now.
 - After three failed attempts the publish is "failed" and the page offers "Try again". RAM still shows the earlier data. SIA writes an entry of its own about the failure, without a person, because the log already says "published the run". It never goes to RAM. A failed number is not used again; RAM only looks for the highest.
 - One publish of a project is on its way at a time. When the server ends during the last attempt, only the job is marked as failed. So SIA looks at each start and every night at 05:00, with the job `run_publish_check`, for a publish that waits without an open job, and marks it as failed. Otherwise nobody could publish or delete any more.
 - The frozen content is removed when the publish was written, and also when it failed. "Try again" freezes the run anew.
@@ -257,6 +260,7 @@ sequenceDiagram
 A restored database can be behind the exchange folder. RAM then shows a publish that SIA does not know. SIA notices it when the highest number in the folder is above the highest one that it has as written, and nothing is on its way. It looks at each start, every night at 05:00, before each publish and before each deletion. The number is not stored, because every start looks again.
 
 - **Notice** on Runs and on the page of each run: "RAM may show a later publish than SIA knows. Publish again."
+- **The page does not say what RAM shows,** because nobody knows it (`published.may_be_later`). It names only the last publish that SIA knows, and the question says that this one replaces a later one.
 - **The same run can be published again** although nothing changed since. Otherwise nobody could do what the notice asks. The notice is hidden while that publish is on its way, and while the project is archived, because nobody can publish there.
 - **No run of this project can be deleted** until the next publish was written. That one gets a higher number and replaces the unknown one.
 - **When the folder cannot be reached,** a deletion is refused with this reason, because nobody can know what RAM shows. Everything else works on.
@@ -275,7 +279,12 @@ Backups keep the text for up to 30 days. A copy that somebody made is not found.
 
 - Documents are matched by id, chunks by their code, each with its newest text.
 - When a text is saved, SIA stores a hash of it with every group of spaces and line breaks as one space. Two texts are the same when the hashes are equal, so a comparison reads no text. A page asks for the two texts when a person opens a chunk.
-- The server puts the lower number on the left.
+- The server puts the lower number on the left, for both operations and whatever the order in the address.
+- One run twice is refused with 422 and RULE-RUN-20. A run that is deleted or of another project is 404, and so is a chunk that neither run has. When only one run has it, the other side is empty.
+- Title and place of a document or chunk come from the later run, when both have it.
+- "No text to compare" is not counted: the numbers say how many chunks are different, the same, or have a text in only one run.
+- The page asks for the texts once for each chunk. Somebody can save meanwhile, so a text can be newer than the result beside it, until the page is loaded again.
+- Everybody who can read the runs can compare them, also in an archived project.
 
 ## What could be misused
 
@@ -330,6 +339,14 @@ A save takes a little longer than in the first trial. This is accepted: nobody n
 
 This is slower than in the first trial. It is only for the largest case and still well below a second.
 
+**Comparing, tried on 30 December 2026** with the code of story 34, on disk with 102,000 chunks, while nothing else ran. Without HTTP:
+
+| Action | Middle value | Slowest |
+|---|---|---|
+| Compare two runs of 2,000 chunks, another pair each time | 37 ms | 88 ms, the very first one |
+| Compare the same two again | 34 ms | 58 ms |
+| Both texts of one chunk | Below 0.1 ms | 0.8 ms |
+
 Other requests wait while a project gets another customer. This is accepted, because it is rare and only possible while no user of the earlier customer has a role in the project.
 
 ## Order of building
@@ -375,6 +392,8 @@ Changed on 27 December 2026, as approved by Rajesh Verma with story 7 of the cod
 Changed on 28 December 2026, after decisions of Rajesh Verma on the database: tables without rules and with the common columns, the active run as `is_active`, the row of a deleted run stays, `run_counter` and `run_file_removal` are gone, and features instead of roles.
 
 Changed on 29 December 2026, after the design check before story 25, as approved by Rajesh Verma: addresses with the project, archived projects and repeats, locked features, the folder of each file and how its writing ended, a publish that hangs or fails, [after a restore](#after-a-restore), older files in the exchange folder, and what waits for other capabilities. In the contract: the status of a chunk when reading a document, no earlier revisions there, and the text for a missing purpose.
+
+Changed on 30 December 2026 with stories 32 and 34: publishing on the page of a run in [pages](#pages-and-the-project-selector), where the notice about a failure stands in [publishing](#publishing), [comparing](#comparing), and its measured speed. In the contract: 422 for the two texts of a chunk, and `may_be_later`.
 
 Changed on 30 December 2026 with story 31: the form of `register`, the folder look, reasons, state and second step in [publishing](#publishing), publishing again [after a restore](#after-a-restore), the column `parts_missing`, locking and the time of a save, and the measured speed.
 

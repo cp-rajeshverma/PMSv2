@@ -1,5 +1,5 @@
-// The page Runs: every run of a project, and starting, activating and deactivating one. The server decides who may do
-// what, and gives the reasons (AD-3).
+// The page Runs: every run of a project, starting, activating and deactivating one, and choosing two to compare. The
+// server decides who may do what, and gives the reasons (AD-3).
 import { ask } from '../../../../00_foundation/02_code/packages/browser/api.mjs';
 import { openDialog } from '../../../../00_foundation/02_code/packages/browser/dialog.mjs';
 import { field } from '../../../../00_foundation/02_code/packages/browser/form.mjs';
@@ -9,7 +9,7 @@ import { say } from '../../../../00_foundation/02_code/packages/browser/message.
 import { badge } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
 import { askApproved } from '../../../../01_project/02_code/sia/browser/pages.mjs';
-import { crumbsOf, noticesAbove, progressText, runAddress, RUNS as TITLE } from './places.mjs';
+import { compareAddress, crumbsOf, noticesAbove, progressText, runAddress, RUNS as TITLE } from './places.mjs';
 import { isUnclear, replacing, startSwitches, switchButton, textOf, whyNoButton } from './switch.mjs';
 
 const MOST = 500; // rows of a list, the most that the server gives at once
@@ -42,7 +42,8 @@ const listPage = (code, answer, problem) => ({
   title: TITLE,
   crumbs: crumbsOf(code, TITLE),
   intro: 'A run is one attempt at turning the idea into documents. A project has one active run at a time.',
-  actions: answer.data.length > 0 && newRun(answer), // the empty page has it in the middle
+  // The empty page has "New run" in the middle.
+  actions: answer.data.length > 0 && html`${answer.data.length > 1 && COMPARE}${newRun(answer)}`,
   content: html`${noticesAbove(problem, answer.notices)}${
     answer.data.length === 0 ? noRuns(answer) : tableOf(code, answer)
   }`,
@@ -53,8 +54,34 @@ const listPage = (code, answer, problem) => ({
     if (start) start.onclick = () => startRun(actions);
     const runOf = (run) => answer.data.find((one) => one.run === run);
     startSwitches(view, { code, active: answer.active, runOf, reload });
+    startComparing(view, code);
   },
 });
+
+/* ---- Compare: for everybody who sees the runs, because it only reads ---- */
+const COMPARE = html`<button data-compare disabled aria-describedby="compare-hint">Compare</button>`;
+const COMPARE_HINT = html`<p class="small muted" id="compare-hint">Select two runs to compare them.</p>`;
+const boxOf = (run) =>
+  html`<td><label class="pick"><input type="checkbox" data-pick="${run}"><span class="sr">Select ${run} to compare</span></label></td>`;
+
+/** RULE-RUN-20: exactly two. With two ticked, the other boxes are off. */
+function startComparing(view, code) {
+  const button = view.querySelector('[data-compare]');
+  if (!button) return;
+  const boxes = [...view.querySelectorAll('[data-pick]')];
+  const picked = () => boxes.filter(({ checked }) => checked).map(({ dataset }) => dataset.pick);
+  const update = () => {
+    const isFull = picked().length === 2;
+    button.disabled = !isFull;
+    for (const box of boxes) box.disabled = isFull && !box.checked;
+  };
+  for (const box of boxes) box.onchange = update;
+  update(); // a browser can bring ticks back
+  button.onclick = () => {
+    const [newer, older] = picked(); // the newest one is above
+    location.hash = compareAddress(code, older, newer);
+  };
+}
 
 const newRun = ({ can }) => can.start.ok && html`<button class="primary" data-new>New run</button>`;
 const noRuns = (answer) =>
@@ -66,14 +93,15 @@ const noRuns = (answer) =>
 
 function tableOf(code, { data, more, can }) {
   const hasActions = data.some((run) => whyNoButton(run.can).length === 0);
+  const canCompare = data.length > 1;
   const names = ['Run', 'Purpose', 'Status', 'Started', 'Documents', 'Chunks validated'];
   return html`${
     more &&
     html`<div class="note"><div><b>There are more runs than this page can show.</b> The newest ${data.length} are here.</div></div>`
   }<div class="card"><div class="scroll" tabindex="0" role="region" aria-label="Runs"><table>
-    <thead><tr>${names.map((name) => html`<th scope="col">${name}</th>`)}${
+    <thead><tr>${canCompare && html`<th scope="col"><span class="sr">Select to compare</span></th>`}${names.map((name) => html`<th scope="col">${name}</th>`)}${
       hasActions && html`<th scope="col"><span class="sr">Actions</span></th>`
-    }</tr></thead><tbody>${data.map((run) => rowOf(code, run, hasActions))}</tbody></table></div></div>${whyNot(can, data, hasActions)}`;
+    }</tr></thead><tbody>${data.map((run) => rowOf(code, run, { canCompare, hasActions }))}</tbody></table></div></div>${canCompare && COMPARE_HINT}${whyNot(can, data, hasActions)}`;
 }
 
 /** What nobody can press is not shown. This says who can, or what has to happen first. */
@@ -83,7 +111,7 @@ function whyNot({ start }, [{ can }], hasActions) {
 }
 
 const QUIET = { activate: 'quiet', deactivate: 'quiet' };
-const rowOf = (code, run, hasActions) => html`<tr>
+const rowOf = (code, run, { canCompare, hasActions }) => html`<tr>${canCompare && boxOf(run.run)}
   <td><a href="${runAddress(code, run.run)}"><b>${run.run}</b></a></td><td>${run.purpose}</td>
   <td>${badge(run.status)}${run.in_ram && html` <span class="tag">In RAM</span>`}</td>
   <td>${timeOf(run.started_at)}</td><td class="num">${run.progress.documents}</td>

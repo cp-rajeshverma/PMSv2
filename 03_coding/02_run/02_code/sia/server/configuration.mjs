@@ -40,5 +40,11 @@ export const comparedParts = (started, now) =>
       ...{ at_start: first.shown, now: current.shown, changed: first.mark !== current.mark },
     }));
 
+/** What a run started with, for people: [{ name, at_start }]. started: the rows of the run. */
+export const startedWith = (started) =>
+  Object.entries(NAMES).flatMap(([part, name]) =>
+    started.filter((row) => row.part === part).map(({ shown }) => ({ name, at_start: shown })),
+  );
+
 /** RULE-RUN-11, RULE-RUN-12. parts: of comparedParts. */
 export const noticesOf = (parts) => (parts.some(({ changed }) => changed) ? [{ kind: 'warn', text: CHANGED }] : []);

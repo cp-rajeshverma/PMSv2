@@ -11,6 +11,7 @@ import {
   whenApprovedChange,
 } from '../../../../01_project/02_code/sia/browser/pages.mjs';
 import {
+  comparePage,
   documentPage,
   projectSelector,
   runPage,
@@ -107,6 +108,7 @@ try {
       [/^\/projects\/([A-Z]{3,6})\/runs$/, runsPage],
       [/^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})$/, runPage],
       [/^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/read\/([A-Z]{3,6}(?:-[A-Z0-9]+)+)$/, documentPage],
+      [/^\/projects\/([A-Z]{3,6})\/runs\/compare\/(RUN-\d{3,})\/(RUN-\d{3,})$/, comparePage],
       [/^\/setup(?:\/status=(\w*))?$/, projectListPage],
       [/^\/setup\/new$/, newProjectPage],
       [/^\/setup\/([A-Z]{3,6})$/, projectPage],

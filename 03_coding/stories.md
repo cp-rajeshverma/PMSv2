@@ -70,9 +70,9 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 | 29 | Files of documents, only in the output folder, also after the project got another one. With `outputFolder`. Server | BR-PRJ-10, RULE-PRJ-13, AD-5 | Done, `e48cb1d` |
 | 30 | Run page, and reading a document | RUN-04, 05, BR-RUN-06, 07, RULE-RUN-07, 11 | Done, `5ab670e` |
 | 31 | Publish: freeze, write the file, failure, after a restore. Server | BR-RUN-09, 11, RULE-RUN-13 to 17 | Done, `2b4bad8` |
-| 32 | Publish on the run page | RUN-06, 11, BR-RUN-10, RULE-RUN-13 to 15 | Open |
+| 32 | Publish on the run page | RUN-06, 11, BR-RUN-10, RULE-RUN-13 to 15 | Done, `8bed76f` |
 | 33 | Delete a run, also from the output folder and the exchange folder. Server and page | RUN-10, BR-RUN-12, RULE-RUN-03, 18, 19 | Open |
-| 34 | Compare two runs. Server and page | RUN-07, BR-RUN-08, RULE-RUN-20, 21 | Open |
+| 34 | Compare two runs. Server and page | RUN-07, BR-RUN-08, RULE-RUN-20, 21 | Done, `1114253` |
 | 35 | Key flow in Edge and Chrome, and every requirement and rule with its test. `02_run` joins the complete capabilities in `check/requirements.mjs` | S09-2, S09-3 | Open |
 
 **Order from story 27 on**, decided by Rajesh Verma on 29 December 2026:
@@ -295,9 +295,22 @@ Decided while stories 30 and 31 were built, on 29 and 30 December 2026, and repo
 | 31 | Validating a text does not change when it was saved, because RAM shows that time |
 | 31 | A stop of the server never counts as a failed publish |
 | 31 | "Publish again" is not shown while the project is archived, because nobody can publish there. It comes back with the restore |
-| 32 | The notice about a failure comes from the server. The page adds "Try again" when `published.state` is "failed", and takes the words for "Publish" from `can.publish.why` |
-| 32 | The page also says it when the newest publish failed and its run is not active any more, for example in an archived project. Today only the latest activity shows that |
 | 33 | `whyNoDeletion` of the run service looks into the folder and says why nothing can be deleted. Inside the change `whyNoDeletionNow` says it again |
+
+Decided while stories 32 and 34 were built, on 30 December 2026, and reported to Rajesh Verma with them. Details are in the [design](../02_design/02_run/01_solution/solution.md#pages-and-the-project-selector).
+
+| Story | Decided |
+|---|---|
+| 32 | The server gives the one notice about a failed publish, also for an inactive run and an archived project. "Try again" stands beside it only for somebody who can publish now |
+| 32 | "Not published yet" stands on the page only when that is sure. An earlier run can have been published and replaced, so it is "not in RAM" |
+| 32 | The question also lists each document and counts chunks without a text, because they are published too |
+| 32 | The page asks every 2 seconds without keeping the session alive. While a question is open nothing changes behind it, and afterwards only what differs is drawn again |
+| 32 | When somebody else publishes while the question is open, the answer is 409 with who and when. After a restore the page says that SIA does not know what RAM shows (new field `published.may_be_later`) |
+| 34 | One run twice is refused with 422, also when somebody asks for the texts of a chunk |
+| 34 | Title and place of a document or chunk come from the later run. Another title alone is no difference |
+| 34 | Chunks without a text in both runs are shown and not counted |
+| 34 | Boxes and "Compare" are there from two runs on. Ticks are gone when the page loads again |
+| 33 | `askFirst` in `browser/switch.mjs` asks before an action on a run, and handles a conflict and a lost answer. After a deletion the page has to lead to the list |
 
 ## Open points
 
