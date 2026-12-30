@@ -1,8 +1,9 @@
 // Deleting a run in a real browser, from the page Runs and from the page of the run. pages.mjs runs these tests with its own
 // site.
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { CONTRAST, FITS } from '../../00_foundation/01_tests/browser.mjs';
+import { move } from '../../00_foundation/01_tests/folder.mjs';
 import { SCHEMAS } from './publishing.mjs';
 import { DOCUMENT, definitionOf, stageOf } from './stage.mjs';
 
@@ -315,7 +316,7 @@ export const deletePageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
           ...site,
           filesHere: () => readdirSync(site.inside('sdc', 'sia', 'runs')),
         };
-        renameSync(inside('sdc'), inside('away'));
+        await move(inside('sdc'), inside('away'));
         await pressDelete();
         await confirm();
         await listed(SECOND);
@@ -324,7 +325,7 @@ export const deletePageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
           'SIA could not look at every file of RUN-001 in the output folder. It tries again by itself and removes them. A file that somebody changed by hand stays.',
         );
         assert.deepEqual(await texts('[data-left] li'), []);
-        renameSync(inside('away'), inside('sdc'));
+        await move(inside('away'), inside('sdc'));
         assert.deepEqual(filesHere(), ['RUN-001']);
         site.later(24 * 60);
         await runJobs();

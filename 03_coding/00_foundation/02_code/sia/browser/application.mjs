@@ -20,6 +20,14 @@ import {
   startSelector,
 } from '../../../../02_run/02_code/sia/browser/pages.mjs';
 import { accountPage, signInAgain, signOut } from '../../../../04_user-access/02_code/packages/browser/pages.mjs';
+import {
+  activeVisionPage,
+  isVision,
+  missingPage,
+  overviewPage,
+  questionsPage,
+  visionHome,
+} from '../../../../05_vision/02_code/sia/browser/pages.mjs';
 import { ask, askOnce, belongsTo, whenSessionEnds } from '../../packages/browser/api.mjs';
 import { coverPage, goHome, isPageCovered, openFrame, refreshNavigation } from '../../packages/browser/frame.mjs';
 import { html } from '../../packages/browser/html.mjs';
@@ -97,10 +105,14 @@ try {
     else refreshNavigation();
   });
   const work = () => (runsHome() ? [{ label: 'Work', items: [{ href: runsHome(), label: 'Runs' }] }] : []);
+  const stages = () =>
+    visionHome()
+      ? [{ label: 'Stages', items: [{ href: visionHome(), label: 'Vision canvas', isHere: isVision }] }]
+      : [];
   openFrame({
     ...SIA,
     user: { name: data.name, role: roleOf(data) },
-    nav: () => [...work(), ...(can.setup.ok ? [setup] : []), { label: 'You', items: links }],
+    nav: () => [...work(), ...stages(), ...(can.setup.ok ? [setup] : []), { label: 'You', items: links }],
     selector: projectSelector,
     account: { links, signOut },
     ...{ home, leaving },
@@ -109,6 +121,10 @@ try {
       [/^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})$/, runPage],
       [/^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/read\/([A-Z]{3,6}(?:-[A-Z0-9]+)+)$/, documentPage],
       [/^\/projects\/([A-Z]{3,6})\/runs\/compare\/(RUN-\d{3,})\/(RUN-\d{3,})$/, comparePage],
+      [/^\/projects\/([A-Z]{3,6})\/vision$/, activeVisionPage],
+      [/^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/vision$/, overviewPage],
+      [/^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/vision\/questions(?:\/(Q\d\d|volumes|later))?$/, questionsPage],
+      [/^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/vision\/missing$/, missingPage],
       [/^\/setup(?:\/status=(\w*))?$/, projectListPage],
       [/^\/setup\/new$/, newProjectPage],
       [/^\/setup\/([A-Z]{3,6})$/, projectPage],

@@ -17,11 +17,11 @@ export function startSelector(code) {
 const runsOf = (code) => `#/projects/${code}/runs`;
 const isApproved = (code) => approvedProjects().some((project) => project.code === code);
 /** One that was archived meanwhile gives its place to the first one, and gets it back when it is restored. */
-const lastChosen = () => (isApproved(chosen) ? chosen : approvedProjects()[0]?.code);
+export const projectOfNow = () => (isApproved(chosen) ? chosen : approvedProjects()[0]?.code);
 
 /** The first page of the project of now, or undefined when none is approved. */
 export const runsHome = () => {
-  const code = lastChosen();
+  const code = projectOfNow();
   return code && runsOf(code);
 };
 
@@ -32,7 +32,7 @@ export function projectSelector(path) {
     chosen = inAddress;
     keepSetting(SETTING, { person, code: chosen });
   }
-  const code = inAddress ? approvedProjects().find((one) => one.code === inAddress)?.code : lastChosen();
+  const code = inAddress ? approvedProjects().find((one) => one.code === inAddress)?.code : projectOfNow();
   return {
     ...{ label: 'Project', none: 'No approved project', ask: 'Choose a project' },
     options: approvedProjects().map((one) => ({ href: runsOf(one.code), name: one.title })),

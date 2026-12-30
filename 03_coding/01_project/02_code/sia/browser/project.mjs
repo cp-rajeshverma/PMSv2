@@ -3,6 +3,7 @@ import { ask, askOnce } from '../../../../00_foundation/02_code/packages/browser
 import { field, noticePlace, startForm } from '../../../../00_foundation/02_code/packages/browser/form.mjs';
 import { html } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
 import { loadPage } from '../../../../00_foundation/02_code/packages/browser/load.mjs';
+import { lookOfText } from '../../../../00_foundation/02_code/packages/browser/looks.mjs';
 import { say } from '../../../../00_foundation/02_code/packages/browser/message.mjs';
 import { badge } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
@@ -51,16 +52,10 @@ const EMPTY = {
 const crumbsOf = (title) => ['Configuration', { href: ADDRESS, label: PAGE.title }, title];
 /** Lists of ids are always in the same order. */
 const areSame = (one, other) => String(one ?? '') === String(other ?? '');
-/** How a text looks. Two that look the same are no reason to ask somebody: the server takes spaces and the like away. */
 const lookOf = (name, text) => {
   if (typeof text !== 'string') return String(text ?? '');
   if (FOLDER_NAMES.includes(name)) return lookOfPath(text);
-  const look = text
-    .normalize('NFC')
-    .replace(/\p{Default_Ignorable_Code_Point}/gu, '')
-    .replace(/[^\S\n]+/g, ' ')
-    .replace(/ ?\n ?/g, '\n')
-    .trim();
+  const look = lookOfText(text);
   return name === 'customer' ? look.toLowerCase() : look; // the server takes the name of the organization
 };
 /** What is stored in the browser can be of an earlier version of this page, which had no folders and no choices. */

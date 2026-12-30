@@ -15,12 +15,17 @@ const STATUS = {
   validated: ['Validated', '✓', 'ok'],
   rework: ['Rework', '↺', 'bad'],
   needs_regeneration: ['Needs regeneration', '⟳', 'bad'],
+  // Of a part that a person fills in
+  in_progress: ['In progress', '◐', 'warn'],
+  completed: ['Completed', '✓', 'ok'],
   // Of a check
   passed: ['Passed', '✓', 'ok'],
+  warning: ['Warning', '◆', 'warn'],
   blocking: ['Blocking', '✕', 'bad'],
 };
 export const statusName = (status) => STATUS[status][0];
-export function badge(status) {
+/** text: instead of the word, when it says more, for example "2 of 3". */
+export function badge(status, text) {
   const [word, symbol, colour] = STATUS[status];
-  return html`<span class="badge ${colour}"><span aria-hidden="true">${symbol}</span>${word}</span>`;
+  return html`<span class="badge ${colour}"><span aria-hidden="true">${symbol}</span>${text ?? word}</span>`;
 }
