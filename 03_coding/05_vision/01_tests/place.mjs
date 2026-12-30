@@ -12,6 +12,7 @@ const CONTRACTS = {
   common: '02_design/00_foundation/05_contracts/common.yaml',
   run: '02_design/02_run/02_contracts/api.yaml',
   vision: '02_design/05_vision/02_contracts/api.yaml',
+  usage: '02_design/06_usage/02_contracts/api-sia.yaml',
 };
 const documents = readContracts(ROOT);
 const ajv = new Ajv({ strict: false });

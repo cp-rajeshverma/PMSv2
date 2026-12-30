@@ -575,8 +575,26 @@
                   "pattern": "^[0-9a-f]{64}$"
                 },
                 "description": "Marks of the run module"
+              },
+              "at": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$",
+                "description": "When SIA made the prompt. Only for counting: a saved text has none, and one that an earlier version kept in the browser neither"
               }
             }
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9.-]{0,79}$",
+                "x-text": "Enter the name that the provider uses in its API, for example claude-opus-5-6."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Which model gave the answer. Null or missing: not stated. Only for a pasted answer"
           }
         }
       }
@@ -755,6 +773,11 @@
                   "pattern": "^[0-9a-f]{64}$"
                 },
                 "description": "Marks of the run module"
+              },
+              "at": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$",
+                "description": "When SIA made the prompt. Only for counting: a saved text has none, and one that an earlier version kept in the browser neither"
               }
             }
           },

@@ -1,3 +1,4 @@
+import { STAGES } from '../../../../00_foundation/02_code/packages/stages.mjs';
 import {
   actionList,
   commonColumns,
@@ -10,17 +11,6 @@ import {
 } from '../../packages/writing.mjs';
 import { addEntry, changeOrganization, latestOfRun } from './store.mjs';
 
-const STAGES = [
-  'Initiation & Governance',
-  'Discovery & UX',
-  'Business Requirements',
-  'Solution Design',
-  'Agile Planning',
-  'Build',
-  'Testing',
-  'Release & Deployment',
-  'Go-Live & Hypercare',
-];
 const STAGE = 'stage'; // declared for an action that is possible in every stage. The entry says in which
 const AREAS = new Map([
   ['setup', 'Project setup'],

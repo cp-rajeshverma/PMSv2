@@ -589,12 +589,13 @@ components:
         can:
           type: object
           additionalProperties: false
-          required: [setup, users, platform, invite]
+          required: [setup, users, platform, invite, cost]
           properties:
             setup: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed', description: 'Project setup, the first page for whoever may use it. Never in RAM' }
             users: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
             platform: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
             invite: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
+            cost: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed', description: 'Tokens and cost, in SIA and in RAM (RULE-ACC-11). Whether the menu shows usage and prices' }
     RolesAnswer:
       type: object
       additionalProperties: false
