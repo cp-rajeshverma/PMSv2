@@ -1,4 +1,4 @@
-# The questions of the vision canvas, stage 0. Loaded with story 36: until then nothing reads this folder.
+# The questions of the vision canvas, stage 0.
 # How the files work: 02_design/05_vision/01_solution/solution.md
 # used_by: the chunks of the draft whose prompt gets the answer. A changed answer marks exactly these.
 id: vision

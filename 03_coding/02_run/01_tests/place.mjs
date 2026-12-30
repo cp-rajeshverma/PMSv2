@@ -33,10 +33,10 @@ export const TABLES = [
 
 /**
  * SDC of the customer AISMITH is approved, with Rajesh as project admin and Tom as team member. Meera is platform admin.
- * Elena and Paul have no role in it. Everybody is signed in.
+ * Elena and Paul have no role in it. Everybody is signed in. given: as for siaOf.
  */
-export async function runsOf(t) {
-  const sia = await siaOf(t);
+export async function runsOf(t, given) {
+  const sia = await siaOf(t, given);
   const { create, approve, giveRole, projectId, signIn, send, database, all, person, change } = sia;
   create({ customer: 'AISMITH' }, person(meera, 'Platform admin'));
   // Creating it made Meera project admin too. Without that only the role of the platform counts.

@@ -1,0 +1,84 @@
+// What can be wrong in the questions and templates of the stages. Ids that point to nothing would be seen only when
+// somebody makes a prompt, so they are found before anything is delivered.
+
+/** What SIA fills in. The prompts are made in the stages, for example in prompts.mjs of 05_vision. */
+const IN_BOTH = ['MARK', 'PROJECT', 'ANSWERS', 'CLARIFICATIONS'];
+const PLACEHOLDERS = {
+  missing: [...IN_BOTH, 'SECTION_LIST', 'VOLUMES'],
+  draft: [...[...IN_BOTH, 'SECTIONS', 'INSTRUCTIONS', 'EARLIER', 'OPEN_QUESTIONS', 'PACK_RULES', 'TEMPLATE']],
+  text: ['VOLUMES_FIRST_YEAR', 'VOLUMES_FIVE_YEARS'],
+};
+
+const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+// The form can be wrong too, and the schema says it.
+const objectsIn = (value) => (Array.isArray(value) ? value.filter(isObject) : []);
+const listIn = (value) => (Array.isArray(value) ? value : []);
+const twice = (ids) => [...new Set(ids.filter((id, index) => id !== undefined && ids.indexOf(id) !== index))];
+
+/** library: as it was read, also with mistakes. */
+export function wrongTemplates(library) {
+  const templates = objectsIn(library.templates);
+  return [
+    ...objectsIn(library.question_sets).flatMap((set) => wrongQuestions(set, templates)),
+    ...templates.flatMap(wrongTemplate),
+  ];
+}
+
+function wrongQuestions(set, templates) {
+  const place = `Questions ${set.id}`;
+  const questions = objectsIn(set.steps).flatMap(({ questions: list }) => objectsIn(list));
+  const rows = objectsIn(set.volumes).map(({ id }) => id);
+  const template = templates.find(({ id }) => id === set.id);
+  const chunks = objectsIn(template?.chunks).map(({ code }) => code);
+  return [
+    ...twice(objectsIn(set.steps).map(({ id }) => id)).map((id) => `${place}, step ${id}: the id is there twice`),
+    ...twice(questions.map(({ id }) => id)).map((id) => `${place}, question ${id}: the id is there twice`),
+    ...twice(rows).map((id) => `${place}, row ${id}: the id is there twice`),
+    ...(template ? [] : [`${place}: there is no template ${set.id} with the chunks that use the answers`]),
+    ...questions.flatMap(({ id, used_by, answered_by_volume: row }) => [
+      ...listIn(used_by)
+        .filter((code) => template && !chunks.includes(code))
+        .map((code) => `${place}, question ${id}, used_by: the chunk "${code}" does not exist`),
+      ...(row === undefined || rows.includes(row)
+        ? []
+        : [`${place}, question ${id}, answered_by_volume: the row "${row}" does not exist`]),
+    ]),
+  ];
+}
+
+function wrongTemplate(template) {
+  const place = `Template ${template.id}`;
+  const chunks = objectsIn(template.chunks);
+  const codes = chunks.map(({ code }) => code);
+  return [
+    ...twice(codes).map((code) => `${place}, chunk ${code}: the code is there twice`),
+    ...['missing', 'draft'].flatMap((field) => unknownPlaceholders(template[field], field, `${place}, ${field}`)),
+    ...chunks.flatMap((chunk, index) => {
+      const here = `${place}, chunk ${chunk.code}`;
+      return [
+        ...listIn(chunk.earlier)
+          .filter((code) => !codes.slice(0, index).includes(code))
+          .map((code) => `${here}, earlier: "${code}" is no chunk before this one`),
+        ...unknownPlaceholders(chunk.text, 'text', `${here}, text`),
+        ...wrongHeadings(chunk, here),
+      ];
+    }),
+  ];
+}
+
+/** Everything in double braces, so that a typing mistake is found too. */
+function unknownPlaceholders(text, field, place) {
+  const named = typeof text === 'string' ? [...text.matchAll(/\{\{([^{}]*)\}\}/g)].map((match) => match[1]) : [];
+  return [...new Set(named)]
+    .filter((name) => !PLACEHOLDERS[field].includes(name))
+    .map((name) => `${place}: SIA does not fill in "{{${name}}}" here`);
+}
+
+/** A chunk has exactly its own sections, so its template has them too. */
+function wrongHeadings({ text, sections, first = 1 }, place) {
+  if (typeof text !== 'string' || !Array.isArray(sections)) return [];
+  const wanted = sections.map((title, index) => `## ${first + index}. ${title}`);
+  const found = text.split('\n').filter((line) => /^##(?!#)/.test(line));
+  if (found.join('\n') === wanted.join('\n')) return [];
+  return [`${place}, text: has to have exactly these headings: ${wanted.join(', ')}`];
+}

@@ -32,5 +32,45 @@
       "confirmed": null,
       "rules": [{ "id": "ISO27001-02", "title": "Access control", "text": "Access follows least privilege, roles are defined per function, and a periodic review of access is described.", "stages": [3], "artifacts": ["design"] }]
     }
+  ],
+  "question_sets": [
+    {
+      "id": "vision",
+      "name": "Vision canvas",
+      "growth": 15,
+      "years": 5,
+      "steps": [
+        {
+          "id": "idea",
+          "title": "Your idea",
+          "questions": [
+            { "id": "Q01", "text": "In one or two sentences, what do you want to build?", "example": "An app for leave requests.", "needed": true, "suggested_from": "description", "used_by": ["A"] },
+            { "id": "Q13", "text": "How many people will use it in the first year?", "example": "300 employees.", "answered_by_volume": "VOL-01", "used_by": ["A", "B"] }
+          ]
+        }
+      ],
+      "volumes": [{ "id": "VOL-01", "name": "Registered users" }]
+    }
+  ],
+  "templates": [
+    {
+      "id": "vision",
+      "name": "Vision",
+      "stage": 0,
+      "artifact": "vision",
+      "missing": "Find what is missing.\n{{MARK}} ANSWERS\n{{ANSWERS}}\n{{MARK}} END OF THE INFORMATION",
+      "draft": "Write only these sections: {{SECTIONS}}\n{{MARK}} ANSWERS\n{{ANSWERS}}\n{{MARK}} TEMPLATE\n{{TEMPLATE}}\n{{MARK}} END OF THE INFORMATION",
+      "chunks": [
+        {
+          "code": "A",
+          "title": "§1",
+          "sections": ["Objectives"],
+          "instructions": "Give each goal an id.",
+          "tables": { "goals": { "section": "1", "id": "OBJ", "columns": ["Id", "Objective"] } },
+          "text": "## 1. Objectives\n\n| Id | Objective |\n| --- | --- |\n| OBJ-01 | <what is better> |"
+        },
+        { "code": "B", "title": "§2", "first": 2, "sections": ["Scope"], "instructions": "One sentence.", "earlier": ["A"], "text": "## 2. Scope\n\n<what is in it>" }
+      ]
+    }
   ]
 }

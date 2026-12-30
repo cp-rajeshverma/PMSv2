@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { move } from '../../00_foundation/01_tests/folder.mjs';
+import { laterModules } from '../02_code/sia/server/later-modules.mjs';
 import { publishParts } from '../02_code/sia/server/publish-parts.mjs';
 import { NOT_ACTIVE, publishesOf } from './publishing.mjs';
 
@@ -183,9 +184,9 @@ test('AD-10: a second step that takes too long is told to stop', async (t) => {
 
 test('S01-4: only a complete part can be registered, and only once', () => {
   const refused = (given, message) => {
-    const parts = publishParts({});
-    parts.register({ publish: part({ name: 'other' }) });
-    assert.throws(() => parts.register(given), message);
+    const later = laterModules({ parts: publishParts({}) });
+    later.register({ publish: part({ name: 'other' }) });
+    assert.throws(() => later.register(given), message);
   };
   refused({ publish: part({ name: 'other' }) }, /registered twice/);
   refused({ publish: part({ name: 'Notes 1' }) }, /cannot have the name/);

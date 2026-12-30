@@ -10,6 +10,7 @@ import {
   CHOICE_FIELDS,
   choiceTexts,
   lostChoices,
+  namesOfChoices,
   neededChoices,
   optionsOf,
   problemsOfChoices,
@@ -270,6 +271,15 @@ export function projectService({ database, now, activity, access, folders, excha
      * have whole seconds, so a save that is taken back within the same second gives the first mark again.
      */
     snapshot: (code) => snapshotOf(store.findProject(database, code), library().packs),
+    /**
+     * For the prompts of a stage, and for what it can suggest: { title, description, customer, domains, regions, data_types,
+     * packs: [{ id, short_name, name }] }. The others are texts or lists of texts, empty when nothing was entered.
+     */
+    describe(code) {
+      const project = store.findProject(database, code);
+      const { title, description } = project;
+      return { title, description, customer: customerName(project, access), ...namesOfChoices(project, library()) };
+    },
     /**
      * For modules that write documents: the real path of the output folder of now, also of an archived project, or null when
      * it has none. It is the only folder in which SIA writes (RULE-PRJ-13).

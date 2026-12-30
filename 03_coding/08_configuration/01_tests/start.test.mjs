@@ -121,8 +121,10 @@ test('BR-CFG-01, RULE-CFG-08: a new installation has the real library after the 
     domain: real.domains.length,
     not_covered: real.not_covered.length,
     pack: real.packs.length,
+    question_set: real.question_sets.length,
     region: real.regions.length,
     sub_domain: real.domains.flatMap(({ sub_domains }) => sub_domains).length,
+    template: real.templates.length,
   });
   assert.deepEqual(versions, [1]);
   assert.deepEqual(entries, [

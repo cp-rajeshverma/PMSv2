@@ -1,7 +1,8 @@
 // What needs more than one part: switching a run, saving into it, reading its documents and publishing it.
 import assert from 'node:assert/strict';
-import { renameSync } from 'node:fs';
+
 import { test } from 'node:test';
+import { move } from '../../00_foundation/01_tests/folder.mjs';
 import { PEOPLE } from '../../01_project/01_tests/place.mjs';
 import { LATER, NOT_ACTIVE, publishesOf } from './publishing.mjs';
 import { asAnswer, DOCUMENT, stageOf } from './stage.mjs';
@@ -191,10 +192,10 @@ test('RUN-07, RULE-RUN-14, RULE-RUN-20: a comparison says which run RAM shows, a
 
   await switched(activate, 'RUN-001');
   save('A', 'The first');
-  renameSync(outside('exchange'), outside('gone'));
+  await move(outside('exchange'), outside('gone'));
   await accepted('RUN-001');
   await allAttempts();
-  renameSync(outside('gone'), outside('exchange'));
+  await move(outside('gone'), outside('exchange'));
   assert.deepEqual(await inRam(), [false, true]); // the failed one replaced nothing
   await published('RUN-001');
   assert.deepEqual(await inRam(), [true, false]);
