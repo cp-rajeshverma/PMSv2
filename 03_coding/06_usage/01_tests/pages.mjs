@@ -430,7 +430,7 @@ const tests = [
       await ready();
       assert.equal(await read('location.hash'), '#/projects/OCP/usage');
       // Without any approved project there is no "this project", and no entry in the menu.
-      setProject("status = 'archived'", 'OCP');
+      setProject('is_active = 0', 'OCP');
       await read("document.dispatchEvent(new Event('visibilitychange'))");
       await place.until("!document.querySelector('.side').textContent.includes('Runs')");
       await goOn('#/usage', 'Usage of all projects');

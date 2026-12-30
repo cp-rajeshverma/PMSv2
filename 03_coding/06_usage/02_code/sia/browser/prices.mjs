@@ -84,7 +84,7 @@ function rowsOf(model, can) {
       long &&
       html`<tr data-price="${code}"><td class="muted">Prompt with more than ${numberOf(long.over)} tokens${until}</td>${amounts(long.rates)}<td></td><td></td>${action()}</tr>`
     }`;
-  const now = html`<td><b>${nameOf(model)}</b>${!offered && html` <span class="tag">Not offered</span>`}<br><span class="muted">${provider}</span> <span class="mono">${code}</span></td>`;
+  const now = html`<td class="oneline"><b>${nameOf(model)}</b>${!offered && html` <span class="tag">Not offered</span>`}<br><span class="muted">${provider}</span> <span class="mono">${code}</span></td>`;
   const change = html`<button type="button" class="quiet" data-edit="${code}">Change<span class="sr"> ${nameOf(model)}</span></button>`;
   return html`${linesOf(price, now, html`<td class="num">${characters}</td>${sinceOf(price)}${action(change)}`)}${earlier.map(
     (one, index) => {

@@ -109,18 +109,7 @@ test('BR-USE-04: a mistake is said at its own field, also when both prices have 
     'price.long_prompt.over': 'c',
     model: 'd',
   };
-  const values = valuesOf(model({ price: { rates: RATES, long_prompt: LONG } }));
-  assert.deepEqual(fieldsFrom(wrong, values), { input: 'a', long_input: 'b', long_over: 'c', model: 'd' });
-  // The API frame names only the last word.
-  const short = (more) => Object.keys(fieldsFrom({ input: 'a' }, { ...values, ...more }));
-  assert.deepEqual(short({ input: 'four' }), ['input']);
-  assert.deepEqual(short({ long_input: '' }), ['long_input']);
-  assert.deepEqual(short({ input: '1,5', long_input: '-1' }), ['input', 'long_input']);
-  assert.deepEqual(Object.keys(fieldsFrom({ cache_read: 'a' }, { ...values, long_cache_read: 'x' })), [
-    'long_cache_read',
-  ]);
-  assert.deepEqual(fieldsFrom({ over: 'a' }, values), { long_over: 'a' });
-  assert.deepEqual(fieldsFrom({ input: 'a' }, valuesOf(model())), { input: 'a' });
+  assert.deepEqual(fieldsFrom(wrong), { input: 'a', long_input: 'b', long_over: 'c', model: 'd' });
 });
 
 test('AD-9: after somebody else was faster, only what differs from the typed values is shown beside them', () => {

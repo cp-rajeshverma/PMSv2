@@ -39,33 +39,18 @@ export function priceFrom(values) {
   return { rates: of((rate) => rate), long_prompt: long };
 }
 
-const AMOUNT = /^\d{1,4}(?:\.\d{1,6})?$/;
-const isPrice = (name) => RATES.some(([rate]) => rate === name);
-/** Whether this field can be the one that the server means. values: what was sent. */
-const isWrong = (name, values) => {
-  const text = values[name].trim();
-  return text === '' ? NEEDED.includes(name.replace(LONG, '')) : !AMOUNT.test(text);
-};
-
 /**
- * The mistakes that the server names, by the field in which they are. wrong: { "price.long_prompt.rates.input": text } is
- * long_input. The API frame can also give only the last word, "input". Both prices have such a field, so the typed values
- * say which one it is.
+ * The mistakes that the server names, by the field in which they are: price.rates.input is input, and
+ * price.long_prompt.rates.input is long_input.
  */
-export function fieldsFrom(wrong, values) {
-  const hasLong = priceFrom(values).long_prompt !== null;
-  return Object.fromEntries(
-    Object.entries(wrong).flatMap(([place, text]) => {
+export const fieldsFrom = (wrong) =>
+  Object.fromEntries(
+    Object.entries(wrong).map(([place, text]) => {
       const steps = place.split('.');
       const name = steps.at(-1);
-      if (name === 'over') return [[OVER, text]];
-      if (steps.includes('long_prompt') && steps.length > 1) return [[longName(name), text]];
-      if (steps.length > 1 || !isPrice(name) || !hasLong) return [[name, text]];
-      const both = [name, longName(name)].filter((one) => isWrong(one, values));
-      return (both.length > 0 ? both : [name]).map((one) => [one, text]);
+      return [steps.slice(0, -1).includes('long_prompt') ? longName(name) : name, text];
     }),
   );
-}
 export const isLong = (name) => name.startsWith(LONG);
 
 /** What is saved now and differs from what was typed: { name: value }. */

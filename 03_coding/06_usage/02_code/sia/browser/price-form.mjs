@@ -36,7 +36,7 @@ function contentOf(model) {
     'From 1 to 20',
   )}</div>
   <details data-long${values[OVER] !== '' && html` open`}><summary>Other prices for long prompts</summary>
-    <div class="two under">${fieldOf(OVER, 'For a prompt with more tokens than', values[OVER])}${RATES.map(
+    <div class="two under" role="group" aria-label="Prices for long prompts">${fieldOf(OVER, 'For a prompt with more tokens than', values[OVER])}${RATES.map(
       ([rate, label]) => fieldOf(longName(rate), optional(rate, label), values[longName(rate)]),
     )}</div></details>${
       model &&
@@ -99,7 +99,7 @@ export async function editModel(model) {
       try {
         answer = await (model ? change(values) : add(values));
       } catch (error) {
-        if (error.fields) error.fields = fieldsFrom(error.fields, values);
+        if (error.fields) error.fields = fieldsFrom(error.fields);
         // A field that is folded away cannot get the focus.
         if (Object.keys(error.fields ?? {}).some(isLong)) element.querySelector('[data-long]').open = true;
         if (error.status === 409 && error.changed && (await showNow(values)))
