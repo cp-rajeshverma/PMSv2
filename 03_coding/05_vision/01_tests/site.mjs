@@ -5,6 +5,7 @@ import { PEOPLE, siaOf } from '../../01_project/01_tests/place.mjs';
 import { toolsOf } from '../../01_project/01_tests/project-pages.mjs';
 import { freePort } from '../../04_user-access/01_tests/pages.mjs';
 import { cheapHash, PASSWORD } from '../../04_user-access/01_tests/site.mjs';
+import { answerWith, TEXTS } from './drafts.mjs';
 
 const { meera, rajesh, elena, paul, tom } = PEOPLE;
 
@@ -21,9 +22,20 @@ export const OCP = 'Open Capability Platform';
 export const PROJECT = '#/projects/SDC';
 export const VISION = `${PROJECT}/runs/RUN-002/vision`;
 export const CANVAS = 'Vision canvas';
+/** What stands above the pages of the chunks. */
+export const TITLES = {
+  A: 'Chunk A: Document control, Introduction, Vision statement, Business domain and context',
+  B: 'Chunk B: Objectives, Products and services, Market',
+  C: 'Chunk C: Users, Key features',
+};
 export const DESCRIPTION = 'Attendance, leave and payroll for our own employees.';
 /** The questions that the draft cannot do without (RULE-VIS-01). */
 export const NEEDED = ['Q01', 'Q02', 'Q04', 'Q09', 'Q10', 'Q12', 'Q13'];
+/** What the draft needs: each of them, and one figure for the table of chunk D. */
+export const ANSWERED = {
+  answers: Object.fromEntries(NEEDED.map((id) => [id, `Answer to ${id}`])),
+  figures: { 'VOL-01': [330, null] },
+};
 
 /**
  * What a test does to requests of the page, because a server would not do it by itself. rules: [{ part: of the address,
@@ -90,11 +102,11 @@ export async function siteOf(
   }
   const cookies = new Map();
   let keys = 0;
-  const send = async (method, path, { by = meera, run = 'RUN-002', body } = {}) => {
+  const send = async (method, path, { by = meera, run = 'RUN-002', body, part = 'vision' } = {}) => {
     if (!cookies.has(by)) cookies.set(by, sia.signIn(by));
     keys += 1;
     const answer = await server.inject({
-      ...{ method, url: `/api/v1/projects/SDC/runs/${run}/vision${path}` },
+      ...{ method, url: `/api/v1/projects/SDC/runs/${run}/${part}${path}` },
       headers: { origin: address, cookie: cookies.get(by), 'request-key': `key-of-a-colleague-${keys}` },
       ...(body ? { payload: body } : {}),
     });
@@ -154,7 +166,54 @@ export async function siteOf(
     assert.equal(status, 201, JSON.stringify(body));
     return body.data;
   };
-  const doing = { startRun, activateRun, deactivateRun, step, activeOf, visionNow, answersNow, saveAs, addLater };
+  const good = ({ status, body }) => {
+    assert.equal(status, 200, JSON.stringify(body));
+    return body;
+  };
+  const chunkNow = async (chunk, run) => good(await send('GET', `/chunks/${chunk}`, { run }));
+  const promptNow = async (chunk) => good(await send('GET', `/prompts/${chunk}`)).data;
+  /** A text that passes every check. The one of D has the tables that SIA wrote into its prompt. */
+  const textFor = async (chunk) => {
+    if (chunk !== 'D') return TEXTS[chunk];
+    const { text } = await promptNow('D');
+    return `${text.slice(text.lastIndexOf('## 10. Volumes'), text.indexOf('### 10.3'))}### 10.3 Notes\n\nNone\n`;
+  };
+  /** What an assistant answers. questions: [{ section, question, why, recommended }]. */
+  const answerFor = async (chunk, questions = []) => answerWith(await textFor(chunk), questions);
+  /** Somebody saves a chunk. open: [[section, question, answer]]. */
+  const saveChunkAs = async (by, chunk, { text, open = [], as = 'update' } = {}) => {
+    const [{ data }, { made_from }] = [await chunkNow(chunk), await promptNow(chunk)];
+    const open_questions = open.map(([section, question, answer]) => ({ section, question, answer }));
+    const body = { as, seen: data.seen, text: text ?? (await textFor(chunk)), made_from, open_questions };
+    return good(await send('PUT', `/chunks/${chunk}`, { by, body })).data;
+  };
+  /** Only a review can validate, and there is none yet. So it happens by the rules of the run service. */
+  const validate = (chunk) => {
+    const document = 'SDC-VISION-001';
+    const { version } = runs.readChunk('SDC', 'RUN-002', document, chunk);
+    const given = { run: 'RUN-002', document, chunk, status: 'validated', version };
+    runs.change((transaction) => runs.setStatus(transaction, person(meera, 'Platform admin'), 'SDC', given));
+  };
+  const questionsNow = async (run) => good(await send('GET', '', { run, part: 'questions' })).data;
+  /** Somebody changes an open question. change: { owner, answer, blocks, state }. */
+  const changeQuestionAs = async (by, question, change) => {
+    const { version, owner, answer, blocks, state } = (await questionsNow()).find((one) => one.question === question);
+    const body = { version, owner, answer, blocks, state, ...change };
+    return good(await send('PUT', `/${question}`, { by, part: 'questions', body })).data;
+  };
+  const chunks = { chunkNow, promptNow, textFor, answerFor, saveChunkAs, validate, questionsNow, changeQuestionAs };
+  const doing = {
+    ...chunks,
+    startRun,
+    activateRun,
+    deactivateRun,
+    step,
+    activeOf,
+    visionNow,
+    answersNow,
+    saveAs,
+    addLater,
+  };
   await before({ ...sia, ...doing });
 
   await server.listen({ port, host: '127.0.0.1' });
@@ -222,10 +281,32 @@ export async function siteOf(
         .filter((one) => one.address.includes(part) && one.method === method)
         .map((one) => ({ ...one, body: one.body && JSON.parse(one.body) }));
     };
+    /** A message stays for 5 seconds, so the same one of an earlier step would count for the next. */
+    const forget = () => read("document.querySelector('#message').replaceChildren()");
     const save = async (words) => {
+      await forget();
       await read("document.querySelector('[data-save=update]').click()");
       await until(`document.querySelector('#message').textContent.includes(${quote(words)})`);
     };
+    /** One chunk, with its page there. In the page itself, because a save leads from one to the next. */
+    const atChunk = (chunk) =>
+      until(
+        `location.hash.endsWith('/vision/${chunk}') && document.querySelector('h1')?.textContent.startsWith('Chunk ${chunk}:') && document.querySelector('.skel') === null`,
+      );
+    /** Pastes an answer and lets SIA read it. */
+    const readAnswer = async (content) => {
+      await until("document.querySelector('#pasted') !== null");
+      await type('pasted', content);
+      await choose('Read the answer');
+      await until("document.activeElement.id === 'check'");
+    };
+    /** What happens with question number "index" that came back: use, open or out. */
+    const decide = (index, end) => read(`document.querySelector('[name=end-${index}][value=${end}]').click()`);
+    /** What stands beside the save pair, and whether both buttons are off. */
+    const pair = async () => [
+      await text('#why'),
+      await read("[...document.querySelectorAll('[data-save]')].every((one) => one.disabled)"),
+    ];
     const confirm = () => read("document.querySelector('dialog form .row button:not([data-cancel])').click()");
     const look = () => read("document.dispatchEvent(new Event('visibilitychange'))");
     const focused = () =>
@@ -253,7 +334,8 @@ export async function siteOf(
       rule,
       noRules,
     };
-    const more = { release, isHeld, sentTo, save, confirm, look, focused, wrongAt, simulate, choose };
+    const ofChunk = { forget, atChunk, readAnswer, decide, pair };
+    const more = { ...ofChunk, release, isHeld, sentTo, save, confirm, look, focused, wrongAt, simulate, choose };
     return { ...tab, ...toolsOf({ ...tab, texts }), ...own, ...more, problems };
   };
   const tools = toolsFor(page);
@@ -267,5 +349,5 @@ export async function siteOf(
     await tab.simulate();
     return tab;
   };
-  return { ...sia, ...tools, ...doing, openTab, address };
+  return { ...sia, ...tools, ...doing, saveProject: sia.save, openTab, address };
 }

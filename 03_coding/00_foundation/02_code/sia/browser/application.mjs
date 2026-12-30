@@ -22,6 +22,8 @@ import {
 import { accountPage, signInAgain, signOut } from '../../../../04_user-access/02_code/packages/browser/pages.mjs';
 import {
   activeVisionPage,
+  chunkPage,
+  contextPage,
   isVision,
   missingPage,
   overviewPage,
@@ -125,6 +127,8 @@ try {
       [/^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/vision$/, overviewPage],
       [/^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/vision\/questions(?:\/(Q\d\d|volumes|later))?$/, questionsPage],
       [/^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/vision\/missing$/, missingPage],
+      [/^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/vision\/([A-E])$/, chunkPage],
+      [/^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/vision\/context$/, contextPage],
       [/^\/setup(?:\/status=(\w*))?$/, projectListPage],
       [/^\/setup\/new$/, newProjectPage],
       [/^\/setup\/([A-Z]{3,6})$/, projectPage],

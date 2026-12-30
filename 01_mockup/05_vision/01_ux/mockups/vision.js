@@ -207,7 +207,7 @@
         <section class="card"><h2>4. Questions that came back</h2><div class="field"><label for="c1">By when does the first version have to be ready?</label><textarea id="c1">31 March 2027</textarea><span class="hint">§5 Objectives. The recommended answer is filled in.</span></div>
           <fieldset class="plain"><legend>What happens with it</legend><label class="pick"><input type="radio" id="c1-use" name="c1w" value="use" checked><span>Use this answer</span></label><label class="pick"><input type="radio" id="c1-open" name="c1w" value="open"><span>Keep it as an open question, with this answer for now</span></label><label class="pick"><input type="radio" id="c1-out" name="c1w" value="out"><span>Leave it out</span></label></fieldset>
           <button id="again">Add my answers and ask again</button></section>` : ''}
-        ${read || text ? `<section class="card"><h2>${read ? '5. ' : ''}Text</h2><div class="field"><label for="txt">Text of ${sections}</label><textarea id="txt" class="mono" style="min-height:220px" ${off ? 'readonly' : ''} aria-describedby="txth">${esc(current || `## ${sections.replace(/§(\d+).*/, '$1')}. ${name}\n…`)}</textarea><span class="hint" id="txth">Correct small things here. SIA checks the text again when you save.</span></div></section>` : ''}
+        ${read || text ? `<section class="card"><h2>${read ? '5. ' : ''}Text</h2><div class="field"><label for="txt">Text of ${sections}</label><textarea id="txt" class="mono" style="min-height:220px" ${off ? 'readonly' : ''} aria-describedby="txth">${esc(current || `## ${sections.replace(/§(\d+).*/, '$1')}. ${name}\n…`)}</textarea><span class="hint" id="txth">Correct small things here. SIA checks the text again when you save.</span></div>${off ? '' : '<button id="checktext">Check the text</button>'}</section>` : ''}
         ${saveBar({ rev: 'r0.3', locked, blocked })}`;
       return page;
     }
@@ -216,6 +216,7 @@
       on(v, '#anyway', b => b.closest('.note').remove());
       promptEvents(v, () => { step = `read ${id}`; render(); toast('Answer read. 1 warning, nothing blocking.'); });
       on(v, '#again', () => { const w = v.querySelector('[name=c1w]:checked').value; if (w === 'use') known++; step = 'ready'; log('answered questions about what was missing'); render(); toast(w === 'use' ? 'Answer added. The prompt is new.' : 'No answer was added.'); });
+      on(v, '#checktext', () => { step = `read ${id}`; render(); });
       const t = v.querySelector('#txt'); if (t) t.oninput = () => { draftText = t.value; setDirty(true); canSave(); };
       /* A used answer that was not sent yet would be lost with the save */
       const canSave = () => {
