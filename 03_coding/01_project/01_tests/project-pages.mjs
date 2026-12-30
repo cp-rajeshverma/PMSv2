@@ -41,9 +41,17 @@ export const toolsOf = (place) => {
     const request = `fetch('/api/v1/session', { method: 'POST', headers: ${JSON.stringify(headers)}, body: ${JSON.stringify(body)} })`;
     assert.equal(await read(`${request}.then((answer) => answer.status)`), 200);
   };
+  /**
+   * Types, and does something else in the same moment. SIA suggests 0.3 seconds after the last key, and between two steps of a
+   * test more time can pass. then: an expression.
+   */
+  const typeAnd = (name, text, then) =>
+    read(
+      `{ const one = document.querySelector('[name="${name}"]'); one.focus(); one.select(); document.execCommand('insertText', false, ${JSON.stringify(text)}); ${then}; }`,
+    );
   const cells = () => texts('[data-use-saved]').then(() => texts('main table td, main table tbody th'));
   const look = { click, typedIn, hint, has, inDialog, noDialog, said, noticed, formThere, address, stored };
-  return { ...look, loseAnswer, signInElsewhere, cells };
+  return { ...look, typeAnd, loseAnswer, signInElsewhere, cells };
 };
 
 export const projectPageTests = (siteOf) => {
@@ -277,11 +285,10 @@ export const projectPageTests = (siteOf) => {
     [
       'BR-PRJ-02: a code that SIA suggests while the person is in that field is replaced by what they type',
       async (t) => {
-        const { signedIn, formThere, type, read, until, typedIn } = await place(t);
+        const { signedIn, formThere, typeAnd, read, until, typedIn } = await place(t);
         await signedIn(meera, NEW, '#/setup/new');
         await formThere();
-        await type('title', 'Shop Orders');
-        await read("document.querySelector('#code').focus()");
+        await typeAnd('title', 'Shop Orders', "document.querySelector('#code').focus()");
         await until("document.querySelector('#code').value !== ''");
         await read("document.execCommand('insertText', false, 'MINE')"); // where the cursor is, as a person types
         assert.equal(await typedIn('code'), 'MINE');
@@ -496,7 +503,7 @@ export const projectPageTests = (siteOf) => {
       'an early save never takes the code of an earlier title, and the suggestion comes afterwards',
       async (t) => {
         const site = await place(t, { isEmpty: true });
-        const { signedIn, formThere, type, until, click, hint, read, typedIn, database } = site;
+        const { signedIn, formThere, type, typeAnd, until, read, typedIn, database } = site;
         await signedIn(meera, NEW, '#/setup/new');
         await formThere();
         await type('title', 'Shop Orders');
@@ -504,10 +511,12 @@ export const projectPageTests = (siteOf) => {
         await read(
           "{ const real = window.fetch; window.fetch = async (url, more) => { const answer = await real(url, more); if (url.endsWith('/projects')) await new Promise((done) => setTimeout(done, 1000)); return answer; }; }",
         );
-        await type('title', 'Billing');
-        await click('.save button');
-        await until("document.querySelector('#code-hint').className === 'fail'");
-        assert.equal(await hint('code'), 'Enter three to six letters.');
+        // The next suggestion takes the message away after a moment, so what the page showed is written down.
+        await read(
+          "{ window.shown = []; new MutationObserver(() => { const { className, textContent } = document.querySelector('#code-hint'); if (className === 'fail') window.shown.push(textContent); }).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true }); }",
+        );
+        await typeAnd('title', 'Billing', "document.querySelector('.save button').click()");
+        await until("window.shown.includes('Enter three to six letters.')");
         await until("document.querySelector('#code').value === 'BLL'");
         assert.equal(await typedIn('title'), 'Billing');
         assert.equal(database.get('SELECT count(*) AS n FROM project').n, 0);

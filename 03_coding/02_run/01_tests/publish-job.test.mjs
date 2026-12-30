@@ -1,7 +1,7 @@
 // Writing a published run into the exchange folder: what happens when something goes wrong, after a restore, and when the
 // server ends at any moment.
 import assert from 'node:assert/strict';
-import { mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { move } from '../../00_foundation/01_tests/folder.mjs';
@@ -10,6 +10,7 @@ import { settings, start } from '../../00_foundation/01_tests/process.mjs';
 import { lastTime } from '../../00_foundation/02_code/packages/jobs.mjs';
 import { PEOPLE } from '../../01_project/01_tests/place.mjs';
 import { CHECK, LATER, NOT_ACTIVE, publishesOf, SCHEMAS } from './publishing.mjs';
+import { DOCUMENT } from './stage.mjs';
 
 const { meera, tom } = PEOPLE;
 const NOT_WRITTEN = 'This run was not published, because its file could not be written.';
@@ -47,6 +48,39 @@ test('BR-RUN-11, RULE-RUN-17: without the exchange folder the run is published, 
   assert.deepEqual([after.state, after.notices, after.changes_since], ['idle', [], 0]);
   const file = await ofRam();
   assert.deepEqual([file.sequence, file.documents[0].chunks[0].text], [3, 'Two']);
+});
+
+test('RULE-RUN-17: SIA works on while the exchange folder is away, and without RAM, which has never been there', async (t) => {
+  const place = await publishesOf(t);
+  const { outside, save, set, started, activate, deactivate, switched, readDocument, compare, runJobs, step } = place;
+  const { accepted, said, ofRam, listNotices } = place;
+  await move(outside('exchange'), outside('gone'));
+  assert.equal(save('B', 'Goals').status, 'draft');
+  assert.equal(set('A', 'validated').status, 'validated');
+  await accepted();
+  await runJobs();
+  assert.equal((await said()).state, 'waiting');
+  // The publish waits, and nobody else does.
+  await started('Second', 'RUN-001');
+  assert.equal(save('A', 'Other', { run: 'RUN-002' }).status, 'draft');
+  assert.equal((await compare('RUN-001/RUN-002')).status, 200);
+  await switched(activate, 'RUN-001');
+  assert.equal(save('C', 'Risks').status, 'draft');
+  await switched(deactivate, 'RUN-001');
+  assert.equal((await readDocument('RUN-001', DOCUMENT)).body.data.chunks[2].text, 'Risks');
+  assert.equal((await step('archive')).status, 200);
+  assert.deepEqual(await listNotices(), [
+    'This project is archived. Its runs can be read, and nothing about them changes.',
+  ]);
+  await move(outside('gone'), outside('exchange'));
+  assert.equal(existsSync(outside('exchange', 'from-ram')), false);
+  place.wait(1);
+  await runJobs();
+  // RAM finds it whenever it looks.
+  assert.deepEqual(
+    (await ofRam()).documents[0].chunks.map(({ text }) => text),
+    ['One', 'Goals', null],
+  );
 });
 
 test('BR-RUN-14, RULE-ACT-05: a failed publish has an entry of its own, without a person, with a reason, and never for RAM', async (t) => {
@@ -243,7 +277,7 @@ test('AD-10: SIA looks at 05:00 every night, and at each start', async (t) => {
   await jobs.close({ seconds: 1 });
 });
 
-test('RULE-RUN-18: after a restore the list and every run say that RAM may show a later publish, until the next one is written', async (t) => {
+test('RULE-RUN-18, RULE-RUN-15: after a restore the list and every run say that RAM may show a later publish, until the next one is written', async (t) => {
   const place = await publishesOf(t, { count: 2 });
   const { published, putLater, runJobs, said, listNotices, accepted, publish, numbers, everything, refused } = place;
   await published();

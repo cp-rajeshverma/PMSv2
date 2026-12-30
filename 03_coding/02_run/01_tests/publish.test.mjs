@@ -100,6 +100,25 @@ test('BR-RUN-09, RULE-RUN-13, RULE-RUN-16: publishing gives RAM the run as saved
   });
 });
 
+test('RULE-RUN-16: a run without any validated chunk, sent back and out of date, is published without a question about quality', async (t) => {
+  const { save, set, published, ofRam, said } = await publishesOf(t);
+  set('A', 'in_review');
+  set('A', 'rework', { reason: 'Too short.' });
+  save('B', 'Two');
+  set('B', 'needs_regeneration', { by: null, reason: 'Vision changed.' });
+  assert.deepEqual((await said()).publish, { ok: true });
+  await published();
+  const [{ chunks }] = (await ofRam()).documents;
+  assert.deepEqual(
+    chunks.map(({ status, reason }) => [status, reason]),
+    [
+      ['rework', 'Too short.'],
+      ['needs_regeneration', 'Vision changed.'],
+      ['not_started', ''],
+    ],
+  );
+});
+
 test('RULE-RUN-13: an earlier text of a chunk goes with its own revision, and the configuration says what changed', async (t) => {
   const { save: saveChunk, person, projects, database, published, ofRam } = await publishesOf(t);
   saveChunk('B', 'Two', { as: 'revision' });

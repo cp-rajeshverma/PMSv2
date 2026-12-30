@@ -186,7 +186,7 @@
     },
     "delete": {
       "ok": false,
-      "why": "Deactivate the run first."
+      "why": "An active run cannot be deleted."
     }
   }
 }

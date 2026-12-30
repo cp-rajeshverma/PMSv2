@@ -290,7 +290,7 @@ Decided while stories 30 and 31 were built, on 29 and 30 December 2026, and repo
 | 31 | After a restore the same run can be published again although nothing changed (exception from RULE-RUN-15). Otherwise nobody could do what the notice asks |
 | 31 | A taken number, or content that does not fit, fails at once. Everything else gets three attempts |
 | 31 | The look into the exchange folder takes 3 seconds at most. Without an answer the number of the database counts |
-| 31 | "Waiting" holds for all runs of the project, because only one publish is on its way. The notice about a failure stands only on the active run |
+| 31 | "Waiting" holds for all runs of the project, because only one publish is on its way. The notice about a failure stands only on the active run. Changed with story 32: also on an inactive one |
 | 31 | The new column `parts_missing` keeps which second step failed. So a repeat writes the same content, and the notice stays after the content was removed |
 | 31 | Validating a text does not change when it was saved, because RAM shows that time |
 | 31 | A stop of the server never counts as a failed publish |
@@ -327,6 +327,17 @@ Decided while story 33 was built, on 30 December 2026, and reported to Rajesh Ve
 | 33 | The transaction takes about 100 ms for 2,000 chunks and not 11, because SIA overwrites deleted text. This stays |
 | 33 | The question names reviews and usage as the mockup does, although neither exists yet |
 | 35 | A deletion in the key flow needs another run in RAM first, or a run that was never published |
+
+Decided while story 35 was built, on 30 December 2026, and reported to Rajesh Verma with it.
+
+| Story | Decided |
+|---|---|
+| 35 | The documents of the key flow are saved while SIA is stopped, by the test stage and the rules of the run service. SIA then writes their files with its own jobs. So the process of SIA has the same code as a build, and nothing of the tests |
+| 35 | After each step the flow compares the newest file as RAM reads it, the files of runs in the exchange folder, the output folder with every text, and the activity of each run. A deleted run gives no answer any more, so its last entry is looked up at the end, in the database |
+| 35 | The project of the flow is made by the services. Its pages are the key flow of `01_project` |
+| 35 | The check needs no exception: each requirement and rule has a test for the part that is built. The [BRD](../01_mockup/02_run/02_brd/BRD.md#traceability) names the parts that wait and who brings them |
+| 35 | Each rule was tried by breaking the code on purpose, in a copy. New tests came for RULE-RUN-02, 04, 05, 16 and 17, whose tests did not prove all of it |
+| 35 | Three page tests of `01_project` depended on how fast the computer was: one waited for a message that SIA shows for a moment, two typed and clicked in two steps. They now do it in one step, or write down what the page showed. The pages did not change |
 
 ## Open points
 

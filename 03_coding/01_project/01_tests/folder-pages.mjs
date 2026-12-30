@@ -419,14 +419,13 @@ export const folderPageTests = (siteOf) => {
       'S03-5: after a lost answer SIA fills in nothing by itself, so that the repeat is the same',
       async (t) => {
         const site = await onNew(t, { isEmpty: true });
-        const { type, loseAnswer, click, noticed, open, read, until, titled, paths, typedIn, database } = site;
+        const { type, typeAnd, loseAnswer, click, noticed, open, read, until, titled, paths, typedIn, database } = site;
         const wait = () => read('new Promise((done) => setTimeout(done, 700))');
         await type('title', 'Shop Orders');
         await until("document.querySelector('#code').value === 'SOR'");
         await wait();
         await loseAnswer('POST');
-        await type('customer', 'AISMITH');
-        await click('.save button'); // before the default folders are there
+        await typeAnd('customer', 'AISMITH', "document.querySelector('.save button').click()"); // before the default folders are there
         await noticed('The server did not answer.');
         for (const isAgain of [false, true]) {
           if (isAgain) await open(await read('location.href'));
