@@ -11,24 +11,33 @@ const ajv = new Ajv({ strict: false });
 for (const [id, file] of Object.entries({
   common: '02_design/00_foundation/05_contracts/common.yaml',
   run: '02_design/02_run/02_contracts/api.yaml',
+  questions: '02_design/02_run/02_contracts/questions.yaml',
 })) {
   const text = JSON.stringify(documents.get(file));
   ajv.addSchema({
     $id: `https://x/${id}`,
-    ...JSON.parse(text.replaceAll('../../00_foundation/05_contracts/common.yaml', 'https://x/common')),
+    ...JSON.parse(
+      text
+        .replaceAll('../../00_foundation/05_contracts/common.yaml', 'https://x/common')
+        .replaceAll('api.yaml#', 'https://x/run#'),
+    ),
   });
 }
-const schemaOf = (name) => ajv.compile({ $ref: `https://x/run#/components/schemas/${name}` });
-const [fitsRun, fitsList] = ['RunAnswer', 'RunListAnswer'].map(schemaOf);
+const schemaOf = (name, contract = 'run') => ajv.compile({ $ref: `https://x/${contract}#/components/schemas/${name}` });
+const [fitsRun, fitsList] = ['RunAnswer', 'RunListAnswer'].map((name) => schemaOf(name));
 const fitsError = ajv.compile({ $ref: 'https://x/common#/components/schemas/Error' });
 
 export const fitsDeleted = schemaOf('DeletedAnswer');
 const fitsDocument = schemaOf('DocumentAnswer');
-const [fitsComparison, fitsChunkPair] = ['ComparisonAnswer', 'ChunkPairAnswer'].map(schemaOf);
+const [fitsQuestions, fitsQuestion] = ['QuestionListAnswer', 'QuestionAnswer'].map((name) =>
+  schemaOf(name, 'questions'),
+);
+const [fitsComparison, fitsChunkPair] = ['ComparisonAnswer', 'ChunkPairAnswer'].map((name) => schemaOf(name));
 
 /** Every table of this capability. */
 export const TABLES = [
-  ...['run', 'run_configuration', 'document', 'document_chunk', 'chunk_text', 'document_file', 'run_publish'],
+  ...['run', 'run_configuration', 'document', 'document_chunk', 'chunk_text', 'open_question'],
+  ...['document_file', 'run_publish'],
 ];
 
 /**
@@ -84,6 +93,26 @@ export async function runsOf(t, given) {
     assert.ok(fits(answer.body), JSON.stringify(fits.errors));
     return answer;
   };
+  const listQuestions = async ({ by = rajesh, code = 'SDC', run = 'RUN-001', limit } = {}) => {
+    const query = limit === undefined ? '' : `?limit=${limit}`;
+    const answer = await send('GET', `/projects/${code}/runs/${run}/questions${query}`, { cookie: cookies[by] });
+    const fits = answer.status === 200 ? fitsQuestions : fitsError;
+    assert.ok(fits(answer.body), JSON.stringify(fits.errors));
+    return answer;
+  };
+  /** What the dialog of a question sends: everything as it is now, with these changes. */
+  const changeQuestion = async (question, { by = rajesh, code = 'SDC', run = 'RUN-001', ...change } = {}) => {
+    const { data = [] } = (await listQuestions({ code, run, by })).body;
+    const now = data.find((one) => one.question === question) ?? { owner: '', answer: '', blocks: '', state: 'open' };
+    const { version = 1, owner, answer: known, blocks, state } = now;
+    const answer = await send('PUT', `/projects/${code}/runs/${run}/questions/${question}`, {
+      cookie: cookies[by],
+      body: { ...{ version, owner, answer: known, blocks, state }, ...change },
+    });
+    const fits = answer.status === 200 ? fitsQuestion : fitsError;
+    assert.ok(fits(answer.body), JSON.stringify([answer.body, fits.errors]));
+    return answer;
+  };
   const rows = (table) => {
     assert.ok(TABLES.includes(table));
     return database.all(`SELECT * FROM ${table} ORDER BY id`).map((row) => ({ ...row }));
@@ -102,5 +131,6 @@ export async function runsOf(t, given) {
     rows('run')
       .filter((row) => row.project_id === projectId(code) && row.is_active === 1)
       .map(({ number }) => number);
-  return { ...sia, cookies, start, started, get, readDocument: read, compare, rows, everything, refused, activeRuns };
+  const own = { cookies, start, started, get, readDocument: read, compare, listQuestions, changeQuestion };
+  return { ...sia, ...own, rows, everything, refused, activeRuns };
 }

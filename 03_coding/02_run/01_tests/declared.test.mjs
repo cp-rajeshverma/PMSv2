@@ -55,6 +55,17 @@ const TRIES = {
   },
   chunk_needs_regeneration: async (place) =>
     (await withText(place)).set('A', 'needs_regeneration', { by: null, reason: 'Vision changed.' }),
+  question_raise: async (place) => {
+    (await withText(place)).raise([{ section: '4', text: 'Who?', answer: '' }]);
+  },
+  question_update: async (place) => {
+    (await withText(place)).raise([{ section: '4', text: 'Who?', answer: '' }]);
+    await place.changeQuestion('OQ-001', { owner: 'Anil Rao' });
+  },
+  question_answer: async (place) => {
+    (await withText(place)).raise([{ section: '4', text: 'Who?', answer: '' }]);
+    await place.changeQuestion('OQ-001', { answer: 'Anil', state: 'answered' });
+  },
 };
 
 test('BR-ACT-01, BR-RUN-14: each declared action has a try, and gives an entry', async (t) => {
@@ -73,7 +84,7 @@ test('BR-ACT-01, BR-RUN-14: each declared action has a try, and gives an entry',
   }
 });
 
-test('BR-RUN-13: everybody in a project reads, only admins act, and that cannot be changed', async (t) => {
+test('BR-RUN-13, BR-VIS-12: everybody in a project reads, only admins act on runs, and that cannot be changed', async (t) => {
   const { database, access } = await runsOf(t);
   const rows = database.all(
     `SELECT f.code, f.is_locked, r.code AS role FROM feature f JOIN role_feature_map m ON m.feature_id = f.id
@@ -81,7 +92,9 @@ test('BR-RUN-13: everybody in a project reads, only admins act, and that cannot 
   );
   const features = Object.groupBy(rows, ({ code }) => code);
   const rolesOf = (code) => features[code].map(({ role }) => role);
-  assert.deepEqual(Object.keys(features), ['run.activate', 'run.delete', 'run.publish', 'run.read', 'run.start']);
+  assert.deepEqual(Object.keys(features), [
+    ...['question.update', 'run.activate', 'run.delete', 'run.publish', 'run.read', 'run.start'],
+  ]);
   assert.deepEqual(rolesOf('run.read'), [...access.rolesInProject, 'platform_admin'].sort());
   for (const code of ['run.start', 'run.activate', 'run.publish', 'run.delete']) {
     assert.deepEqual(rolesOf(code), ['platform_admin', 'project_admin'], code);
@@ -90,7 +103,14 @@ test('BR-RUN-13: everybody in a project reads, only admins act, and that cannot 
       code,
     );
   }
-  assert.ok(features['run.read'].every(({ is_locked }) => is_locked === 0));
+  assert.deepEqual(rolesOf('question.update'), [
+    ...['business_analyst', 'platform_admin', 'product_owner', 'project_admin', 'sponsor', 'team_member'],
+  ]);
+  for (const code of ['run.read', 'question.update'])
+    assert.ok(
+      features[code].every(({ is_locked }) => is_locked === 0),
+      code,
+    );
 });
 
 const AT = { created_at: '2026-12-27T09:00:00Z', changed_at: '2026-12-27T09:00:00Z' };
@@ -100,6 +120,7 @@ const rowsOf = ({ org, project, run, n }) => ({
   document_chunk: { id: n, org_id: org, document_id: n, code: 'A', title: 'Part', position: 1 },
   chunk_text: { id: n, org_id: org, chunk_id: n, revision: 1, text: 'x', same_mark: 'x', built_with: '{}' },
   document_file: { id: n, org_id: org, run_id: run, document_id: n, revision: 1, output_folder: 'd:\\x', path: 'a.md' },
+  open_question: { id: n, org_id: org, run_id: run, document_id: n, number: 1, chunk: 'A', section: '4', text: 'Who?' },
   run_publish: { id: n, org_id: org, project_id: project, run_id: run, sequence: n, changes: 0, state: 'written' },
 });
 
@@ -194,6 +215,8 @@ test('S04-2: every night the rows of runs that point to nothing are named', asyn
     ['document', 'run_id'],
     ['document_chunk', 'document_id'],
     ['chunk_text', 'chunk_id'],
+    ['open_question', 'run_id'],
+    ['open_question', 'document_id'],
     ['document_file', 'run_id'],
     ['document_file', 'document_id'],
     ['run_publish', 'run_id'],

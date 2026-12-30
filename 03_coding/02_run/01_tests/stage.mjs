@@ -24,14 +24,24 @@ export function stageOf(place) {
     const seen = state && { revision: state.revision, version: state.version };
     return { code, run, document, chunk, seen, built_with: runs.configurationMarks(code) };
   };
-  /** Saves what somebody typed into an opened page. own: what the stage saves of its own in the same change. */
-  const saveIn = (page, text, { by = PEOPLE.rajesh, as = 'update', definition = DEFINITION, own = () => {} } = {}) => {
-    const { code, ...given } = page;
+  /**
+   * Saves what somebody typed into an opened page. own: what the stage saves of its own in the same change. questions: that
+   * stay open, [{ section, text, answer }].
+   */
+  const saveIn = (page, text, given = {}) => {
+    const { by = PEOPLE.rajesh, as = 'update', definition = DEFINITION, own = () => {}, questions = [] } = given;
+    const { code, ...where } = page;
+    const who = person(by, roleOf(by));
     return runs.change((transaction) => {
       own(transaction);
-      return runs.saveChunk(transaction, person(by, roleOf(by)), code, { ...given, text, as, definition });
+      const saved = runs.saveChunk(transaction, who, code, { ...where, text, as, definition });
+      runs.addQuestions(transaction, who, code, { ...where, questions });
+      return saved;
     });
   };
+  /** Raises questions with a new text of a chunk that has one already. */
+  const raise = (questions, { chunk = 'A', ...more } = {}) =>
+    saveIn(open(chunk, more), `Text with ${questions.length} questions`, { ...more, questions });
   /** by: null for SIA itself. */
   const setIn = (page, status, { by = PEOPLE.rajesh, reason } = {}) => {
     const { code, run, document, chunk, seen } = page;
@@ -44,7 +54,7 @@ export function stageOf(place) {
     saveIn(open(chunk, { run, document, code }), text, more);
   const set = (chunk, status, { run, document, code, ...more } = {}) =>
     setIn(open(chunk, { run, document, code }), status, more);
-  return { open, saveIn, setIn, save, set };
+  return { open, saveIn, setIn, save, set, raise };
 }
 
 /** For "refused" of runsOf: what a route would answer when a function of the service refuses. */

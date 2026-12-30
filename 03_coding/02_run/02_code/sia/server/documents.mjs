@@ -27,8 +27,8 @@ export function progressOf(database, runs) {
   return progress;
 }
 
-/** run: its id. output: the output folder of the project, or null. */
-export function documentsOf(database, run, output) {
+/** run: its id. output: the output folder of the project, or null. pageOf(type, chunk): an address, or undefined. */
+export function documentsOf(database, run, output, pageOf) {
   const files = Map.groupBy(filesOfRun(database, run), (file) => file.document_id);
   const stateOf = (id, revision) =>
     fileState(
@@ -38,9 +38,11 @@ export function documentsOf(database, run, output) {
   const chunks = Map.groupBy(store.listChunks(database, run), (chunk) => chunk.document_id);
   return store.listDocuments(database, run).map(({ id, code, type, title, stage, revision }) => ({
     ...{ code, type, title, stage, revision: revisionText(revision), file: stateOf(id, revision) },
-    chunks: (chunks.get(id) ?? []).map((chunk) => ({
-      ...{ code: chunk.code, title: chunk.title, status: chunk.status, reason: chunk.status_reason },
-    })),
+    chunks: (chunks.get(id) ?? []).map((chunk) => {
+      const page = pageOf(type, chunk.code);
+      const shown = { code: chunk.code, title: chunk.title, status: chunk.status, reason: chunk.status_reason };
+      return page === undefined ? shown : { ...shown, page };
+    }),
   }));
 }
 

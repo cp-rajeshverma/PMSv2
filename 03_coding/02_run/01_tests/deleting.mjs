@@ -6,8 +6,9 @@ import { fitsDeleted } from './place.mjs';
 import { publishesOf } from './publishing.mjs';
 
 export const SECRET = 'Text of the first attempt';
+const QUESTION = { section: '5', text: `${SECRET}, a question?`, answer: '' };
 /** Everything of a run that goes with it. Its files and publishes keep their rows. */
-export const PARTS = ['run_configuration', 'document', 'document_chunk', 'chunk_text'];
+export const PARTS = ['run_configuration', 'document', 'document_chunk', 'chunk_text', 'open_question'];
 
 /**
  * SDC with the output folder sdc/sia. RUN-001 is inactive and has two revisions of a document, RUN-002 is active and has one.
@@ -27,11 +28,11 @@ export async function deletesOf(t, { isPublished = true } = {}) {
     );
   useOutput('sdc', 'sia');
   save('A', SECRET);
-  save('B', `${SECRET}, part B`, { as: 'revision' });
+  save('B', `${SECRET}, part B`, { as: 'revision', questions: [QUESTION] });
   if (isPublished) await published('RUN-001');
   later(1);
   await started('Attempt 2', 'RUN-001');
-  save('A', 'Text of the second attempt', { run: 'RUN-002' });
+  save('A', 'Text of the second attempt', { run: 'RUN-002', questions: [{ ...QUESTION, text: 'Another one?' }] });
   if (isPublished) await published('RUN-002');
   await runJobs();
   later(1);
@@ -61,6 +62,7 @@ export async function deletesOf(t, { isPublished = true } = {}) {
     };
     pick('run_configuration', (row) => row.run_id === id);
     pick('document', (row) => row.run_id === id);
+    pick('open_question', (row) => row.run_id === id);
     pick('document_chunk', (row) => ids.document.has(row.document_id));
     pick('chunk_text', (row) => ids.document_chunk.has(row.chunk_id));
     return ids;

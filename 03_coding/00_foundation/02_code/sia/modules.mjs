@@ -35,7 +35,7 @@ export function modulesOf({ database, now, settings, folders, exchange, jobs, lo
   const runs = runService({ database, now, activity, access, projects, folders, exchange, jobs, log });
   const vision = visionService({
     ...{ database, now, activity, access, projects, runs, newMark },
-    library: { questionSet: library.questionSet, template: library.template },
+    library: { questionSet: library.questionSet, template: library.template, rulesFor: library.rulesFor },
   });
   return { access, projects, library, runs, vision };
 }

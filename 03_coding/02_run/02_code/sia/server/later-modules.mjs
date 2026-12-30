@@ -3,20 +3,29 @@
 /** parts: of publish-parts.mjs. */
 export function laterModules({ parts }) {
   const removals = [];
+  const pages = new Map(); // type of a document: the address of its chunks
   return {
     /**
      * Adds a later module, at the start. Each part can be given alone:
      * publish: its part of the file for RAM, see publish-parts.mjs.
      * remove(transaction, { run: its id }): removes what the module keeps for a run, inside the change that deletes it. When
      *   it throws, the run is not deleted.
+     * page: { type: of a document, address({ code, run, chunk }): of the page of one chunk, from "#/" on }.
      */
-    register({ publish, remove, ...unknown }) {
+    register({ publish, remove, page, ...unknown }) {
       const [other] = Object.keys(unknown);
-      if (other || (!publish && !remove)) throw new Error(`Nothing can be registered as "${other}"`);
+      if (other || (!publish && !remove && !page)) throw new Error(`Nothing can be registered as "${other}"`);
       if (remove && typeof remove !== 'function') throw new Error('"remove" has to be a function');
+      if (page && (typeof page.type !== 'string' || typeof page.address !== 'function'))
+        throw new Error('A page needs the type of its document, and its address has to be a function');
+      if (page && pages.has(page.type)) throw new Error(`The page of "${page.type}" is registered twice`);
       if (publish) parts.add(publish);
+      if (page) pages.set(page.type, page.address);
       if (remove) removals.push(remove);
     },
+
+    /** The address of the page of a chunk, or undefined when its stage has none. type: of the document. */
+    pageOf: (type, place) => pages.get(type)?.(place),
 
     /** Inside the change that deletes a run. */
     remove(transaction, run) {
