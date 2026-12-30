@@ -14,8 +14,10 @@ export const compareAddress = (code, one, other) => `${runsAddress(code)}/compar
  * more: what comes after the project. An archived project is not in the list of approved ones, so it has only its code
  * here.
  */
-export const crumbsOf = (code, ...more) => [
-  'Work',
+export const crumbsOf = (code, ...more) => crumbsBehind('Work', code, ...more);
+/** The same in another group of the menu. */
+export const crumbsBehind = (group, code, ...more) => [
+  group,
   approvedProjects().find((one) => one.code === code)?.title ?? code,
   ...more,
 ];

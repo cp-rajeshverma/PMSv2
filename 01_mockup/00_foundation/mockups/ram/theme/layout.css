@@ -15,7 +15,7 @@ h2 { font-size: var(--fs-section); line-height: 1.35; font-weight: 600; }
 h3 { font-size: var(--fs-body); font-weight: 600; }
 h1:focus { outline: none; }
 /* A long word that a person typed never makes the page wider */
-h1, .crumb li, .note > div, .state, dialog, .kv dd { min-width: 0; overflow-wrap: anywhere; }
+h1, .crumb li, .note > div, .state, dialog, .kv dd, .field > *, .checks li > *, .folders button { min-width: 0; overflow-wrap: anywhere; }
 a { color: var(--accent); text-underline-offset: 2px; }
 code, .mono { font-family: var(--mono); font-size: .93em; }
 svg.ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -107,6 +107,15 @@ input[type=checkbox], input[type=radio] { width: 16px; height: 16px; accent-colo
 .ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 0 var(--s4); margin-bottom: var(--s3); }
 .ticks label, .pick { display: flex; align-items: flex-start; gap: var(--s2); padding: 5px 0; }
 .ticks input, .pick input { flex: none; margin: 3px 0 0; }
+/* How far something is. Browsers draw it in a colour of their own otherwise */
+progress { display: block; width: 100%; height: 8px; border: 0; border-radius: var(--r-full); background: var(--line); overflow: hidden; appearance: none; }
+progress::-webkit-progress-bar { background: var(--line); }
+progress::-webkit-progress-value { border-radius: var(--r-full); background: var(--accent); }
+progress::-moz-progress-bar { border-radius: var(--r-full); background: var(--accent); }
+/* Fields inside a table: the label is the column, and the table scrolls before a field gets too narrow */
+td .field { min-width: 104px; margin: 0; }
+td .field.wide { min-width: 180px; }
+.field input.short { width: 120px; }
 .path { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .path input { flex: 1 1 240px; }
 .folders { max-height: 260px; margin: var(--s2) 0 0; padding: 0; overflow: auto; list-style: none; border: 1px solid var(--line); border-radius: var(--r-md); }

@@ -74,6 +74,8 @@ export const noticeOf = (message, kind = 'bad', beside = undefined) => {
  * send(values, button): sends it. button: the one that was pressed. While it runs nothing is sent again and nothing can
  * be typed, and after it another page follows.
  * failed(error, form): what else has to happen when the server said no.
+ * Gives { mark(name, text), markAll(wrong) }: says at a field what is wrong with it, or nothing any more. markAll also goes
+ * to the first one, and gives false when none of them is in this form.
  */
 export function startForm(view, { check = () => ({}), send, failed = () => {} }) {
   const element = view.querySelector('form');
@@ -138,4 +140,5 @@ export function startForm(view, { check = () => ({}), send, failed = () => {} })
       failed(error, element);
     }
   });
+  return { mark, markAll };
 }

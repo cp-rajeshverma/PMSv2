@@ -39,6 +39,12 @@ h3:not(:first-child) {
 .card > p + .btn {
   margin-top: var(--s3);
 }
+.centred {
+  justify-content: center;
+}
+textarea.tall {
+  min-height: 260px;
+}
 .swatch.blue {
   background: var(--blue);
 }
@@ -85,6 +91,11 @@ form[aria-busy="true"] .primary {
 /* The rows of the earlier filter, until the new ones are there */
 [data-list][aria-busy="true"] {
   cursor: progress;
+  opacity: 0.4;
+}
+
+/* The five years of earlier figures, until the new ones are there */
+[data-five][aria-busy="true"] {
   opacity: 0.4;
 }
 
