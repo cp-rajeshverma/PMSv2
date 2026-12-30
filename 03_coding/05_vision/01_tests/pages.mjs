@@ -1,13 +1,17 @@
 // The pages of the vision canvas in a real browser, with the real modules of SIA. One file for each browser uses it. This
 // file has the menu, the active run and the overview. The questions are in question-pages.mjs, text that is not saved in
-// unsaved-pages.mjs, the table in volume-pages.mjs, and what is missing in missing-pages.mjs.
+// unsaved-pages.mjs, the table in volume-pages.mjs, what is missing in missing-pages.mjs, the chunks in chunk-pages.mjs and
+// chunk-unsaved-pages.mjs, and open questions and the context in open-question-pages.mjs.
 import assert from 'node:assert/strict';
 import { browserTests, CONTRAST, FITS } from '../../00_foundation/01_tests/browser.mjs';
 import { PEOPLE } from '../../01_project/01_tests/place.mjs';
 import library from '../../08_configuration/02_code/sia/server/library.json' with { type: 'json' };
+import { ask, chunkPageTests } from './chunk-pages.mjs';
+import { chunkUnsavedPageTests } from './chunk-unsaved-pages.mjs';
 import { missingPageTests } from './missing-pages.mjs';
+import { openQuestionPageTests } from './open-question-pages.mjs';
 import { questionPageTests } from './question-pages.mjs';
-import { CANVAS, NEEDED, OCP, PROJECT, SDC, siteOf, VISION } from './site.mjs';
+import { ANSWERED, CANVAS, NEEDED, OCP, PROJECT, SDC, siteOf, TITLES, VISION } from './site.mjs';
 import { unsavedPageTests } from './unsaved-pages.mjs';
 import { volumePageTests } from './volume-pages.mjs';
 
@@ -16,6 +20,24 @@ let browser;
 let pages;
 const site = (t, given) => siteOf(t, { browser, pages, ...given });
 const ANSWERS = Object.fromEntries(NEEDED.map((id) => [id, `Answer to ${id}`]));
+
+/** Looks at the page that is shown: contrast, width, and names of the fields, wide and on a phone, light and dark. */
+const lookAt =
+  ({ read, size }) =>
+  async (what) => {
+    for (const width of [1280, 390]) {
+      await size(width);
+      for (const mode of ['light', 'dark']) {
+        await read(`document.documentElement.dataset.theme = '${mode}'`);
+        const contrast = await read(CONTRAST);
+        assert.ok(contrast >= 4.5, `${what} ${width} ${mode}: ${contrast}`);
+      }
+      assert.equal(await read(FITS), true, `${what} ${width}`);
+      const nameless =
+        "[...document.querySelectorAll('#view input, #view textarea, #view progress, dialog input, dialog textarea')].filter((one) => !one.labels?.length && !one.getAttribute('aria-label') && !one.getAttribute('aria-labelledby')).length";
+      assert.equal(await read(nameless), 0, `${what} ${width}`);
+    }
+  };
 
 const tests = [
   [
@@ -36,8 +58,14 @@ const tests = [
       await until(`location.hash === '${VISION}'`);
       assert.deepEqual([await marked(), await read('document.activeElement.tagName')], [[CANVAS], 'H1']);
       assert.deepEqual(await texts('.crumb li'), ['Stages', SDC, CANVAS]);
-      for (const part of ['/questions/Q04', '/questions/volumes', '/missing']) {
-        await goOn(`${VISION}${part}`, part === '/missing' ? 'Ask me what is missing' : 'Questions');
+      for (const [part, title] of [
+        ['/questions/Q04', 'Questions'],
+        ['/questions/volumes', 'Questions'],
+        ['/missing', 'Ask me what is missing'],
+        ['/A', TITLES.A],
+        ['/context', 'For the next stage'],
+      ]) {
+        await goOn(`${VISION}${part}`, title);
         assert.deepEqual(await marked(), [CANVAS], part);
       }
       for (const [hash, title] of [
@@ -137,10 +165,10 @@ const tests = [
     },
   ],
   [
-    'BR-VIS-01, RULE-VIS-01: the overview counts as by hand, links what is still needed, and offers only what is built',
+    'BR-VIS-01, RULE-VIS-01: the overview counts as by hand, links what is still needed, and leads to the next chunk',
     async (t) => {
       const place = await site(t);
-      const { text, texts, inPage, click, atQuestion, goOn, saveAs, read, problems } = place;
+      const { text, texts, inPage, click, atQuestion, goOn, saveAs, problems } = place;
       assert.equal(await text('.state h2'), 'No answers yet');
       assert.match(await text('.state p'), /^There are 20 questions in 7 steps\./);
       assert.deepEqual(await texts('.state .btn, .state button'), ['Start with the questions']);
@@ -166,20 +194,26 @@ const tests = [
         '1. Your answers r0.1',
         '2. Ask me what is missing',
         '3. The vision SDC-VISION-001',
+        '4. Open questions 0 open',
+        '5. For the next stage',
       ]);
-      // Until its pages are there, a chunk is no link, and the card says what comes.
-      assert.match(await text('[data-card=vision] p'), /^The draft comes with the next version of SIA\.$/);
+      assert.equal(await text('[data-card=vision] [data-why]'), 'Answer Q02 first.');
+      assert.match(await text('[data-card=questions] p'), /^None\./);
       const chunks = await texts('[data-card=vision] .chunk');
       assert.equal(chunks.length, 5);
       assert.ok(chunks.every((one) => one.endsWith('○Not started')));
       assert.match(chunks[1], /^B§5–§7 Objectives, Products and services, Market/);
-      assert.equal(await read("document.querySelectorAll('[data-card=vision] a').length"), 0);
+      assert.deepEqual(
+        await inPage('[data-card=vision] a', "one.getAttribute('href')"),
+        ['A', 'B', 'C', 'D', 'E'].map((chunk) => `${VISION}/${chunk}`),
+      );
 
       await click('[data-card=answers] .btn');
       await atQuestion('Q02');
       await saveAs(rajesh, { answers: { Q02: 'By hand' } });
       await goOn(VISION, CANVAS);
       assert.match(await text('[data-card=answers] .badge'), /Everything needed is answered$/);
+      assert.equal(await text('[data-next]'), 'Draft chunk A');
       await click('[data-card=missing] .btn');
       await place.titled('Ask me what is missing');
       assert.deepEqual(problems, []);
@@ -306,6 +340,7 @@ const tests = [
         ['', CANVAS],
         ['/missing', 'Ask me what is missing'],
         ['/questions/Q03', 'Questions'],
+        ['/B', 'Chunk B'],
       ]) {
         await goOn(`${VISION}${part}`, title);
         assert.equal(
@@ -362,7 +397,6 @@ const tests = [
       }
       await goOn(`${VISION}/questions/Q77`, 'Questions');
       assert.equal(await text('.state h2'), 'This question does not exist');
-      await goOn(`${VISION}/A`, 'Page not found'); // no page before story 39
     },
   ],
   [
@@ -398,24 +432,8 @@ const tests = [
           await saveAs(rajesh, { run: 'RUN-001', answers: { Q01: 'Earlier' } });
         },
       });
-      const { read, size, goOn, goTo, titled, saveAs, addLater, atQuestion, type, choose, says, until } = place;
-      const look = async (what) => {
-        for (const mode of ['light', 'dark']) {
-          await read(`document.documentElement.dataset.theme = '${mode}'`);
-          const contrast = await read(CONTRAST);
-          assert.ok(contrast >= 4.5, `${what} ${mode}: ${contrast}`);
-        }
-        assert.equal(await read(FITS), true, what);
-        const nameless =
-          "[...document.querySelectorAll('#view input, #view textarea, #view progress')].filter((one) => !one.labels?.length && !one.getAttribute('aria-label') && !one.getAttribute('aria-labelledby')).length";
-        assert.equal(await read(nameless), 0, what);
-      };
-      const wideAndPhone = async (what) => {
-        for (const width of [1280, 390]) {
-          await size(width);
-          await look(`${what} ${width}`);
-        }
-      };
+      const { read, goOn, goTo, titled, saveAs, addLater, atQuestion, type, choose, says, until } = place;
+      const wideAndPhone = lookAt(place);
       await wideAndPhone('empty');
       await saveAs(rajesh, {
         answers: { ...ANSWERS, Q01: long, Q07: null },
@@ -475,6 +493,64 @@ const tests = [
       await wideAndPhone('a blocking problem');
     },
   ],
+  [
+    'S09-6, S11-7: contrast, width and names of the fields on every state of a chunk page, the open questions and the context, wide and on a phone, light and dark',
+    async (t) => {
+      const long = 'W'.repeat(190);
+      const place = await site(t, {
+        async before({ saveAs, saveChunkAs, changeQuestionAs }) {
+          await saveAs(rajesh, ANSWERED);
+          await saveChunkAs(rajesh, 'B', { open: [['5', long, long]] });
+          await saveChunkAs(rajesh, 'C', { open: [['9', 'Short?', '']] });
+          await changeQuestionAs(rajesh, 'OQ-001', { owner: 'W'.repeat(80), blocks: long, state: 'answered' });
+        },
+      });
+      const { goOn, goTo, atChunk, click, read, until, readAnswer, answerFor, type, saveAs, saveChunkAs } = place;
+      const wideAndPhone = lookAt(place);
+      const openChunk = async (chunk) => {
+        await goOn(VISION, CANVAS);
+        await goTo(`${VISION}/${chunk}`);
+        await atChunk(chunk);
+      };
+      await wideAndPhone('overview with open questions');
+      await click('[data-change=OQ-001]');
+      await place.inDialog('OQ-001');
+      await place.changeQuestionAs(meera, 'OQ-001', { owner: 'Meera' });
+      await place.confirm();
+      await until("document.querySelector('dialog [data-now] dl') !== null");
+      await wideAndPhone('the dialog after a conflict');
+      await place.press('Escape');
+      await place.noDialog();
+      await place.ready();
+      await goOn(`${VISION}/context`, 'For the next stage');
+      await wideAndPhone('context');
+      await goOn(`${PROJECT}/runs/RUN-002/read/SDC-VISION-001`, 'Vision');
+      await wideAndPhone('the document with its questions');
+      await openChunk('E');
+      await wideAndPhone('a chunk before its prompt was copied');
+      await saveAs(meera, { answers: { Q09: 'Another goal' } });
+      await openChunk('B');
+      await read("document.querySelector('[data-card=prompt] details').open = true");
+      await wideAndPhone('needs regeneration');
+      await readAnswer((await answerFor('B', [ask('5', long, long, long)])).replace('OBJ-02', long));
+      await wideAndPhone('checks and questions');
+      await readAnswer('Half');
+      await wideAndPhone('a blocking problem');
+      await type('text', long);
+      await saveChunkAs(meera, 'B', { text: `${await place.textFor('B')}\n${long}` });
+      await place.reload(TITLES.B);
+      await until("document.querySelector('[data-conflict]') !== null");
+      await wideAndPhone('a conflict');
+      place.deactivateRun('RUN-002');
+      await place.reload(TITLES.B);
+      await wideAndPhone('a conflict without an active run');
+      await click('[data-use-saved]');
+      await until("document.querySelector('#text') !== null");
+      await wideAndPhone('a text to read');
+      await openChunk('A');
+      await wideAndPhone('no text and no prompt');
+    },
+  ],
 ];
 
 const given = { siteOf: site };
@@ -488,6 +564,9 @@ export const runTests = (name) =>
       ...unsavedPageTests(given),
       ...volumePageTests(given),
       ...missingPageTests(given),
+      ...chunkPageTests(given),
+      ...chunkUnsavedPageTests(given),
+      ...openQuestionPageTests(given),
     ],
     (parts) => {
       ({ browser, pages } = parts);

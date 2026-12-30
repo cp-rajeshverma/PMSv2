@@ -142,9 +142,11 @@ const documentCard = (
     FILES[file] && html`<p class="small under${file === 'waiting' && ' muted'}" data-file="${file}">${FILES[file]}</p>`
   }</section>`;
 
-/** A chunk is no link before its stage has a page. */
-const chunkCard = ({ code, title, status }) =>
-  html`<div class="chunk"><b>${code}</b><span class="small muted">${title}</span>${badge(status)}</div>`;
+/** page: its address, only in the active run and when its stage has a page. */
+const chunkCard = ({ code, title, status, page }) => {
+  const inside = html`<b>${code}</b><span class="small muted">${title}</span>${badge(status)}`;
+  return page ? html`<a class="chunk" href="${page}">${inside}</a>` : html`<div class="chunk">${inside}</div>`;
+};
 
 /* ---- Configuration ---- */
 const PARTS = ['Part', 'When the run started', 'Now', 'Result'];

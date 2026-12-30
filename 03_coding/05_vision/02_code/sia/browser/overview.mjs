@@ -5,24 +5,49 @@ import { loadPage } from '../../../../00_foundation/02_code/packages/browser/loa
 import { badge } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
 import { askApproved } from '../../../../01_project/02_code/sia/browser/pages.mjs';
-import { askFirst, notFound } from '../../../../02_run/02_code/sia/browser/pages.mjs';
+import {
+  askFirst,
+  documentAddress,
+  notFound,
+  openQuestionsPart,
+  readOpenQuestions,
+  startOpenQuestions,
+} from '../../../../02_run/02_code/sia/browser/pages.mjs';
 import { allParts, answersText, canvasOf, hasGone, placeOfPart } from './canvas.mjs';
-import { apiOf, CANVAS, crumbsOf, listOf, missingAddress, noticesOf, questionAddress, readVision } from './places.mjs';
+import {
+  apiOf,
+  CANVAS,
+  chunkAddress,
+  contextAddress,
+  crumbsOf,
+  listOf,
+  missingAddress,
+  noticesOf,
+  questionAddress,
+  readVision,
+} from './places.mjs';
 
 /** problem: what the server said to an action. The page shows it above everything as it is now. */
 export const overviewPage = (code, run, problem) =>
   loadPage({
     title: CANVAS,
     crumbs: crumbsOf(code, CANVAS),
-    load() {
+    async load() {
       askApproved(); // somebody else can have archived the project
-      return readVision(code, run);
+      const answer = await readVision(code, run);
+      const { document } = answer.data;
+      // Before the first chunk is saved there is no document, and so no question.
+      const list = document.revision ? await readOpenQuestions(code, run, document.code) : NO_QUESTIONS;
+      return { answer, list };
     },
-    page: (answer) => openedPage(code, answer, problem),
+    page: ({ answer, list }) => openedPage(code, answer, list, problem),
     failed: notFound(code, 'run', problem),
   });
 
-function openedPage(code, answer, problem) {
+const NO_QUESTIONS = { questions: [], can: { update: { ok: false } }, more: false };
+const QUESTIONS_TITLE = '4. ';
+
+function openedPage(code, answer, list, problem) {
   const { data } = answer;
   const { run, steps, revision } = data;
   const text = answersText(code, run);
@@ -33,13 +58,15 @@ function openedPage(code, answer, problem) {
     crumbs: crumbsOf(code, CANVAS),
     intro: `Say in your own words what you want to build. SIA turns it into a vision document of 16 sections. ${run}.`,
     content: html`<div role="status">${noticesOf(code, data, problem)}</div>${unsavedNotice(place, canvas)}${
-      steps.length > 0 && (revision === null ? noAnswers(place, answer) : cardsOf(place, answer))
+      steps.length > 0 && (revision === null ? noAnswers(place, answer) : cardsOf(place, answer, list))
     }`,
     after(view, showPage) {
       const reload = (refused) => showPage(overviewPage(code, run, refused));
       // What was typed is not on this page, so leaving it loses nothing.
       text.open({ isUnsaved: allParts(canvas).length > 0 });
       text.mayWait = true;
+      if (list.questions.length > 0)
+        startOpenQuestions(view, { code, run, document: data.document.code, title: QUESTIONS_TITLE, list, reload });
       const discard = view.querySelector('[data-discard]');
       if (discard)
         discard.onclick = () => {
@@ -86,8 +113,8 @@ function takeOver({ code, run }, from, reload) {
 }
 
 /* ---- After it ---- */
-const cardsOf = (place, answer) =>
-  html`${answersCard(place, answer)}${missingCard(place, answer)}${visionCard(answer)}`;
+const cardsOf = (place, answer, list) =>
+  html`${answersCard(place, answer)}${missingCard(place, answer)}${visionCard(place, answer)}${openQuestionsPart(QUESTIONS_TITLE, list)}${contextCard(place)}`;
 
 const answersCard = ({ code, run }, { data, can }) => {
   const { answered, questions, missing } = data.progress;
@@ -120,13 +147,27 @@ const missingCard = (
       : html`<p class="small muted under" data-why>${can.ask.why}</p>`
   }</section>`;
 
-/** A chunk is no link before it has a page. */
-const visionCard = ({
-  data: { document },
-}) => html`<section class="card" data-card="vision"><h2>3. The vision <span class="tag mono">${document.code}</span>${
-  document.revision && html` <span class="tag">${document.revision}</span>`
-}</h2><p class="above">The draft comes with the next version of SIA.</p>
+/** Every chunk can be opened, also to read. What comes next is a button. */
+const visionCard = (
+  { code, run },
+  { data: { document }, can },
+) => html`<section class="card" data-card="vision"><h2>3. The vision <span class="tag mono">${document.code}</span>${
+  document.revision &&
+  html` <span class="tag">${document.revision}</span> <a class="small" href="${documentAddress(code, run, document.code)}">Read<span class="sr"> the vision</span></a>`
+}</h2>
   <div class="chunks">${document.chunks.map(
-    ({ code, title, name, status }) =>
-      html`<div class="chunk"><b>${code}</b><span class="small muted">${title} ${name}</span>${badge(status)}</div>`,
-  )}</div></section>`;
+    ({ code: chunk, title, name, status }) =>
+      html`<a class="chunk" href="${chunkAddress(code, run, chunk)}"><b>${chunk}</b><span class="small muted">${title} ${name}</span>${badge(status)}</a>`,
+  )}</div>${can.draft.ok ? nextChunk({ code, run }, document.chunks) : html`<p class="small muted under" data-why>${can.draft.why}</p>`}</section>`;
+const NEXT = { not_started: '', needs_regeneration: ' again', rework: ' again' };
+const nextChunk = (place, chunks) => {
+  const next = chunks.find(({ status }) => status in NEXT);
+  return (
+    next &&
+    html`<div class="row under"><a class="btn" data-next href="${chunkAddress(place.code, place.run, next.code)}">Draft chunk ${next.code}${NEXT[next.status]}</a></div>`
+  );
+};
+
+const contextCard = ({ code, run }) => html`<section class="card" data-card="context"><h2>5. For the next stage</h2>
+  <p>Goals, users, features, volumes and technical givens of the saved vision. The next stage starts with them.</p>
+  <a class="btn" href="${contextAddress(code, run)}">See what the next stage gets</a></section>`;

@@ -7,6 +7,8 @@ export const CANVAS = 'Vision canvas';
 export const visionAddress = (code, run) => `${runAddress(code, run)}/vision`;
 /** place: the id of a question, "volumes" or "later". */
 export const questionAddress = (code, run, place) => `${visionAddress(code, run)}/questions/${place}`;
+export const chunkAddress = (code, run, chunk) => `${visionAddress(code, run)}/${chunk}`;
+export const contextAddress = (code, run) => `${visionAddress(code, run)}/context`;
 export const missingAddress = (code, run) => `${visionAddress(code, run)}/missing`;
 
 /** Of the API. */
