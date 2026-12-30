@@ -72,7 +72,8 @@ export async function sendAnswers(work, as = 'update') {
     const answer = await ask(`${apiOf(code, run)}/answers`, body, 'PUT');
     text.drop();
     const { revision } = answer.data;
-    say(revision === canvas.data.revision ? `Answers saved in ${revision}.` : `Answers saved as ${revision}.`);
+    const isNext = canvas.seen !== null && revision !== canvas.seen.revision;
+    say(`Answers saved ${isNext ? 'as' : 'in'} ${revision}.`);
     if (isShown()) replace(canvasOf({ code, run, answer, text }), { focus: `[data-save="${as}"]` });
   } catch (error) {
     if (error.status === 401 || error.code === 'other_person') throw stays(error);

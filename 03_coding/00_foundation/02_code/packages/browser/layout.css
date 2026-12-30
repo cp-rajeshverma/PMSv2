@@ -13,7 +13,8 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
 h1 { font-size: var(--fs-title); line-height: 1.25; font-weight: 600; }
 h2 { font-size: var(--fs-section); line-height: 1.35; font-weight: 600; }
 h3 { font-size: var(--fs-body); font-weight: 600; }
-h1:focus { outline: none; }
+/* Only a script puts the keyboard there, so a screen reader begins at the right place */
+h1:focus, h2[tabindex="-1"]:focus { outline: none; }
 /* A long word that a person typed never makes the page wider */
 h1, .crumb li, .note > div, .state, dialog, .kv dd, .field > *, .checks li > *, .folders button { min-width: 0; overflow-wrap: anywhere; }
 a { color: var(--accent); text-underline-offset: 2px; }
@@ -113,8 +114,11 @@ progress::-webkit-progress-bar { background: var(--line); }
 progress::-webkit-progress-value { border-radius: var(--r-full); background: var(--accent); }
 progress::-moz-progress-bar { border-radius: var(--r-full); background: var(--accent); }
 /* Fields inside a table: the label is the column, and the table scrolls before a field gets too narrow */
-td .field { min-width: 104px; margin: 0; }
-td .field.wide { min-width: 180px; }
+td .field { min-width: 96px; margin: 0; }
+td .field.wide { min-width: 140px; }
+td .field.wider { min-width: 164px; }
+/* What stands beside the fields is on their line, and an id is never broken */
+tr:has(.field) > td:not(:has(.field)) { padding-top: 16px; white-space: nowrap; }
 .field input.short { width: 120px; }
 .path { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .path input { flex: 1 1 240px; }

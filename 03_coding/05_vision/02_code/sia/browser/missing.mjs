@@ -8,10 +8,19 @@ import { say } from '../../../../00_foundation/02_code/packages/browser/message.
 import { badge } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
 import { textOf } from '../../../../00_foundation/02_code/packages/browser/unsaved.mjs';
-import { isUnclear, notFound, noticesAbove, textOfRefusal } from '../../../../02_run/02_code/sia/browser/pages.mjs';
+import { isUnclear, notFound, textOfRefusal } from '../../../../02_run/02_code/sia/browser/pages.mjs';
 import { answersText, canvasOf, unsavedParts } from './canvas.mjs';
 import { sectionOf } from './later.mjs';
-import { apiOf, backToCanvas, crumbsBehindCanvas, listOf, numberOf, questionAddress, readVision } from './places.mjs';
+import {
+  apiOf,
+  backToCanvas,
+  crumbsBehindCanvas,
+  listOf,
+  noticesOf,
+  numberOf,
+  questionAddress,
+  readVision,
+} from './places.mjs';
 
 const TITLE = 'Ask me what is missing';
 const LONGEST_ANSWER = 2000; // as in the contract, for one question
@@ -51,7 +60,7 @@ function openedPage(code, run, { vision, unsaved, prompt }, problem) {
     crumbs: crumbs(code, run),
     intro: `Copy the prompt, paste the answer, and decide about each question. ${run}.`,
   };
-  const above = html`<div role="status">${noticesAbove(problem, data.notices)}</div>`;
+  const above = html`<div role="status">${noticesOf(code, data, problem)}</div>`;
   const why = can.ask.ok ? prompt?.refused : can.ask.why;
   if (why || unsaved.length > 0) {
     const instead = why ? cannotAsk({ code, run }, vision, why) : saveFirst({ code, run }, unsaved);
@@ -62,7 +71,7 @@ function openedPage(code, run, { vision, unsaved, prompt }, problem) {
   return {
     ...page,
     content: html`${above}${state.isBack && backNotice(text.earlier.at)}${promptCard(prompt.data)}${answerCard(state.pasted)}
-      <div data-found></div>${backToCanvas(code, run)}`,
+      <div data-found></div><div data-leave>${backToCanvas(code, run)}</div>`,
     after(view, showPage) {
       openText(text);
       const reload = (refused) => showPage(missingPage(code, run, refused));
@@ -218,6 +227,7 @@ function showFound(work) {
         ${backToCanvas(work.code, work.run)}</div>`
     }${questions.length > 0 && questionsForm(state)}</section>`,
   );
+  view.querySelector('[data-leave]').hidden = isNothing; // the notice has the same button
   if (questions.length > 0) startUsing(work, place);
 }
 

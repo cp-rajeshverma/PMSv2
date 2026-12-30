@@ -60,6 +60,8 @@ const areValues = (values) =>
 /** What is stored in the browser can be of another version of this page. */
 export const isTyped = (typed) => areValues(typed?.values) && areValues(typed.base) && Array.isArray(typed.sent);
 
+const isOfRow = (key) => /^(?:VOL|new)-/.test(key);
+
 /* ---- Comparing ---- */
 const lookOfAnswer = ({ text, does_not_apply }) => (does_not_apply ? 'none' : `text ${lookOfText(text)}`);
 const lookOfFigure = (text) => figureOf(text) ?? text.trim();
@@ -72,11 +74,13 @@ const looksOf = ({ answers, rows, growth, later }) => ({
   growth: growthOf(growth) ?? growth.trim(),
   ...Object.fromEntries(Object.entries(later).map(([id, one]) => [id, lookOfLater(one)])),
 });
+const PARTS = [/^Q/, /^(?:VOL|new)-/, /^growth$/, /^LA-/];
+const partOf = (key) => PARTS.findIndex((pattern) => pattern.test(key));
 /** The keys of everything that differs: Q03, VOL-02, growth, LA-01, in the order of the page. */
 export function differencesOf(one, other) {
   const [looks, others] = [looksOf(one), looksOf(other)];
-  const keys = new Set([...Object.keys(looks), ...Object.keys(others)]);
-  return [...keys].filter((key) => looks[key] !== others[key]);
+  const keys = [...new Set([...Object.keys(others), ...Object.keys(looks)])];
+  return keys.filter((key) => looks[key] !== others[key]).sort((a, b) => partOf(a) - partOf(b));
 }
 
 /**
@@ -118,7 +122,8 @@ function mergedRows(saved, { values, base, isMine }) {
 }
 
 /* ---- For the person ---- */
-const isOfRow = (key) => /^(?:VOL|new)-/.test(key);
+/** Whether a key is about the table: one of its rows, or the growth. */
+export const isOfVolumes = (key) => key === 'growth' || isOfRow(key);
 /** Q03, the volumes, the growth, LA-01: each once. */
 export const namesOf = (keys) => [
   ...new Set(
@@ -134,8 +139,7 @@ export function marksOf({ steps, volume_marks, later }, keys) {
     ...steps.flatMap(({ questions }) => questions).filter(({ id }) => keys.includes(id)),
     ...later.filter(({ id }) => keys.includes(id)),
   ].flatMap((one) => one.marks);
-  const isVolumes = keys.some((key) => isOfRow(key) || key === 'growth');
-  return [...new Set([...marks, ...(isVolumes ? volume_marks : [])])].sort();
+  return [...new Set([...marks, ...(keys.some(isOfVolumes) ? volume_marks : [])])].sort();
 }
 
 /* ---- Saving ---- */
@@ -178,6 +182,8 @@ export function problemsIn({ answers, rows, growth, later }) {
     for (const name of ['normal', 'busiest']) add('volumes', rowField(name, index), problemOfFigure(row[name]));
   }
   add('volumes', 'growth', problemOfGrowth(growth));
+  // After a conflict the rows of both can be more.
+  add('volumes', 'rows', rows.length > MOST_ROWS && `The table can have ${MOST_ROWS} rows. Remove some of them.`);
   for (const [id, one] of Object.entries(later)) add('later', id, problemOfLater(one));
   return found;
 }

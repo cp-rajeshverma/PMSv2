@@ -155,7 +155,7 @@ export const unsavedPageTests = ({ siteOf }) => {
         assert.match(
           await text('[aria-labelledby=differs] [role=alert]'),
           new RegExp(
-            `^Meera Shah saved the answers in r0\\.2, ${TODAY}, after you began with r0\\.1\\. Q03 differs\\. Your text is still here\\.$`,
+            `^Meera Shah saved the answers in r0\\.2, ${TODAY}, after you began\\. Q03 differs\\. Your text is still here\\.$`,
           ),
         );
         assert.deepEqual(await texts('[data-differs] td'), ['Hers', 'Mine']);
@@ -186,7 +186,7 @@ export const unsavedPageTests = ({ siteOf }) => {
         assert.deepEqual(await rowsOf(site), [
           ['VOL-02 Users at the same time', 'Normal: 60\nBusiest: 300', 'Normal: 70\nBusiest: 200'],
           ['VOL-03 Customers served', 'What: Customers served', 'Removed'],
-          ['New row Invoices', 'Removed', 'What: Invoices\nNormal: 5'],
+          ['New row Invoices', 'Not there', 'What: Invoices\nNormal: 5'],
         ]);
         await click('[data-keep-mine]');
         await until("document.querySelector('[data-differs]') === null");
@@ -317,7 +317,6 @@ export const unsavedPageTests = ({ siteOf }) => {
           until,
           save,
           answersNow,
-          saveAs: _saveAs,
         } = site;
         await type('answer', 'Typed');
         deactivateRun('RUN-002');

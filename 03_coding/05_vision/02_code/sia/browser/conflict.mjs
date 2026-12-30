@@ -7,10 +7,9 @@ import { listOf } from './places.mjs';
 import { namesOf, valuesOf } from './typed.mjs';
 
 const startsLarge = (text) => text.charAt(0).toUpperCase() + text.slice(1);
-const EMPTY = html`<span class="muted">Empty</span>`;
 
-export function conflictCard({ data, can, saved, values, differs, message, waiting }) {
-  const [first, ...others] = (message ?? whySaved(data, waiting)).split(/(?<=\.) /);
+export function conflictCard({ data, can, saved, values, differs, message }) {
+  const [first, ...others] = (message ?? whySaved(data)).split(/(?<=\.) /);
   const names = namesOf(differs);
   const isOne = names.length === 1 && names[0] !== 'the volumes';
   return html`<section class="card" aria-labelledby="differs">
@@ -24,17 +23,19 @@ export function conflictCard({ data, can, saved, values, differs, message, waiti
     ${!can.save.ok && html`<p class="small muted under">${can.save.why} Your text stays in this browser for 7 days.</p>`}</section>`;
 }
 /** Text from the store, after a reload. */
-const whySaved = ({ saved, revision }, { seen }) =>
-  `${saved?.by ?? 'Somebody'} saved the answers ${saved ? `in ${revision}, ${timeOf(saved.at)}` : 'in the meantime'}, after you began${
-    seen ? ` with ${seen.revision}` : ''
-  }.`;
+const whySaved = ({ saved, revision }) =>
+  saved
+    ? `${saved.by} saved the answers in ${revision}, ${timeOf(saved.at)}, after you began.`
+    : 'The answers that you began with are not there any more.';
 
 function rowOf(key, { data, saved, values }) {
   const [label, one, other] = partOf(key, { data, saved, values });
-  return html`<tr><th scope="row">${label}</th><td>${one || EMPTY}</td><td>${other || EMPTY}</td></tr>`;
+  return html`<tr><th scope="row">${label}</th><td>${one || wordOf('Empty')}</td><td>${other || wordOf('Empty')}</td></tr>`;
 }
 const answerText = (one) => (one?.does_not_apply ? 'Does not apply' : one?.text);
-const REMOVED = html`<span class="muted">Removed</span>`;
+const wordOf = (text) => html`<span class="muted">${text}</span>`;
+const REMOVED = wordOf('Removed');
+const NOT_THERE = wordOf('Not there');
 
 /** What it is, the saved one and the one of this person. */
 function partOf(key, { data, saved, values }) {
@@ -49,7 +50,8 @@ function partOf(key, { data, saved, values }) {
     return [`${key} ${question}`, saved.later[key].text, removed ? REMOVED : text];
   }
   const [one, other] = [saved, values].map(({ rows }) => rows.find((row) => row.key === key));
-  return [`${(one ?? other).id ?? 'New row'} ${(one ?? other).what}`, ...differentCells(one, other)];
+  const { id, what } = one ?? other;
+  return [`${id ?? 'New row'} ${what}`, ...differentCells(one, other)];
 }
 const COLUMNS = { what: 'What', who: 'Who or which', normal: 'Normal', busiest: 'Busiest', when: 'When is it busiest' };
 /** Only the cells that differ, because the others say nothing. */
@@ -57,7 +59,10 @@ function differentCells(one, other) {
   const names = Object.keys(COLUMNS).filter((name) =>
     one && other ? one[name] !== other[name] : (one ?? other)[name],
   );
-  const cells = (row) => (row ? names.map((name) => `${COLUMNS[name]}: ${row[name] || 'empty'}`).join('\n') : REMOVED);
+  const cells = (row) => {
+    if (row) return names.map((name) => `${COLUMNS[name]}: ${row[name] || 'empty'}`).join('\n');
+    return other?.id === null ? NOT_THERE : REMOVED;
+  };
   return [cells(one), cells(other)];
 }
 
@@ -66,7 +71,7 @@ export function startConflict(view, canvas, showNext) {
   if (!canvas.differs) return;
   const { data, text } = canvas;
   const saved = valuesOf(data);
-  const chosen = { ...canvas, differs: undefined, waiting: undefined, message: undefined };
+  const chosen = { ...canvas, differs: undefined, message: undefined };
   view.querySelector('[data-use-saved]').onclick = () => {
     text.drop();
     showNext({ ...chosen, values: saved });

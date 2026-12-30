@@ -10,7 +10,7 @@ export const answersText = (code, run) => textOf(`vision/${code}/${run}/answers`
  * nothing. backAt: when it was typed, if it comes from the store.
  * Gives { code, run, data, can, text, saved, values, base, seen, sent, backAt, differs, isSavedAlready }.
  * values: what the page shows. differs: after a conflict the keys that differ. Until the person has chosen nothing can be
- * typed, and "waiting" is what the person typed.
+ * typed, and the store keeps the text as it was.
  */
 export function canvasOf({ code, run, answer, text, typed, backAt }) {
   const { data, can } = answer;
@@ -26,7 +26,7 @@ export function canvasOf({ code, run, answer, text, typed, backAt }) {
     return { ...fresh, isSavedAlready: true };
   }
   if ((typed.seen?.version ?? null) === data.version) return { ...same, ...typed, seen, values, backAt };
-  return { ...fresh, values, differs, waiting: typed };
+  return { ...fresh, values, differs };
 }
 
 export const changedKeys = (canvas) => (canvas.differs ? canvas.differs : changedIn(canvas));

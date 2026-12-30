@@ -4,13 +4,14 @@
 import assert from 'node:assert/strict';
 import { browserTests, CONTRAST, FITS } from '../../00_foundation/01_tests/browser.mjs';
 import { PEOPLE } from '../../01_project/01_tests/place.mjs';
+import library from '../../08_configuration/02_code/sia/server/library.json' with { type: 'json' };
 import { missingPageTests } from './missing-pages.mjs';
 import { questionPageTests } from './question-pages.mjs';
 import { CANVAS, NEEDED, OCP, PROJECT, SDC, siteOf, VISION } from './site.mjs';
 import { unsavedPageTests } from './unsaved-pages.mjs';
 import { volumePageTests } from './volume-pages.mjs';
 
-const { meera, rajesh, paul, tom } = PEOPLE;
+const { meera, rajesh, paul } = PEOPLE;
 let browser;
 let pages;
 const site = (t, given) => siteOf(t, { browser, pages, ...given });
@@ -23,6 +24,7 @@ const tests = [
       const place = await site(t, { id: rajesh, part: '', title: 'Runs' });
       const { texts, text, read, click, titled, ready, goOn, until, press, problems } = place;
       const marked = () => texts('.side [aria-current] .t');
+      await place.size(1280); // on a narrow one the menu is in the closed drawer
       const ENTRY = `.side a[href="${PROJECT}/vision"]`;
       assert.deepEqual(await texts('.side a .t'), ['Runs', CANVAS, 'Project setup', 'Your account']);
       assert.deepEqual(await texts('.side .grp'), ['Work', 'Stages', 'Configuration', 'You']);
@@ -294,13 +296,10 @@ const tests = [
   [
     'BR-VIS-01, S11-5: without the questions of the library every page says who can load them, and nothing fails',
     async (t) => {
-      const place = await site(t);
-      const { rule, goOn, text, read, texts, problems } = place;
-      // As an installation answers that has not imported version 2 of the library.
-      const WITHOUT = `{ const off = { ok: false, why: 'The questions of the vision are not loaded yet.' };
-        Object.assign(answer.data, { revision: null, version: null, saved: null, steps: [], volumes: [], later: [], take_over: null, progress: { answered: 0, questions: 0, missing: [] }, notices: [{ kind: 'warn', text: 'The questions of the vision are not loaded yet. A platform admin imports the library first.' }] });
-        answer.data.document.chunks = []; answer.can = { save: off, take_over: off, ask: off, draft: off }; }`;
-      await rule('change', 'GET', '/vision$', { left: 9, work: WITHOUT });
+      // An installation that has not imported version 2 of the library.
+      const earlierLibrary = { ...library, version: 1, question_sets: [], templates: [] };
+      const place = await site(t, { earlierLibrary });
+      const { goOn, text, read, texts, problems } = place;
       for (const [part, title] of [
         ['/questions', 'Questions'],
         ['', CANVAS],
@@ -394,8 +393,7 @@ const tests = [
     async (t) => {
       const long = 'W'.repeat(190);
       const place = await site(t, {
-        id: tom,
-        async before({ saveAs, addLater }) {
+        async before({ saveAs }) {
           await saveAs(rajesh, { run: 'RUN-001', answers: { Q01: 'Earlier' } });
         },
       });

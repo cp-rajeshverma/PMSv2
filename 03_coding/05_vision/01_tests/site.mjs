@@ -5,7 +5,6 @@ import { PEOPLE, siaOf } from '../../01_project/01_tests/place.mjs';
 import { toolsOf } from '../../01_project/01_tests/project-pages.mjs';
 import { freePort } from '../../04_user-access/01_tests/pages.mjs';
 import { cheapHash, PASSWORD } from '../../04_user-access/01_tests/site.mjs';
-import { serverOf } from './server-now.mjs';
 
 const { meera, rajesh, elena, paul, tom } = PEOPLE;
 
@@ -57,12 +56,12 @@ const SIMULATE = `if (!window.rules) {
  */
 export async function siteOf(
   t,
-  { browser, pages, runs: count = 2, id = tom, part = VISION, title = CANVAS, before = () => {} },
+  { browser, pages, runs: count = 2, id = tom, part = VISION, title = CANVAS, before = () => {}, earlierLibrary },
 ) {
   const port = await freePort();
   const address = `http://sia.localhost:${port}`; // browsers accept the cookie there without HTTPS
-  const sia = await siaOf(t, { address, pages });
-  const { create, approve, giveRole, projectId, change, later, runs, person, database, projects } = sia;
+  const sia = await siaOf(t, { address, pages, earlierLibrary });
+  const { create, approve, giveRole, projectId, change, later, runs, person, database, projects, server } = sia;
   change((transaction) => transaction.run('UPDATE user SET password_hash = ?', [cheapHash(PASSWORD)]));
   later((Date.now() - sia.now().getTime()) / 60_000 - count - 5); // the clock of this computer, once everything is there
   create({ customer: 'AISMITH', description: DESCRIPTION });
@@ -71,7 +70,6 @@ export async function siteOf(
   for (const code of ['SDC', 'OCP']) giveRole(rajesh, 'project_admin', projectId(code));
   for (const [user, role] of Object.entries({ [tom]: 'team_member', [elena]: 'sponsor', [paul]: 'architect' }))
     giveRole(Number(user), role, projectId('SDC'));
-  const server = serverOf(t, sia, { address, pages });
 
   /* What colleagues do meanwhile, by the rules of the services. */
   const activeOf = (code = 'SDC') => runs.listRuns(person(meera), code, { limit: 1 }).active;
@@ -117,7 +115,15 @@ export async function siteOf(
    * Somebody saves. answers: { Q01: 'text', Q07: null }, null for what does not apply. figures: { 'VOL-01': [330, null] }.
    * What is left out stays as it is.
    */
-  const saveAs = async (by, { answers = {}, figures = {}, growth, drop = [], as = 'update', run } = {}) => {
+  const saveAs = async (by, given = {}) => {
+    const { answers = {}, figures = {}, growth, drop = [], as = 'update', run } = given;
+    const active = activeOf();
+    if (run && run !== active) {
+      activateRun(run); // only the active one can be saved into (RULE-VIS-03)
+      const data = await saveAs(by, given);
+      activateRun(active);
+      return data;
+    }
     const { data } = await visionNow(run);
     const known = data.steps.flatMap(({ questions }) => questions).filter((one) => one.answer || one.does_not_apply);
     const all = new Map(known.map((one) => [one.id, { text: one.answer, does_not_apply: one.does_not_apply }]));
@@ -219,6 +225,7 @@ export async function siteOf(
       await read("document.querySelector('[data-save=update]').click()");
       await until(`document.querySelector('#message').textContent.includes(${quote(words)})`);
     };
+    const confirm = () => read("document.querySelector('dialog form .row button:not([data-cancel])').click()");
     const look = () => read("document.dispatchEvent(new Event('visibilitychange'))");
     const focused = () =>
       read(
@@ -245,7 +252,7 @@ export async function siteOf(
       rule,
       noRules,
     };
-    const more = { release, isHeld, sentTo, save, look, focused, wrongAt, simulate, choose };
+    const more = { release, isHeld, sentTo, save, confirm, look, focused, wrongAt, simulate, choose };
     return { ...tab, ...toolsOf({ ...tab, texts }), ...own, ...more, problems };
   };
   const tools = toolsFor(page);

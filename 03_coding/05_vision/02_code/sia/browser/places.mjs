@@ -1,7 +1,7 @@
 // What the pages of the vision share: their addresses, the way to them, and what is said in the same words everywhere.
 import { ask } from '../../../../00_foundation/02_code/packages/browser/api.mjs';
 import { html } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
-import { crumbsBehind, runAddress } from '../../../../02_run/02_code/sia/browser/pages.mjs';
+import { crumbsBehind, noticesAbove, runAddress, runsAddress } from '../../../../02_run/02_code/sia/browser/pages.mjs';
 
 export const CANVAS = 'Vision canvas';
 export const visionAddress = (code, run) => `${runAddress(code, run)}/vision`;
@@ -25,6 +25,17 @@ export const numberOf = (number) => numbers.format(number);
 /** ["A", "B", "C"]: A, B and C */
 export const listOf = (names) =>
   names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join('');
+
+/**
+ * problem: what the server said to an action. data: of readVision. What it says about the run comes with the way to the runs,
+ * because that is where it can be changed.
+ */
+export const noticesOf = (code, { steps, notices }, problem) =>
+  noticesAbove(
+    problem,
+    notices,
+    steps.length > 0 && html`<a class="btn" href="${runsAddress(code)}">Go to the runs</a>`,
+  );
 
 export const backToCanvas = (code, run) =>
   html`<a class="btn" href="${visionAddress(code, run)}">Back to the vision canvas</a>`;

@@ -7,6 +7,7 @@ import {
   differencesOf,
   figureOf,
   growthOf,
+  isOfVolumes,
   MOST_ROWS,
   newRow,
   problemOfFigure,
@@ -25,6 +26,7 @@ const COLUMNS = {
   when: ['When is it busiest', 'When is it busiest'],
 };
 const NUMBERS = ['normal', 'busiest'];
+const WIDTHS = { what: ' wider', who: ' wide', when: ' wide' };
 const problemOf = (name, text) => (NUMBERS.includes(name) ? problemOfFigure(text) : problemOfLine(text));
 
 export function volumeCard(canvas, below) {
@@ -64,7 +66,7 @@ const rowOf = (row, index, { rows, fixed }) => {
     ([column, [, label]]) => {
       const id = rowField(column, index);
       const isNumber = NUMBERS.includes(column);
-      return html`<td><div class="field${!isNumber && ' wide'}"><input id="${id}" name="${id}" value="${row[column]}" autocomplete="off"${
+      return html`<td><div class="field${WIDTHS[column]}"><input id="${id}" name="${id}" value="${row[column]}" autocomplete="off"${
         isNumber && html` inputmode="numeric"`
       } class="${fixed && 'fixed'}"${fixed && html` readonly`} aria-label="${label}, ${name}" aria-describedby="${id}-hint"><span class="hint" id="${id}-hint"></span></div></td>`;
     },
@@ -197,8 +199,7 @@ function startFiveYears(view, canvas) {
       );
     }, wait);
   };
-  const isVolume = (key) => key === 'growth' || /^(?:VOL|new)-/.test(key);
-  if (differencesOf(values, saved).some(isVolume)) ask(0);
+  if (differencesOf(values, saved).some(isOfVolumes)) ask(0);
   else {
     const rows = data.volumes.filter(({ five_years: years }) => years !== null);
     if (rows.length === 0) hide(NONE);

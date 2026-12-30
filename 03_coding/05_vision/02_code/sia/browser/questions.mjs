@@ -1,12 +1,12 @@
 // The questions of the vision canvas, one at a time, with the table of volumes and what was answered later. All of them
 // are one text for the save pair: moving between them saves nothing and asks nothing.
 import { askOnce } from '../../../../00_foundation/02_code/packages/browser/api.mjs';
-import { noticePlace, startForm } from '../../../../00_foundation/02_code/packages/browser/form.mjs';
+import { noticeOf, noticePlace, startForm } from '../../../../00_foundation/02_code/packages/browser/form.mjs';
 import { html, show } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
 import { loadPage } from '../../../../00_foundation/02_code/packages/browser/load.mjs';
 import { badge } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
-import { notFound, noticesAbove } from '../../../../02_run/02_code/sia/browser/pages.mjs';
+import { notFound } from '../../../../02_run/02_code/sia/browser/pages.mjs';
 import { answersText, canvasOf, isAnswered, isFixed, keep, openText, placesOf, unsavedParts } from './canvas.mjs';
 import { conflictCard, startConflict } from './conflict.mjs';
 import { laterCard, startLater } from './later.mjs';
@@ -15,6 +15,7 @@ import {
   backToCanvas,
   crumbsBehindCanvas,
   listOf,
+  noticesOf,
   questionAddress,
   readVision,
   visionAddress,
@@ -60,7 +61,7 @@ function placePage(canvas, id, { problem, fields } = {}) {
     crumbs: crumbsBehindCanvas(code, run, TITLE),
     intro: `Answer in your own words. You can stop at any time and go on later. ${run}.`,
   };
-  const above = html`<div data-above role="status">${noticesAbove(problem, data.notices)}</div>`;
+  const above = html`<div data-above role="status">${noticesOf(code, data, problem)}</div>`;
   if (at < 0) return { ...page, content: html`${above}${noPlace(canvas, places)}`, after: () => openText(canvas) };
   const place = places[at];
   return {
@@ -77,7 +78,8 @@ function placePage(canvas, id, { problem, fields } = {}) {
       const form = startForm(view, { send: (_values, button) => sendAnswers(work, button?.dataset.save) });
       START[place.id]?.(view, { ...work, form });
       if (place.question) startAnswer(view, { ...work, form, question: place.question });
-      if (fields) form.markAll(fields);
+      if (fields && !form.markAll(fields))
+        show(view.querySelector('[data-notice]'), noticeOf(Object.values(fields)[0]));
       whenLookedAt(view, work);
     },
   };
@@ -273,7 +275,7 @@ function whenLookedAt(view, { canvas, replace, isBusy }) {
     canvas.can = answer.can;
     canvas.data.notices = answer.data.notices;
     canvas.text.mayWait = !canvas.can.save.ok;
-    show(view.querySelector('[data-above]'), noticesAbove(undefined, canvas.data.notices));
+    show(view.querySelector('[data-above]'), noticesOf(canvas.code, canvas.data));
     showSavePair(view, canvas);
   };
   document.addEventListener('visibilitychange', look);

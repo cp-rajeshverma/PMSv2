@@ -11,10 +11,10 @@ function itemOf(canvas, { id, section, question }) {
   const { text, removed } = canvas.values.later[id];
   const fixed = isFixed(canvas);
   if (removed)
-    return html`<p class="above"><b>${question}</b><br><span class="muted">Your answer is removed with the next save.</span>${
+    return html`<p><b>${question}</b></p><div class="row above"><span class="muted">Your answer is removed with the next save.</span>${
       !fixed &&
       html` <button type="button" class="quiet" data-bring-back="${id}">Keep it<span class="sr"> ${id}</span></button>`
-    }</p>`;
+    }</div>`;
   return html`${field({
     ...{ name: id, label: question, type: 'lines', value: text, autocomplete: 'off', isFixed: fixed },
     hint: [id, sectionOf(section)].filter(Boolean).join(', '),

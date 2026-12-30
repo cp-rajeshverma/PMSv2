@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { PEOPLE } from '../../01_project/01_tests/place.mjs';
 import { CANVAS, PROJECT, VISION } from './site.mjs';
 
-const { meera, rajesh } = PEOPLE;
+const { meera, rajesh, tom } = PEOPLE;
 const TITLE = 'Ask me what is missing';
 const ask = (section, question, why, recommended) => ({ section, question, why, recommended });
 const TWO = [
@@ -162,7 +162,7 @@ export const missingPageTests = ({ siteOf }) => {
       'BR-VIS-05: with answers that are not saved the page asks to save first, and without the first answer there is nothing to ask',
       async (t) => {
         const site = await onPage(t);
-        const { goOn, atQuestion, type, text, reload, click, save, sentTo, titled, read, typedIn, until } = site;
+        const { goOn, atQuestion, type, text, reload, click, ready, sentTo, read, typedIn, until } = site;
         await goOn(`${VISION}/questions/Q03`, 'Questions');
         await atQuestion('Q03');
         await type('answer', 'Not saved');
@@ -179,15 +179,14 @@ export const missingPageTests = ({ siteOf }) => {
         assert.ok((await tab.read("document.querySelector('#prompt').value")).includes('Not saved'));
 
         site.startRun('Third');
-        await click('[data-discard]').catch(() => {});
+        await click('[data-discard]');
         await goOn(`${PROJECT}/runs/RUN-003/vision/missing`, TITLE);
         assert.equal(await text('.state h2'), 'Nothing to ask about yet');
         assert.match(await text('.state p'), /Q01|first question/);
         await click('.state a');
         await until("location.hash.endsWith('/RUN-003/vision/questions/Q01')");
-        await titled('Questions');
+        await ready();
         assert.deepEqual([await sentTo('RUN-003/vision/prompts', 'GET'), await typedIn('answer')], [[], '']);
-        assert.equal(typeof save, 'function');
         assert.equal(await read('document.activeElement.tagName'), 'H1');
       },
     ],
@@ -386,8 +385,22 @@ export const missingPageTests = ({ siteOf }) => {
       'RULE-RUN-07, RULE-RUN-08: a run that is deactivated between the prompt and the answer adds nothing, and what was pasted comes back with the run',
       async (t) => {
         const site = await onPage(t);
-        const { readAnswer, deactivateRun, activateRun, use, says, text, goOn, inPage, type, later, said, choose } =
-          site;
+        const {
+          readAnswer,
+          deactivateRun,
+          activateRun,
+          use,
+          says,
+          text,
+          goOn,
+          inPage,
+          type,
+          later,
+          said,
+          choose,
+          change,
+          projectId,
+        } = site;
         await readAnswer(pasted(TWO));
         await type('answer-0', 'In April');
         deactivateRun('RUN-002');
@@ -403,11 +416,19 @@ export const missingPageTests = ({ siteOf }) => {
         await goOn(VISION, CANVAS);
         await goOn(`${VISION}/missing`, TITLE);
         assert.deepEqual(await inPage('[data-found] textarea', 'one.value'), ['In April', 'Not known yet']);
-        // The same while the answer is read.
-        deactivateRun('RUN-002');
+        // The same when a role is gone before the answer is read. Whoever gets it back finds everything again.
+        const setRole = (role) =>
+          change((transaction) =>
+            transaction.run(
+              'UPDATE user_role_map SET role_id = (SELECT id FROM role WHERE code = ?) WHERE user_id = ? AND project_id = ?',
+              [role, tom, projectId('SDC')],
+            ),
+          );
+        setRole('architect');
         await choose('Read the answer');
         await says('.state h2', 'Nothing can be asked now');
-        activateRun('RUN-002');
+        await says('[data-problem]', '.');
+        setRole('team_member');
         await goOn(VISION, CANVAS);
         await goOn(`${VISION}/missing`, TITLE);
         await use();

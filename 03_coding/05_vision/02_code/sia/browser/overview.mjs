@@ -5,9 +5,9 @@ import { loadPage } from '../../../../00_foundation/02_code/packages/browser/loa
 import { badge } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
 import { askApproved } from '../../../../01_project/02_code/sia/browser/pages.mjs';
-import { askFirst, notFound, noticesAbove } from '../../../../02_run/02_code/sia/browser/pages.mjs';
+import { askFirst, notFound } from '../../../../02_run/02_code/sia/browser/pages.mjs';
 import { answersText, canvasOf, unsavedParts } from './canvas.mjs';
-import { apiOf, CANVAS, crumbsOf, listOf, missingAddress, questionAddress, readVision } from './places.mjs';
+import { apiOf, CANVAS, crumbsOf, listOf, missingAddress, noticesOf, questionAddress, readVision } from './places.mjs';
 
 /** problem: what the server said to an action. The page shows it above everything as it is now. */
 export const overviewPage = (code, run, problem) =>
@@ -32,7 +32,7 @@ function openedPage(code, answer, problem) {
     title: CANVAS,
     crumbs: crumbsOf(code, CANVAS),
     intro: `Say in your own words what you want to build. SIA turns it into a vision document of 16 sections. ${run}.`,
-    content: html`<div role="status">${noticesAbove(problem, data.notices)}</div>${unsavedNotice(place, canvas)}${
+    content: html`<div role="status">${noticesOf(code, data, problem)}</div>${unsavedNotice(place, canvas)}${
       steps.length > 0 && (revision === null ? noAnswers(place, answer) : cardsOf(place, answer))
     }`,
     after(view, showPage) {
@@ -99,7 +99,7 @@ const answersCard = ({ code, run }, { data, can }) => {
   const words = `${answered} of ${questions} questions answered`;
   const link = (id) => html`<a href="${questionAddress(code, run, id)}">${id}</a>`;
   return html`<section class="card" data-card="answers"><h2>1. Your answers <span class="tag">${data.revision}</span></h2>
-    <p class="num">${words}</p><progress value="${answered}" max="${questions}" aria-label="${words}"></progress>
+    <p class="num">${words}</p><progress class="under" value="${answered}" max="${questions}" aria-label="${words}"></progress>
     <p class="under">${
       missing.length > 0
         ? html`Still needed: ${missing.map((id, index) => html`${index > 0 && ', '}${link(id)}`)}`
