@@ -21,11 +21,13 @@
 - [ ] **A page never says more than the server knows:** when the server is not sure, its answer has a field for that, and the page does not guess from other fields. After a restore, for example, SIA does not know what RAM shows.
 - [ ] **Prove the tests of a rule by breaking the code on purpose:** in a copy, never in the repository. A break that no test notices needs a test.
 - [ ] **Measure a speed that the design promises again as soon as the real tables exist:** at full size and on disk. The nightly look at the rows of runs was planned with 43 ms and first took 1.2 seconds.
+- [ ] **Measure a speed with the real settings of the database:** SIA overwrites deleted text and waits for the disk. Deleting a run was planned with 11 ms and takes about 100.
 - [ ] **A test that loses an answer names the request whose answer is lost:** the page also sends requests by itself, for example for suggestions. On a slow moment one of them takes the lost answer, and the test fails without an error in the code.
 - [ ] **When agents work side by side, agree before the start who owns which file and which field:** two stories in one capability then gave only three small merge conflicts.
 - [ ] **A test that starts jobs or a timer also ends them when it fails:** otherwise the whole test run never ends.
+- [ ] **Run the short parts of `npm run check` before the review:** format, SQL and module borders. Otherwise a broken rule is found only after the browser tests, and the full check runs twice.
 - [ ] **Run both browser files of a capability before `npm run check`:** in Edge and in Chrome. They show a wrong test in a few minutes, and the full check is not started for nothing.
-- [ ] **After filtering browser tests by name, look at how many tests ran:** a filter that matches nothing still reports "passed". Run the whole file when in doubt.
+- [ ] **Do not filter browser tests by name, run the whole file:** the tests of one file are inside a test named Edge or Chrome, so a filter does not reach them and still reports "passed". Look at how many tests ran.
 - [ ] **Verify coding CLI hooks & versions:**
   - [ ] Confirm `antigravity` (`agy >= 1.1.3`), `claude` (`>= 2.1.78` if used, for `StopFailure` hook support), and/or `gemini` (`>= 0.46`) are installed on `PATH`.
   - [ ] Complete one-time interactive trust/authentication per CLI (`agy`, `claude`, `gemini`) so headless/spawned sessions do not hang on first-run dialogs.
