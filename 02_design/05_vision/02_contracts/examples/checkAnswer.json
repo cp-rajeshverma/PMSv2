@@ -1,0 +1,32 @@
+{
+  "data": {
+    "text": "## 5. Objectives\n\n| Id | Objective | How it is measured | Target | Priority |\n| --- | --- | --- | --- | --- |\n| OBJ-01 | Salaries are ready faster | Working days from month-end to payment | 1 day instead of 4 | Must |\n| OBJ-02 | No paper registers for leave | Leave requests on paper | Open | Must |\n\n## 6. Products and services\n\nNot applicable: for internal use only.\n\n## 7. Market\n\nNot applicable: for internal use only.\n",
+    "checks": [
+      {
+        "result": "warning",
+        "text": "The answers to Q09 changed since this prompt was made."
+      },
+      {
+        "result": "passed",
+        "text": "All 3 sections are there, in the right order."
+      },
+      {
+        "result": "passed",
+        "text": "Each goal has its own id."
+      }
+    ],
+    "questions": [
+      {
+        "section": "5",
+        "question": "By when should there be no more paper registers?",
+        "why": "The goal has no date.",
+        "recommended": "With the first version, in March."
+      }
+    ]
+  },
+  "can": {
+    "save": {
+      "ok": true
+    }
+  }
+}

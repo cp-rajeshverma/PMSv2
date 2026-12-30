@@ -1,0 +1,43 @@
+{
+  "questions": [
+    {
+      "question": "OQ-002",
+      "document": "SDC-VISION-001",
+      "chunk": "B",
+      "section": "5",
+      "text": "By when should there be no more paper registers?",
+      "answer": "With the first version, in March.",
+      "blocks": "Plan of the first version",
+      "owner": "Anil Rao",
+      "state": "open",
+      "raised_at": "2026-12-29T09:12:00Z",
+      "changed_at": "2026-12-29T09:12:00Z"
+    },
+    {
+      "question": "OQ-003",
+      "document": "SDC-VISION-001",
+      "chunk": "C",
+      "section": "9",
+      "text": "Who approves the leave of a manager?",
+      "answer": "The head of the department.",
+      "blocks": "",
+      "owner": "",
+      "state": "open",
+      "raised_at": "2026-12-29T09:12:00Z",
+      "changed_at": "2026-12-29T09:12:00Z"
+    },
+    {
+      "question": "OQ-001",
+      "document": "SDC-VISION-001",
+      "chunk": "A",
+      "section": "4",
+      "text": "Do employees outside India use it?",
+      "answer": "No, only India.",
+      "blocks": "Laws and rules",
+      "owner": "Anil Rao",
+      "state": "answered",
+      "raised_at": "2026-12-29T09:12:00Z",
+      "changed_at": "2026-12-30T08:00:00Z"
+    }
+  ]
+}

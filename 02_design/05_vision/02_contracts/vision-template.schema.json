@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Questions and template of the vision in the library",
+  "description": "What the tool makes of library/templates/vision/. Story 36 adds questions as an entry of the list question_sets, and template as an entry of the list templates, to library.schema.json. Later stages use the same two forms.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["questions", "template"],
+  "properties": {
+    "questions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "growth", "years", "steps", "volumes"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "$ref": "#/$defs/name" },
+        "offered": { "type": "boolean" },
+        "growth": { "type": "integer", "minimum": 0, "maximum": 500 },
+        "years": { "const": 5 },
+        "steps": {
+          "type": "array", "minItems": 1, "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "questions"],
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "title": { "$ref": "#/$defs/name" },
+              "note": { "$ref": "#/$defs/text" },
+              "questions": {
+                "type": "array", "minItems": 1, "maxItems": 20,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["id", "text", "example", "used_by"],
+                  "properties": {
+                    "id": { "type": "string", "pattern": "^Q[0-9]{2}$" },
+                    "text": { "$ref": "#/$defs/text" },
+                    "example": { "$ref": "#/$defs/text" },
+                    "needed": { "const": true },
+                    "may_not_apply": { "const": true },
+                    "several": { "const": true },
+                    "empty_means": { "$ref": "#/$defs/text" },
+                    "suggested_from": { "enum": ["description", "domains", "regions", "packs"] },
+                    "answered_by_volume": { "type": "string", "pattern": "^VOL-[0-9]{2}$" },
+                    "used_by": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/chunk" } }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "volumes": { "type": "array", "maxItems": 30, "items": { "type": "object", "additionalProperties": false, "required": ["id", "name"], "properties": { "id": { "type": "string", "pattern": "^VOL-[0-9]{2}$" }, "name": { "$ref": "#/$defs/name" } } } }
+      }
+    },
+    "template": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "stage", "artifact", "missing", "draft", "chunks"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "$ref": "#/$defs/name" },
+        "offered": { "type": "boolean" },
+        "stage": { "type": "integer", "minimum": 0, "maximum": 8 },
+        "artifact": { "enum": ["vision", "ux", "brd", "design", "stories"] },
+        "missing": { "$ref": "#/$defs/lines", "description": "Prompt that asks for what is missing, from missing.md" },
+        "draft": { "$ref": "#/$defs/lines", "description": "Prompt for a chunk, from draft.md" },
+        "chunks": {
+          "type": "array", "minItems": 1, "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["code", "title", "sections", "instructions", "text"],
+            "properties": {
+              "code": { "$ref": "#/$defs/chunk" },
+              "title": { "$ref": "#/$defs/name" },
+              "first": { "type": "integer", "minimum": 1, "maximum": 99, "description": "Number of the first section. Left out: 1" },
+              "sections": { "type": "array", "minItems": 1, "maxItems": 20, "items": { "$ref": "#/$defs/name" } },
+              "instructions": { "type": "string", "minLength": 1, "maxLength": 2000 },
+              "earlier": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/chunk" } },
+              "tables": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["section", "id", "columns"],
+                  "properties": {
+                    "section": { "type": "string", "pattern": "^[0-9]{1,2}(\\.[0-9]{1,2})?$" },
+                    "id": { "type": "string", "pattern": "^[A-Z]{2,5}$" },
+                    "columns": { "type": "array", "minItems": 2, "maxItems": 12, "items": { "$ref": "#/$defs/name" } }
+                  }
+                }
+              },
+              "text": { "$ref": "#/$defs/lines", "description": "Template of the sections, from <code>.md" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]{1,40}$" },
+    "chunk": { "type": "string", "pattern": "^[A-Z0-9][A-Z0-9-]{0,19}$" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "text": { "type": "string", "minLength": 1, "maxLength": 300 },
+    "lines": { "type": "string", "minLength": 1, "maxLength": 20000, "description": "May have several lines. Hidden characters are refused as everywhere" }
+  }
+}

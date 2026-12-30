@@ -1,0 +1,36 @@
+{
+  "data": {
+    "run": "RUN-003",
+    "document": "SDC-VISION-001",
+    "chunk": "E",
+    "title": "§11–§16",
+    "name": "Expectations, Constraints and givens, Scope, Assumptions, risks and dependencies, Forward traceability, Open questions",
+    "status": "not_started",
+    "reason": "",
+    "text": null,
+    "seen": {
+      "revision": "r0.1",
+      "version": 1
+    },
+    "made_from": null,
+    "saves": {
+      "update": "r0.1",
+      "revision": "r0.2",
+      "locked": false
+    },
+    "before": {
+      "chunk": "D",
+      "status": "draft"
+    },
+    "next": null,
+    "notices": []
+  },
+  "can": {
+    "prompt": {
+      "ok": true
+    },
+    "save": {
+      "ok": true
+    }
+  }
+}

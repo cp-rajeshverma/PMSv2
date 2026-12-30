@@ -1,0 +1,49 @@
+{
+  "data": {
+    "run": "RUN-003",
+    "revision": null,
+    "version": null,
+    "saved": null,
+    "steps": [],
+    "volumes": [],
+    "growth": 15,
+    "volume_marks": [],
+    "later": [],
+    "progress": {
+      "answered": 0,
+      "questions": 0,
+      "missing": []
+    },
+    "take_over": null,
+    "document": {
+      "code": "SDC-VISION-001",
+      "revision": null,
+      "chunks": []
+    },
+    "open_questions": 0,
+    "notices": [
+      {
+        "kind": "warn",
+        "text": "The questions of the vision are not loaded yet. A platform admin imports the library first."
+      }
+    ]
+  },
+  "can": {
+    "save": {
+      "ok": false,
+      "why": "The questions of the vision are not loaded yet."
+    },
+    "take_over": {
+      "ok": false,
+      "why": "The questions of the vision are not loaded yet."
+    },
+    "ask": {
+      "ok": false,
+      "why": "The questions of the vision are not loaded yet."
+    },
+    "draft": {
+      "ok": false,
+      "why": "The questions of the vision are not loaded yet."
+    }
+  }
+}

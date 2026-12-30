@@ -190,12 +190,12 @@ A module may use a module with a lower or equal build order. It never uses one t
 
 - **Applies to:** every document
 - **Prevents:** questions hidden in the text of documents
-- **Rule:** a question has a record with document, text, owner, answer used for now, what it blocks, date and status. The document shows it from there. Published runs contain these records, so RAM can list them together (TRC-05, DSH-17).
+- **Rule:** a question has a record with document, text, owner, answer used for now, what it blocks, date and status. The document shows it from there. Published runs contain these records, so RAM can list them together (TRC-05, DSH-17). The run module holds the questions of all documents, see [ADR-012](../04_adr/ADR-012-run-module-holds-open-questions.md).
 - **Whose record it is:** a record belongs to exactly one project, the application that is being built with sdlcpipe. Until SIA runs, questions and decisions about sdlcpipe itself stay in the documents of this repository: open questions in the document that raises them, decisions in `03_decisions/` of a capability or in `04_adr/`. After that, sdlcpipe is the project SIARAM like any other, and new ones are its records.
 
 ### AD-14 — The library fills the database once
 
-- **Applies to:** domains, regions, data types, templates, compliance packs, rubrics, metrics, model profiles
+- **Applies to:** domains, regions, data types, questions of a stage, templates, compliance packs, rubrics, metrics, model profiles
 - **Prevents:** two versions of the same template in force
 - **Rule:** files in `library/` are loaded when the platform is installed, or when a new version is imported after a platform admin decided so. After that the database is the truth. Every item has revisions, and a run records which ones it used.
 
@@ -325,11 +325,12 @@ Activity and usage keep the number of a run as text, so they stay when the run i
 |---|---|---|---|---|
 | Published project list | SIA | RAM | Approved | `02_design/01_project/02_contracts/` |
 | Published run | SIA | RAM | Approved | `02_design/02_run/02_contracts/` |
+| Open questions, a part of the published run | SIA | RAM | Approved | `02_design/02_run/02_contracts/` |
 | History of a project, a part of the published run | SIA | RAM | Approved | `02_design/03_activity-log/02_contracts/` |
 | Go or no-go decision | RAM | SIA | To be written | `02_design/15_quality/02_contracts/` |
 | Library, delivered with SIA and not exchanged. So it has no sequence number and no project code | The platform | SIA | Approved | `02_design/08_configuration/02_contracts/` |
 | Parts shared by all APIs | – | All APIs | Approved | `02_design/00_foundation/05_contracts/common.yaml` |
-| API of each capability | Its server | Its browser pages | `01_project` to `04_user-access` approved, others with the capability | `02_design/<capability>/02_contracts/` |
+| API of each capability | Its server | Its browser pages | `01_project` to `05_vision` approved, others with the capability | `02_design/<capability>/02_contracts/` |
 
 Every exchanged file starts with format number, sequence number, time and project code. A new field that a reader may ignore keeps the format number. Any other change raises it, and RAM reads the current and the one before.
 
@@ -378,6 +379,8 @@ Changed on 27 December 2026, as approved by Rajesh Verma with the plan of the co
 Changed on 28 December 2026, after decisions of Rajesh Verma on the database: AD-2, AD-4 and AD-7, see [ADR-010](../04_adr/ADR-010-database-holds-entities-only.md). With story 18 of the coding lane: the header `Page-Person`.
 
 Changed on 29 December 2026, as approved by Rajesh Verma with the design of `08_configuration`, loading part: AD-14, and the contract of the library.
+
+Changed on 30 December 2026, as approved by Rajesh Verma with the design of `05_vision`: who holds open questions (AD-13), questions of a stage in the library (AD-14), and the contract of open questions.
 
 ## Approval
 

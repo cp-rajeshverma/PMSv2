@@ -1,0 +1,524 @@
+{
+  "data": {
+    "run": "RUN-003",
+    "revision": "r0.2",
+    "version": 8,
+    "saved": {
+      "at": "2026-12-29T09:12:00Z",
+      "by": "Meera Shah"
+    },
+    "steps": [
+      {
+        "id": "idea",
+        "title": "Your idea",
+        "note": "",
+        "questions": [
+          {
+            "id": "Q01",
+            "text": "In one or two sentences, what do you want to build?",
+            "example": "An app in which our employees record attendance, apply for leave and get their payslips.",
+            "needed": true,
+            "may_not_apply": false,
+            "several": false,
+            "empty_means": "",
+            "suggested": "Attendance, leave and payroll for our own employees.",
+            "answer": "An app in which our employees record attendance, apply for leave and get their payslips.",
+            "does_not_apply": false,
+            "marks": [
+              "A"
+            ]
+          },
+          {
+            "id": "Q02",
+            "text": "How is this work done today, and what goes wrong?",
+            "example": "HR keeps attendance in a spreadsheet. Every month-end some salaries are wrong.",
+            "needed": true,
+            "may_not_apply": false,
+            "several": false,
+            "empty_means": "",
+            "suggested": "",
+            "answer": "HR keeps attendance in a spreadsheet. Every month-end some salaries are wrong.",
+            "does_not_apply": false,
+            "marks": [
+              "A",
+              "C"
+            ]
+          },
+          {
+            "id": "Q03",
+            "text": "Why do you want it now?",
+            "example": "We grow from 300 to 500 employees this year.",
+            "needed": false,
+            "may_not_apply": false,
+            "several": false,
+            "empty_means": "",
+            "suggested": "",
+            "answer": "We grow from 300 to 500 employees this year.",
+            "does_not_apply": false,
+            "marks": [
+              "A"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "business",
+        "title": "Your business",
+        "note": "",
+        "questions": [
+          {
+            "id": "Q04",
+            "text": "What kind of business or area is this for?",
+            "example": "Human resources and payroll of an IT services company.",
+            "needed": true,
+            "may_not_apply": false,
+            "several": false,
+            "empty_means": "",
+            "suggested": "Human resources",
+            "answer": "Human resources and payroll of an IT services company.",
+            "does_not_apply": false,
+            "marks": [
+              "A"
+            ]
+          },
+          {
+            "id": "Q05",
+            "text": "Which countries or regions will it serve?",
+            "example": "India, with offices in Noida and Pune.",
+            "needed": false,
+            "may_not_apply": false,
+            "several": false,
+            "empty_means": "",
+            "suggested": "India",
+            "answer": "India, with offices in Noida and Pune.",
+            "does_not_apply": false,
+            "marks": [
+              "A",
+              "B"
+            ]
+          },
+          {
+            "id": "Q06",
+            "text": "Which laws or rules must it follow? Describe them in your own words.",
+            "example": "Labour law for leave, tax on salaries, and employee data must stay private.",
+            "needed": false,
+            "may_not_apply": false,
+            "several": false,
+            "empty_means": "",
+            "suggested": "DPDP, TOGAF",
+            "answer": "",
+            "does_not_apply": false,
+            "marks": [
+              "A"
+            ]
+          },
+          {
+            "id": "Q07",
+            "text": "Which products or services do you offer through this application?",
+            "example": "None. It is for internal use only.",
+            "needed": false,
+            "may_not_apply": true,
+            "several": false,
+            "empty_means": "",
+            "suggested": "",
+            "answer": "",
+            "does_not_apply": true,
+            "marks": [
+              "B"
+            ]
+          },
+          {
+            "id": "Q08",
+            "text": "Who are your customers or your market, and who else offers something similar?",
+            "example": "Small clinics in two cities. Two other companies offer online booking.",
+            "needed": false,
+            "may_not_apply": true,
+            "several": false,
+            "empty_means": "",
+            "suggested": "",
+            "answer": "",
+            "does_not_apply": true,
+            "marks": [
+              "B"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "goals",
+        "title": "What you want to achieve",
+        "note": "",
+        "questions": [
+          {
+            "id": "Q09",
+            "text": "What should be better once this is live? Give up to five goals, with a number if you can.",
+            "example": "Salaries are ready in 1 day instead of 4. No paper registers for leave.",
+            "needed": true,
+            "may_not_apply": false,
+            "several": true,
+            "empty_means": "",
+            "suggested": "",
+            "answer": "Salaries are ready in 1 day instead of 4.\nNo paper registers for leave.",
+            "does_not_apply": false,
+            "marks": [
+              "B"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "users",
+        "title": "Who will use it",
+        "note": "",
+        "questions": [
+          {
+            "id": "Q10",
+            "text": "Who will use the application, and what does each kind of user mainly do?",
+            "example": "Employee: marks attendance, applies for leave. Manager: approves leave. HR admin: runs payroll.",
+            "needed": true,
+            "may_not_apply": false,
+            "several": true,
+            "empty_means": "",
+            "suggested": "",
+            "answer": "Employee: marks attendance, applies for leave.\nHR admin: runs payroll.",
+            "does_not_apply": false,
+            "marks": [
+              "C"
+            ]
+          },
+          {
+            "id": "Q11",
+            "text": "How comfortable is each kind of user with technology, and which device do they use?",
+            "example": "Employees: medium, mostly a phone. HR admin: high, a laptop.",
+            "needed": false,
+            "may_not_apply": false,
+            "several": false,
+            "empty_means": "",
+            "suggested": "",
+            "answer": "",
+            "does_not_apply": false,
+            "marks": [
+              "C"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "functions",
+        "title": "What it must do",
+        "note": "",
+        "questions": [
+          {
+            "id": "Q12",
+            "text": "What are the main things it must do? Mark those that you cannot live without.",
+            "example": "Apply for leave (must). Approve leave on a phone (must). Report of leave balances (nice to have).",
+            "needed": true,
+            "may_not_apply": false,
+            "several": true,
+            "empty_means": "",
+            "suggested": "",
+            "answer": "Record attendance (must).\nApply for leave (must).\nReport of leave balances (nice to have).",
+            "does_not_apply": false,
+            "marks": [
+              "C"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "size",
+        "title": "How big",
+        "note": "Think of the first year. Rough figures are fine. After these questions you put your figures into a table.",
+        "questions": [
+          {
+            "id": "Q13",
+            "text": "How many people will use it in the first year, by kind of user?",
+            "example": "300 employees, 30 managers and 3 HR admins.",
+            "needed": true,
+            "may_not_apply": false,
+            "several": false,
+            "empty_means": "",
+            "suggested": "",
+            "answer": "",
+            "does_not_apply": false,
+            "marks": [
+              "D"
+            ]
+          },
+          {
+            "id": "Q14",
+            "text": "How many people will use it at the same time at the busiest moment, and when is that?",
+            "example": "About 200, between 9 and 10 on the last working day of the month.",
+            "needed": false,
+            "may_not_apply": false,
+            "several": false,
+            "empty_means": "",
+            "suggested": "",
+            "answer": "",
+            "does_not_apply": false,
+            "marks": [
+              "D"
+            ]
+          },
+          {
+            "id": "Q15",
+            "text": "How many customers does the business serve, and how many products or services does it offer?",
+            "example": "1,200 clinics, 3 services.",
+            "needed": false,
+            "may_not_apply": true,
+            "several": false,
+            "empty_means": "",
+            "suggested": "",
+            "answer": "",
+            "does_not_apply": false,
+            "marks": [
+              "D"
+            ]
+          },
+          {
+            "id": "Q16",
+            "text": "Roughly how many actions happen in a day, a week and a month, normally and at the busiest time?",
+            "example": "300 attendance entries a day, 60 leave requests a week, 300 payslips a month, all on the last day.",
+            "needed": false,
+            "may_not_apply": false,
+            "several": false,
+            "empty_means": "",
+            "suggested": "",
+            "answer": "",
+            "does_not_apply": false,
+            "marks": [
+              "D"
+            ]
+          },
+          {
+            "id": "Q17",
+            "text": "Do you expect other growth than 15% a year, or a sudden jump?",
+            "example": "A new office with 100 people in the second year.",
+            "needed": false,
+            "may_not_apply": false,
+            "several": false,
+            "empty_means": "15% a year, no jumps",
+            "suggested": "",
+            "answer": "",
+            "does_not_apply": false,
+            "marks": [
+              "D"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "limits",
+        "title": "Limits and givens",
+        "note": "",
+        "questions": [
+          {
+            "id": "Q18",
+            "text": "Which limits are there for budget, deadline or organization?",
+            "example": "First version by March, no new hardware.",
+            "needed": false,
+            "may_not_apply": false,
+            "several": false,
+            "empty_means": "",
+            "suggested": "",
+            "answer": "First version by March.",
+            "does_not_apply": false,
+            "marks": []
+          },
+          {
+            "id": "Q19",
+            "text": "Which technology must or must not be used? Skip this if you do not know.",
+            "example": "It must use the sign-in of our company.",
+            "needed": false,
+            "may_not_apply": false,
+            "several": false,
+            "empty_means": "",
+            "suggested": "",
+            "answer": "It must use the sign-in of our company.",
+            "does_not_apply": false,
+            "marks": []
+          },
+          {
+            "id": "Q20",
+            "text": "What is clearly not part of the first version?",
+            "example": "Performance reviews and travel claims.",
+            "needed": false,
+            "may_not_apply": false,
+            "several": false,
+            "empty_means": "",
+            "suggested": "",
+            "answer": "Performance reviews and travel claims.",
+            "does_not_apply": false,
+            "marks": [
+              "C"
+            ]
+          }
+        ]
+      }
+    ],
+    "volumes": [
+      {
+        "id": "VOL-01",
+        "what": "Registered users",
+        "who": "Employees, managers, HR",
+        "normal": 330,
+        "busiest": null,
+        "when": "",
+        "five_years": [
+          330,
+          380,
+          436,
+          502,
+          577
+        ]
+      },
+      {
+        "id": "VOL-02",
+        "what": "Users at the same time",
+        "who": "",
+        "normal": 60,
+        "busiest": 200,
+        "when": "9 to 10 on the last working day",
+        "five_years": [
+          60,
+          69,
+          79,
+          91,
+          105
+        ]
+      },
+      {
+        "id": "VOL-03",
+        "what": "Customers served",
+        "who": "",
+        "normal": null,
+        "busiest": null,
+        "when": "",
+        "five_years": null
+      },
+      {
+        "id": "VOL-04",
+        "what": "Products and services",
+        "who": "",
+        "normal": null,
+        "busiest": null,
+        "when": "",
+        "five_years": null
+      },
+      {
+        "id": "VOL-05",
+        "what": "Actions in a day",
+        "who": "Attendance",
+        "normal": 300,
+        "busiest": 330,
+        "when": "Mondays",
+        "five_years": [
+          300,
+          345,
+          397,
+          456,
+          525
+        ]
+      },
+      {
+        "id": "VOL-06",
+        "what": "Actions in a week",
+        "who": "Leave requests",
+        "normal": 60,
+        "busiest": 150,
+        "when": "Before holidays",
+        "five_years": [
+          60,
+          69,
+          79,
+          91,
+          105
+        ]
+      },
+      {
+        "id": "VOL-07",
+        "what": "Actions in a month",
+        "who": "Payslips",
+        "normal": 300,
+        "busiest": 300,
+        "when": "Last working day",
+        "five_years": [
+          300,
+          345,
+          397,
+          456,
+          525
+        ]
+      }
+    ],
+    "growth": 15,
+    "volume_marks": [
+      "D"
+    ],
+    "later": [],
+    "progress": {
+      "answered": 14,
+      "questions": 20,
+      "missing": []
+    },
+    "take_over": null,
+    "document": {
+      "code": "SDC-VISION-001",
+      "revision": "r0.1",
+      "chunks": [
+        {
+          "code": "A",
+          "title": "§1–§4",
+          "name": "Document control, Introduction, Vision statement, Business domain and context",
+          "status": "draft",
+          "reason": ""
+        },
+        {
+          "code": "B",
+          "title": "§5–§7",
+          "name": "Objectives, Products and services, Market",
+          "status": "needs_regeneration",
+          "reason": "The answer to Q09 changed after this was drafted."
+        },
+        {
+          "code": "C",
+          "title": "§8–§9",
+          "name": "Users, Key features",
+          "status": "draft",
+          "reason": ""
+        },
+        {
+          "code": "D",
+          "title": "§10",
+          "name": "Volumes and growth",
+          "status": "draft",
+          "reason": ""
+        },
+        {
+          "code": "E",
+          "title": "§11–§16",
+          "name": "Expectations, Constraints and givens, Scope, Assumptions, risks and dependencies, Forward traceability, Open questions",
+          "status": "not_started",
+          "reason": ""
+        }
+      ]
+    },
+    "open_questions": 1,
+    "notices": []
+  },
+  "can": {
+    "save": {
+      "ok": true
+    },
+    "take_over": {
+      "ok": false,
+      "why": "This run has its own answers already."
+    },
+    "ask": {
+      "ok": true
+    },
+    "draft": {
+      "ok": true
+    }
+  }
+}

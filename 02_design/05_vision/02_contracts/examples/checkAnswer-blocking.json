@@ -1,0 +1,18 @@
+{
+  "data": {
+    "text": "",
+    "checks": [
+      {
+        "result": "blocking",
+        "text": "The answer is not complete. Copy it again with the copy button of the code block, from the first line to the last."
+      }
+    ],
+    "questions": []
+  },
+  "can": {
+    "save": {
+      "ok": false,
+      "why": "Correct the blocking problem first."
+    }
+  }
+}

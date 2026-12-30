@@ -1,0 +1,49 @@
+{
+  "data": {
+    "run": "RUN-003",
+    "document": "SDC-VISION-001",
+    "chunk": "B",
+    "title": "§5–§7",
+    "name": "Objectives, Products and services, Market",
+    "status": "needs_regeneration",
+    "reason": "The answer to Q09 changed after this was drafted.",
+    "text": "## 5. Objectives\n\n| Id | Objective | How it is measured | Target | Priority |\n| --- | --- | --- | --- | --- |\n| OBJ-01 | Salaries are ready faster | Working days from month-end to payment | 1 day instead of 4 | Must |\n| OBJ-02 | No paper registers for leave | Leave requests on paper | Open | Must |\n\n## 6. Products and services\n\nNot applicable: for internal use only.\n\n## 7. Market\n\nNot applicable: for internal use only.\n",
+    "seen": {
+      "revision": "r0.1",
+      "version": 6
+    },
+    "made_from": {
+      "answers": 7,
+      "inputs": {
+        "Q05": "7afb012c50f23dc2974bf968de78d137c73bba92b47409d724a69918363c7cd9",
+        "Q07": "703c3b8d8a07885fb59cb2cf6bfde6e52d0a000d03f84e44429d988a20b2b89c",
+        "Q08": "703c3b8d8a07885fb59cb2cf6bfde6e52d0a000d03f84e44429d988a20b2b89c",
+        "Q09": "beb55b4387fdec2cffbe82186a55c4fb3e5fbc43e46a074f2cb58b8084f7593e"
+      },
+      "template": "r0.1",
+      "configuration": {
+        "profile": "1900eab6c028483d7126599ee6f50de0d27907b5c65fa90524580b4b0f9852b0",
+        "packs": "dbd1afe9efa12c30ecd93a3f62cf9d19afff6ca0efce19893027f6ef4ce91a12"
+      }
+    },
+    "saves": {
+      "update": "r0.1",
+      "revision": "r0.2",
+      "locked": false
+    },
+    "before": {
+      "chunk": "A",
+      "status": "draft"
+    },
+    "next": "C",
+    "notices": []
+  },
+  "can": {
+    "prompt": {
+      "ok": true
+    },
+    "save": {
+      "ok": true
+    }
+  }
+}

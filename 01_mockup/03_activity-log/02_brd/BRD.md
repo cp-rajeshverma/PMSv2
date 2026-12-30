@@ -166,6 +166,9 @@ This list grows with each capability. A capability is finished only when its act
 | | Delete | – (a run that RAM shows cannot be deleted) |
 | | Publishing failed, set by SIA | – |
 | Stages | Save a chunk, save as revision | – |
+| | Vision: save answers, start a new revision of them, take over those of an earlier run, answer what was missing | – |
+| | Raise or change an open question | – |
+| | Answer an open question | Status change |
 | | Send for review, approve a document, complete a stage; "Needs regeneration", set by SIA | Status change |
 | | Validate, send back | Review |
 | | Record a decision or ADR, continue with a caveat | Decision |

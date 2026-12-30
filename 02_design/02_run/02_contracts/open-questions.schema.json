@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sdlcpipe/published-run/open-questions/1",
+  "title": "Open questions, a part of the published run",
+  "description": "Under parts.open-questions of the published run. All questions of its documents as they were at that moment, also the answered ones (TRC-05, DSH-17).",
+  "type": "object",
+  "required": ["questions"],
+  "properties": {
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["question", "document", "chunk", "section", "text", "answer", "blocks", "owner", "state", "raised_at", "changed_at"],
+        "properties": {
+          "question": { "type": "string", "pattern": "^OQ-[0-9]{3,}$" },
+          "document": { "type": "string" },
+          "chunk": { "type": "string" },
+          "section": { "type": "string" },
+          "text": { "type": "string" },
+          "answer": { "type": "string", "description": "Used for now while the question is open, final when it is answered. Empty: none" },
+          "blocks": { "type": "string", "description": "Empty: nobody has said it yet. RAM shows that in words" },
+          "owner": { "type": "string", "description": "Empty: no owner yet. RAM shows that in words" },
+          "state": { "enum": ["open", "answered"] },
+          "raised_at": { "$ref": "#/$defs/time" },
+          "changed_at": { "$ref": "#/$defs/time" }
+        }
+      }
+    }
+  },
+  "$defs": { "time": { "type": "string", "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$" } }
+}

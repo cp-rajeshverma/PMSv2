@@ -22,6 +22,7 @@ How SIA builds what the [run BRD](../../../01_mockup/02_run/02_brd/BRD.md) asks 
 | API | [api.yaml](../02_contracts/api.yaml), with an example of every answer in `examples/` |
 | Published run for RAM | [published-run.schema.json](../02_contracts/published-run.schema.json), [example](../02_contracts/examples/published-run.json) |
 | Who owns documents | [ADR-007](../../00_foundation/04_adr/ADR-007-run-module-holds-documents.md) |
+| Open questions, built with story 38 | [API](../02_contracts/questions.yaml), [part for RAM](../02_contracts/open-questions.schema.json), [ADR-012](../../00_foundation/04_adr/ADR-012-run-module-holds-open-questions.md). Their table and rules are in the [vision design](../../05_vision/01_solution/solution.md#open-questions-as-records) |
 
 ## Parts
 
@@ -61,7 +62,7 @@ A module that is built later registers what it adds. The run module asks all of 
 | A part of a publish, with its own schema. It may have a [second step](#publishing) | Reviews, open questions, [activity](../../03_activity-log/01_solution/solution.md#publishing) |
 | Work inside the deleting transaction | Reviews go with the run |
 
-Today only a part of a publish can be registered. The others come with the first module that needs them, each under a name of its own next to `publish`.
+Today only a part of a publish can be registered. The others come with the first module that needs them, each under a name of its own next to `publish`. The page of a chunk and the work inside the deleting transaction come with `05_vision`, see [what changes here](../../05_vision/01_solution/solution.md#what-changes-in-02_run).
 
 Until `06_usage` exists, a run shows no usage. Until `08_configuration` has models, a run has no part "Models and routing". Runs that started before then never get one.
 
@@ -440,6 +441,8 @@ Changed on 29 December 2026 with story 28: what stages may call, [saving a chunk
 Changed on 29 December 2026 with story 26: [activating and deactivating](#activating-and-deactivating). In the contract: 422 for deactivating, and the text of the example of a conflict.
 
 Changed on 29 December 2026 with story 25: [starting](#starting), the day and the packs in the [configuration](#configuration), and the time of the nightly look. In the contract: 404 for starting a run, as every other route of a project has it.
+
+Changed on 30 December 2026 with the design of `05_vision`, as approved by Rajesh Verma: the run module holds the [open questions](../../05_vision/01_solution/solution.md#open-questions-as-records) of all documents, and what `05_vision` [adds here](../../05_vision/01_solution/solution.md#what-changes-in-02_run). In the contract: `page` of a chunk and `questions` of a document, both not in every answer, and a second contract, `questions.yaml`. Nothing of it is built yet.
 
 ## Open questions
 

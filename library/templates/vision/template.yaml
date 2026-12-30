@@ -1,0 +1,54 @@
+# The vision document, stage 0: 16 sections in 5 chunks. The text of each chunk is in <code>.md next to this file.
+# Loaded with story 36: until then nothing reads this folder.
+# earlier: chunks whose goals, users or features this chunk names by their id. Without their text there is no prompt.
+# tables: what SIA reads from a saved chunk for the context of stage 1, and the columns that have to be there.
+id: vision
+name: Vision
+stage: 0
+artifact: vision
+chunks:
+  - code: A
+    title: §1–§4
+    sections: [Document control, Introduction, Vision statement, Business domain and context]
+    instructions: >-
+      Section 3 has two to four sentences: what the application is, whom it serves and what gets better.
+      Section 1 names only what the template shows. SIA keeps revisions and reviews itself, so do not list them.
+  - code: B
+    title: §5–§7
+    first: 5
+    sections: [Objectives, Products and services, Market]
+    instructions: >-
+      Give each goal an id from OBJ-01 on, in the order of the answers. A goal without a number or date in the answers
+      gets the target "Open", and you ask for it.
+    tables:
+      goals: { section: "5", id: OBJ, columns: [Id, Objective, How it is measured, Target, Priority] }
+  - code: C
+    title: §8–§9
+    first: 8
+    sections: [Users, Key features]
+    earlier: [B]
+    instructions: >-
+      Give each kind of user an id from PER-01 on and each feature an id from FEAT-01 on. Every feature names at least one
+      user and one goal by its id. A feature that the answers call indispensable has the priority Must.
+      What the answer to Q20 excludes is no feature.
+    tables:
+      users: { section: "8.1", id: PER, columns: [Id, User, Who they are, Main goals, Problems today, Comfort with technology, How often, Devices] }
+      features: { section: "9", id: FEAT, columns: [Id, Feature, In plain words, Users, Objectives, Priority, Phase] }
+  - code: D
+    title: §10
+    first: 10
+    sections: [Volumes and growth]
+    instructions: >-
+      Copy the tables of 10.1 and 10.2 exactly as they are given. Do not calculate, round or fill in anything.
+      Write only 10.3: seasons, busiest times, single events and jumps that the answers name.
+  - code: E
+    title: §11–§16
+    first: 11
+    sections: [Expectations, Constraints and givens, Scope, "Assumptions, risks and dependencies", Forward traceability, Open questions]
+    earlier: [B, C]
+    instructions: >-
+      Technology that the answers name stands only in 12.2, in the words of the person. When they name none, write there only
+      "Not applicable: no technology was named." without the table. Section 15 fills only the first two
+      columns. Section 16 has only the sentence of the template: open questions are records of their own.
+    tables:
+      technical_givens: { section: "12.2", id: TG, columns: [Id, Statement, Area] }
