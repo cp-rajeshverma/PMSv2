@@ -102,7 +102,7 @@ async function keyFlow(t, { browser, folder, look }) {
     await use('[data-card=answer] form button');
     await until("document.activeElement.id === 'check'");
     return read(
-      "[...document.querySelectorAll('.checks li')].map((one) => [one.querySelector('.badge').textContent.slice(1), one.querySelector('span:last-child').textContent])",
+      "[...document.querySelectorAll('.checks li')].map((one) => [one.querySelector('.badge').textContent.slice(1), one.lastElementChild.textContent])",
     );
   };
   const blocking = (checks) => checks.filter(([result]) => result === 'Blocking').map(([, words]) => words);
@@ -251,7 +251,12 @@ async function keyFlow(t, { browser, folder, look }) {
     runs.deactivateRun(meera, 'SDC', 'RUN-001', { version: runs.getRun(meera, 'SDC', 'RUN-001').data.version }),
   );
   await use('[data-save=update]');
-  await until("document.querySelector('[data-above]')?.textContent.includes('not active')");
+  await until(
+    "document.querySelector('[data-above]')?.textContent.includes('RUN-001 is not the active run, so nothing was saved.')",
+  );
+  // The browser itself names the refused save, and nothing else.
+  assert.equal(rajesh.problems.length, 1);
+  assert.match(rajesh.problems.pop(), /status of 422/);
   assert.equal(await written(), mine);
   assert.equal(await isOff(), true);
   await rajesh.look('the run is not active');
@@ -321,8 +326,8 @@ function left(env, { repository, link, lines }) {
     assert.deepEqual(
       saves.map(([action]) => action),
       [
-        ...['vision_answers_save', 'vision_answer_later', 'chunk_save', 'chunk_save', 'question_raise', 'chunk_save'],
-        ...['chunk_save', 'chunk_save', 'question_update', 'vision_answers_save', 'chunk_save', 'chunk_save'],
+        ...['vision_save', 'vision_answer_later', 'chunk_save', 'chunk_save', 'question_raise', 'chunk_save'],
+        ...['chunk_save', 'chunk_save', 'question_update', 'vision_save', 'chunk_save', 'chunk_save'],
       ],
     );
     assert.ok(saves.every(([, , role]) => role === 'Project admin'));
