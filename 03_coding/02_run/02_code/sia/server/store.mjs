@@ -8,6 +8,10 @@ export const findRun = (database, project, number) =>
 export const findAnyRun = (database, project, number) =>
   database.get('SELECT * FROM run WHERE project_id = ? AND number = ?', [project, number]);
 
+/** Every run of a project, also deleted ones: [{ number, is_active, deleted_at }]. */
+export const allNumbers = (database, project) =>
+  database.all('SELECT number, is_active, deleted_at FROM run WHERE project_id = ? ORDER BY number', [project]);
+
 export const findRunById = (database, id) => database.get('SELECT * FROM run WHERE id = ?', [id]);
 
 export const activeRun = (database, project) =>

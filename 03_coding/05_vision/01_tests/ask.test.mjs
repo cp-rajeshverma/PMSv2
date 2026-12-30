@@ -46,7 +46,7 @@ test('BR-VIS-08: the prompt is made from what is saved now, with its size and wh
   const { text, characters, packs, made_from, prompt: name } = body.data;
   assert.deepEqual([name, characters, packs], ['missing', [...text].length, []]);
   assert.deepEqual(made_from, {
-    ...{ answers: 1, template: 'r0.1', configuration: runs.configurationMarks('SDC') },
+    ...{ at: '2026-12-27T10:00:00Z', answers: 1, template: 'r0.1', configuration: runs.configurationMarks('SDC') },
     inputs: example('readPrompt-missing').data.made_from.inputs,
   });
   assert.deepEqual(everything(), before); // nothing is stored

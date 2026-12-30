@@ -12,8 +12,8 @@ const SCHEMA = {
   additionalProperties: false,
   properties: { notes: { type: 'array', items: { type: 'string' } } },
 };
-/** What the run module adds itself. */
-const OWN = { 'open-questions': { questions: [] } };
+/** What the run module adds itself, and 06_usage for a project without usage. */
+const OWN = { 'open-questions': { questions: [] }, usage: { entries: [], other_runs: null } };
 const NOTICE = 'RAM has no new notes, because they could not be read.';
 const part = (more) => ({ name: 'notes', schema: SCHEMA, freeze: () => ({ notes: ['frozen'] }), ...more });
 const slow = (complete, more) => part({ complete, notice: NOTICE, ...more });
@@ -196,6 +196,6 @@ test('S01-4: only a complete part can be registered, and only once', () => {
   refused({ publish: part({ complete: () => {} }) }, /"complete" and "notice" together/);
   refused({ publish: part({ notice: NOTICE }) }, /"complete" and "notice" together/);
   refused({ publish: part({ schema: { type: 'nothing' } }) }, /schema/);
-  refused({ publish: part(), facts: () => {} }, /"facts"/);
+  refused({ publish: part(), tokens: () => {} }, /"tokens"/);
   refused({}, /Nothing can be registered/);
 });

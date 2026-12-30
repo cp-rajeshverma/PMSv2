@@ -18,6 +18,7 @@ import { activityService } from '../../03_activity-log/02_code/sia/server/servic
 import { emptyOf, insert } from '../../04_user-access/01_tests/place.mjs';
 import { accessApi } from '../../04_user-access/02_code/sia/server/service.mjs';
 import { visionApi } from '../../05_vision/02_code/sia/server/service.mjs';
+import { usageApi } from '../../06_usage/02_code/sia/server/service.mjs';
 import { libraryService } from '../../08_configuration/02_code/sia/server/service.mjs';
 import { projectApi } from '../02_code/sia/server/service.mjs';
 
@@ -89,13 +90,14 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {}, newMark, 
   const exchange = exchangeOf('sia');
   const settings = { ADDRESS: address, OWN_COMPANY: 'SOFTSMITH' };
   const modules = modulesOf({ folders, database, now, jobs, exchange, settings, log, newMark });
-  const { access, projects, library, runs, vision } = modules;
+  const { access, projects, library, runs, usage, vision } = modules;
   const features = access.saveFeatures();
   if (earlierLibrary) {
     const activity = activityService({ now });
     libraryService({ database, now, activity, access, log, library: earlierLibrary }).loadFirst();
   }
   library.loadFirst(); // the real one, as a start does it. It changes nothing when an earlier one is loaded
+  usage.loadFirst();
   const add = (table, row) => change((transaction) => insert(transaction, table, { ...TIMES, ...row }));
   add('organization', { id: 2, org_id: 2, code: 'aismith', name: 'AISMITH' });
   for (const [id, org_id, code, name] of USERS)
@@ -156,7 +158,8 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {}, newMark, 
       'request_key',
       'job',
     ].map((table) => database.all(`SELECT * FROM ${table} ORDER BY id`).map((row) => ({ ...row })));
-  const entries = () => place.entries().filter(({ action }) => !['feature_update', 'library_load'].includes(action));
+  const entries = () =>
+    place.entries().filter(({ action }) => !['feature_update', 'library_load', 'model_load'].includes(action));
   const projectId = (code) => database.get('SELECT id FROM project WHERE code = ?', [code]).id;
 
   /** Runs the jobs that are due now, as a server does it after its start. */
@@ -176,7 +179,10 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {}, newMark, 
     features,
     database,
     now,
-    apis: [accessApi(access), projectApi(projects), runApi(runs), questionApi(runs), visionApi(vision)],
+    apis: [
+      ...[accessApi(access), projectApi(projects), runApi(runs), questionApi(runs)],
+      ...[visionApi(vision), usageApi(usage)],
+    ],
   });
   t.after(() => {
     const closed = server.close();
@@ -220,7 +226,7 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {}, newMark, 
     signIn,
     send,
   };
-  return { ...place, ...tools, access, projects, library, runs, vision, server, lines };
+  return { ...place, ...tools, access, projects, library, runs, usage, vision, server, lines };
 }
 
 /** What a refused action says: [status, code, the wrong fields]. */

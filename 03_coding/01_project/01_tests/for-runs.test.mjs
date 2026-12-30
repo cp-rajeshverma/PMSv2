@@ -203,3 +203,17 @@ test('RULE-PRJ-04, RULE-CFG-16: a stage gets the project in words, with the name
   save({ ...other, other_domain: '' });
   assert.deepEqual(projects.describe('SDC').domains, ['Other']);
 });
+
+test('BR-PRJ-04: other modules get code, title and customer of several projects for a list', async (t) => {
+  const { create, projects, projectId, setProject, save } = await siaOf(t);
+  create({ customer: 'AISMITH' });
+  create({ code: 'OCP', title: 'Open Capability Platform' });
+  setProject('is_active = 0', 'OCP');
+  save({ title: 'New title', customer: 'AISMITH' });
+  const [sdc, ocp] = ['SDC', 'OCP'].map(projectId);
+  assert.deepEqual(projects.overviewOf([ocp, 99, sdc]), [
+    { id: sdc, code: 'SDC', title: 'New title', customer: 'AISMITH', archived: false },
+    { id: ocp, code: 'OCP', title: 'Open Capability Platform', customer: null, archived: true },
+  ]);
+  assert.deepEqual(projects.overviewOf([]), []);
+});
