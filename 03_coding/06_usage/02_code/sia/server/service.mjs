@@ -4,6 +4,7 @@ import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs'
 import contract from './contract.json' with { type: 'json' };
 import { counting } from './count.mjs';
 import { featuresOf } from './features.mjs';
+import { LOAD_ACTIONS, loading } from './load.mjs';
 import { MODEL_ACTIONS, models } from './models.mjs';
 import { usagePart } from './publish.mjs';
 import { reading } from './read.mjs';
@@ -11,7 +12,7 @@ import * as store from './store.mjs';
 
 /** projects, access, runs: the services of 01_project, 04_user-access and 02_run. newMark(): a random text (S02-8). */
 export function usageService({ database, now, activity, access, projects, runs, newMark }) {
-  activity.declare(MODEL_ACTIONS);
+  activity.declare([...MODEL_ACTIONS, ...LOAD_ACTIONS]);
   access.declareFeatures(featuresOf(access.rolesInProject));
   /** RULE-USE-19: beside the feature, in every function that a route asks. Without a project a role in any of them counts. */
   const requireCost = (person, project) => {
@@ -30,6 +31,7 @@ export function usageService({ database, now, activity, access, projects, runs, 
     ...ofModels, // loadFirst, modelChoices, listModels, addModel, updateModel
     ...ofPages, // listUsage, listProjectUsage
     ...counting({ database, now, projects, runs, requireOffered, newMark }), // countAnswer
+    ...loading({ database, now, activity, projects }), // previewTokenLog, loadTokenLog, only for the command
     /** For a stage, before it reads an answer: refuses a model that is not offered (RULE-USE-11). */
     requireOffered: (code) => {
       requireOffered(code);
@@ -67,6 +69,11 @@ export function usageService({ database, now, activity, access, projects, runs, 
     });
   }
 }
+
+/** For the command, before it opens the database, and for what it shows. */
+export { readReason } from './load.mjs';
+export { previewText } from './preview-text.mjs';
+export { readTokenLog } from './token-log.mjs';
 
 /** The routes of usage. */
 export const usageApi = (usage) => ({

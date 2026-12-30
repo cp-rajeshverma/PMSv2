@@ -17,6 +17,7 @@ Node.js 26.15.1 is needed (`.nvmrc`). Run the commands in this folder.
 | `npm run sia`, `npm run ram` | Makes the pages of SIA and starts the application from the source, with the settings in `.env.sia` or `.env.ram` in this folder. Git ignores these files. Ctrl+C stops it |
 | `npm run sia:first-person -- --email ... --name "..."` | Makes the first platform admin and shows a link once, see [below](#first-person) |
 | `npm run sia:library` | Shows what the library of this build would change, and imports it, see [below](#library) |
+| `npm run sia:token-log` | Shows what a token log would add to the usage of a project, and loads it, see [below](#token-log) |
 | `npm run contracts` | Writes `contract.json` next to the code, from the approved contracts, and copies the schemas of exchanged files. Run it after a contract changed |
 | `npm run library-file` | Checks the files in `library/` and writes them into `library.json` next to the code, with their schema. Run it after a file there changed |
 | `npm run theme` | Copies the theme from the mockup, without the parts that only the mockup needs. Run it after the theme changed |
@@ -93,6 +94,24 @@ A platform admin decides, and the reason should say who it was. It is in the act
 | `library_wrong` | The library of the build has mistakes, all named. When nothing is loaded yet, SIA does not start |
 
 In all of them SIA goes on with what is loaded. Other modules get the lists with `current()` of the library service, without questions and templates, because it is asked often. A stage gets its own with `questionSet(id)` and `template(id)`. `modules.mjs` hands them over. A test of projects has the real library, see `siaOf` in `01_project/01_tests/place.mjs`. What an import means for projects is tested in `08_configuration/01_tests/projects.test.mjs`.
+
+## Token log
+
+The usage of a project from the time before SIA counted it, as `docs/usage/log-usage.mjs` writes it. A platform admin decides, and the reason should say who it was (RULE-USE-23). SIA has to be stopped.
+
+```text
+npm run sia:token-log -- --project SIARAM --file ../docs/usage/token-log.csv
+npm run sia:token-log -- --project SIARAM --file ../docs/usage/token-log.csv --import --reason "Decided by the platform admin"
+npm run token-log -- ...                    the same two in a build, with the same environment variables as the server
+```
+
+The first shows what would be added for each stage, and whose log it is, and changes nothing. The second adds it. It can be repeated: only lines that are not there yet are added. A line that is there with other content stays as it is, and is named. With one wrong line nothing is loaded, and every mistake is named with its line.
+
+The project has to exist and must not be archived. The entries belong to it and its customer, whatever the file says, and to no run and no person. RAM shows them after the next publish.
+
+## Prices of the models
+
+A server loads the first price list by itself, at the first start after the command for the first person, or after the update that brings it. After that the database is the truth: platform admins change prices on a page, and a later version of SIA changes none. The file is `06_usage/02_code/sia/server/first-models.json`.
 
 ## Backup
 
@@ -196,6 +215,7 @@ createServer({ ..., check, features, apis: [{ contract, handlers: { createProjec
 | Input | `{ person, path, query, body }`, checked and as plain values |
 | Text for a wrong field | `x-text` next to the field in the contract, for a missing value or a wrong form. Without it the text is general |
 | Answer | What the handler gives. The status comes from the contract |
+| Name of a wrong field | Its own name: `title`. In a list with its place, `roles.0.level`. Deeper than two levels with the whole path, `price.rates.input`, because a name can be there more than once |
 | Saying no | `throw new Refusal(422, 'RULE-PRJ-01', 'Another project already has this title.')` |
 | Request key | The handler also gets `change`. It is `change` of the database, and what it gives inside is the answer. Rules that read the database belong inside, so a repeat gets the first answer and not a refusal |
 | Not built yet | An operation without a handler answers 404. A handler without an operation stops the start |

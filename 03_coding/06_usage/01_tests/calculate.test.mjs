@@ -142,7 +142,7 @@ test('RULE-USE-18: at most 60 minutes between the end of one entry and the begin
   );
 });
 
-test('BR-USE-04: the first price list is that of the token log, so both calculate alike', async () => {
+test('BR-USE-04, RULE-USE-12: the first price list is that of the token log, so both calculate alike', async () => {
   const file = new URL('../../../docs/usage/model-prices.json', import.meta.url);
   const { default: logged } = await import(file, { with: { type: 'json' } });
   const numbers = (rates) => Object.fromEntries(Object.entries(rates).map(([name, text]) => [name, Number(text)]));
