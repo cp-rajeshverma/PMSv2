@@ -145,6 +145,15 @@ test('RULE-CFG-13: a build of SIA has the command for the library, and RAM has n
   assert.equal(json(join(dist, 'ram'), 'package.json').scripts.library, undefined);
 });
 
+test('RULE-USE-23: a build of SIA has the command for the token log, and RAM has none', (t) => {
+  const dist = folderWith(t, {});
+  const coding = folderWith(t, source);
+  for (const app of ['sia', 'ram']) build({ coding, app, number: '1', dist });
+  const file = json(join(dist, 'sia'), 'package.json').scripts['token-log'].replace(/^node /, '');
+  assert.ok(existsSync(join(import.meta.dirname, '../..', file)));
+  assert.equal(json(join(dist, 'ram'), 'package.json').scripts['token-log'], undefined);
+});
+
 test('AD-3: a build has the pages, and no source of browser code', (t) => {
   const code = '00_foundation/02_code/';
   const browser = {

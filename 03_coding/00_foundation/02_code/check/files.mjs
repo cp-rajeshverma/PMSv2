@@ -18,6 +18,7 @@ const MAY_USE_FILES = {
   [`${PACKAGES}application.mjs`]: 'whether the folder for backups is there',
   [`${PACKAGES}pages.mjs`]: 'the pages that the build made',
   [`${PACKAGES}build-number.mjs`]: 'the number of the build',
+  '03_coding/00_foundation/02_code/sia/token-log.mjs': 'reads one file that a person names',
 };
 const INSIDE = [WRITER, `${PACKAGES}paths.mjs`];
 const RELATIVE = /(['"`])(\.[^'"`\n]+)\1/g;
