@@ -20,6 +20,12 @@ const BROWSERS = new Map(Object.entries(PLACES).map(([name, files]) => [name, fi
 
 const SECONDS = 20;
 const SECONDS_TO_START = 100;
+/**
+ * A page gives up a request after 15 seconds. That time also passes while the browser starts a program for another page, and
+ * twice this failed the same two tests, which open a second tab. So here a request may take as much longer as such a start.
+ * A page that really waits too long is still found, see "until".
+ */
+const MORE_TIME = `{ const limit = AbortSignal.timeout.bind(AbortSignal); AbortSignal.timeout = (time) => limit(time + ${SECONDS_TO_START * 1000}); }`;
 const soon = () => new Promise((done) => setTimeout(done, 25));
 /**
  * How long a page had. Before a browser shows a new page it starts a program for it. When the computer checks every
@@ -151,6 +157,7 @@ async function startBrowser(file) {
       if (method === 'Log.entryAdded' && params.entry.level === 'error') problems.push(params.entry.text);
     });
     await Promise.all(['Page.enable', 'Runtime.enable', 'Log.enable', 'Network.enable'].map((method) => send(method)));
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: MORE_TIME });
     // Otherwise only one page of the browser has the focus.
     await send('Emulation.setFocusEmulationEnabled', { enabled: true });
     return pageOf(send, problems, { time, shown: () => shown });
