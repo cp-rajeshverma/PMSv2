@@ -75,7 +75,7 @@ async function keyFlow(t, { browser, folder, ramFolder, look }) {
   await meera.fill('password', PASSWORD);
   await meera.fill('repeated', PASSWORD);
   await meera.press('Enter');
-  await meera.signIn(MEERA, 'Overview', 'RAM');
+  await meera.titled('Overview');
   assert.equal(await meera.text('main .state h2'), 'No approved project yet');
   await meera.look('no project in RAM');
 
@@ -179,6 +179,7 @@ async function keyFlow(t, { browser, folder, ramFolder, look }) {
   assert.ok(tilesOfSia[1].includes(cost) && tilesOfSia[1].includes('1 entry has no price'), tilesOfSia[1]);
 
   // 6: Rajesh publishes the run. RAM is stopped meanwhile.
+  await meera.goTo('about:blank'); // an open page would ask while RAM is stopped
   await stopRam();
   await toRun();
   await use('[data-publish=now]');
@@ -194,6 +195,7 @@ async function keyFlow(t, { browser, folder, ramFolder, look }) {
   await startRam();
   const inRam =
     "fetch('/api/v1/projects/SDC/overview').then((one) => one.json()).then(({ data }) => data?.published?.run)";
+  await meera.open(ram.address);
   await meera.until(`${inRam}.then((run) => run === 'RUN-001')`);
   await meera.open(ram.address);
   await meera.titled(TITLE);
