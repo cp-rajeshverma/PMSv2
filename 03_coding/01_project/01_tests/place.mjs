@@ -19,7 +19,7 @@ import { emptyOf, insert } from '../../04_user-access/01_tests/place.mjs';
 import { accessApi } from '../../04_user-access/02_code/sia/server/service.mjs';
 import { visionApi } from '../../05_vision/02_code/sia/server/service.mjs';
 import { usageApi } from '../../06_usage/02_code/sia/server/service.mjs';
-import { libraryService } from '../../08_configuration/02_code/sia/server/service.mjs';
+import { libraryService, modelApi } from '../../08_configuration/02_code/sia/server/service.mjs';
 import { projectApi } from '../02_code/sia/server/service.mjs';
 
 const ADDRESS = 'https://sia.example.com';
@@ -70,10 +70,11 @@ export const fitsOptions = ajv.compile({ $ref: 'https://x/project#/components/sc
 export const fitsList = ajv.compile({ $ref: 'https://x/project#/components/schemas/ProjectListAnswer' });
 
 /**
+ * sender: what answers instead of a model, see 08_configuration/01_tests/models-place.mjs. Without it no key is set. pause: of modulesOf.
  * address and pages: for a test in a browser. newMark: of modulesOf. earlierLibrary: the content of an earlier library.json,
  * for an installation that has not imported the one of this build. files: in the folder that also has the workspace, for example 'workspace/a/b.md'.
  */
-export async function siaOf(t, { address = ADDRESS, pages, files = {}, newMark, earlierLibrary } = {}) {
+export async function siaOf(t, { address = ADDRESS, pages, files = {}, newMark, earlierLibrary, sender, pause } = {}) {
   const place = await emptyOf(t);
   const ofPlatform = { 'platform/sia.db': 'data', 'exchange/.keep': '' };
   const root = realpathSync.native(folderWith(t, { 'workspace/.keep': '', ...ofPlatform, ...files }));
@@ -89,8 +90,8 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {}, newMark, 
   const exchangeOf = (app) => createExchange({ folder: outside('exchange'), app, log });
   const exchange = exchangeOf('sia');
   const settings = { ADDRESS: address, OWN_COMPANY: 'SOFTSMITH' };
-  const modules = modulesOf({ folders, database, now, jobs, exchange, settings, log, newMark });
-  const { access, projects, library, runs, usage, vision } = modules;
+  const modules = modulesOf({ folders, database, now, jobs, exchange, settings, log, newMark, sender, pause });
+  const { access, projects, library, runs, usage, vision, models } = modules;
   const features = access.saveFeatures();
   if (earlierLibrary) {
     const activity = activityService({ now });
@@ -98,6 +99,7 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {}, newMark, 
   }
   library.loadFirst(); // the real one, as a start does it. It changes nothing when an earlier one is loaded
   usage.loadFirst();
+  models.loadFirst();
   const add = (table, row) => change((transaction) => insert(transaction, table, { ...TIMES, ...row }));
   add('organization', { id: 2, org_id: 2, code: 'aismith', name: 'AISMITH' });
   for (const [id, org_id, code, name] of USERS)
@@ -159,7 +161,9 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {}, newMark, 
       'job',
     ].map((table) => database.all(`SELECT * FROM ${table} ORDER BY id`).map((row) => ({ ...row })));
   const entries = () =>
-    place.entries().filter(({ action }) => !['feature_update', 'library_load', 'model_load'].includes(action));
+    place
+      .entries()
+      .filter(({ action }) => !['feature_update', 'library_load', 'model_load', 'routing_load'].includes(action));
   const projectId = (code) => database.get('SELECT id FROM project WHERE code = ?', [code]).id;
 
   /** Runs the jobs that are due now, as a server does it after its start. */
@@ -181,7 +185,7 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {}, newMark, 
     now,
     apis: [
       ...[accessApi(access), projectApi(projects), runApi(runs), questionApi(runs)],
-      ...[visionApi(vision), usageApi(usage)],
+      ...[visionApi(vision), usageApi(usage), modelApi(models)],
     ],
   });
   t.after(() => {
@@ -226,7 +230,7 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {}, newMark, 
     signIn,
     send,
   };
-  return { ...place, ...tools, access, projects, library, runs, usage, vision, server, lines };
+  return { ...place, ...tools, access, projects, library, runs, usage, vision, models, server, lines };
 }
 
 /** What a refused action says: [status, code, the wrong fields]. */

@@ -32,7 +32,7 @@ test('BR-USE-01, RULE-USE-01, RULE-USE-04: reading an answer gives one entry wit
     },
     ...{ started_at: '2026-12-27T10:00:00Z', ended_at: '2026-12-27T10:07:00Z' },
     ...{ provider: 'Anthropic', model: 'Claude Opus', model_version: '5.6', source: 'estimated', requests: 1 },
-    ...{ cache_write: 0, cache_read: 0, characters_per_ten: 27, note: '', is_active: 1 },
+    ...{ cache_write: 0, cache_read: 0, characters_per_ten: 27, note: '', is_call: 0, is_active: 1 },
     ...{ prompt_characters: prompt.characters, answer_characters: [...content].length },
     ...{
       created_at: '2026-12-27T10:07:00Z',

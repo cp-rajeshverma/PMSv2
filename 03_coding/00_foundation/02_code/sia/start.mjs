@@ -4,17 +4,22 @@ import { questionApi, runApi } from '../../../02_run/02_code/sia/server/service.
 import { accessApi } from '../../../04_user-access/02_code/sia/server/service.mjs';
 import { visionApi } from '../../../05_vision/02_code/sia/server/service.mjs';
 import { usageApi } from '../../../06_usage/02_code/sia/server/service.mjs';
+import { modelApi } from '../../../08_configuration/02_code/sia/server/service.mjs';
 import { runApplication } from '../packages/application.mjs';
 import { modulesOf } from './modules.mjs';
 
 await runApplication('sia', (parts) => {
-  const { access, projects, library, runs, usage, vision } = modulesOf(parts);
-  const { check, removeOld } = access;
+  const { access, projects, library, runs, usage, vision, models } = modulesOf(parts);
+  const { check } = access;
   const pages = join(import.meta.dirname, 'pages');
   const apis = [
     ...[accessApi(access), projectApi(projects), runApi(runs), questionApi(runs)],
-    ...[visionApi(vision), usageApi(usage)],
+    ...[visionApi(vision), usageApi(usage), modelApi(models)],
   ];
+  const removeOld = (transaction) => {
+    access.removeOld(transaction);
+    models.removeOld(transaction);
+  };
   const lostRows = () => [
     ...access.lostRows(),
     ...projects.lostRows(),
@@ -22,9 +27,12 @@ await runApplication('sia', (parts) => {
     ...runs.lostRows(),
     ...vision.lostRows(),
     ...usage.lostRows(),
+    ...models.lostRows(),
   ];
   const features = access.saveFeatures();
   library.loadFirst(); // so whoever can sign in has the lists
   usage.loadFirst();
+  models.loadFirst();
+  models.endInterrupted(); // before the jobs begin
   return { check, pages, features, apis, removeOld, lostRows };
 });

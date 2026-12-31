@@ -58,6 +58,11 @@ const CONTRACTS = [
     target: '05_vision/02_code/sia/server/contract.json',
   },
   {
+    source: '02_design/08_configuration/02_contracts/api-models.yaml',
+    app: 'sia',
+    target: '08_configuration/02_code/sia/server/models-contract.json',
+  },
+  {
     source: '02_design/06_usage/02_contracts/api-sia.yaml',
     app: 'sia',
     target: '06_usage/02_code/sia/server/contract.json',

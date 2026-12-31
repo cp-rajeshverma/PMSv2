@@ -27,7 +27,7 @@ test('S04-6, S08-3, BR-USE-04: an update adds the tables after a backup, changes
   before.close();
   const database = await at.open();
   assert.deepEqual(rowsOf(database), saved);
-  assert.deepEqual([at.backups().length, at.events('script_installed').at(-1).script], [1, '06_usage 001_tables.sql']);
+  assert.deepEqual([at.backups().length, at.events('script_installed').at(-1).script], [1, '06_usage 002_calls.sql']);
   const settings = { ADDRESS: 'https://sia.example.com', OWN_COMPANY: 'SOFTSMITH' };
   const { access, usage } = modulesOf({ database, now: at.now, settings, log: at.log });
   assert.ok(access.saveFeatures().includes('usage.read'));

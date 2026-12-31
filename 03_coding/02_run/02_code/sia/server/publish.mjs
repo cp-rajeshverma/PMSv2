@@ -3,7 +3,7 @@
 import { timeText } from '../../../../00_foundation/02_code/packages/database.mjs';
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
 import { runCode } from './codes.mjs';
-import { comparedParts, partsOf } from './configuration.mjs';
+import { comparedParts } from './configuration.mjs';
 import { listDocuments } from './document-store.mjs';
 import { revisionText } from './documents.mjs';
 import * as publishes from './publish-store.mjs';
@@ -41,7 +41,7 @@ const NOTHING_TO_DO = new Error('This run is published already');
  */
 export function publishing(given) {
   const { database, now, activity, access, projects, exchange, jobs, log } = given;
-  const { parts, published, switching, reading } = given;
+  const { parts, published, switching, reading, partsNow } = given;
 
   const conflict = (text, at, by) =>
     new Refusal(409, 'changed', `${text} in the meantime, ${NOTHING}`, at ? { changed: { at, by } } : {});
@@ -72,7 +72,7 @@ export function publishing(given) {
   /** The run as it is now, for RAM (RULE-RUN-13). Without the parts of later modules. */
   const contentOf = (transaction, { run, code, sequence, at, person }) => {
     const chunks = Map.groupBy(publishes.chunksWithText(transaction, run.id), (chunk) => chunk.document_id);
-    const configuration = comparedParts(store.configurationOf(transaction, run.id), partsOf(projects.snapshot(code)));
+    const configuration = comparedParts(store.configurationOf(transaction, run.id), partsNow(code));
     return {
       ...{ format: FORMAT, kind: KIND, sequence, time: at, project: code, published_by: person.name },
       run: {

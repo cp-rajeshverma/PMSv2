@@ -8,6 +8,7 @@ import { join, resolve } from 'node:path';
 import { buildPages } from './pages.mjs';
 
 const APPS = ['sia', 'ram'];
+const ONLY_SIA = ['@anthropic-ai/sdk']; // RAM asks no model (ADR-013)
 const FIRST_PERSON = (app) => `00_foundation/02_code/${app}/first-person.mjs`;
 const LIBRARY = '00_foundation/02_code/sia/library.mjs';
 const TOKEN_LOG = '00_foundation/02_code/sia/token-log.mjs';
@@ -35,7 +36,7 @@ export function build({ coding, app, number, files, dist = join(coding, 'dist'),
 
   copyCode(coding, app, files, unfinished);
   buildPages({ coding, app, target: join(unfinished, `00_foundation/02_code/${app}/pages`) });
-  copyPackages(coding, unfinished);
+  copyPackages(coding, app, unfinished);
   const { version, engines } = readJson(join(coding, 'package.json'));
   const description = {
     name: `sdlcpipe-${app}`,
@@ -92,10 +93,11 @@ function copyCode(coding, app, files, target) {
 }
 
 /** The packages needed at run time, as installed. So a server installs nothing from the network. */
-function copyPackages(coding, target) {
+function copyPackages(coding, app, target) {
   const { packages } = readJson(join(coding, 'package-lock.json'));
+  const wanted = packagesOf(app, packages);
   for (const [folder, entry] of Object.entries(packages)) {
-    if (folder === '' || entry.dev || entry.devOptional) continue;
+    if (folder === '' || entry.dev || entry.devOptional || !wanted.has(folder)) continue;
     if (!existsSync(join(coding, folder))) {
       if (entry.optional) continue;
       throw new Error(`${folder} is not installed. Run "npm ci" first`);
@@ -106,6 +108,30 @@ function copyPackages(coding, target) {
     }
     cpSync(join(coding, folder), join(target, folder), { recursive: true });
   }
+}
+
+/** The folders of the packages that an application needs, with those behind them. */
+function packagesOf(app, packages) {
+  const found = new Set();
+  /** As Node.js looks for it: beside the one that asks, then further up. */
+  const folderOf = (name, from) => {
+    for (let place = from; ; place = place.slice(0, Math.max(0, place.lastIndexOf('/node_modules/')))) {
+      const folder = `${place === '' ? '' : `${place}/`}node_modules/${name}`;
+      if (folder in packages) return folder;
+      if (place === '') return undefined; // optional, and not for this computer
+    }
+  };
+  const add = (entry, from, without = []) => {
+    const names = Object.keys({ ...entry.dependencies, ...entry.optionalDependencies, ...entry.peerDependencies });
+    for (const name of names.filter((one) => !without.includes(one))) {
+      const folder = folderOf(name, from);
+      if (folder === undefined || found.has(folder)) continue;
+      found.add(folder);
+      add(packages[folder], folder);
+    }
+  };
+  add(packages[''], '', app === 'sia' ? [] : ONLY_SIA);
+  return found;
 }
 
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));

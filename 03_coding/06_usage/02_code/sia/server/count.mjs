@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { timeText } from '../../../../00_foundation/02_code/packages/database.mjs';
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
-import { costOf, rowFor, tokensOf } from './calculate.mjs';
+import { costOf, costOfAll, rowFor, tokensOf } from './calculate.mjs';
 import { beginningOf, sessionOf } from './sessions.mjs';
 import * as store from './store.mjs';
 
@@ -78,5 +78,36 @@ export function counting({ database, now, projects, runs, requireOffered, newMar
         });
       });
     },
+
+    /**
+     * Adds what a model used that SIA called itself (RULE-CFG-35), inside a change. It always writes, also when the project was
+     * archived or the model switched off meanwhile: the money is spent. given: { project: { id, org_id }, run: its number, stage,
+     * use_case, type, subtype, text, person: an id, call: a text that names the call and the place of the model in it,
+     * model: { provider, name, model_version, characters_per_ten, prices: the rows of its price }, from: when it was asked,
+     * tokens: { input, cache_write, cache_read, output }, source: measured or estimated,
+     * characters: { prompt, answer }, only when estimated }. Gives the cost.
+     */
+    addMeasured(transaction, given) {
+      const { project, run, person, model, tokens, source, characters, from, call } = given;
+      const { stage, use_case, type, subtype, text } = given;
+      const at = timeText(now());
+      const price = rowFor(model.prices, tokens.input + tokens.cache_write + tokens.cache_read);
+      const cost = costOfAll(tokens, price);
+      const last = store.lastOfPerson(transaction, { project: project.id, person, run, outcome: use_case });
+      const isEstimated = source === 'estimated';
+      store.addUsage(transaction, {
+        ...{ org: project.org_id, project: project.id, run, stage, type, subtype, text, use_case, from, to: at },
+        ...{ source, requests: 1, ...tokens, cost, price: price.id, is_call: 1 },
+        ...{ provider: model.provider, model: model.name, model_version: model.model_version },
+        prompt_characters: isEstimated ? characters.prompt : null,
+        answer_characters: isEstimated ? characters.answer : null,
+        per_ten: isEstimated ? model.characters_per_ten : null,
+        ...{ session: sessionOf(last, from, newMark), mark: markOf('call', call), note: '', at, by: person },
+      });
+      return cost;
+    },
+
+    /** What the calls of a project cost in this time (RULE-CFG-37), in millionths of a dollar. source: also a transaction. */
+    spentIn: (project, { from, to }, source = database) => store.spentIn(source, { project, from, to }),
   };
 }

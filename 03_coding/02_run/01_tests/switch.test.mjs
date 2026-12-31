@@ -273,6 +273,7 @@ test('BR-RUN-07, RULE-RUN-11: a saved change of the configuration is a notice on
     [
       ['profile', true],
       ['packs', false],
+      ['models', false],
     ],
   );
   assert.deepEqual(await noticesOf('RUN-001'), [...inactive, { kind: 'warn', text }]);

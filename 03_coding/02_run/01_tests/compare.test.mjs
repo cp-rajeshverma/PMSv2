@@ -57,6 +57,7 @@ test('RUN-07, BR-RUN-08: two runs are compared at a glance, by document and by c
   const configuration = [
     { name: 'Project profile', at_start: 'r0.1, saved 27 Dec 2026' },
     { name: 'Compliance packs', at_start: 'None' },
+    { name: 'Models and routing', at_start: 'r0.1' },
   ];
   // RULE-RUN-20, RULE-RUN-21: no scores. What each run used is tested in 06_usage.
   const facts = [{ name: 'Usage', value: 'Not measured yet' }];

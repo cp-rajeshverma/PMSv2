@@ -279,4 +279,7 @@ export function readReason(reason = '') {
 /** For the command, before it opens the database: names every mistake in the library of this build. */
 export const checkDelivered = (now) => refuse(mistakesIn(deliveredLibrary, now));
 
+/** Models, keys, calls and limits. Another service of this capability: the library is needed by projects, long before. */
+export { modelApi, modelService } from './models.mjs';
 export { previewText } from './preview-text.mjs';
+export { modelSender } from './send.mjs';

@@ -14,9 +14,21 @@ import { fiveYears } from './volumes.mjs';
 /**
  * projects, access, runs: the services of 01_project, 04_user-access and 02_run. library: { questionSet, template,
  * rulesFor } of 08_configuration, and usage: { countAnswer, modelChoices, requireOffered } of 06_usage. Both are built later, so
- * the start hands them over (S01-4). newMark(): 16 random characters (S02-8).
+ * the start hands them over (S01-4). isAnswerOf(person, code, call, content): of 08_configuration, whether a text is the answer
+ * of this call. newMark(): 16 random characters (S02-8).
  */
-export function visionService({ database, now, activity, access, projects, runs, library, usage, newMark }) {
+export function visionService({
+  database,
+  now,
+  activity,
+  access,
+  projects,
+  runs,
+  library,
+  usage,
+  newMark,
+  isAnswerOf = () => false,
+}) {
   activity.declare(ACTIONS);
   access.declareFeatures(FEATURES);
   projects.onCustomerChange((transaction, { project }) => {
@@ -30,7 +42,8 @@ export function visionService({ database, now, activity, access, projects, runs,
   return {
     readVision: reading.readVision,
     ...saving({ now, activity, access, projects, runs, reading }), // saveAnswers, takeOverAnswers, addLaterAnswers
-    ...asking({ database, now, projects, runs, library, usage, reading, newMark }), // readPrompt, checkAnswer
+    // readPrompt, checkAnswer. For 08_configuration: prompts
+    ...asking({ database, now, access, projects, runs, library, usage, isAnswerOf, reading, newMark }),
     ...chunks({ database, now, access, projects, runs, reading }), // readVisionChunk, saveVisionChunk
     ...contexts({ database, runs, reading }), // visionContext, for later stages too
 

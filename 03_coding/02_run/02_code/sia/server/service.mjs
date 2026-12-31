@@ -1,5 +1,6 @@
 // The runs of SIA. Every rule about them is in this folder (ADR-010). Other modules use only this file.
 import { comparing } from './compare.mjs';
+import { partsOf } from './configuration.mjs';
 import contract from './contract.json' with { type: 'json' };
 import { DELETE_ACTIONS, deleting } from './delete.mjs';
 import { deletedFiles } from './deleted-files.mjs';
@@ -21,25 +22,38 @@ import { SWITCH_ACTIONS, switching as switchingOf } from './switch.mjs';
 /**
  * Each kind of action has a file of its own, and gets the parts that it needs. projects: the service of 01_project.
  * access: the one of 04_user-access. folders: the project folders. exchange: the folder shared with RAM. jobs. log: the
- * server log. A command has none of these four.
+ * server log. A command has none of these four. models(): { revision, mark } of 08_configuration, which is built later, or
+ * undefined when it has nothing yet.
  */
-export function runService({ database, now, activity, access, projects, folders, exchange, jobs, log }) {
+export function runService({
+  database,
+  now,
+  activity,
+  access,
+  projects,
+  folders,
+  exchange,
+  jobs,
+  log,
+  models = () => undefined,
+}) {
   activity.declare([...START_ACTIONS, ...SWITCH_ACTIONS, ...SAVE_ACTIONS, ...PUBLISH_ACTIONS, ...DELETE_ACTIONS]);
   activity.declare(QUESTION_ACTIONS);
   access.declareFeatures(featuresOf(access.rolesInProject));
   projects.onCustomerChange((transaction, { project }) => {
     store.changeOrganization(transaction, { project: project.id, org: project.org_id });
   });
+  const partsNow = (code) => partsOf(projects.snapshot(code), models());
   const parts = publishParts({ log });
   const later = laterModules({ parts });
   const published = publishedRuns({ database, access, exchange, parts });
-  const reading = readingOf({ database, activity, access, projects, published, later });
+  const reading = readingOf({ database, activity, access, projects, published, later, partsNow });
   const switching = switchingOf({ database, now, activity, access, projects, reading });
   projects.onArchive(switching.archive);
   const files = documentFiles({ database, now, projects, folders, jobs });
   const publishing = publishingOf({
     ...{ database, now, activity, access, projects, exchange, jobs, log },
-    ...{ parts, published, switching, reading },
+    ...{ parts, published, switching, reading, partsNow },
   });
   const removal = deletedFiles({ database, now, projects, folders, exchange, jobs, log, inTurn: files.inTurn });
   const saves = saving({ database, now, activity, access, projects, files });
@@ -52,7 +66,7 @@ export function runService({ database, now, activity, access, projects, folders,
     ...reading, // listRuns, getRun, placeOf. For later modules: statusesOf
     ...documentReading({ database, projects, questionsOf: questions.questionsOf }), // readDocument
     ...comparing({ database, projects, published, later }), // compareRuns, compareChunk
-    ...starting({ now, activity, access, projects, switching, reading }), // startRun
+    ...starting({ now, activity, access, projects, switching, reading, partsNow }), // startRun
     activateRun: switching.activateRun,
     deactivateRun: switching.deactivateRun,
     publishRun: publishing.publishRun,
@@ -64,6 +78,9 @@ export function runService({ database, now, activity, access, projects, folders,
 
     /** For the nightly look of a module that keeps something for a run: whether there is one with this id. */
     hasRun: (id) => store.findRunById(database, id)?.deleted_at === null,
+
+    /** For a module that keeps the id of a run: its number. */
+    numberOf: (id) => store.findRunById(database, id).number,
 
     /** Every night: rows in use that point to nothing (S04-2). Gives [{ table, column, rows }]. */
     lostRows() {

@@ -122,6 +122,25 @@ export function models({ database, now, activity, access, requireCost }) {
         ...{ model: row.code, name },
       })),
 
+    /**
+     * For calls: every model with its price of now, by name: [{ model, full_name, provider, name, model_version, offered,
+     * characters_per_ten, prices: the rows of the price }]. source: also a transaction.
+     */
+    priceList(source = database) {
+      const prices = Map.groupBy(store.allPrices(source), ({ model_id: model }) => model);
+      return byName(store.allModels(source)).map(({ row, name }) => ({
+        ...{
+          model: row.code,
+          full_name: name,
+          provider: row.provider,
+          name: row.name,
+          model_version: row.model_version,
+        },
+        ...{ offered: row.is_active === 1, characters_per_ten: row.characters_per_ten },
+        prices: pricesOf(prices.get(row.id) ?? [])[0] ?? [],
+      }));
+    },
+
     /** Refuses a model that nobody can choose (RULE-USE-11). from: also a transaction. Gives its row with "prices". */
     requireOffered(code, from = database) {
       const row = store.findModel(from, code);

@@ -109,7 +109,7 @@ paths:
       - { $ref: '#/components/parameters/Prompt' }
     post:
       operationId: checkAnswer
-      summary: Read and check a pasted answer, or a text that was corrected by hand. Saves no text. A pasted answer is counted in `06_usage`
+      summary: Read and check a pasted answer, or a text that was corrected by hand. Saves no text. A pasted answer is counted in `06_usage`, one of a call was counted already
       x-feature: vision.save
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CheckAnswer' } } } }
       responses:
@@ -380,6 +380,7 @@ components:
         content: { type: string, minLength: 1, maxLength: 200000, x-text: 'Paste the answer first. It can have up to 200,000 characters.' }
         made_from: { $ref: '#/components/schemas/MadeFrom' }
         model: { anyOf: [{ $ref: '../../06_usage/02_contracts/api-sia.yaml#/components/schemas/ModelCode' }, { type: 'null' }], description: 'Which model gave the answer. Null or missing: not stated. Only for a pasted answer' }
+        call: { anyOf: [{ $ref: '../../08_configuration/02_contracts/api-models.yaml#/components/schemas/CallCode' }, { type: 'null' }], description: 'The own call of SIA that gave the answer. With it `model` means nothing, and an unchanged answer is not counted again. Null or missing: pasted' }
     Checks: { type: array, items: { type: object, additionalProperties: false, required: [result, text], properties: { result: { enum: [blocking, warning, passed] }, text: { type: string } } }, description: Blocking first }
     CheckedAnswer:
       type: object

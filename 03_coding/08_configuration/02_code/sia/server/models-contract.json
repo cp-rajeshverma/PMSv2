@@ -1,0 +1,877 @@
+{
+  "source": "02_design/08_configuration/02_contracts/api-models.yaml",
+  "operations": {
+    "readModelConfiguration": {
+      "method": "GET",
+      "address": "/api/v1/model-configuration",
+      "feature": "model.configure",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "revision": {
+            "type": "string",
+            "pattern": "^r0\\.[1-9][0-9]*$"
+          }
+        }
+      }
+    },
+    "saveModelConfiguration": {
+      "method": "PUT",
+      "address": "/api/v1/model-configuration",
+      "feature": "model.configure",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "as_revision",
+          "content"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          },
+          "as_revision": {
+            "type": "boolean",
+            "description": "False: \"Save\". A revision that was used starts the next one in any case"
+          },
+          "content": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "models",
+              "rules"
+            ],
+            "properties": {
+              "models": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 20,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "name",
+                    "model",
+                    "use",
+                    "effort",
+                    "largest_prompt",
+                    "longest_answer",
+                    "key_name",
+                    "data_note",
+                    "offered"
+                  ],
+                  "properties": {
+                    "id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+                          "description": "Of a model with its use: drafting. Made by SIA, never changes"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Null: a new one"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60,
+                      "x-text": "Enter a name with up to 60 characters."
+                    },
+                    "model": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9.-]{0,79}$",
+                      "x-text": "Enter the name that the provider uses in its API, for example claude-opus-5-6."
+                    },
+                    "use": {
+                      "type": "string",
+                      "maxLength": 200,
+                      "description": "What it is for"
+                    },
+                    "effort": {
+                      "enum": [
+                        "low",
+                        "medium",
+                        "high"
+                      ],
+                      "description": "How thorough the model works"
+                    },
+                    "largest_prompt": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 4000000,
+                      "x-text": "Enter a whole number of characters, for example 400000."
+                    },
+                    "longest_answer": {
+                      "type": "integer",
+                      "minimum": 1000,
+                      "maximum": 64000,
+                      "x-text": "Enter a whole number from 1,000 to 64,000.",
+                      "description": "Tokens, with what the model thinks"
+                    },
+                    "key_name": {
+                      "type": "string",
+                      "pattern": "^SIA_KEY_[A-Z0-9_]{1,40}$",
+                      "x-text": "Enter a name that begins with SIA_KEY_, in capital letters. Never enter the key itself."
+                    },
+                    "data_note": {
+                      "type": "string",
+                      "maxLength": 200,
+                      "description": "What the provider does with the data. People read it before a call"
+                    },
+                    "offered": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              },
+              "rules": {
+                "type": "array",
+                "maxItems": 50,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "The first rule that fits counts. Null means any",
+                  "required": [
+                    "kind",
+                    "stage",
+                    "chunk",
+                    "smallest",
+                    "largest",
+                    "use"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "questions",
+                            "draft"
+                          ],
+                          "description": "Questions: what is missing. Draft: the text of a chunk"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "stage": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 8
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "chunk": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Z0-9-]{1,20}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "smallest": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 4000000,
+                          "x-text": "Enter a whole number of characters, for example 400000."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "x-text": "Enter a whole number of characters, or leave the field empty."
+                    },
+                    "largest": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 4000000,
+                          "x-text": "Enter a whole number of characters, for example 400000."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "x-text": "Enter a whole number of characters, or leave the field empty."
+                    },
+                    "use": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 5,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
+                      "description": "Ids of models in their order. For one without an id yet, its name"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "tryPrompt": {
+      "method": "POST",
+      "address": "/api/v1/model-configuration/try",
+      "feature": "model.configure",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "content",
+          "kind",
+          "stage",
+          "chunk",
+          "characters",
+          "project"
+        ],
+        "properties": {
+          "content": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "models",
+              "rules"
+            ],
+            "properties": {
+              "models": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 20,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "name",
+                    "model",
+                    "use",
+                    "effort",
+                    "largest_prompt",
+                    "longest_answer",
+                    "key_name",
+                    "data_note",
+                    "offered"
+                  ],
+                  "properties": {
+                    "id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+                          "description": "Of a model with its use: drafting. Made by SIA, never changes"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Null: a new one"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60,
+                      "x-text": "Enter a name with up to 60 characters."
+                    },
+                    "model": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9.-]{0,79}$",
+                      "x-text": "Enter the name that the provider uses in its API, for example claude-opus-5-6."
+                    },
+                    "use": {
+                      "type": "string",
+                      "maxLength": 200,
+                      "description": "What it is for"
+                    },
+                    "effort": {
+                      "enum": [
+                        "low",
+                        "medium",
+                        "high"
+                      ],
+                      "description": "How thorough the model works"
+                    },
+                    "largest_prompt": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 4000000,
+                      "x-text": "Enter a whole number of characters, for example 400000."
+                    },
+                    "longest_answer": {
+                      "type": "integer",
+                      "minimum": 1000,
+                      "maximum": 64000,
+                      "x-text": "Enter a whole number from 1,000 to 64,000.",
+                      "description": "Tokens, with what the model thinks"
+                    },
+                    "key_name": {
+                      "type": "string",
+                      "pattern": "^SIA_KEY_[A-Z0-9_]{1,40}$",
+                      "x-text": "Enter a name that begins with SIA_KEY_, in capital letters. Never enter the key itself."
+                    },
+                    "data_note": {
+                      "type": "string",
+                      "maxLength": 200,
+                      "description": "What the provider does with the data. People read it before a call"
+                    },
+                    "offered": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              },
+              "rules": {
+                "type": "array",
+                "maxItems": 50,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "The first rule that fits counts. Null means any",
+                  "required": [
+                    "kind",
+                    "stage",
+                    "chunk",
+                    "smallest",
+                    "largest",
+                    "use"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "questions",
+                            "draft"
+                          ],
+                          "description": "Questions: what is missing. Draft: the text of a chunk"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "stage": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 8
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "chunk": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Z0-9-]{1,20}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "smallest": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 4000000,
+                          "x-text": "Enter a whole number of characters, for example 400000."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "x-text": "Enter a whole number of characters, or leave the field empty."
+                    },
+                    "largest": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 4000000,
+                          "x-text": "Enter a whole number of characters, for example 400000."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "x-text": "Enter a whole number of characters, or leave the field empty."
+                    },
+                    "use": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 5,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
+                      "description": "Ids of models in their order. For one without an id yet, its name"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "kind": {
+            "enum": [
+              "questions",
+              "draft"
+            ],
+            "description": "Questions: what is missing. Draft: the text of a chunk"
+          },
+          "stage": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8
+          },
+          "chunk": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 20
+          },
+          "characters": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4000000,
+            "x-text": "Enter a whole number of characters, for example 400000."
+          },
+          "project": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z]{3,6}$",
+                "description": "Code of a project"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With one, its excluded models are skipped"
+          }
+        }
+      }
+    },
+    "checkKey": {
+      "method": "POST",
+      "address": "/api/v1/model-configuration/check-key",
+      "feature": "model.configure",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key_name",
+          "model"
+        ],
+        "properties": {
+          "key_name": {
+            "type": "string",
+            "pattern": "^SIA_KEY_[A-Z0-9_]{1,40}$",
+            "x-text": "Enter a name that begins with SIA_KEY_, in capital letters. Never enter the key itself."
+          },
+          "model": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]{0,79}$",
+            "x-text": "Enter the name that the provider uses in its API, for example claude-opus-5-6."
+          }
+        }
+      }
+    },
+    "listProjectCalls": {
+      "method": "GET",
+      "address": "/api/v1/calls",
+      "feature": "model.limit",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "readProjectCalls": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/calls",
+      "feature": "run.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "saveLimit": {
+      "method": "PUT",
+      "address": "/api/v1/projects/:code/calls/limit",
+      "feature": "model.limit",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "limit"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "limit": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 100000,
+            "x-text": "Enter a whole number from 1 to 100,000, or leave the field empty.",
+            "description": "US dollars in a month"
+          }
+        }
+      }
+    },
+    "saveAllowedModels": {
+      "method": "PUT",
+      "address": "/api/v1/projects/:code/calls/models",
+      "feature": "model.allow",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "excluded"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "excluded": {
+            "type": "array",
+            "maxItems": 50,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9.-]{0,79}$",
+              "x-text": "Enter the name that the provider uses in its API, for example claude-opus-5-6."
+            }
+          }
+        }
+      }
+    },
+    "readCallChoice": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/runs/:run/calls",
+      "feature": "run.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "prompt"
+        ],
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "pattern": "^[a-z][a-z-]{1,30}/[A-Za-z0-9-]{1,20}$",
+            "description": "Stage and prompt: vision/B, vision/missing"
+          }
+        }
+      }
+    },
+    "startCall": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/runs/:run/calls",
+      "feature": "model.call",
+      "status": 201,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "requestKey": {
+        "type": "string",
+        "minLength": 16,
+        "maxLength": 64
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "prompt",
+          "model",
+          "trial"
+        ],
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "pattern": "^[a-z][a-z-]{1,30}/[A-Za-z0-9-]{1,20}$",
+            "description": "Stage and prompt: vision/B, vision/missing"
+          },
+          "model": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]{0,79}$",
+            "x-text": "Enter the name that the provider uses in its API, for example claude-opus-5-6.",
+            "description": "The one that the page named. When another one would be asked first now: 409 other_receiver"
+          },
+          "trial": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The version the page saw (AD-9)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only to try a template: the version of its draft"
+          }
+        }
+      }
+    },
+    "readCall": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/calls/:call",
+      "feature": "model.call",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "call"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "call": {
+            "type": "string",
+            "pattern": "^CALL-[0-9]{4,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "discardCall": {
+      "method": "DELETE",
+      "address": "/api/v1/projects/:code/calls/:call",
+      "feature": "model.call",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "call"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "call": {
+            "type": "string",
+            "pattern": "^CALL-[0-9]{4,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "null"
+      }
+    }
+  }
+}

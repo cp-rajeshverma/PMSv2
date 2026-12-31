@@ -1,7 +1,7 @@
 // The runs of a project as the pages get them, and what this person may do now (AD-3).
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
 import { runCode } from './codes.mjs';
-import { comparedParts, noticesOf, partsOf } from './configuration.mjs';
+import { comparedParts, noticesOf } from './configuration.mjs';
 import { documentsOf, notValidated, progressOf } from './documents.mjs';
 import { DELETE_FEATURE, PUBLISH_FEATURE } from './published.mjs';
 import { START_FEATURE } from './start.mjs';
@@ -19,8 +19,8 @@ const NO_SAVING = 'so nothing can be saved.';
 
 const statusOf = (row) => (row.is_active === 1 ? 'active' : 'inactive');
 
-/** published: of published.mjs. later: of later-modules.mjs. */
-export function reading({ database, activity, access, projects, published, later }) {
+/** published: of published.mjs. later: of later-modules.mjs. partsNow(code): the configuration of now, see configuration.mjs. */
+export function reading({ database, activity, access, projects, published, later, partsNow }) {
   const activeOf = (project) => {
     const active = store.activeRun(database, project.id);
     return active ? runCode(active.number) : null;
@@ -141,7 +141,7 @@ export function reading({ database, activity, access, projects, published, later
       // Only the active run can be worked on, so only its chunks lead to a page.
       const pageOf = (type, chunk) => (active === run ? later.pageOf(type, { code, run, chunk }) : undefined);
       const documents = documentsOf(database, row.id, projects.outputFolder(code), pageOf);
-      const configuration = comparedParts(store.configurationOf(database, row.id), partsOf(projects.snapshot(code)));
+      const configuration = comparedParts(store.configurationOf(database, row.id), partsNow(code));
       return {
         data: {
           run,

@@ -1,4 +1,4 @@
-// Who touches files: the folders module is the one door (AD-11), and writes only complete files (S08-3).
+// Who asks another server: only the model module of 08_configuration (ADR-013, RULE-CFG-28). And who touches files: the folders module is the one door (AD-11), and writes only complete files (S08-3).
 // Only what is delivered counts. The build, the checks and the tests are tools.
 import { readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
@@ -32,6 +32,19 @@ const REACHES_FILES =
 const PROGRAMS = /(['"`])(?:node:)?child_process\1/;
 const WRITES =
   /^(?:writeFile|appendFile|createWriteStream|open|openAsBlob|copyFile|cp|truncate|ftruncate|write|writev)(?:Sync)?$/;
+
+/** The only file that knows the package of a model provider and the network. */
+const SENDER = '03_coding/08_configuration/02_code/sia/server/send.mjs';
+const BROWSER = /\/browser\//; // pages ask their own server, see browser.mjs
+const ASKS =
+  /\bfetch\b|\bnew\s+WebSocket\b|\bEventSource\b|(['"`])(?:node:)?(?:https?|http2|tls|dgram)\1|(['"`])(?:undici|@anthropic-ai\/[^'"`]+)\2/;
+
+export function networkAccess({ root, files }) {
+  return files
+    .filter((file) => DELIVERED.test(file) && !BROWSER.test(file) && file !== SENDER)
+    .filter((file) => ASKS.test(readFileSync(join(root, file), 'utf8').replace(COMMENT, '')))
+    .map((file) => `ADR-013 ${file}: asks another server. Only the model module does that`);
+}
 
 export function fileAccess({ root, files }) {
   return files

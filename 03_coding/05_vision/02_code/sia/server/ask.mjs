@@ -1,8 +1,10 @@
 // Prompts and answers (BR-VIS-05, BR-VIS-07, BR-VIS-08): the prompt that a person copies, and the answer that comes back.
-// SIA sends nothing (RULE-VIS-27), and neither the prompt nor the answer is stored or logged. What an answer used is counted.
+// This module sends nothing (RULE-VIS-27), and neither the prompt nor the answer is stored or logged here. What a pasted answer
+// used is counted. 08_configuration asks a model with the same prompt.
 import { timeText } from '../../../../00_foundation/02_code/packages/database.mjs';
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
 import { checkDraft, definitionOf, documentOf, draftIn, inputsNow, whyNoDraft } from './draft.mjs';
+import { SAVE_FEATURE } from './features.mjs';
 import { chunkOf } from './named.mjs';
 import { changesSince } from './outdated.mjs';
 import { chunkPrompt, inputsOfMissing, missingPrompt, sectionsIn, sectionsOf } from './prompts.mjs';
@@ -12,6 +14,7 @@ import * as store from './store.mjs';
 import { answerFirst } from './words.mjs';
 
 const MISSING = 'missing';
+const NO_WRITER = 'You cannot write here, so SIA cannot ask a model for you. Ask a project admin.';
 const CORRECT = 'Correct the blocking problem first.';
 
 /** What makes it another prompt: other answers, texts, template or project, but not the time. As a text, in one order. */
@@ -26,8 +29,19 @@ const isBlocked = (checks) => checks.some(({ result }) => result === 'blocking')
 /** As people count them, whatever line breaks the browser sent. */
 const charactersOf = (text) => [...text.replace(/\r\n?/g, '\n')].length;
 
-/** newMark(): 16 random characters. reading: of read.mjs. library: with rulesFor. usage: see service.mjs. */
-export function asking({ database, now, projects, runs, library, usage, reading, newMark }) {
+/** What the usage says about a prompt. chunk: its code, or undefined for what is missing. */
+const aboutOf = (template, chunk) => {
+  const { title, stage } = definitionOf(template);
+  return {
+    ...{ stage, use_case: title },
+    ...(chunk
+      ? { type: 'Draft', subtype: `Chunk ${chunk}`, text: `${title} chunk ${chunk} drafted` }
+      : { type: 'Questions', subtype: 'What is missing', text: `Asked what is missing in the ${title.toLowerCase()}` }),
+  };
+};
+
+/** newMark(): 16 random characters. reading: of read.mjs. library: with rulesFor. usage, isAnswerOf: see service.mjs. */
+export function asking({ database, now, access, projects, runs, library, usage, isAnswerOf, reading, newMark }) {
   /** { set, template, place, row, content, chunk: of the template, or undefined for "missing" }. */
   const begin = (code, run, prompt) => {
     const place = runs.placeOf(code, run);
@@ -107,50 +121,77 @@ export function asking({ database, now, projects, runs, library, usage, reading,
   const count = (person, { code, run, prompt, state, draft }, { content, made_from, model = null }) => {
     if (!draft && !canAsk(state).ok) return;
     const { text } = draft ? forChunk(state, draft, code, run) : forMissing(state, code);
-    const { title, stage } = definitionOf(state.template);
-    const about = draft
-      ? { type: 'Draft', subtype: `Chunk ${prompt}`, text: `${title} chunk ${prompt} drafted` }
-      : { type: 'Questions', subtype: 'What is missing', text: `Asked what is missing in the ${title.toLowerCase()}` };
     usage.countAnswer(person, {
-      ...{ code, run, stage, use_case: title, ...about, model, made_at: made_from.at },
+      ...{ code, run, ...aboutOf(state.template, state.chunk?.code), model, made_at: made_from.at },
       prompt: { name: prompt, basis: basisOf(made_from), characters: charactersOf(text) },
       answer: { content: cleanDraft(content), characters: charactersOf(content) },
     });
   };
 
+  /** Made from what is saved now, each time again: { state, text, characters, packs, made_from }. */
+  const make = (code, run, prompt) => {
+    const state = begin(code, run, prompt);
+    if (state.place.why) refuse('RULE-RUN-07', state.place.why);
+    const asked = canAsk(state);
+    if (!state.chunk && !asked.ok) refuse('RULE-VIS-01', answerFirst([asked.first]));
+    const { text, inputs, packs } = state.chunk
+      ? forChunk(state, draftOf(state, code, run), code, run)
+      : forMissing(state, code);
+    const made_from = {
+      at: timeText(now()),
+      ...{ answers: state.row.version, inputs },
+      ...{ template: state.template.revision, configuration: runs.configurationMarks(code) },
+    };
+    return { state, text, characters: charactersOf(text), packs, made_from };
+  };
+
   return {
-    /** Made from what is saved now, each time again. made_from: what the page hands back with the answer. */
+    /** made_from: what the page hands back with the answer. */
     readPrompt(code, run, prompt) {
-      const state = begin(code, run, prompt);
-      if (state.place.why) refuse('RULE-RUN-07', state.place.why);
-      const asked = canAsk(state);
-      if (!state.chunk && !asked.ok) refuse('RULE-VIS-01', answerFirst([asked.first]));
-      const { text, inputs, packs } = state.chunk
-        ? forChunk(state, draftOf(state, code, run), code, run)
-        : forMissing(state, code);
-      return {
-        data: {
-          ...{ prompt, text, characters: charactersOf(text), packs, models: usage.modelChoices() },
-          made_from: {
-            at: timeText(now()),
-            ...{ answers: state.row.version, inputs },
-            ...{ template: state.template.revision, configuration: runs.configurationMarks(code) },
-          },
-        },
-      };
+      const { text, characters, packs, made_from } = make(code, run, prompt);
+      return { data: { prompt, text, characters, packs, models: usage.modelChoices(), made_from } };
+    },
+
+    /**
+     * For 08_configuration, which sends the prompts of every stage. The same prompt as readPrompt gives, with the same
+     * refusals, and first whether this person may write here now (RULE-CFG-29, RULE-CFG-30). Also inside a change.
+     */
+    prompts: {
+      ...{ name: 'vision', stage: 0 },
+      /** The codes of the chunks that have a prompt. Empty while the library is not loaded. */
+      chunks: () => reading.loaded()?.template.chunks.map(({ code }) => code) ?? [],
+      /** What a person reads about a prompt: "One of your calls is still running, for chunk B of the vision." */
+      titleOf: (prompt) => (prompt === MISSING ? 'what is missing in the vision' : `chunk ${prompt} of the vision`),
+      mayWrite: (person, code) => access.mayUse(person.id, SAVE_FEATURE, projects.findProject(code)),
+      /** { kind: questions or draft, chunk: its code or null, text, characters, made_from, about: for the usage }. */
+      promptFor(person, { code, run, prompt }) {
+        runs.placeOf(code, run); // a run that is not there is said before a role that is missing
+        if (!access.mayUse(person.id, SAVE_FEATURE, projects.findProject(code)))
+          throw new Refusal(403, 'not_allowed', NO_WRITER);
+        const { state, text, characters, made_from } = make(code, run, prompt);
+        const chunk = state.chunk?.code;
+        return {
+          ...{ kind: chunk ? 'draft' : 'questions', chunk: chunk ?? null, text, characters, made_from },
+          about: aboutOf(state.template, chunk),
+        };
+      },
     },
 
     /**
      * Reads a pasted answer, or a text that was corrected by hand, and saves no text. A pasted answer that could be read is
-     * counted. given: { kind: answer or text, content, made_from, model: only for an answer, its code, null or left out }.
+     * counted. given: { kind: answer or text, content, made_from, model: only for an answer, its code, null or left out, call: the
+     * call of SIA that gave the answer, null or left out }. What a call used is counted already, and its model is known.
      */
     checkAnswer(person, code, run, prompt, given) {
       const state = begin(code, run, prompt);
       const isAnswer = given.kind === 'answer';
-      if (isAnswer && given.model) usage.requireOffered(given.model);
+      const { call } = given;
+      if (isAnswer && !call && given.model) usage.requireOffered(given.model);
       const draft = state.chunk && draftOf(state, code, run);
       const { isRead, ...data } = draft ? checkChunk(draft, state.chunk, given) : checkMissing(state, given);
-      if (isAnswer && isRead) count(person, { code, run, prompt, state, draft }, given);
+      // A changed answer is a pasted one, of a model that nobody named.
+      if (isAnswer && isRead && !(call && isAnswerOf(person, code, call, given.content)))
+        count(person, { code, run, prompt, state, draft }, call ? { ...given, model: null } : given);
       return { data, can: { save: isBlocked(data.checks) ? { ok: false, why: CORRECT } : { ok: true } } };
     },
   };
