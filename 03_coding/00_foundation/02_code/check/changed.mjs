@@ -27,27 +27,61 @@ const [ONE, BOTH] = [1, 2];
 
 /**
  * What differs from the branch main since this branch left it, also what is not committed: { files }, or { problem } when
- * that is not known. origin/main comes first: the own main can already hold the work that is to be checked.
+ * that is not known. The own main counts only when there is no origin/main, and not for work that is on it already.
  */
 export function changedFiles(root) {
-  const git = (...args) =>
-    execFileSync('git', args, {
-      cwd: root,
-      encoding: 'utf8',
-      maxBuffer: 100_000_000,
-      stdio: ['ignore', 'pipe', 'ignore'],
-    });
-  for (const main of ['refs/remotes/origin/main', 'refs/heads/main']) {
+  const options = { cwd: root, encoding: 'utf8', maxBuffer: 100_000_000, stdio: ['ignore', 'pipe', 'ignore'] };
+  const git = (...args) => execFileSync('git', args, options);
+  const asked = (...args) => {
     try {
-      const base = git('merge-base', 'HEAD', main).trim();
-      // Without renames: the earlier name counts as gone.
-      const changed = git('diff', '--name-only', '--no-renames', '-z', base);
-      const added = git('ls-files', '-z', '--others', '--exclude-standard', '--full-name', ':/');
-      return { files: [...new Set(`${changed}${added}`.split('\0').filter(Boolean))].sort() };
-    } catch {} // the next one
-  }
-  return { problem: 'the branch main is not here. Run "git fetch"' };
+      return git(...args).trim();
+    } catch {
+      return undefined; // there is none
+    }
+  };
+  const main = ['refs/remotes/origin/main', 'refs/heads/main'].find((one) => asked('rev-parse', '--verify', one));
+  if (!main) return { problem: 'the branch main is not here. Run "git fetch"' };
+  const branch = asked('symbolic-ref', '--short', 'HEAD') ?? 'main'; // without a branch nobody knows
+  if (main === 'refs/heads/main' && branch === 'main')
+    return { problem: 'this is the branch main, and origin/main is not here to compare it with. Run "git fetch"' };
+  const base = asked('merge-base', 'HEAD', main);
+  if (!base) return { problem: 'this branch and main have no common commit here. Run "git fetch"' };
+  const lists = [
+    // Without renames: the earlier name counts as gone.
+    git('diff', '--name-only', '--no-renames', '-z', base, 'HEAD'), // what is pushed, also when the disk has it undone
+    git('diff', '--name-only', '--no-renames', '-z', base),
+    git('ls-files', '-z', '--others', '--exclude-standard', '--full-name', ':/'),
+  ];
+  return { files: [...new Set(lists.join('').split('\0').filter(Boolean))].sort() };
 }
+
+/**
+ * The browser tests of check:changed: { run, lines }. run: the files, from 03_coding on. lines: what a person reads before the
+ * first one starts. installed: names of the browsers that are there. changes: of changedFiles.
+ */
+export function chosenTests({ root, files, installed, changes }) {
+  if (changes.problem)
+    return {
+      run: files.filter((file) => BROWSER_TEST.test(file)).map(inCoding),
+      lines: [`All browser tests run, because nobody can tell what was changed: ${changes.problem}`],
+    };
+  // One browser is enough for shared code, but it has to be there: a test for a missing one does nothing.
+  const one = installed.includes('Edge') || !installed.includes('Chrome') ? 'Edge' : 'Chrome';
+  const { run, left, reasons } = browserChoice({ root, files, changed: changes.files, one });
+  const list = (title, lines) => [title, ...(lines.length > 0 ? lines : ['none']).map((line) => `  ${line}`), ''];
+  return {
+    run: run.map(inCoding),
+    lines: [
+      ...list(`Changed since main (${changes.files.length}), and what this means for the browser tests:`, reasons),
+      ...list(`Browser tests that run (${run.length} of ${run.length + left.length}):`, run.map(inCoding)),
+      ...list(
+        `Left out (${left.length}):`,
+        left.map(({ file, why }) => `${inCoding(file)}: ${why}`),
+      ),
+    ],
+  };
+}
+const inCoding = (file) => file.replace('03_coding/', '');
 
 /**
  * root: of the repository. files: all that are there. changed: of changedFiles. one: the browser that is enough for shared code.
@@ -203,40 +237,57 @@ function usesOf(code) {
 }
 
 /**
- * Reads modules.mjs: [[capability, what it gets]], or undefined when a service is not made like the others:
- *   const runs = runService({ database, projects });
+ * Reads modules.mjs: [[capability, what it gets]], or undefined when a part of it cannot be understood. It knows this form:
+ *   const runs = runService({ database, projects });      made once, and handed over only here
+ *   const { template } = library;                          a part of what a service gave
+ *   return { runs, library };                              at the end
  */
 function handedOver(text) {
   const services = new Map(); // name of the function: capability
-  for (const [, names, from] of text.matchAll(/^import\s*\{([^}]*)\}\s*from\s*'([^']+)'/gm)) {
-    const [capability] = /\d\d_[a-z][a-z-]*/.exec(from) ?? [];
-    if (capability) for (const name of names.split(',')) if (name.trim()) services.set(name.trim(), capability);
+  for (const [all, what, from] of text.matchAll(/^import\s*([^'"]*?)\s*(?:\bfrom\s*)?(['"][^'"]+['"])/gm)) {
+    const [capability] = /\/\d\d_[a-z][a-z-]*/.exec(from) ?? [];
+    if (!capability || capability === `/${FOUNDATION}`) continue;
+    if (!/^\{[^}]*\}$/.test(what) || !all.includes('from')) return undefined;
+    for (const part of partsIn(what)) services.set(part, capability.slice(1));
   }
-  const body = text.replace(/^import\b[^;]*;/gm, '');
+  let rest = text.replace(/^import\b[^;]*;/gm, '');
   const made = new Map(); // name of what a service gave, or of a part of it: capability
   const calls = [];
-  for (const { 1: name, 2: service, 0: all, index } of body.matchAll(/\b(\w+)\s*=\s*(\w+)\(/g)) {
-    if (!services.has(service)) continue;
-    made.set(name, services.get(service));
-    calls.push({ service, given: insideOf(body, index + all.length) });
+  for (const [service, capability] of services) {
+    const found = [...rest.matchAll(new RegExp(`(?:\\b(?:const|let)\\s+)?\\b(\\w+)\\s*=\\s*${service}\\(`, 'g'))];
+    if (found.length !== 1) return undefined;
+    const [{ 0: start, 1: name, index }] = found;
+    const given = insideOf(rest, index + start.length);
+    made.set(name, capability);
+    calls.push({ capability, given });
+    rest = rest.slice(0, index) + rest.slice(index + start.length + given.length);
   }
-  const isWhole = [...services.keys()].every(
-    (name) =>
-      calls.some(({ service }) => service === name) && body.match(new RegExp(`\\b${name}\\b`, 'g')).length === 1,
-  );
-  if (!isWhole) return undefined;
-  for (const [, parts, from] of body.matchAll(/\bconst\s*\{([^}]*)\}\s*=\s*(\w+)\s*;/g))
-    if (made.has(from))
-      for (const part of parts.split(',')) {
-        const name = part.split(':').at(-1).trim();
-        if (name) made.set(name, made.get(from));
-      }
-  return calls.flatMap(({ service, given }) =>
-    [...made]
-      .filter(([name]) => new RegExp(`\\b${name}\\b`).test(given))
-      .map(([, used]) => [services.get(service), used]),
+  for (const [all, parts, from] of rest.matchAll(/\bconst\s*(\{[^}]*\})\s*=\s*(\w+)\s*;/g)) {
+    if (!made.has(from)) continue;
+    for (const part of partsIn(parts)) made.set(part, made.get(from));
+    rest = rest.replace(all, '');
+  }
+  rest = rest.replace(/\breturn\s*\{[\w\s,]*\}\s*;/, '').replace(/\blet\s+\w+\s*;/g, '');
+  const isNamed = (name, inside) => new RegExp(`\\b${name}\\b`).test(inside);
+  // Whoever is named anywhere else could be handed over there, for example with a function of its own.
+  if ([...services.keys(), ...made.keys()].some((name) => isNamed(name, rest))) return undefined;
+  return calls.flatMap(({ capability, given }) =>
+    [...made].filter(([name]) => isNamed(name, given)).map(([, used]) => [capability, used]),
   );
 }
+
+/** { a, b: c, d as e } gives a, c, e */
+const partsIn = (text) =>
+  text
+    .slice(1, -1)
+    .split(',')
+    .map((part) =>
+      part
+        .split(/:|\sas\s/)
+        .at(-1)
+        .trim(),
+    )
+    .filter(Boolean);
 
 /** The text from this place to the bracket that closes it. */
 function insideOf(text, from) {

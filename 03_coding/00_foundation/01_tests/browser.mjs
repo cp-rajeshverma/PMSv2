@@ -110,7 +110,7 @@ async function startBrowser(file) {
   // With its helpers. Windows would leave them running.
   const kill = () =>
     process.platform === 'win32'
-      ? spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' })
+      ? spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore', timeout: 20_000 })
       : child.kill();
   process.on('exit', kill); // also when a test failed before it could close the browser
   const known = join(folder, 'DevToolsActivePort');
@@ -124,6 +124,7 @@ async function startBrowser(file) {
   await new Promise((done, failed) => {
     socket.onopen = done;
     socket.onerror = failed;
+    setTimeout(() => failed(new Error(`${file} accepts no connection`)), SECONDS * 1000).unref();
   });
 
   const time = pageTime(Date.now); // one for all pages
@@ -145,9 +146,12 @@ async function startBrowser(file) {
     async close() {
       call('Browser.close').catch(() => {});
       const limit = setTimeout(kill, 2000);
-      await ended;
+      // Not without an end: a browser that cannot be ended must not keep the tests waiting.
+      const longest = new Promise((done) => setTimeout(done, 30_000).unref());
+      await Promise.race([ended, longest]);
       clearTimeout(limit);
-      process.off('exit', kill);
+      if (child.exitCode !== null || child.signalCode !== null) process.off('exit', kill);
+      child.unref();
       socket.close();
       try {
         rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

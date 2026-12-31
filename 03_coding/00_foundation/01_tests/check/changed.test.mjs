@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
-import { browserChoice, changedFiles } from '../../02_code/check/changed.mjs';
+import { browserChoice, changedFiles, chosenTests } from '../../02_code/check/changed.mjs';
 import { folderWith } from '../folder.mjs';
 
 const at = (capability, rest) => `03_coding/${capability}/${rest}`;
@@ -251,10 +251,42 @@ test('S10-2: when it cannot tell, everything runs', (t) => {
   }
   const gone = at('05_vision', '01_tests/chunk-pages.mjs');
   assert.deepEqual(choose(t, [gone], { more: { [gone]: undefined } }).run, EVERYTHING);
-  // A module that is made in another way than the others: nobody sees what it gets.
+});
+
+test('S10-2: a start that hands something over in a way nobody can read runs everything', (t) => {
   const start = at('00_foundation', '02_code/sia/modules.mjs');
-  const more = { [start]: FILES[start].replace('usageService({ database, runs })', 'make(usageService)') };
-  assert.deepEqual(choose(t, [at('01_project', '02_code/sia/server/service.mjs')], { more }).run, EVERYTHING);
+  const changes = [
+    ['usageService({ database, runs })', 'make(usageService)'],
+    ['import { libraryService }', 'import * as libraryService'],
+    ['  let projects;', '  let projects;\n  const list = () => library.current();'],
+    ['  return { usage', '  projects.useLibrary(library.current);\n  return { usage'],
+    ['  return { usage', '  const other = usageService({});\n  return { usage'],
+  ];
+  for (const [from, to] of changes) {
+    assert.ok(FILES[start].includes(from), from);
+    const more = { [start]: FILES[start].replace(from, to) };
+    const { run, reasons } = choose(t, [at('08_configuration', '02_code/sia/server/service.mjs')], { more });
+    assert.deepEqual(run, EVERYTHING, to);
+    assert.match(reasons.join(), /cannot read/);
+  }
+});
+
+test('S10-2: what runs and what does not is said, and only an installed browser is enough alone', (t) => {
+  const root = folderWith(t, FILES);
+  const files = Object.keys(FILES);
+  const frame = { files: [at('00_foundation', '02_code/packages/browser/frame.mjs')] };
+  const { run, lines } = chosenTests({ root, files, installed: ['Edge', 'Chrome'], changes: frame });
+  assert.equal(run.length, 8);
+  assert.ok(run.includes('01_project/01_tests/pages-edge.browser-test.mjs'));
+  const text = lines.join('\n');
+  for (const part of ['Changed since main (1)', 'that run (8 of 14)', 'Left out (6)', 'Edge is enough'])
+    assert.ok(text.includes(part), part);
+  const chrome = chosenTests({ root, files, installed: ['Chrome'], changes: frame });
+  assert.ok(chrome.run.includes('01_project/01_tests/pages-chrome.browser-test.mjs'));
+  const unknown = chosenTests({ root, files, installed: ['Edge'], changes: { problem: 'no main' } });
+  assert.equal(unknown.run.length, ALL.length);
+  assert.match(unknown.lines.join(), /All browser tests run.*no main/);
+  assert.deepEqual(chosenTests({ root, files, installed: ['Edge'], changes: { files: [] } }).run, []);
 });
 
 test('S10-2: the start of SIA and RAM can be read, so a change in one capability does not run everything', () => {
@@ -266,32 +298,52 @@ test('S10-2: the start of SIA and RAM can be read, so a change in one capability
   assert.doesNotMatch(reasons.join('\n'), /cannot tell/);
 });
 
-test('S10-2: what differs from main is found, also when it is not committed, new or gone', (t) => {
-  const root = folderWith(t, { 'a.md': 'a', 'b.md': 'b', 'c.md': 'c', 'd.md': 'd', '.gitignore': 'secret' });
-  const git = (...args) =>
-    execFileSync('git', ['-c', 'user.name=x', '-c', 'user.email=x@y.example', ...args], { cwd: root });
+/** A repository with these files committed on main. Few calls, because each starts a program. */
+function repository(t, files) {
+  const root = folderWith(t, files);
+  const settings = ['-c', 'user.name=x', '-c', 'user.email=x@y.example', '-c', 'core.autocrlf=false'];
+  const git = (...args) => execFileSync('git', [...settings, ...args], { cwd: root, encoding: 'utf8', stdio: 'pipe' });
+  const write = (name, text) => writeFileSync(join(root, name), text);
   git('init', '--quiet', '--initial-branch=main');
-  const nothing = changedFiles(root);
-  assert.equal(nothing.files, undefined); // no commit, so nobody can tell
-  assert.match(nothing.problem, /main/);
   git('add', '.');
   git('commit', '--quiet', '-m', 'one');
-  assert.deepEqual(changedFiles(root).files, []);
+  return { root, git, write, changed: () => changedFiles(root) };
+}
+
+test('S10-2: what differs from main is found, also when it is not committed, new, gone or undone', (t) => {
+  const files = { 'a.md': 'a', 'b.md': 'b', 'c.md': 'c', 'd.md': 'd', 'e.md': 'e', '.gitignore': 'secret' };
+  const { root, git, write, changed } = repository(t, files);
   git('switch', '--quiet', '-c', 'work');
-  writeFileSync(join(root, 'a.md'), 'committed');
+  assert.deepEqual(changed().files, []);
+  write('a.md', 'committed');
+  write('e.md', 'committed');
   git('commit', '--quiet', '-a', '-m', 'two');
-  writeFileSync(join(root, 'b.md'), 'staged');
+  write('b.md', 'staged');
   git('add', '.');
-  writeFileSync(join(root, 'c.md'), 'only on disk');
+  write('c.md', 'only on disk');
   rmSync(join(root, 'd.md'));
-  writeFileSync(join(root, 'ä new.md'), 'new');
-  writeFileSync(join(root, 'secret'), 'ignored');
-  assert.deepEqual(changedFiles(root).files, ['a.md', 'b.md', 'c.md', 'd.md', 'ä new.md']);
-  // What came into main later is not a change of this branch.
-  git('stash', '--quiet', '--include-untracked');
-  git('switch', '--quiet', 'main');
-  writeFileSync(join(root, 'c.md'), 'later');
-  git('commit', '--quiet', '-a', '-m', 'three');
-  git('switch', '--quiet', 'work');
-  assert.deepEqual(changedFiles(root).files, ['a.md']);
+  write('e.md', 'e'); // undone on disk, but the commit is what is pushed
+  write('ä new.md', 'new');
+  write('secret', 'ignored');
+  assert.deepEqual(changed().files, ['a.md', 'b.md', 'c.md', 'd.md', 'e.md', 'ä new.md']);
+});
+
+test('S10-2: origin/main counts before the own main, and what came into it later is no change', (t) => {
+  const { git, write, changed } = repository(t, { 'a.md': 'a', 'b.md': 'b' });
+  write('b.md', 'later');
+  git('commit', '--quiet', '-a', '-m', 'of somebody else');
+  git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+  git('switch', '--quiet', '-c', 'work', 'HEAD~1');
+  write('a.md', 'mine');
+  git('commit', '--quiet', '-a', '-m', 'two');
+  git('branch', '--quiet', '--force', 'main', 'work'); // holds the work already
+  assert.deepEqual(changed().files, ['a.md']);
+});
+
+test('S10-2: when main cannot be compared with, nobody claims that nothing was changed', (t) => {
+  const { git, changed } = repository(t, { 'a.md': 'a' });
+  assert.match(changed().problem, /this is the branch main/); // the work could be in it already
+  git('update-ref', 'refs/remotes/origin/main', git('commit-tree', 'HEAD^{tree}', '-m', 'alone').trim());
+  assert.match(changed().problem, /no common commit/);
+  assert.match(changedFiles(folderWith(t, { 'a.md': 'a' })).problem, /main is not here/);
 });

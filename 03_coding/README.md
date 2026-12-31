@@ -265,7 +265,7 @@ database.change((transaction) => { ...; jobs.start(transaction, 'run_publish', {
 
 ## Check by change
 
-`npm run check:changed` runs everything of `npm run check` except browser tests that the change does not need. Run `git fetch` before: it compares with `origin/main` as this computer knows it, or with `main` when there is no other. What is not committed counts too. Before the first test it says what changed, which browser tests run, and which it leaves out and why.
+`npm run check:changed` runs everything of `npm run check` except browser tests that the change does not need. Run `git fetch` before: it compares with `origin/main` as this computer knows it, or with the own `main` when there is no other. What is not committed counts too. When it cannot compare, all browser tests run. Before the first test it says what changed, which browser tests run, and which it leaves out and why.
 
 | Changed | Browser tests |
 |---|---|
@@ -277,7 +277,9 @@ database.change((transaction) => { ...; jobs.start(transaction, 'run_publish', {
 
 **A capability uses another one** when its code imports it, when `modules.mjs` of SIA or RAM hands something of it over, or when its browser tests import or name it, for example to read an example of a contract. That a test starts all of SIA does not count. Only direct use counts: what else could go wrong is found by the full check.
 
-A new module is made in `modules.mjs` like the others, `const name = nameService({ ... })`. Otherwise the command cannot see what it gets, and every change of a capability runs everything. The choice is in `00_foundation/02_code/check/changed.mjs`.
+A new module is made in `modules.mjs` like the others, `const name = nameService({ ... })`. What it gets stands inside these brackets, and nowhere else in that file. Otherwise the command cannot see it, and every change of a capability runs everything. `start.mjs` hands nothing from one module to another. The choice is in `00_foundation/02_code/check/changed.mjs`.
+
+Both commands name a browser that is not installed, and fail when there is none. A part that needs more than 15 minutes, or the browser tests more than 60, is ended with everything it started, and counts as failed.
 
 ## What `npm run check` proves today
 
