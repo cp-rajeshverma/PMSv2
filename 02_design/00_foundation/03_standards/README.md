@@ -2,7 +2,7 @@
 title: "sdlcpipe standards"
 status: final
 created: 2026-12-26
-updated: 2026-12-28
+updated: 2026-12-31
 ---
 
 # sdlcpipe standards
@@ -69,9 +69,16 @@ On 28 December 2026:
 | The database holds entities only. Rules are in the service, and every business table has the same columns | S04-1 to S04-4 |
 | A route names a feature. Which roles have it is data | S05-1 to S05-3 |
 
+On 31 December 2026:
+
+| Decision | Rule |
+|---|---|
+| The full check runs when a capability is complete and before a release. Every other session runs the checks that its change needs | S10-2, S10-3 |
+
 ## Approval
 
 | Role | Name | Decision | Date |
 |---|---|---|---|
 | Owner of the MVP scope | Rajesh Verma | Approved | 26 Dec 2026 |
 | Owner of the MVP scope | Rajesh Verma | Changes of 28 December approved | 28 Dec 2026 |
+| Owner of the MVP scope | Rajesh Verma | S10-2 and S10-3 changed as he decided | 31 Dec 2026 |

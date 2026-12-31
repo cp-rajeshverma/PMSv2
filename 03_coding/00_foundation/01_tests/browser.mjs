@@ -4,22 +4,14 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, test } from 'node:test';
+import { BROWSERS } from '../02_code/check/installed.mjs';
 import { readPages } from '../02_code/packages/pages.mjs';
 import { buildPages } from '../02_code/pages.mjs';
 
-const PLACES = {
-  Edge: [
-    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-    'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-    '/usr/bin/microsoft-edge',
-  ],
-  Chrome: ['C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome'],
-};
-/** The file of each, or undefined when it is not installed. */
-const BROWSERS = new Map(Object.entries(PLACES).map(([name, files]) => [name, files.find((one) => existsSync(one))]));
-
 const SECONDS = 20;
 const SECONDS_TO_START = 100;
+/** For tidying up after a test. The runner gives a test a limit, but not what comes after it. */
+const TO_TIDY_UP = { timeout: 60_000 };
 /**
  * A page gives up a request after 15 seconds. That time also passes while the browser starts a program for another page, and
  * twice this failed the same two tests, which open a second tab. So here a request may take as much longer as such a start.
@@ -71,6 +63,43 @@ export function pageTime(now) {
   };
 }
 
+/**
+ * Questions to a browser and its answers. onEvent(method, params, sessionId): what it says by itself.
+ * When the connection closes, for example because the browser is gone after a standby, no answer comes any more. Then every
+ * open question fails, and every later one. Otherwise a test would wait without an end.
+ */
+export function callsOver(socket, onEvent) {
+  const waiting = new Map();
+  let number = 0;
+  let isClosed = false;
+  const lost = () => (isClosed ? 'The connection to the browser is closed' : undefined);
+  socket.onmessage = ({ data }) => {
+    const { id, result, error, method, params, sessionId } = JSON.parse(data);
+    if (method) onEvent(method, params, sessionId);
+    if (!waiting.has(id)) return;
+    const { done, failed } = waiting.get(id);
+    waiting.delete(id);
+    if (error) failed(new Error(error.message));
+    else done(result);
+  };
+  socket.onclose = () => {
+    isClosed = true;
+    for (const { method, failed } of waiting.values()) failed(new Error(`${lost()}: ${method}`));
+    waiting.clear();
+  };
+  const call = (method, params = {}, sessionId = undefined) =>
+    new Promise((done, failed) => {
+      if (isClosed) {
+        failed(new Error(`${lost()}: ${method}`));
+        return;
+      }
+      number += 1;
+      waiting.set(number, { method, done, failed });
+      socket.send(JSON.stringify({ id: number, method, params, sessionId }));
+    });
+  return { call, lost };
+}
+
 /** Starts a browser without a window. Gives { newPage, close }. */
 async function startBrowser(file) {
   const folder = mkdtempSync(join(tmpdir(), 'sdlcpipe-browser-'));
@@ -98,24 +127,8 @@ async function startBrowser(file) {
   });
 
   const time = pageTime(Date.now); // one for all pages
-  const waiting = new Map();
   const listeners = new Map(); // of each page
-  let number = 0;
-  socket.onmessage = ({ data }) => {
-    const { id, result, error, method, params, sessionId } = JSON.parse(data);
-    if (method) listeners.get(sessionId)?.(method, params);
-    if (!waiting.has(id)) return;
-    const { done, failed } = waiting.get(id);
-    waiting.delete(id);
-    if (error) failed(new Error(error.message));
-    else done(result);
-  };
-  const call = (method, params = {}, sessionId = undefined) =>
-    new Promise((done, failed) => {
-      number += 1;
-      waiting.set(number, { done, failed });
-      socket.send(JSON.stringify({ id: number, method, params, sessionId }));
-    });
+  const { call, lost } = callsOver(socket, (method, params, page) => listeners.get(page)?.(method, params));
 
   return {
     /** A page that shares nothing with the other ones, neither cookies nor what is stored. */
@@ -125,7 +138,7 @@ async function startBrowser(file) {
       t.after(() => {
         for (const tab of tabs) time.closed(tab);
         return call('Target.disposeBrowserContext', { browserContextId });
-      });
+      }, TO_TIDY_UP);
       const openTab = () => newTab(browserContextId, tabs);
       return { ...(await openTab()), openTab }; // openTab: another tab, with the same cookies and the same store
     },
@@ -160,11 +173,11 @@ async function startBrowser(file) {
     await send('Page.addScriptToEvaluateOnNewDocument', { source: MORE_TIME });
     // Otherwise only one page of the browser has the focus.
     await send('Emulation.setFocusEmulationEnabled', { enabled: true });
-    return pageOf(send, problems, { time, shown: () => shown });
+    return pageOf(send, problems, { time, lost, shown: () => shown });
   }
 }
 
-function pageOf(send, problems, { time, shown }) {
+function pageOf(send, problems, { time, lost, shown }) {
   /** Gives the value of an expression in the page. */
   const read = async (expression) => {
     const options = { awaitPromise: true, returnByValue: true, userGesture: true };
@@ -175,6 +188,7 @@ function pageOf(send, problems, { time, shown }) {
   const wait = async (condition, wanted) => {
     const waiting = time.start();
     while (!(await condition())) {
+      if (lost()) throw new Error(`${wanted} ${lost()}`);
       const problem = waiting.problem();
       if (problem) {
         // For example an error, because a request took longer than the page waits.
@@ -286,7 +300,7 @@ export async function browserTests(name, tests, use, { app = 'sia' } = {}) {
   const pages = readPages(join(folder, 'pages'));
   rmSync(folder, { recursive: true });
   const browser = await startBrowser(file);
-  after(browser.close);
+  after(browser.close, TO_TIDY_UP);
   use({ browser, pages });
   // Side by side, because each has a page that shares nothing with the others.
   test(name, { concurrency: 3 }, async (all) => {
