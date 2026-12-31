@@ -110,7 +110,7 @@ async function startBrowser(file) {
   // With its helpers. Windows would leave them running.
   const kill = () =>
     process.platform === 'win32'
-      ? spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore', timeout: 20_000 })
+      ? spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore', timeout: 50_000 })
       : child.kill();
   process.on('exit', kill); // also when a test failed before it could close the browser
   const known = join(folder, 'DevToolsActivePort');
