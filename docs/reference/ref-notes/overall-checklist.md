@@ -161,6 +161,8 @@
 - [ ] Author/audit HTML Mockups + UX specs with **Sally** (`System UX Design` → `Epic UX Design` / `UX Audit`).
 - [ ] **When several pages tell one story, keep all its figures in one file, and let the pages calculate from it:** the 17 early pages of SIA take theirs from `mockups/early/story.js`, and the review found no wrong sum.
 - [ ] **Look at the pictures of every new page yourself, wide and on a phone, also when all measurements are good:** for the early pages of SIA, width, contrast and buttons were fine, but a badge covered a link and text columns were too narrow to read.
+- [ ] **Check that a chart shows its newest value in the narrowest card and on a phone:** in the early pages of RAM the last value was cut off, and only the pictures showed it.
+- [ ] **Click through every guided path and every button in a real browser, not only follow the links:** in the early pages of RAM this found a button that did nothing.
 - [ ] Author capability-scoped BRDs with **Mary** (`Business Requirements Document (BRD)`).
 - [ ] Author overall architecture + per-use-case solution approaches with **Winston** (`Solution Design`, `Architecture Spine`, `Decision Record`, `Epic Technical Design`, `API Design`).
 
