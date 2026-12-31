@@ -1,0 +1,15 @@
+{
+  "data": {
+    "checks": [
+      {
+        "result": "passed",
+        "text": "Sections 5 to 7 are complete."
+      },
+      {
+        "result": "passed",
+        "text": "Every goal has an id of its own."
+      }
+    ],
+    "tried": true
+  }
+}

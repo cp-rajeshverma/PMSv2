@@ -294,7 +294,7 @@ The [stories](../../../03_coding/stories.md#usage-and-the-first-pages-of-ram) fo
 
 | Capability | Brings |
 |---|---|
-| `08_configuration`, models | Measured entries of calls that SIA makes, and the [spending limits](../../../01_mockup/06_usage/02_brd/BRD.md#decided-for-later) |
+| `08_configuration`, models | Measured entries of calls that SIA makes, and the limits. For them this module gets `addMeasured`, `spentIn` and the column `is_call`, see [models](../../08_configuration/01_solution/models.md#counting-and-limit) |
 | `03_activity-log`, step 3 | The history in RAM. Then working sessions follow from the entries here: outcome, beginning and end of each session, of the published runs |
 | `09_discovery` and every later stage | Calls `countAnswer` with its own words |
 | `07_dashboard`, the rest | A tile for usage |

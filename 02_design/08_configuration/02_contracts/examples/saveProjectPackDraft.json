@@ -1,0 +1,105 @@
+{
+  "data": {
+    "id": "house-rules",
+    "version": 1,
+    "revision": "r0.1",
+    "only_project": true,
+    "offered": true,
+    "confirmed": null,
+    "content": {
+      "short_name": "House rules",
+      "name": "Hosting rules of SOFTSMITH",
+      "standard": "Internal rules, 2026",
+      "scope": "This project",
+      "reason": "Agreed with the customer",
+      "for_any_project": true,
+      "domains": [],
+      "data_types": [],
+      "regions": [],
+      "rules": [
+        {
+          "id": "HOST-01",
+          "title": "Place of the data",
+          "text": "The country in which the data is kept is named.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        }
+      ]
+    },
+    "saved": {
+      "at": "2026-12-31T16:00:00Z",
+      "by": "Rajesh V"
+    },
+    "file": null,
+    "projects": [
+      "AI SDLC Pipe Platform"
+    ],
+    "revisions": [
+      {
+        "revision": "r0.1",
+        "saved": {
+          "at": "2026-12-31T16:00:00Z",
+          "by": "Rajesh V"
+        },
+        "has_file": false
+      }
+    ],
+    "draft": {
+      "version": 1,
+      "begun_from": "r0.1",
+      "saved": {
+        "at": "2026-12-31T16:20:00Z",
+        "by": "Rajesh V"
+      },
+      "content": {
+        "short_name": "House rules",
+        "name": "Hosting rules of SOFTSMITH",
+        "standard": "Internal rules, 2026",
+        "scope": "This project",
+        "reason": "Agreed with the customer",
+        "for_any_project": true,
+        "domains": [],
+        "data_types": [],
+        "regions": [],
+        "rules": [
+          {
+            "id": "HOST-01",
+            "title": "Place of the data",
+            "text": "The country in which the data is kept is named.",
+            "stages": [
+              3
+            ],
+            "artifacts": [
+              "design"
+            ]
+          },
+          {
+            "id": "HOST-02",
+            "title": "Backups",
+            "text": "The place of the backups is named.",
+            "stages": [
+              3
+            ],
+            "artifacts": [
+              "design"
+            ]
+          }
+        ]
+      },
+      "mistakes": [],
+      "ends_confirmation": false
+    }
+  },
+  "can": {
+    "change": {
+      "ok": true
+    },
+    "use": {
+      "ok": true
+    }
+  }
+}

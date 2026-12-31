@@ -1,0 +1,9 @@
+{
+  "data": [],
+  "can": {
+    "add": {
+      "ok": false,
+      "why": "Only a project admin adds a pack for this project."
+    }
+  }
+}

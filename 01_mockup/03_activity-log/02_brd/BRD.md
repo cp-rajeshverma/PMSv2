@@ -162,12 +162,15 @@ This list grows with each capability. A capability is finished only when its act
 |---|---|---|
 | Project setup | Create, save, save as revision | – |
 | | Load the token log | – |
+| | Set, change or switch off the monthly limit for calls; exclude or allow a model for the project | – |
+| | Everything about a pack or template that belongs only to this project | – |
 | | Send for approval, withdraw, approve, send back, archive, restore | Status change |
 | Runs | Start, activate, deactivate, publish | Status change |
 | | Delete | – (a run that RAM shows cannot be deleted) |
 | | Publishing failed, set by SIA | – |
 | Stages | Save a chunk, save as revision | – |
 | | Vision: save answers, start a new revision of them, take over those of an earlier run, answer what was missing | – |
+| | Ask a model for a draft or for what is missing | – |
 | | Raise or change an open question | – |
 | | Answer an open question | Status change |
 | | Send for review, approve a document, complete a stage; "Needs regeneration", set by SIA | Status change |
@@ -178,6 +181,8 @@ This list grows with each capability. A capability is finished only when its act
 | | What roles may do changed with a new version, set by SIA | – |
 | | Load the library, set by SIA; import a new version of it | – |
 | | Load the first models, set by SIA; add a model, change a model or its prices | – |
+| | Load the first models with their use, set by SIA; change models and routing | – |
+| | Save a pack or template as a draft, discard it, put it into use, record a confirmation, no longer offer or offer again, add a certified PDF | – |
 | Not an action in SIA | Commit in the repository | Commit |
 | | Period of work in the usage log | Working session |
 
