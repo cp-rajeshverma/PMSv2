@@ -66,7 +66,10 @@ const tests = [
         ['1 run that was not published', '1', '2,269 | All estimated', '$0.03'],
       ]);
       // Stages and the runs that were never published are the lines that add up.
-      assert.deepEqual(await texts('[data-stages] b'), ['0 Initiation & Governance', '1 run that was not published']);
+      assert.deepEqual(await texts('[data-stages] th.group'), [
+        '0 Initiation & Governance',
+        '1 run that was not published',
+      ]);
       assert.ok((await text('#view > p.small')).endsWith(ESTIMATE));
       assert.deepEqual(await texts('.crumb li'), [PIPE, 'Usage']);
       assert.deepEqual(problems, []);

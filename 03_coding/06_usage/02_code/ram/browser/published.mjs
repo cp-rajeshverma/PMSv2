@@ -102,7 +102,7 @@ const heads = (names) => html`<thead><tr>${names.map((name) => html`<th scope="c
 const figures = (sum) => html`<td class="num oneline">${numberOf(sum.entries)}</td>
   <td class="num oneline">${numberOf(sum.tokens)}<br><span class="muted">${shareText(sum)}</span></td>
   <td class="num oneline">${costOfSum(sum)}</td>`;
-const headRow = (name, sum) => html`<tr><td><b>${name}</b></td>${figures(sum)}</tr>`;
+const headRow = (name, sum) => html`<tr><th scope="row" class="group">${name}</th>${figures(sum)}</tr>`;
 const otherRuns = ({ runs, sum }) =>
   headRow(`${numberOf(runs)} ${runs === 1 ? 'run that was' : 'runs that were'} not published`, sum);
 
@@ -112,7 +112,7 @@ const stagesCard = ({ stages, other_runs: others }) => html`<section class="card
     <tbody>${stages.map(
       ({ stage, name, sum, outcomes }) =>
         html`${headRow(`${stage} ${name}`, sum)}${outcomes.map(
-          (one) => html`<tr><td>${one.name ?? NOT_STATED}</td>${figures(one.sum)}</tr>`,
+          (one) => html`<tr><td class="member">${one.name ?? NOT_STATED}</td>${figures(one.sum)}</tr>`,
         )}`,
     )}${others && otherRuns(others)}</tbody></table></div></section>`;
 
