@@ -6,17 +6,25 @@ const TYPES = new Map([
   ['decision', 'Decision'],
 ]);
 
-function checkDeclaration({ action, type }) {
+/** What is not on the activity page (RULE-ACT-22). SIA has the same names, because both use the code of user access. */
+const PEOPLE = 'people';
+const PLATFORM = 'platform';
+
+function checkDeclaration({ action, type, area }) {
   if (type !== undefined && !TYPES.has(type)) throw new Error(`The action ${action} has no type that exists`);
+  if (area !== undefined && ![PEOPLE, PLATFORM].includes(area))
+    throw new Error(`The action ${action} has no area that exists in RAM`);
+  if (type !== undefined && area !== undefined) throw new Error(`The action ${action} has either a type or an area`);
 }
 
 /** The activity log of RAM: what people do in RAM itself. The start makes one and hands it to the modules. */
 export function activityService({ now }) {
-  const actions = actionList({ parts: ['type'], check: checkDeclaration });
+  const actions = actionList({ parts: ['type', 'area'], check: checkDeclaration });
   return {
     /**
-     * Makes the actions of a module known: [{ action, type, fields, needsReason }].
-     * type: gate or decision. Left out for changes to people and roles, which are not on the activity page.
+     * Makes the actions of a module known: [{ action, type, area, fields, needsReason }].
+     * type: gate or decision. Without one the action is not on the activity page: area is then people, also when it is left
+     * out, or platform for what is about RAM itself.
      */
     declare: actions.declare,
     /**
@@ -27,10 +35,13 @@ export function activityService({ now }) {
     write(transaction, entry) {
       const declared = actions.find(entry.action);
       const common = commonColumns(declared, entry, { parts: [], app: 'RAM', now });
-      const { action, type } = declared;
-      if ((type === undefined) !== (common.about_user_id !== null)) {
+      const { action, type, area = PEOPLE } = declared;
+      const isAboutPeople = type === undefined && area === PEOPLE;
+      if (isAboutPeople !== (common.about_user_id !== null)) {
         throw new Error(`RULE-ACT-22 ${action} has either a type or a person whose access changed`);
       }
+      if (area === PLATFORM && entry.project)
+        throw new Error(`The action ${action} is about the platform, not a project`);
       if (type && !entry.project) throw new Error(`The action ${action} needs a project`);
       const { user_name, role, text, reason, item_code } = common;
       const search = searchText([user_name, role, text, reason, TYPES.get(type), item_code]);

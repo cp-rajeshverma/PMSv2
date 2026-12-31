@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path';
 import { buildPages } from './pages.mjs';
 
 const APPS = ['sia', 'ram'];
-const FIRST_PERSON = '00_foundation/02_code/sia/first-person.mjs';
+const FIRST_PERSON = (app) => `00_foundation/02_code/${app}/first-person.mjs`;
 const LIBRARY = '00_foundation/02_code/sia/library.mjs';
 const TOKEN_LOG = '00_foundation/02_code/sia/token-log.mjs';
 const START = (app) => `00_foundation/02_code/${app}/start.mjs`;
@@ -45,10 +45,9 @@ export function build({ coding, app, number, files, dist = join(coding, 'dist'),
     engines,
     scripts: {
       start: `node ${START(app)}`,
-      // RAM gets the first one with its sign-in. It has no library, and only what SIA published of the usage.
-      ...(app === 'sia'
-        ? { 'first-person': `node ${FIRST_PERSON}`, library: `node ${LIBRARY}`, 'token-log': `node ${TOKEN_LOG}` }
-        : {}),
+      'first-person': `node ${FIRST_PERSON(app)}`,
+      // RAM has no library, and only what SIA published of the usage.
+      ...(app === 'sia' ? { library: `node ${LIBRARY}`, 'token-log': `node ${TOKEN_LOG}` } : {}),
     },
   };
   writeJson(join(unfinished, 'package.json'), description);

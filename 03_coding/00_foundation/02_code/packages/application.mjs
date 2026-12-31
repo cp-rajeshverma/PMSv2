@@ -21,9 +21,10 @@ const SETTINGS = {
   DATABASE_FILE: { read: absolutePath },
   BACKUP_DIR: { read: absolutePath },
   EXCHANGE_DIR: { read: absolutePath },
+  OWN_COMPANY: { read: shortName },
 };
 // RAM reads only what SIA publishes, so it has no workspace.
-const MORE_SETTINGS = { sia: { WORKSPACE_DIR: { read: absolutePath }, OWN_COMPANY: { read: shortName } }, ram: {} };
+const MORE_SETTINGS = { sia: { WORKSPACE_DIR: { read: absolutePath } }, ram: {} };
 const TIME_FOR_FOLDERS = 5000; // milliseconds
 const SECONDS_TO_STOP = 10;
 const CRASH = 'crash';
@@ -35,7 +36,8 @@ const CODE = resolve(import.meta.dirname, '../../..');
  * connect({ database, now, log, settings, folders, exchange, jobs }): makes the modules of this application, which declare
  * their kinds of job, and gives
  * { check, features, apis } for the server, { removeOld, lostRows } for the start and the nightly job, see nightlyBackup,
- * and { pages }: the folder with its pages.
+ * { pages }: the folder with its pages, and { begin }: called when the server listens. It gives a function that ends what
+ * began and can be waited for.
  */
 export async function runApplication(app, connect = () => ({})) {
   const now = () => new Date();
@@ -50,6 +52,7 @@ export async function runApplication(app, connect = () => ({})) {
   let database;
   let server;
   let jobs;
+  let end = async () => {};
   try {
     const build = buildNumber();
     database = await openDatabaseOf(app, settings, { now, log });
@@ -58,7 +61,7 @@ export async function runApplication(app, connect = () => ({})) {
     const { DATABASE_FILE: databaseFile, BACKUP_DIR: backupFolder } = settings;
     jobs = createJobs({ database, now, log });
     const modules = connect({ database, now, log, settings, folders, exchange, jobs });
-    const { removeOld = () => {}, lostRows, pages: folder, ...routes } = modules;
+    const { removeOld = () => {}, lostRows, pages: folder, begin, ...routes } = modules;
     const pages = folder && readPages(folder);
     if (folder && !pages) log.warn('server', 'pages_missing');
     const ofModules = { removeOld, lostRows };
@@ -77,6 +80,7 @@ export async function runApplication(app, connect = () => ({})) {
     const address = await server.listen({ port: settings.PORT, host: settings.HOST });
     log.info('server', 'started', { app, build, address });
     jobs.open();
+    end = begin?.() ?? end;
   } catch (error) {
     log.error('server', 'start_failed', { error: error.message });
     process.exitCode = 1;
@@ -86,7 +90,14 @@ export async function runApplication(app, connect = () => ({})) {
   onStopRequest(async (reason) => {
     log.info('server', 'stopping', { reason });
     const seconds = SECONDS_TO_STOP;
-    await Promise.all([stopServer(server, { log, seconds }), jobs.close({ seconds, crashed: reason === CRASH })]);
+    // A folder on another computer can keep it waiting. The database is closed then, so nothing half is saved.
+    const ended = () =>
+      withLimit(end, seconds * 1000)().catch(({ message }) => log.warn('server', 'not_ended', { error: message }));
+    await Promise.all([
+      stopServer(server, { log, seconds }),
+      jobs.close({ seconds, crashed: reason === CRASH }),
+      ended(),
+    ]);
     database.close();
     log.info('server', 'stopped');
   });

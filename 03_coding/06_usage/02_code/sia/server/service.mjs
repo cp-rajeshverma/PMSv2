@@ -1,6 +1,6 @@
 // What the work with AI models used, and what that costs at list price. Every rule about it is in this folder (ADR-010).
 // Other modules use only this file. Modules that are built earlier get its functions from the start (S01-4).
-import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
+import { costCheck } from '../../packages/server/rights.mjs';
 import contract from './contract.json' with { type: 'json' };
 import { counting } from './count.mjs';
 import { featuresOf } from './features.mjs';
@@ -14,12 +14,7 @@ import * as store from './store.mjs';
 export function usageService({ database, now, activity, access, projects, runs, newMark }) {
   activity.declare([...MODEL_ACTIONS, ...LOAD_ACTIONS]);
   access.declareFeatures(featuresOf(access.rolesInProject));
-  /** RULE-USE-19: beside the feature, in every function that a route asks. Without a project a role in any of them counts. */
-  const requireCost = (person, project) => {
-    if (access.seesCost(person.id, project)) return;
-    const text = 'Tokens and cost are shown only to people of the company that runs this platform.';
-    throw new Refusal(403, 'not_allowed', text);
-  };
+  const requireCost = costCheck(access);
   projects.onCustomerChange((transaction, { project }) => {
     store.changeOrganization(transaction, { project: project.id, org: project.org_id }); // RULE-USE-07
   });

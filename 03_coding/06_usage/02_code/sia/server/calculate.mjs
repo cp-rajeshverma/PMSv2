@@ -1,8 +1,7 @@
-// Tokens and money (RULE-USE-08, 13, 14, 17). Pure functions, with whole numbers only: a decimal number of JavaScript is
+// Tokens and money (RULE-USE-08, 13, 14). Pure functions, with whole numbers only: a decimal number of JavaScript is
 // not exact. Money is in whole millionths of a US dollar, and a price is for a million tokens.
 
 const MILLION = 1_000_000n;
-const CENT = 10_000;
 
 /** RULE-USE-08: rounded up. perTen: the characters in ten tokens. */
 export const tokensOf = (characters, perTen) =>
@@ -19,16 +18,6 @@ export const costOf = ({ input, output }, price) => {
   const exact = BigInt(input) * BigInt(price.input) + BigInt(output) * BigInt(price.output);
   return Number((exact + MILLION / 2n) / MILLION);
 };
-
-/** RULE-USE-17: $1,234.56, or "less than $0.01". */
-export function moneyText(amount) {
-  if (amount > 0 && amount < CENT) return 'less than $0.01';
-  const cents = (BigInt(amount) + BigInt(CENT / 2)) / BigInt(CENT);
-  const rest = String(cents % 100n).padStart(2, '0');
-  return `$${(cents / 100n).toLocaleString('en-US')}.${rest}`;
-}
-/** As in the contract. */
-export const costOrNone = (amount) => (amount === null ? null : { amount, text: moneyText(amount) });
 
 /** A price as people type it: "0.125" is 125000. The contract has checked the form. */
 export function amountOf(text) {

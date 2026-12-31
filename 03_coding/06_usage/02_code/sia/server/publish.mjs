@@ -1,7 +1,7 @@
 // The usage of a project in the file for RAM (RULE-USE-21, BR-USE-14). It names no person (RULE-USE-20).
+import { runCode } from '../../packages/server/run-code.mjs';
 import { modelName } from './models.mjs';
 import schema from './published-usage.schema.json' with { type: 'json' };
-import { runCode } from './read.mjs';
 import * as store from './store.mjs';
 
 const nothing = () => ({ entries: 0, tokens: 0, cost: 0, without_price: 0 });

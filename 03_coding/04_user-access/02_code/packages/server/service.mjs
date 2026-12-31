@@ -120,4 +120,4 @@ function notAllowed(needed, held, project) {
   return refuse(`This needs ${role}. ${isAdmin ? 'Another admin can give it to you.' : 'Ask a project admin.'}`);
 }
 
-export { readPerson } from './first-person.mjs';
+export { firstPersonCommand } from './first-person-command.mjs';

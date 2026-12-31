@@ -4,9 +4,9 @@ import { html } from '../../../../00_foundation/02_code/packages/browser/html.mj
 import { loadPage } from '../../../../00_foundation/02_code/packages/browser/load.mjs';
 import { say } from '../../../../00_foundation/02_code/packages/browser/message.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
+import { notShown, numberOf } from '../../packages/browser/words.mjs';
 import { editModel, nameOf } from './price-form.mjs';
 import { RATES } from './price-values.mjs';
-import { notShown, numberOf } from './words.mjs';
 
 const PAGE = { title: 'Model prices', crumbs: ['Configuration', 'Model prices'] };
 

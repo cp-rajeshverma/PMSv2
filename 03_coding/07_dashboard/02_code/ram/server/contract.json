@@ -1,0 +1,49 @@
+{
+  "source": "02_design/07_dashboard/02_contracts/api.yaml",
+  "operations": {
+    "listShownProjects": {
+      "method": "GET",
+      "address": "/api/v1/projects",
+      "feature": "overview.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "readOverview": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/overview",
+      "feature": "overview.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    }
+  }
+}

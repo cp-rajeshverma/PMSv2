@@ -2,8 +2,17 @@
 import { ask } from '../../../../00_foundation/02_code/packages/browser/api.mjs';
 import { html } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
 import { loadPage } from '../../../../00_foundation/02_code/packages/browser/load.mjs';
+import {
+  costOfSum,
+  entriesTile,
+  LIST_PRICE,
+  notShown,
+  numberOf,
+  shareText,
+  TITLE,
+  tilesOf,
+} from '../../packages/browser/words.mjs';
 import { scopeButtons, startScope, usageHome } from './places.mjs';
-import { costOfSum, LIST_PRICE, notShown, numberOf, shareText, TITLE, tilesOf } from './words.mjs';
 
 const pageOf = () => ({
   title: 'Usage of all projects',
@@ -33,7 +42,7 @@ const onlyAdmins = (message) => ({
 const openedPage = ({ data, sum }) => ({
   ...pageOf(),
   intro: `One line for each project with usage, for its customer. ${LIST_PRICE}`,
-  content: html`${scopeButtons(true, { isAll: true })}${data.length === 0 ? NOTHING : html`${tilesOf(sum, projectsText(data.length))}${tableOf(data)}`}`,
+  content: html`${scopeButtons(true, { isAll: true })}${data.length === 0 ? NOTHING : html`${tilesOf(sum, entriesTile(sum, projectsText(data.length)))}${tableOf(data)}`}`,
   after: startScope,
 });
 const projectsText = (count) => `${numberOf(count)} ${count === 1 ? 'project' : 'projects'}`;

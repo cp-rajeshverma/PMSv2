@@ -1,9 +1,19 @@
 // What the pages about usage say, without a browser: times, shares, the filters in the address, and the fields of a price.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import {
+  costOf,
+  costOfSum,
+  entriesText,
+  entriesTile,
+  periodOf,
+  shareText,
+  tilesOf,
+} from '../02_code/packages/browser/words.mjs';
 import { filtersFrom, filtersOf, filtersText, isFiltered } from '../02_code/sia/browser/filters.mjs';
 import { differing, fieldsFrom, priceFrom, valuesOf } from '../02_code/sia/browser/price-values.mjs';
-import { costOf, costOfSum, entriesText, periodOf, shareText, tilesOf } from '../02_code/sia/browser/words.mjs';
+
+const tilesBelow = (sum, below) => String(tilesOf(sum, entriesTile(sum, below)));
 
 const NOW = new Date(2026, 11, 30, 12);
 const at = (day, hour, minute) => new Date(2026, 11, day, hour, minute).toISOString();
@@ -25,7 +35,7 @@ test('RULE-USE-16: without a price a cost is "No price" and never 0, and a sum s
   assert.match(String(costOfSum(sum())), /^\$0\.06<br>.*1 entry has no price/);
   assert.match(String(costOfSum(sum({ without_price: 2 }))), /2 entries have no price/);
   assert.doesNotMatch(String(costOfSum(sum({ cost: null }))), /entry has/); // "No price" says it already
-  const tiles = String(tilesOf(sum({ cost: null, cost_estimated: null, without_price: 3 }), ''));
+  const tiles = tilesBelow(sum({ cost: null, cost_estimated: null, without_price: 3 }), '');
   assert.match(tiles, /No price.*3 entries have no price/);
   assert.doesNotMatch(tiles, /\$|null/);
 });
@@ -33,12 +43,12 @@ test('RULE-USE-16: without a price a cost is "No price" and never 0, and a sum s
 test('RULE-USE-17: the page shows the text of the server and rounds nothing itself', () => {
   assert.equal(costOf({ amount: 1, text: 'less than $0.01' }), 'less than $0.01');
   assert.equal(costOf({ amount: 999999999, text: 'as the server says' }), 'as the server says');
-  assert.match(String(tilesOf(sum({ cost: { amount: 1, text: 'said' } }), '')), /said/);
+  assert.match(tilesBelow(sum({ cost: { amount: 1, text: 'said' } }), ''), /said/);
 });
 
 test('BR-USE-06: without any entry the tiles have no price and no share, because there is nothing to price', () => {
   const none = sum({ entries: 0, tokens: 0, tokens_estimated: 0, cost: null, cost_estimated: null, without_price: 0 });
-  assert.doesNotMatch(String(tilesOf(none, 'With these filters')), /No price|measured|estimated|\$/);
+  assert.doesNotMatch(tilesBelow(none, 'With these filters'), /No price|measured|estimated|\$/);
 });
 
 test('an entry shows its day once, a second one only when it ends on another day', () => {
