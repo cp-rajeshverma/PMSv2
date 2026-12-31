@@ -1,0 +1,377 @@
+openapi: 3.1.0
+x-only: sia
+info:
+  title: SIA, models and calls
+  version: 0.1.0
+  description: >-
+    Contract of the capability 08_configuration, part models. Answers have `data` and `can`. An example of every answer is in
+    `examples/`. Every route needs a signed-in person. A project or run that this person may not see answers 404.
+    No answer ever has a key or a part of one (RULE-CFG-26). Amounts are null for a person who may not see cost (RULE-CFG-43).
+servers:
+  - url: /api/v1
+security:
+  - session: []
+paths:
+  /model-configuration:
+    get:
+      operationId: readModelConfiguration
+      summary: Models with their use, and the rules
+      x-feature: model.configure
+      parameters:
+        - { name: revision, in: query, description: 'An earlier one. Without it the current one', schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Revision' } }
+      responses:
+        '200': { $ref: '#/components/responses/Configuration' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      operationId: saveModelConfiguration
+      summary: Save models and rules together
+      x-feature: model.configure
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SaveConfiguration' } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Configuration' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /model-configuration/try:
+    post:
+      operationId: tryPrompt
+      summary: Which model a prompt would get with these rules, also when they are not saved. Sends and saves nothing
+      x-feature: model.configure
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TryPrompt' } } } }
+      responses:
+        '200': { description: The rule and the order, content: { application/json: { schema: { $ref: '#/components/schemas/TriedAnswer' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /model-configuration/check-key:
+    post:
+      operationId: checkKey
+      summary: Asks the provider whether it accepts the key and has the model. Nothing of a project is sent
+      x-feature: model.configure
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CheckKey' } } } }
+      responses:
+        '200': { description: What the provider says, content: { application/json: { schema: { $ref: '#/components/schemas/CheckedKey' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /calls:
+    get:
+      operationId: listProjectCalls
+      summary: Limit and use of this month for every approved project
+      x-feature: model.limit
+      responses:
+        '200': { description: 'By customer and title', content: { application/json: { schema: { $ref: '#/components/schemas/ProjectsAnswer' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+  /projects/{code}/calls:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+    get:
+      operationId: readProjectCalls
+      summary: Limit, use and allowed models of a project
+      x-feature: run.read
+      responses:
+        '200': { $ref: '#/components/responses/Project' }
+        '404': { $ref: '#/components/responses/Error' }
+  /projects/{code}/calls/limit:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+    put:
+      operationId: saveLimit
+      summary: Set, change or switch off the monthly limit
+      x-feature: model.limit
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SaveLimit' } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Project' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /projects/{code}/calls/models:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+    put:
+      operationId: saveAllowedModels
+      summary: Exclude models for this project, or allow them again
+      x-feature: model.allow
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SaveAllowedModels' } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Project' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /projects/{code}/runs/{run}/calls:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+      - { $ref: '#/components/parameters/Run' }
+    get:
+      operationId: readCallChoice
+      summary: What would happen with one prompt now, and the own call for it that is there already
+      x-feature: run.read
+      parameters:
+        - { name: prompt, in: query, required: true, schema: { $ref: '#/components/schemas/PromptName' } }
+      responses:
+        '200': { description: The model and the own call, content: { application/json: { schema: { $ref: '#/components/schemas/ChoiceAnswer' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: startCall
+      summary: Send one prompt. SIA makes it from what is saved now. Answers at once, the model writes in the background
+      x-feature: model.call
+      parameters:
+        - { $ref: '#/components/parameters/RequestKey' }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/StartCall' } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Call' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /projects/{code}/calls/{call}:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+      - { name: call, in: path, required: true, schema: { $ref: '#/components/schemas/CallCode' } }
+    get:
+      operationId: readCall
+      summary: The state of an own call, and its answer. Of somebody else 404. A page that waits sends `Unattended`
+      x-feature: model.call
+      responses:
+        '200': { $ref: '#/components/responses/Call' }
+        '404': { $ref: '#/components/responses/Error' }
+    delete:
+      operationId: discardCall
+      summary: Remove the answer of an own call. One that waits or runs is stopped
+      x-feature: model.call
+      responses:
+        '200': { description: It is gone, content: { application/json: { schema: { type: object, additionalProperties: false, required: [data], properties: { data: { type: object, additionalProperties: false, required: [call, stopped], properties: { call: { $ref: '#/components/schemas/CallCode' }, stopped: { type: boolean, description: 'It was still running. What it did until then can cost something' } } } } } } } }
+        '404': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: __Host-sia_session }
+  parameters:
+    Code: { name: code, in: path, required: true, schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' } }
+    Run: { name: run, in: path, required: true, schema: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/RunCode' } }
+    RequestKey: { $ref: '../../04_user-access/02_contracts/api.yaml#/components/parameters/RequestKey' }
+  responses:
+    Configuration: { description: Models and rules, content: { application/json: { schema: { $ref: '#/components/schemas/ConfigurationAnswer' } } } }
+    Project: { description: The project as it is now, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectAnswer' } } } }
+    Call: { description: The call as it is now, content: { application/json: { schema: { $ref: '#/components/schemas/CallAnswer' } } } }
+    Error: { description: 'What is wrong, in plain words', content: { application/json: { schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Error' } } } }
+  schemas:
+    Allowed: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
+    Time: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
+    CostOrNone: { $ref: '../../06_usage/02_contracts/common.yaml#/components/schemas/CostOrNone' }
+    ModelCode: { $ref: '../../06_usage/02_contracts/api-sia.yaml#/components/schemas/ModelCode' }
+    Stage: { $ref: '../../06_usage/02_contracts/common.yaml#/components/schemas/Stage' }
+    Id: { type: string, pattern: '^[a-z0-9][a-z0-9-]{0,39}$', description: 'Of a model with its use: drafting. Made by SIA, never changes' }
+    KeyName: { type: string, pattern: '^SIA_KEY_[A-Z0-9_]{1,40}$', x-text: 'Enter a name that begins with SIA_KEY_, in capital letters. Never enter the key itself.' }
+    Kind: { enum: [questions, draft], description: 'Questions: what is missing. Draft: the text of a chunk' }
+    PromptName: { type: string, pattern: '^[a-z][a-z-]{1,30}/[A-Za-z0-9-]{1,20}$', description: 'Stage and prompt: vision/B, vision/missing' }
+    CallCode: { type: string, pattern: '^CALL-[0-9]{4,}$' }
+    Characters: { type: integer, minimum: 1, maximum: 4000000, x-text: 'Enter a whole number of characters, for example 400000.' }
+    ModelInUse:
+      type: object
+      additionalProperties: false
+      required: [id, name, model, use, effort, largest_prompt, longest_answer, key_name, data_note, offered]
+      properties:
+        id: { anyOf: [{ $ref: '#/components/schemas/Id' }, { type: 'null' }], description: 'Null: a new one' }
+        name: { type: string, minLength: 1, maxLength: 60, x-text: 'Enter a name with up to 60 characters.' }
+        model: { $ref: '#/components/schemas/ModelCode' }
+        use: { type: string, maxLength: 200, description: What it is for }
+        effort: { enum: [low, medium, high], description: How thorough the model works }
+        largest_prompt: { $ref: '#/components/schemas/Characters' }
+        longest_answer: { type: integer, minimum: 1000, maximum: 64000, x-text: 'Enter a whole number from 1,000 to 64,000.', description: 'Tokens, with what the model thinks' }
+        key_name: { $ref: '#/components/schemas/KeyName' }
+        data_note: { type: string, maxLength: 200, description: What the provider does with the data. People read it before a call }
+        offered: { type: boolean }
+    Rule:
+      type: object
+      additionalProperties: false
+      description: The first rule that fits counts. Null means any
+      required: [kind, stage, chunk, smallest, largest, use]
+      properties:
+        kind: { anyOf: [{ $ref: '#/components/schemas/Kind' }, { type: 'null' }] }
+        stage: { anyOf: [{ $ref: '#/components/schemas/Stage' }, { type: 'null' }] }
+        chunk: { anyOf: [{ type: string, pattern: '^[A-Z0-9-]{1,20}$' }, { type: 'null' }] }
+        smallest: { anyOf: [{ $ref: '#/components/schemas/Characters' }, { type: 'null' }], x-text: 'Enter a whole number of characters, or leave the field empty.' }
+        largest: { anyOf: [{ $ref: '#/components/schemas/Characters' }, { type: 'null' }], x-text: 'Enter a whole number of characters, or leave the field empty.' }
+        use: { type: array, minItems: 1, maxItems: 5, uniqueItems: true, items: { type: string, minLength: 1, maxLength: 60 }, description: 'Ids of models in their order. For one without an id yet, its name' }
+    Content:
+      type: object
+      additionalProperties: false
+      required: [models, rules]
+      properties:
+        models: { type: array, minItems: 1, maxItems: 20, items: { $ref: '#/components/schemas/ModelInUse' } }
+        rules: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/Rule' } }
+    SaveConfiguration:
+      type: object
+      additionalProperties: false
+      required: [version, as_revision, content]
+      properties:
+        version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }
+        as_revision: { type: boolean, description: 'False: "Save". A revision that was used starts the next one in any case' }
+        content: { $ref: '#/components/schemas/Content' }
+    ConfigurationAnswer:
+      type: object
+      additionalProperties: false
+      required: [data, can]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [revision, version, locked, saved, revisions, content, states, warnings, choices]
+          properties:
+            revision: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Revision' }
+            version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }
+            locked: { type: boolean, description: 'It was used for a call, so the next save starts a new one' }
+            saved: { $ref: '#/components/schemas/Saved' }
+            revisions: { type: array, description: The newest first, items: { type: object, additionalProperties: false, required: [revision, saved], properties: { revision: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Revision' }, saved: { $ref: '#/components/schemas/Saved' } } } }
+            content: { $ref: '#/components/schemas/Content' }
+            states:
+              type: array
+              description: One for each model, in the same order
+              items:
+                type: object
+                additionalProperties: false
+                required: [id, model_name, provider, key, can_be_called]
+                properties:
+                  id: { $ref: '#/components/schemas/Id' }
+                  model_name: { type: string, description: Claude Opus 5.6 }
+                  provider: { type: string }
+                  key: { enum: [set, not_set, not_accepted], description: 'Never more than this' }
+                  can_be_called: { $ref: '#/components/schemas/Allowed' }
+            warnings: { type: array, items: { type: string }, description: For example a rule that is never reached }
+            choices:
+              type: object
+              additionalProperties: false
+              required: [models, stages]
+              properties:
+                models: { type: array, items: { type: object, additionalProperties: false, required: [model, name, provider, has_price], properties: { model: { $ref: '#/components/schemas/ModelCode' }, name: { type: string }, provider: { type: string }, has_price: { type: boolean } } } }
+                stages: { type: array, description: Stages that have prompts, items: { type: object, additionalProperties: false, required: [stage, name, chunks], properties: { stage: { $ref: '#/components/schemas/Stage' }, name: { type: string }, chunks: { type: array, items: { type: string } } } } }
+        can: { type: object, additionalProperties: false, required: [save], properties: { save: { $ref: '#/components/schemas/Allowed' } } }
+    Saved: { type: object, additionalProperties: false, required: [at, by], properties: { at: { $ref: '#/components/schemas/Time' }, by: { type: [string, 'null'], description: 'Null: it came with SIA' } } }
+    TryPrompt:
+      type: object
+      additionalProperties: false
+      required: [content, kind, stage, chunk, characters, project]
+      properties:
+        content: { $ref: '#/components/schemas/Content' }
+        kind: { $ref: '#/components/schemas/Kind' }
+        stage: { $ref: '#/components/schemas/Stage' }
+        chunk: { type: [string, 'null'], maxLength: 20 }
+        characters: { $ref: '#/components/schemas/Characters' }
+        project: { anyOf: [{ $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' }, { type: 'null' }], description: 'With one, its excluded models are skipped' }
+    Step:
+      type: object
+      additionalProperties: false
+      required: [name, model_name, provider, state, why]
+      properties:
+        name: { type: string }
+        model_name: { type: string }
+        provider: { type: string }
+        state: { enum: [use, next, skipped] }
+        why: { type: [string, 'null'], description: Only for one that is skipped }
+    TriedAnswer:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data: { type: object, additionalProperties: false, required: [rule, order], properties: { rule: { type: [integer, 'null'], minimum: 1, description: 'Its place from the top. Null: no rule fits' }, order: { type: array, maxItems: 5, items: { $ref: '#/components/schemas/Step' }, description: Copy and paste always comes after them } } }
+    CheckKey: { type: object, additionalProperties: false, required: [key_name, model], properties: { key_name: { $ref: '#/components/schemas/KeyName' }, model: { $ref: '#/components/schemas/ModelCode' } } }
+    CheckedKey:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data: { type: object, additionalProperties: false, required: [result, text], properties: { result: { enum: [works, not_set, not_accepted, no_model, no_answer] }, text: { type: string } } }
+    CallState: { enum: [off, on, warning, reached], description: 'Off: no limit. Warning: from 80% on, only for people who may see cost' }
+    Limit: { type: [integer, 'null'], minimum: 1, maximum: 100000, x-text: 'Enter a whole number from 1 to 100,000, or leave the field empty.', description: US dollars in a month }
+    ProjectAnswer:
+      type: object
+      additionalProperties: false
+      required: [data, can]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [project, version, month, state, limit, limit_set, spent, held, models]
+          properties:
+            project: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' }
+            version: { type: integer, minimum: 0, description: '0: nothing was saved yet' }
+            month: { type: string, pattern: '^\d{4}-\d\d$' }
+            state: { $ref: '#/components/schemas/CallState' }
+            limit: { $ref: '#/components/schemas/Limit' }
+            limit_set: { anyOf: [{ $ref: '#/components/schemas/Saved' }, { type: 'null' }] }
+            spent: { $ref: '#/components/schemas/CostOrNone' }
+            held: { $ref: '#/components/schemas/CostOrNone', description: Set aside for running calls and after broken connections }
+            models:
+              type: array
+              description: Every model that a rule can use or that the project excludes
+              items: { type: object, additionalProperties: false, required: [model, name, provider, data_note, allowed], properties: { model: { $ref: '#/components/schemas/ModelCode' }, name: { type: string }, provider: { type: string }, data_note: { type: string }, allowed: { type: boolean } } }
+        can: { type: object, additionalProperties: false, required: [limit, models], properties: { limit: { $ref: '#/components/schemas/Allowed' }, models: { $ref: '#/components/schemas/Allowed' } } }
+    SaveLimit: { type: object, additionalProperties: false, required: [version, limit], properties: { version: { type: integer, minimum: 0 }, limit: { $ref: '#/components/schemas/Limit' } } }
+    SaveAllowedModels: { type: object, additionalProperties: false, required: [version, excluded], properties: { version: { type: integer, minimum: 0 }, excluded: { type: array, maxItems: 50, uniqueItems: true, items: { $ref: '#/components/schemas/ModelCode' } } } }
+    ProjectsAnswer:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [project, title, customer, version, state, limit, spent, held]
+            properties:
+              project: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' }
+              title: { type: string }
+              customer: { type: [string, 'null'] }
+              version: { type: integer, minimum: 0 }
+              state: { $ref: '#/components/schemas/CallState' }
+              limit: { $ref: '#/components/schemas/Limit' }
+              spent: { $ref: '#/components/schemas/CostOrNone' }
+              held: { $ref: '#/components/schemas/CostOrNone' }
+    StartCall: { type: object, additionalProperties: false, required: [prompt, model, trial], properties: { prompt: { $ref: '#/components/schemas/PromptName' }, model: { $ref: '#/components/schemas/ModelCode', description: 'The one that the page named. When another one would be asked first now: 409 other_receiver' }, trial: { anyOf: [{ $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }, { type: 'null' }], description: 'Only to try a template: the version of its draft' } } }
+    Receiver: { type: object, additionalProperties: false, required: [model, model_name, provider, data_note], properties: { model: { $ref: '#/components/schemas/ModelCode' }, model_name: { type: string }, provider: { type: string }, data_note: { type: string } } }
+    ChoiceAnswer:
+      type: object
+      additionalProperties: false
+      required: [data, can]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [suggested, receiver, then, highest_cost, call, other_call]
+          properties:
+            suggested: { type: [string, 'null'], description: 'For copy and paste: Claude Opus 5.6' }
+            receiver: { anyOf: [{ $ref: '#/components/schemas/Receiver' }, { type: 'null' }], description: 'Null: no model can be called' }
+            then: { type: array, maxItems: 4, items: { $ref: '#/components/schemas/Receiver' }, description: Who gets the prompt when the first one does not answer }
+            highest_cost: { $ref: '#/components/schemas/CostOrNone', description: Of the first one }
+            call: { anyOf: [{ $ref: '#/components/schemas/Call' }, { type: 'null' }], description: The own call for this prompt }
+            other_call: { anyOf: [{ type: object, additionalProperties: false, required: [call, prompt, run], properties: { call: { $ref: '#/components/schemas/CallCode' }, prompt: { $ref: '#/components/schemas/PromptName' }, run: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/RunCode' } } }, { type: 'null' }], description: An own call for another prompt that waits or runs }
+        can: { type: object, additionalProperties: false, required: [call], properties: { call: { $ref: '#/components/schemas/Allowed' } } }
+    Call:
+      type: object
+      additionalProperties: false
+      required: [call, prompt, status, models, text, answer, made_from, started, ended, kept_until]
+      properties:
+        call: { $ref: '#/components/schemas/CallCode' }
+        prompt: { $ref: '#/components/schemas/PromptName' }
+        status: { enum: [waiting, running, done, failed] }
+        models:
+          type: array
+          maxItems: 5
+          description: The models of the rule in their order, and what happened
+          items: { type: object, additionalProperties: false, required: [model_name, provider, state, text], properties: { model_name: { type: string }, provider: { type: string }, state: { enum: [waiting, writing, answered, no_answer, declined, broken, too_long, not_possible, skipped] }, text: { type: string, description: 'For people: "It was overloaded, also at two more attempts."' } } }
+        text: { type: string, description: 'One sentence about the whole call' }
+        answer: { type: [string, 'null'], description: 'The whole answer, only when done' }
+        made_from: { type: object, description: 'What the prompt was made from, as the stage gave it. It goes back with the answer' }
+        started: { $ref: '#/components/schemas/Time' }
+        ended: { anyOf: [{ $ref: '#/components/schemas/Time' }, { type: 'null' }] }
+        kept_until: { anyOf: [{ $ref: '#/components/schemas/Time' }, { type: 'null' }], description: 7 days after the end }
+    CallAnswer: { type: object, additionalProperties: false, required: [data], properties: { data: { $ref: '#/components/schemas/Call' } } }

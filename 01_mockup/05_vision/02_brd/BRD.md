@@ -235,7 +235,7 @@ It also left the first documents outside of tests, and the link from a chunk car
 
 | No. | Question | Used for now | Owner | Blocks |
 |---|---|---|---|---|
-| 1 | How does a team without its own API key get answers from a model inside SIA? Signing in with a subscription depends on what each provider allows | Copy and paste, which works with every subscription. API key later | Rajesh Verma | The models part of `08_configuration` |
+| 1 | How does a team without its own API key get answers from a model inside SIA? | Answered on 31 December 2026: one key of the platform for all projects, with a monthly limit for each, see [configuration](../../08_configuration/02_brd/BRD.md#business-rules). Signing in with a subscription is not planned | Rajesh Verma | Nothing |
 | 2 | Who reads the questions once as a person without technical knowledge, before the first customer does? | Rajesh Verma, in the key flow | Rajesh Verma | The first use by a customer |
 
 ## Approval

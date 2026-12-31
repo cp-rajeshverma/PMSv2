@@ -123,6 +123,6 @@ The following is missing or only hinted at:
 
 ## Not drawn yet
 
-Templates, compliance packs, models and routing, and rubrics and metrics are designed in `08_configuration`. Their pages in the mockup say "Not designed yet" until then.
+Templates, compliance packs, models and routing are designed in [`08_configuration`](../08_configuration/01_ux/EXPERIENCE.md). Rubrics and metrics come with `15_quality` and `16_metrics`. Their page says "Not designed yet" until then.
 
 In RAM every page is drawn. DSH-16, the dashboard as one offline file, is planned for later.

@@ -6,7 +6,8 @@
   const RAM = { name: 'RAM', url: '../ram/index.html' };
   const SAMPLE = 'AI SDLC Pipe Platform';
   let project = SAMPLE;
-  const asAdmin = st => st === 'As platform admin';
+  /* States that only pages of a platform admin have */
+  const asAdmin = st => ['As platform admin', 'No key', 'Key not accepted', 'Draft with a mistake', 'File too large'].includes(st);
   const asInitiator = st => st === 'As initiator';
   const asMember = st => st === 'As team member';
   const noProject = st => st === 'No approved project' || asInitiator(st);
@@ -30,7 +31,7 @@
   ];
   const WORK = [['#/runs', 'Runs', '02_run'], ['#/review', 'Section review', '10_review'], ['#/activity', 'Activity', '03_activity-log'], ['#/usage', 'Usage', '06_usage']];
   const PROJECT = [['#/setup', 'Project setup', '01_project']];
-  const PLATFORM = [['#/prices', 'Model prices', '06_usage'], ['#/templates', 'Templates', '08_configuration'], ['#/packs', 'Compliance packs', '08_configuration'], ['#/models', 'Models and routing', '08_configuration'], ['#/library', 'Rubrics and metrics', '08_configuration'], ['#/access', 'People and roles', '04_user-access']];
+  const PLATFORM = [['#/calls', 'Calls by SIA', '08_configuration'], ['#/prices', 'Model prices', '06_usage'], ['#/templates', 'Templates', '08_configuration'], ['#/packs', 'Compliance packs', '08_configuration'], ['#/models', 'Models and routing', '08_configuration'], ['#/library', 'Rubrics and metrics', '15_quality'], ['#/access', 'People and roles', '04_user-access']];
   const SCREENS = {};
   for (const [href, label, cap] of [...WORK, ...PROJECT, ...PLATFORM, ...STAGES.flatMap(s => s[2])]) SCREENS[href.slice(1)] = { label, cap };
 
@@ -91,7 +92,7 @@
         <div class="row" style="margin-bottom:12px"><span class="tag num">18,400 characters</span><span class="tag">Suggested model: Drafting, large</span><span class="tag">Compliance packs: DPDP, ISO 27001</span></div>
         <details><summary>Read the prompt</summary><p class="small muted" style="margin-top:8px">The filled-in prompt appears here: project, confirmed items for Project setup, journey UJ-01, the BRD template section and the compliance rules.</p></details></section>
       <section class="card"><h2>2. Answer</h2>
-        <div class="row" style="margin-bottom:12px"><span class="seg" role="group" aria-label="How to get the answer"><button data-mode="manual" aria-pressed="${mode === 'manual'}">Copy and paste</button><button data-mode="api" aria-pressed="${mode === 'api'}">API key</button></span></div>
+        <div class="row" style="margin-bottom:12px"><span class="seg" role="group" aria-label="How to get the answer"><button data-mode="manual" aria-pressed="${mode === 'manual'}">Copy and paste</button><button data-mode="api" aria-pressed="${mode === 'api'}">SIA asks a model</button></span></div>
         ${mode === 'manual' ? `<div class="row" style="margin-bottom:12px"><button id="copy">Copy prompt</button><span class="muted small">Run it in the assistant of your choice, then paste the whole answer here.</span></div>
         <div class="field"><label for="ans">Whole answer</label><textarea id="ans" aria-describedby="ansh">${shown ? '## 7. Functional requirements: Set up a project\nFR-PROJECT-01 A project admin can save an idea with only a title and a code. Source: NT-0012' : ''}</textarea><span id="ansh" class="hint">Include everything, from the first line to the last.</span></div><button class="${shown ? '' : 'primary'}" id="read">Read the answer</button>`
         : '<p class="muted small" style="margin-bottom:12px">SIA sends the prompt to the suggested model. The key is read from the server and is never shown here.</p><button class="primary" id="read">Run the prompt</button>'}</section>
@@ -132,12 +133,13 @@
   }
 
   const Activity = ActivityScreens({ app: 'SIA', common, retry, hasRun: id => Runs.has(id), current: () => Projects.list.find(p => p.name === project).code, level: st => asAdmin(st) ? 'platform' : asMember(st) ? 'member' : 'project' });
+  const Configuration = ConfigurationScreens({ common, retry, activity: Activity, render: () => app.render(), level: st => asAdmin(st) ? 'platform' : 'project' });
   const Usage = UsageScreens({ app: 'SIA', common, retry, render: () => app.render(), level: st => asAdmin(st) ? 'platform' : 'project', sample: SAMPLE, current: () => project, runs: { has: id => Runs.has(id) } });
   const Runs = RunScreens({ usage: Usage, activity: Activity, common, retry, asMember, ram: RAM, sample: SAMPLE, render: () => app.render(), gateNote: st => project === SAMPLE && st === 'No-go in RAM' ? gateNote() : '',
     now: () => { const p = Projects.list.find(x => x.name === project); return { profile: `${p.rev}, saved ${p.saved.split(', ')[0]}`, packs: p.packs.join(', ') || 'None', models: 'r0.2' }; } });
   const early = Early.start({ runs: Runs, activity: Activity, ram: RAM, render: () => app.render() });
   const Projects = ProjectScreens({ common: (st, what) => noProject(st) ? '' : common(asMember(st) ? 'No permission' : st, what), retry, noProject, asAdmin, render: () => { syncProject(); app.render(); } });
-  const Vision = VisionScreens({ usage: Usage, common, retry, runs: Runs, activity: Activity, sample: SAMPLE, current: () => project, render: () => app.render() });
+  const Vision = VisionScreens({ usage: Usage, calls: Configuration, common, retry, runs: Runs, activity: Activity, sample: SAMPLE, current: () => project, render: () => app.render() });
   const Access = AccessScreens({ activity: Activity, app: 'SIA', other: 'RAM', home: '#/runs', common, retry, render: () => app.render(), projects: () => Projects.list.filter(p => p.status !== 'Archived'), current: () => Projects.list.find(p => p.name === project).code,
     level: st => asAdmin(st) ? 'platform' : asInitiator(st) ? 'initiator' : asMember(st) ? 'member' : 'project' });
   /* An archived project has no active run and leaves the selector, which then shows the first approved project */
@@ -152,7 +154,7 @@
     onProject: name => { project = name; Runs.use(name); },
     account: Access.account, onRender: Access.onRender,
     user: st => asInitiator(st) ? { name: 'Elena Rossi', role: 'Initiator, AISMITH' } : asAdmin(st) ? { name: 'Meera Shah', role: 'Platform admin' } : st === 'As person of a customer' ? { name: 'Elena Rossi', role: 'Team member, AISMITH' } : asMember(st) ? { name: 'Tom Berg', role: 'Team member' } : { name: 'Rajesh V', role: 'Project admin' },
-    mockStates: ['Populated', 'Empty', 'Loading', 'Error', 'No permission', 'Blocking problem', 'Locked revision', 'No-go in RAM', 'No approved project', 'As team member', 'As platform admin', 'Folder problem', 'Save failed', 'Unsaved text is back', 'Changed by someone else', 'Publish failed', 'As initiator', 'Session ended', 'Email not sent', 'Wrong password', 'Too many attempts', 'Link expired', 'No active run', 'Cannot save here', 'No vision template', 'As person of a customer'],
-    routes: [...Access.routes, ...Activity.routes, ...Usage.routes, ...Projects.routes, ...Runs.routes, ...Vision.routes.map(([re, fn]) => [re, given => noProject(given.state) ? laterPage({ ...given, path: '/vision' }) : fn(given)]), [/^\/brd\/B$/, chunkPage], [/^\/[\w-]+$/, laterPage], [early.deeper, laterPage]]
+    mockStates: ['Populated', 'Empty', 'Loading', 'Error', 'No permission', 'Blocking problem', 'Locked revision', 'No-go in RAM', 'No approved project', 'As team member', 'As platform admin', 'Folder problem', 'Save failed', 'Unsaved text is back', 'Changed by someone else', 'Publish failed', 'As initiator', 'Session ended', 'Email not sent', 'Wrong password', 'Too many attempts', 'Link expired', 'No active run', 'Cannot save here', 'No vision template', 'As person of a customer', ...Configuration.STATES],
+    routes: [...Configuration.routes, ...Access.routes, ...Activity.routes, ...Usage.routes, ...Projects.routes, ...Runs.routes, ...Vision.routes.map(([re, fn]) => [re, given => noProject(given.state) ? laterPage({ ...given, path: '/vision' }) : fn(given)]), [/^\/brd\/B$/, chunkPage], [/^\/[\w-]+$/, laterPage], [early.deeper, laterPage]]
   });
 })();

@@ -3,7 +3,7 @@ title: "sdlcpipe architecture"
 template: arch-spine
 status: final
 created: 2026-12-26
-updated: 2026-12-30
+updated: 2026-12-31
 sources:
   - ../../../docs/feature-list.md
   - ../../../01_mockup/00_foundation/EXPERIENCE.md
@@ -101,7 +101,8 @@ A module may use a module with a lower or equal build order. It never uses one t
 - **Answers are not trusted.** They are read strictly, shown as text and never run or inserted as HTML.
 - **When a call fails:** at most two more attempts, then the next model in the routing rules, then copy and paste. Work never depends on a provider being available.
 - **Limits:** every call has a time limit and a largest prompt size from the model profile. One person runs one call at a time.
-- **Keys** are read from the server's environment by name. They are never stored, logged or sent to the browser.
+- **Keys** are read from the server's environment by name, in variables that begin with `SIA_KEY_`. They are never stored, logged or sent to the browser ([ADR-013](../04_adr/ADR-013-calls-with-the-official-package.md)).
+- **Money:** a call starts only when its highest possible cost fits into the monthly limit of the project.
 - **Project data leaves the server only in a prompt.** The page shows which provider receives it before the call.
 
 ## Rules every capability follows
@@ -195,9 +196,9 @@ A module may use a module with a lower or equal build order. It never uses one t
 
 ### AD-14 — The library fills the database once
 
-- **Applies to:** domains, regions, data types, questions of a stage, templates, compliance packs, rubrics, metrics, model profiles
+- **Applies to:** domains, regions, data types, questions of a stage, templates, compliance packs, rubrics, metrics
 - **Prevents:** two versions of the same template in force
-- **Rule:** files in `library/` are loaded when the platform is installed, or when a new version is imported after a platform admin decided so. After that the database is the truth. Every item has revisions, and a run records which ones it used.
+- **Rule:** files in `library/` are loaded when the platform is installed, or when a new version is imported after a platform admin decided so. After that the database is the truth. What a person changed on a page is never overwritten by an import without a decision. Every item has revisions, and a run records which ones it used.
 
 ## Conventions
 
@@ -232,6 +233,7 @@ Checked on 26 December 2026.
 | esbuild | 0.28.2 | Minifying browser scripts, at build time only. See [ADR-011](../04_adr/ADR-011-esbuild-for-pages.md) |
 | Nodemailer | 11.4.0 | Sending email. See [ADR-008](../04_adr/ADR-008-mail-with-nodemailer.md) |
 | ajv | 8.21.0 | Checking exchanged files. See [ADR-009](../04_adr/ADR-009-packages-for-contracts-and-checks.md) |
+| @anthropic-ai/sdk | 1.25.0 | Asking a model, only in SIA. From story 45 on. See [ADR-013](../04_adr/ADR-013-calls-with-the-official-package.md) |
 | yaml, Biome | 2.9.1, 2.6.12 | Reading contracts; format and lint. Only while developing and building. See [ADR-009](../04_adr/ADR-009-packages-for-contracts-and-checks.md) |
 | Git | Installed on the server of SIA | Reading the commits of a project for its history in RAM |
 | Node.js test runner | Built in | Tests |
@@ -348,16 +350,16 @@ Every capability follows all rules. These need the most attention:
 | `05_vision`, `09_discovery`, `11_requirement`, `12_solution` | [Boundaries for AI models](#boundaries-for-ai-models), AD-5, AD-10, AD-13 |
 | `06_usage` | AD-10 for calls, money convention |
 | `07_dashboard`, `13_artifact` to `17_decision-risk` | AD-1, AD-6. They read only RAM's database |
-| `08_configuration` | AD-14 |
+| `08_configuration` | AD-14, AD-10 for calls, [Boundaries for AI models](#boundaries-for-ai-models) |
 
 ## Left to later
 
 | Topic | Decided in | When |
 |---|---|---|
 | Columns and API of a capability | Its own design | When the capability starts |
-| Spending limits for model calls | [Decided](../../../01_mockup/06_usage/02_brd/BRD.md#decided-for-later), built with the models part of `08_configuration` | Before API key mode is used by a team |
+| Spending limits for model calls | Designed in [`08_configuration`](../../08_configuration/01_solution/models.md#counting-and-limit) | Built with story 45, before the first call |
 | Company sign-in | `04_user-access` | When a customer asks for it (ACC-03) |
-| Checks of prompt quality after a template or model changes | `08_configuration` | Before templates can be edited |
+| Checks of prompt quality after a template or model changes | Trying a draft is designed in [`08_configuration`](../../08_configuration/01_solution/packs-and-templates.md#trying-a-draft). Comparing results by numbers: `15_quality` | Built with story 47 |
 | Another database or more than one server | New decision record | When the size in [Context](#context) is exceeded |
 
 ## Open questions
@@ -382,6 +384,8 @@ Changed on 28 December 2026, after decisions of Rajesh Verma on the database: AD
 Changed on 29 December 2026, as approved by Rajesh Verma with the design of `08_configuration`, loading part: AD-14, and the contract of the library.
 
 Changed on 30 December 2026, as approved by Rajesh Verma with the design of `05_vision`: who holds open questions (AD-13), questions of a stage in the library (AD-14), and the contract of open questions. With the design of `06_usage`: usage and the activity log (AD-8), the contract of usage, and spending limits.
+
+Changed on 31 December 2026, as decided by Rajesh Verma, with the design of the rest of `08_configuration`: keys and money in the boundaries for AI models, the package for calls, models no longer in AD-14, and what an import may overwrite.
 
 ## Approval
 

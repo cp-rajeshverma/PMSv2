@@ -1,7 +1,7 @@
 ---
 name: SIARAM
 status: final
-updated: 2026-12-30
+updated: 2026-12-31
 sources:
   - ../../docs/feature-list.md
 ---
@@ -63,7 +63,8 @@ Both applications have the same frame (GEN-12):
 | Stage 8 | Go-live checklist; change requests | `22_operation` |
 | Configuration | Project setup | `01_project` |
 | | Model prices (internal roles only) | `06_usage` |
-| | Templates; compliance packs; models and routing; rubrics and metrics | `08_configuration` |
+| | Calls by SIA; models and routing; compliance packs; templates | `08_configuration` |
+| | Rubrics and metrics | `15_quality`, `16_metrics` |
 | | People and roles | `04_user-access` |
 
 Decisions and risks (DEC-04) are recorded in a dialog opened from any stage page. They have no page of their own in SIA.
@@ -199,7 +200,7 @@ Saving never changes RAM. A person selects "Publish" on the page of the active r
 Every SIA stage uses the same page for one chunk. A stage changes the content, not the steps.
 
 1. **Prompt.** Shows its size, the suggested model and the compliance packs included (GEN-08, GEN-09). The full prompt can be opened.
-2. **Answer.** "Copy and paste" or "API key" (GEN-02, GEN-03). The rest of the page is the same for both. An empty answer is refused.
+2. **Answer.** "Copy and paste" or "SIA asks a model" (GEN-02, GEN-03). The rest of the page is the same for both. An empty answer is refused.
 3. **Check.** Blocking problems first, then warnings, then passes (GEN-04). A blocking line says how to fix it.
 4. **Questions that came back.** Each has a recommended answer filled in, and "Add my answers and ask again" (GEN-05).
 5. **Save pair.**

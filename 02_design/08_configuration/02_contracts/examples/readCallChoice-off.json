@@ -1,0 +1,16 @@
+{
+  "data": {
+    "suggested": "Claude Opus 5.6",
+    "receiver": null,
+    "then": [],
+    "highest_cost": null,
+    "call": null,
+    "other_call": null
+  },
+  "can": {
+    "call": {
+      "ok": false,
+      "why": "Calls are switched off for this project. A platform admin can switch them on."
+    }
+  }
+}

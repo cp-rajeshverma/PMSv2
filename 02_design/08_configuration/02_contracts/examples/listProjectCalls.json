@@ -1,0 +1,36 @@
+{
+  "data": [
+    {
+      "project": "SDC",
+      "title": "Software Development Center",
+      "customer": "AISMITH",
+      "version": 0,
+      "state": "off",
+      "limit": null,
+      "spent": {
+        "amount": 0,
+        "text": "$0.00"
+      },
+      "held": {
+        "amount": 0,
+        "text": "$0.00"
+      }
+    },
+    {
+      "project": "SIARAM",
+      "title": "AI SDLC Pipe Platform",
+      "customer": "SOFTSMITH",
+      "version": 1,
+      "state": "on",
+      "limit": 20,
+      "spent": {
+        "amount": 138920,
+        "text": "$0.14"
+      },
+      "held": {
+        "amount": 0,
+        "text": "$0.00"
+      }
+    }
+  ]
+}

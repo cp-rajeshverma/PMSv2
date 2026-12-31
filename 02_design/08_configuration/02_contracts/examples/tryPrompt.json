@@ -1,0 +1,21 @@
+{
+  "data": {
+    "rule": 2,
+    "order": [
+      {
+        "name": "Drafting",
+        "model_name": "Claude Opus 5.6",
+        "provider": "Anthropic",
+        "state": "use",
+        "why": null
+      },
+      {
+        "name": "Drafting, second choice",
+        "model_name": "Claude Sonnet 5.6",
+        "provider": "Anthropic",
+        "state": "next",
+        "why": null
+      }
+    ]
+  }
+}

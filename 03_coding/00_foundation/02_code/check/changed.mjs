@@ -19,7 +19,7 @@ const COMMENT = /^\s*(?:\/\/|\/?\*).*$/gm;
 const ONLY_PUT_TOGETHER = /^\s*import\b[^;]*\/service\.mjs';$/gm;
 const NO_BROWSER = [
   [/^(?:docs|_bmad|_bmad-output|\.claude)\/|\.md$|^skills-lock\.json$|^01_mockup\//, 'a document'],
-  [/^02_design\/[^/]+\/01_solution\/tables\.sql$/, 'a document'],
+  [/^02_design\/[^/]+\/01_solution\/tables(?:-[a-z]+)?\.sql$/, 'a document'],
   [/^03_coding\/biome\.json$/, 'only for the format'],
 ];
 /** How much of a browser test runs. */
