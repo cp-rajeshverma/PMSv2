@@ -468,6 +468,7 @@ Decided while stories 40 and 41 were built, on 30 December 2026, and reported to
 | How the server is stopped on Windows without cutting off work | Before go-live |
 | Beside a pasted answer the page says "It is used to estimate what the work costs", as the mockup does. People of a customer read it too. It has no figure | Before the first person of a customer works in SIA |
 | The usage of an archived project can be opened only with its address. "All projects" has no links | When somebody misses it |
+| When the computer stands still for more than 15 seconds during the browser tests, a page says "The server did not answer", and the test that reads it fails. Seen once in a full check on 31 December 2026, in a page of `05_vision`. A lost answer gives the same error, and alone the same tests passed. The test now says what the page shows | When it happens again |
 | Twice a browser of the tests stopped answering, in several files at the same moment, and the same files passed in the next run. The cause was not found. A third time, on 31 December 2026, the computer was in standby: it went deeper into it 10 seconds after the browsers had started, they were gone, and the check waited for 13 hours without an end. An answer that a browser still owes is never given up when its connection closes, which can be why. Until that is changed, the computer has to stay awake during `npm run check` | The next change of `browser.mjs` in the tests of `00_foundation` |
 
 ## Approval
