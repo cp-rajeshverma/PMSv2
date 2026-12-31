@@ -36,7 +36,7 @@
 
   const items = list => list.map(([href, label]) => ({ href, label }));
   const nav = st => asInitiator(st) ? [{ label: 'Configuration', items: [{ href: '#/access', label: 'People and roles' }] }] : noProject(st) ? [{ label: 'Configuration', items: [...items(PROJECT), ...items(PLATFORM)] }] : [
-    { label: 'Work', items: items(WORK).filter(i => i.href !== '#/usage' || !Usage.hidden(st)).map(i => i.href === '#/review' && project === SAMPLE ? { ...i, count: 4, countLabel: 'reviews waiting' } : i) },
+    { label: 'Work', items: items(WORK).filter(i => i.href !== '#/usage' || !Usage.hidden(st)).map(i => i.href === '#/review' && project === SAMPLE ? { ...i, count: early.waiting(), countLabel: 'reviews waiting' } : i) },
     { label: Runs.active() ? `Stages · ${Runs.active().id}` : 'Stages · no active run', items: STAGES.map(([n, name, list, status]) => S(n, name, list, project === SAMPLE ? status : 'Not started')) },
     ...asMember(st) || Usage.hidden(st) ? [] : [{ label: 'Configuration', items: [...items(PROJECT).map(i => asAdmin(st) && Projects.waiting() ? { ...i, count: Projects.waiting(), countLabel: 'projects waiting for approval' } : i), ...items(PLATFORM)] }]
   ];
@@ -76,7 +76,7 @@
     block: [['Blocking', 'FR-PROJECT-03 names NT-0019, which is not a confirmed item. Confirm it in Expectations, or paste a corrected answer.'], ['Warning', 'BR-PROJECT-04 is defined but no requirement uses it.'], ['Passed', 'Section 7 is complete.']]
   };
   function chunkPage({ state: st }) {
-    const page = { crumbs: ['2 Business Requirements', ['BRD', '#/brd'], 'Chunk B'], title: 'Chunk B: Set up a project', intro: `<span class="row">${badge(st === 'Locked revision' ? 'Validated' : 'Draft')}<span>SIARAM-BRD-PROJECT r0.3 · reviewed by business analyst and module SME</span></span>`, after: chunkEvents };
+    const page = { crumbs: ['2 Business Requirements', ['BRD', '#/brd'], 'Chunk B'], title: 'Chunk B: Set up a project', intro: `<span class="row">${badge(st === 'Locked revision' ? 'Validated' : early.statusOf('B'))}<span>SIARAM-BRD-PROJECT r0.3 · reviewed by business analyst and module SME</span></span>`, after: chunkEvents };
     page.html = common(st, 'Chunk B');
     if (page.html) return page;
     const block = st === 'Blocking problem', shown = block || step === 'checked';
@@ -117,13 +117,16 @@
 
   /* ---- Screens designed later, by their own capability ---- */
   function laterPage({ path, state: st }) {
-    const s = SCREENS[path];
+    const base = '/' + path.split('/')[1], s = SCREENS[base];
     if (!s) return null;
     if (asMember(st) && PLATFORM.some(i => i[0] === '#' + path)) return { crumbs: [s.label], title: s.label, html: denied() };
-    const stage = STAGES.find(x => x[2].some(i => i[0] === '#' + path));
+    const stage = STAGES.find(x => x[2].some(i => i[0] === '#' + base));
     if (stage && noProject(st)) return { crumbs: [s.label], title: s.label, html: unapproved() };
     const after = project === SAMPLE && st === 'No-go in RAM' && stage && stage[0] > NOGO.stage;
     if (after && !caveat) return { crumbs: [s.label], title: s.label, html: stopped(), after: caveatEvents };
+    const idea = project === SAMPLE && early.page({ path }, stage);
+    if (idea) return after ? { ...idea, html: gateNote() + idea.html } : idea;
+    if (path !== base) return null;
     const act = path === '/brd' && project === SAMPLE ? '<a class="btn primary" href="#/brd/B">Open the sample chunk</a>' : '<a class="btn" href="#/runs">Back to runs</a>';
     return { crumbs: [s.label], title: s.label, html: (after ? gateNote() : '') + state({ title: 'Not designed yet', text: `This screen is designed in 01_mockup/${s.cap}. The frame, components and states around it are already settled here.`, action: act }) };
   }
@@ -132,6 +135,7 @@
   const Usage = UsageScreens({ app: 'SIA', common, retry, render: () => app.render(), level: st => asAdmin(st) ? 'platform' : 'project', sample: SAMPLE, current: () => project, runs: { has: id => Runs.has(id) } });
   const Runs = RunScreens({ usage: Usage, activity: Activity, common, retry, asMember, ram: RAM, sample: SAMPLE, render: () => app.render(), gateNote: st => project === SAMPLE && st === 'No-go in RAM' ? gateNote() : '',
     now: () => { const p = Projects.list.find(x => x.name === project); return { profile: `${p.rev}, saved ${p.saved.split(', ')[0]}`, packs: p.packs.join(', ') || 'None', models: 'r0.2' }; } });
+  const early = Early.start({ runs: Runs, activity: Activity, ram: RAM, render: () => app.render() });
   const Projects = ProjectScreens({ common: (st, what) => noProject(st) ? '' : common(asMember(st) ? 'No permission' : st, what), retry, noProject, asAdmin, render: () => { syncProject(); app.render(); } });
   const Vision = VisionScreens({ usage: Usage, common, retry, runs: Runs, activity: Activity, sample: SAMPLE, current: () => project, render: () => app.render() });
   const Access = AccessScreens({ activity: Activity, app: 'SIA', other: 'RAM', home: '#/runs', common, retry, render: () => app.render(), projects: () => Projects.list.filter(p => p.status !== 'Archived'), current: () => Projects.list.find(p => p.name === project).code,
@@ -149,6 +153,6 @@
     account: Access.account, onRender: Access.onRender,
     user: st => asInitiator(st) ? { name: 'Elena Rossi', role: 'Initiator, AISMITH' } : asAdmin(st) ? { name: 'Meera Shah', role: 'Platform admin' } : st === 'As person of a customer' ? { name: 'Elena Rossi', role: 'Team member, AISMITH' } : asMember(st) ? { name: 'Tom Berg', role: 'Team member' } : { name: 'Rajesh V', role: 'Project admin' },
     mockStates: ['Populated', 'Empty', 'Loading', 'Error', 'No permission', 'Blocking problem', 'Locked revision', 'No-go in RAM', 'No approved project', 'As team member', 'As platform admin', 'Folder problem', 'Save failed', 'Unsaved text is back', 'Changed by someone else', 'Publish failed', 'As initiator', 'Session ended', 'Email not sent', 'Wrong password', 'Too many attempts', 'Link expired', 'No active run', 'Cannot save here', 'No vision template', 'As person of a customer'],
-    routes: [...Access.routes, ...Activity.routes, ...Usage.routes, ...Projects.routes, ...Runs.routes, ...Vision.routes.map(([re, fn]) => [re, given => noProject(given.state) ? laterPage({ ...given, path: '/vision' }) : fn(given)]), [/^\/brd\/B$/, chunkPage], [/^\/[\w-]+$/, laterPage]]
+    routes: [...Access.routes, ...Activity.routes, ...Usage.routes, ...Projects.routes, ...Runs.routes, ...Vision.routes.map(([re, fn]) => [re, given => noProject(given.state) ? laterPage({ ...given, path: '/vision' }) : fn(given)]), [/^\/brd\/B$/, chunkPage], [/^\/[\w-]+$/, laterPage], [early.deeper, laterPage]]
   });
 })();
