@@ -181,7 +181,7 @@ These steps use `housekeeping`, as counting a pasted answer does: usage is a rec
 
 - **Two further attempts** are those of the package (`maxRetries: 2`). It makes them only before an answer has begun, so none of them can have an answer that was paid and thrown away.
 - **10 minutes** are one limit for everything of one model, with `AbortSignal.timeout`, and together with the signal of the job. A whole call can take 50 minutes when a rule names five models. The page shows which one is writing.
-- **After a stop** of the server `endInterrupted()` looks for calls that are `running`. It runs in the start before `jobs.open()`, which would otherwise begin waiting calls at once, and they would look interrupted. A running one is `failed` with the word `stopped`, and what was held for it moves to `held_broken`. A waiting one gets a job again, whatever became of its own: that one can have begun without sending anything. A second job for the same call does nothing.
+- **After a stop** of the server `endInterrupted()` looks for calls that are `running`. It runs in the start before `jobs.open()`, which would otherwise begin waiting calls at once, and they would look interrupted. A running one is `failed` with the word `stopped`, and what was held for it moves to `held_broken`. A waiting one gets a job again, whatever became of its own: that one can have begun without sending anything. A second job for the same call does nothing, or, when the result of the first one could not be saved, only says that the call has failed.
 - **What people read** is in `call-texts.mjs` as text for each word. The texts of the provider are never shown.
 - **429 because the amount of the month is used up** has the code `enforced_spend_limit_reached` or `contract_spend_limit_reached`. The package tries it again all the same, which costs nothing.
 - **An answer without any text** counts as reported, and the next model is asked.
@@ -198,6 +198,8 @@ spent   = sum of cost in `usage` of this project, is_call = 1, ended in this mon
 held    = sum of `held_running` of all other calls of this project, and `held_broken` of all calls, also of this one
 ```
 
+- **More than one price:** when long prompts have their own price, the highest cost is that of the more expensive one that the prompt can get, because it can have fewer tokens than bytes.
+- **What is accepted:** a connection that ends before an answer began counts as free, also when the prompt had arrived, and is tried again. This follows the [assumption](../../../01_mockup/08_configuration/02_brd/BRD.md#constraints-and-assumptions) that it costs nothing. If a provider charges it, the limit in its console holds.
 - **Why bytes:** a token never stands for less than one byte, so the prompt can never have more tokens than bytes. An estimate with 2.7 characters could be too low. The difference is small, because the answer costs most of it.
 - **`cost`** is the function of `06_usage`, with `BigInt`, rounded half upwards.
 - **Two amounts,** because a call can go on with the next model after a broken connection. With one amount, the good answer of the second model would release what the first one may still cost.
@@ -207,6 +209,7 @@ held    = sum of `held_running` of all other calls of this project, and `held_br
 
 | After a model | Entry | Set aside |
 |---|---|---|
+| Nothing could be saved for a minute before a model was asked | None | The call has failed |
 | Tokens were reported | `measured`, with the four kinds and `requests` 1 | `held_running` becomes 0 |
 | `broken` | `estimated`: tokens of the prompt as reported, otherwise from its characters; the text that arrived, divided by the characters for one token | `held_running` becomes 0. `held_broken` grows by the highest cost less the cost of the entry, until the end of the month |
 | `no_answer`, `account`, `key`, `wrong` | None | `held_running` becomes 0 |

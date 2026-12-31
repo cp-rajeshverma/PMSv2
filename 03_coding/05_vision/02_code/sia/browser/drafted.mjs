@@ -3,7 +3,8 @@
 //
 // state: {
 //   copied, pasted, made_from, isRead    see prompt.mjs. isRead: the pasted answer is in the text already
-//   call, isUntouched                    the call of SIA whose answer was read, and whether nobody changed anything since
+//   call, from                           the call of SIA whose answer was read, see prompt.mjs
+//   isUntouched                          whether nobody changed anything since an answer was read
 //   checks, isBlocked                    of the last check, or checks is undefined
 //   questions: [{ section, question, why, answer, what }]    what: use, open or out (RULE-VIS-12)
 //   draft: { text, made_from, seen, base }                   the text that is not saved, or undefined. seen, base: revision
@@ -122,7 +123,7 @@ export const withCheck = (state, { data, can }) => ({ ...state, checks: data.che
 /** The answers were added, and the next prompt has them. What stays open waits for the save, or for a sending of its own. */
 export const afterAdding = (state) => ({
   ...state,
-  ...{ pasted: '', made_from: undefined, isRead: false, call: undefined },
+  ...{ pasted: '', made_from: undefined, isRead: false, call: undefined, from: undefined },
   questions: state.questions.filter(({ what }) => what === 'open'),
 });
 

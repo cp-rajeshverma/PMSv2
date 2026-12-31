@@ -116,7 +116,7 @@ function openedPage(page, state) {
       const discard = view.querySelector('[data-discard]');
       if (discard)
         discard.onclick = async () => {
-          if (state.call) await prompt?.ways?.forget(state.call); // otherwise it would come back with the page
+          if (state.from) await prompt?.ways?.forget(state.from); // otherwise it would come back with the page
           if (work.isShown()) work.showState({ ...emptyState(state.copied), version: state.version });
         };
       if (isOpen) {
@@ -158,7 +158,7 @@ function workOf(view, showPage, page, state) {
     isShown: () => mark.isConnected,
     /** The answer of the call is in SIA now, or not needed any more (RULE-CFG-34). */
     forgetCall: async () => {
-      if (state.call) await loaded.prompt?.ways?.forget(state.call);
+      if (state.from) await loaded.prompt?.ways?.forget(state.from);
     },
     /** Stores the state, with every change. */
     keep(next = state) {

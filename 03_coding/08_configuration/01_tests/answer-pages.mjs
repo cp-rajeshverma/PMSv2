@@ -182,6 +182,76 @@ export const answerPageTests = ({ siteOf }) => {
       },
     ],
     [
+      'S11-6, RULE-CFG-34: an answer that the person corrected is never replaced by the one of the model again, and saving ends the call',
+      async (t) => {
+        const site = await onChunk(t);
+        const { byModel, press, sender, answerFor, isRead, reload, until, written, readAnswer, calls, text } = site;
+        const answer = await answerFor('B');
+        sender.plan(said(answer));
+        await byModel();
+        await press('[data-send]');
+        await isRead();
+        await press('[data-way=manual]');
+        await readAnswer(answer.replace('Salaries are ready faster', 'Corrected by hand'));
+        await reload(TITLES.B);
+        await byModel();
+        assert.match(await text('[data-answered]'), /You changed it, or pasted another one\.$/);
+        await new Promise((done) => setTimeout(done, 300));
+        assert.match(await written(), /Corrected by hand/);
+        await press('[data-discard-call]'); // nothing was typed since it was read, so nothing is asked
+        await until("document.querySelector('.checks') === null");
+        sender.plan(said(answer));
+        await press('[data-send]');
+        await isRead();
+        await site.type('text', `${await written()} `);
+        await press('[data-discard-call]');
+        await site.inDialog('Discard the answer?');
+        await site.key('Escape');
+        await site.noDialog();
+        await site.type('text', answer.slice(answer.indexOf('##'), answer.indexOf('=== SIA QUESTIONS')));
+        await site.save('Chunk B saved in r0.1.');
+        assert.deepEqual(
+          calls().map((one) => one.answer),
+          [null, null],
+        );
+        assert.deepEqual(site.problems, []);
+      },
+    ],
+    [
+      'BR-CFG-16: when the check of an answer that arrived gets lost, the page still offers to read it, and nothing is paid twice',
+      async (t) => {
+        const site = await onChunk(t);
+        const { byModel, press, sender, answerFor, isRead, rule, until, has } = site;
+        sender.plan(said(await answerFor('B')));
+        await byModel();
+        await rule('fail', 'POST', '/check$');
+        await press('[data-send]');
+        await until("document.querySelector('[data-read]') !== null");
+        assert.deepEqual([await has('[data-problem]'), await has('[data-answered]')], [true, false]);
+        await press('[data-read]');
+        await isRead();
+        assert.equal(sender.sent.length, 1);
+      },
+    ],
+    [
+      'S11-7: the keyboard keeps its place while the words about a call change',
+      async (t) => {
+        const site = await onChunk(t);
+        const { byModel, press, sender, until, read } = site;
+        const [first, second] = [held(), held()];
+        sender.plan(first, second);
+        await byModel();
+        await press('[data-send]');
+        await until("document.querySelector('[data-writing]')?.textContent.startsWith('Claude Opus 5.6 is writing.')");
+        await read("document.querySelector('[data-stop]').focus()");
+        first.give(failed('no_answer', { status: 529 }));
+        await until(
+          "document.querySelector('[data-writing]')?.textContent.startsWith('Claude Sonnet 5.6 is writing.')",
+        );
+        assert.equal(await read("document.activeElement.hasAttribute('data-stop')"), true);
+      },
+    ],
+    [
       'BR-CFG-17: when another model would get the prompt since the page was opened, nothing is sent, and the page shows the new one',
       async (t) => {
         const site = await onChunk(t);

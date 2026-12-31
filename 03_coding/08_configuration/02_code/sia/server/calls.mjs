@@ -171,6 +171,8 @@ export function calls(given) {
     let next;
     change(id, (transaction, call) => {
       if (!['waiting', 'running'].includes(call.status)) return false; // stopped meanwhile
+      // The result of an earlier job was never saved. What it can cost has to stay, so nobody may ask the next model.
+      if (call.sending !== null) return Boolean(interrupt(call));
       const { code } = projects.projectWithId(call.project_id);
       const closed = whyClosed(call, code);
       const { content } = configuration.needed(transaction);
@@ -218,8 +220,9 @@ export function calls(given) {
     if (isReported) return { tokens, source: 'measured' };
     const { characters_per_ten: perTen } = call.sending;
     const characters = { prompt: charactersOf(evenLines(call.prompt)), answer: charactersOf(text) };
-    // Never more than what was set aside: many characters for one token would make an estimate that is too high.
-    const input = Math.min(estimatedTokens(characters.prompt, perTen), bytesOf(call.prompt));
+    // Never more than what was set aside. A token has at least one character, so the prompt cannot be above its bytes, but
+    // with many characters for one token the answer could be above the longest one.
+    const input = estimatedTokens(characters.prompt, perTen);
     const output = Math.min(estimatedTokens(characters.answer, perTen), longest);
     const none = { input, cache_write: 0, cache_read: 0 };
     return { tokens: { ...none, ...tokens, output }, source: 'estimated', characters };
@@ -281,6 +284,22 @@ export function calls(given) {
     }
   };
 
+  /** The same before a model is asked. Nothing was sent then, so afterwards the call has only failed. */
+  const prepareInTime = async (id, signal) => {
+    for (let tries = 1; !signal.aborted; tries += 1) {
+      try {
+        if (tries <= TRIES_TO_SAVE) return prepare(id);
+        change(id, (_transaction, call) => call.status === 'waiting' && finish(call, 'failed'));
+        return undefined;
+      } catch (error) {
+        // From then on it tries only to say so, because a call that waits for ever would stop its person.
+        if (tries === TRIES_TO_SAVE) log.error('models', 'model_call_not_begun', { call: id, error: error.message });
+        await pause(BETWEEN_TRIES);
+      }
+    }
+    return undefined;
+  };
+
   const work = async ({ input: { call: id }, signal }) => {
     if (running.has(id)) return;
     const stop = new AbortController();
@@ -289,7 +308,7 @@ export function calls(given) {
     try {
       const either = AbortSignal.any([signal, stop.signal]);
       for (let goesOn = true; goesOn; ) {
-        const message = prepare(id);
+        const message = await prepareInTime(id, signal);
         if (!message) return;
         const result = await sender.send({ ...message, signal: either });
         // The server ends. Its database can be closed already, so the next start says what happened, see endInterrupted.
@@ -318,8 +337,12 @@ export function calls(given) {
   runs.register({
     /** Inside the change that deletes a run. What is set aside stays, because the money can be spent. */
     remove(transaction, { run }) {
-      if (store.callsOfRun(transaction, run).some(({ status }) => ['waiting', 'running'].includes(status)))
-        throw new Refusal(422, 'RULE-CFG-31', 'A model is still writing for this run.');
+      for (const row of store
+        .callsOfRun(transaction, run)
+        .filter((one) => ['waiting', 'running'].includes(one.status))) {
+        if (!isLost(row)) throw new Refusal(422, 'RULE-CFG-31', 'A model is still writing for this run.');
+        store.updateCall(transaction, asRow(interrupt(readRow(row))), timeText(now()));
+      }
       store.removeOfRun(transaction, { run, at: timeText(now()) });
     },
   });

@@ -458,9 +458,11 @@ function startSaving({ view, state, page, isShown, showPage }) {
       const body = { version: state.version, as_revision: one.dataset.save === 'revision', content: state.content };
       try {
         const answer = await ask(ADDRESS, body, 'PUT');
-        page.text.drop();
         say(`${TITLE} saved in ${answer.data.revision}.`);
-        if (isShown()) showPage(firstPage(answer));
+        // Otherwise the person changed something meanwhile. It stays, and comes together with what was saved (AD-9).
+        if (!isShown()) return;
+        page.text.drop();
+        showPage(firstPage(answer));
       } catch (error) {
         if (!isShown()) return;
         isBusy = false;

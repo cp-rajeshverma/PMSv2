@@ -658,18 +658,20 @@ test('S03-5, BR-ACT-01: the same form sends once, with one entry that names pers
 });
 
 test('RULE-CFG-40, RULE-RUN-19: a run is not deleted while a model writes for it. Afterwards only what is set aside stays', async (t) => {
-  const { database, models, runs, open, asked, sender, rows, readProject, started } = await modelsOf(t);
-  sender.plan(BROKEN, said(A));
+  const { database, models, runs, open, start, settled, sender, rows, readProject, started } = await modelsOf(t);
+  const writing = held();
+  sender.plan(BROKEN, writing);
   open();
-  await asked();
+  await start();
+  await writing.asked;
   await started('Attempt 2', 'RUN-001');
   const deleted = async () =>
     runs.deleteRun({ id: rajesh, name: 'Rajesh V' }, 'SDC', 'RUN-001', {
       version: database.get('SELECT version FROM run WHERE number = 1').version,
     });
-  database.housekeeping((transaction) => transaction.run("UPDATE model_call SET status = 'running'"));
   await assert.rejects(deleted, /A model is still writing for this run\./);
-  database.housekeeping((transaction) => transaction.run("UPDATE model_call SET status = 'done'"));
+  writing.give(said(A));
+  await settled();
   const before = (await readProject()).body.data.held.amount;
   assert.ok(before > 0);
   await deleted();
@@ -742,4 +744,132 @@ test('BR-CFG-15, RULE-CFG-37 to 40: whatever happens to many calls at once, neit
   await settled();
   await look();
   assert.ok(rows().length > 10 && bill > (LIMIT * DOLLAR) / 2, `${rows().length} calls, ${bill}`); // so it was close
+});
+
+/** The database refuses what "is" says about the first call, as when the disk is full. Gives a function that ends it. */
+const fullDisk = (t, { database, rows }, is) => {
+  const real = database.housekeeping;
+  const end = () => {
+    database.housekeeping = real;
+  };
+  t.after(end);
+  // Only what changes a call fails: the jobs themselves go on.
+  database.housekeeping = (work) =>
+    real((transaction) =>
+      work({
+        ...transaction,
+        run(sql, ...given) {
+          if (/UPDATE model_call/.test(sql) && is(rows()[0])) throw new Error('database or disk is full');
+          return transaction.run(sql, ...given);
+        },
+      }),
+    );
+  return end;
+};
+
+test('RULE-CFG-29: the role for calls and the one for writing are both needed when a waiting call begins, and the same run', async (t) => {
+  const off = (feature) => (transaction) =>
+    transaction.run(
+      'UPDATE role_feature_map SET is_active = 0 WHERE feature_id = (SELECT id FROM feature WHERE code = ?)',
+      [feature],
+    );
+  for (const [change, text] of [
+    [(place) => place.change(off('model.call')), /^You cannot let SIA ask a model here any more/],
+    [(place) => place.change(off('vision.save')), /^You cannot let SIA ask a model here any more/],
+    [(place) => place.started('Attempt 2', 'RUN-001'), /^The run is not active any more/],
+  ]) {
+    const place = await modelsOf(t);
+    await place.start();
+    await change(place);
+    place.open();
+    await place.settled();
+    assert.deepEqual([place.rows()[0].status, place.sender.sent], ['failed', []]);
+    assert.match(JSON.parse(place.rows()[0].models)[0].text, text);
+    await place.jobs.close({ seconds: 0 });
+  }
+});
+
+test('BR-CFG-15, RULE-CFG-40: a second job for a call whose result was not saved asks nobody, and what is set aside stays', async (t) => {
+  const place = await modelsOf(t);
+  const { start, open, sender, database, rows, lines, jobs, amounts, choice, usageRows } = place;
+  await start();
+  const writing = held();
+  sender.plan(writing, said(A));
+  open();
+  await writing.asked;
+  const { held_running: aside } = amounts();
+  const end = fullDisk(t, place, ({ status }) => status === 'running');
+  writing.give(said(A));
+  await until(() => lines.some((line) => line.includes('model_call_not_saved')));
+  end();
+  // Its person can ask again, although the row still says "running".
+  assert.equal((await choice()).body.can.call.ok, true);
+  assert.equal((await choice()).body.data.call.status, 'failed');
+  database.housekeeping((transaction) => jobs.start(transaction, 'model_call', { call: 1 }));
+  await until(() => rows()[0].status === 'failed');
+  assert.deepEqual(amounts(), { held_running: 0, held_broken: aside });
+  assert.deepEqual([sender.sent.length, usageRows().length], [1, 0]);
+});
+
+test('RULE-CFG-31: a call that could not begin has failed, costs nothing, and does not stop its person for ever', async (t) => {
+  const place = await modelsOf(t);
+  const { start, open, sender, rows, lines, amounts, settled, choice } = place;
+  await start();
+  const end = fullDisk(t, place, ({ status }) => status === 'waiting');
+  open();
+  await until(() => lines.some((line) => line.includes('model_call_not_begun')));
+  end();
+  await settled();
+  assert.deepEqual([rows()[0].status, sender.sent, amounts()], ['failed', [], { held_running: 0, held_broken: 0 }]);
+  assert.equal((await choice()).body.can.call.ok, true);
+});
+
+test('RULE-CFG-40, RULE-RUN-19: a call whose result was not saved does not keep its run for ever, and stays set aside', async (t) => {
+  const place = await modelsOf(t);
+  const { start, open, sender, database, rows, lines, runs, started, amounts } = place;
+  await start();
+  const writing = held();
+  sender.plan(writing);
+  open();
+  await writing.asked;
+  const { held_running: aside } = amounts();
+  const end = fullDisk(t, place, ({ status }) => status === 'running');
+  writing.give(said(A));
+  await until(() => lines.some((line) => line.includes('model_call_not_saved')));
+  end();
+  await started('Attempt 2', 'RUN-001');
+  const { version } = database.get('SELECT version FROM run WHERE number = 1');
+  await runs.deleteRun({ id: rajesh, name: 'Rajesh V' }, 'SDC', 'RUN-001', { version });
+  assert.deepEqual(
+    [rows()[0].run_id, rows()[0].prompt, amounts()],
+    [null, null, { held_running: 0, held_broken: aside }],
+  );
+});
+
+test('RULE-CFG-34: an answer goes after 7 days, also when something is still set aside for its call', async (t) => {
+  const { open, asked, sender, wait, night, rows, at } = await modelsOf(t);
+  at('2027-01-05T10:00:00Z');
+  open();
+  sender.plan(BROKEN, said(A));
+  await asked();
+  wait(7 * 24 * 60);
+  night();
+  const [row] = rows();
+  assert.deepEqual([row.answer, row.is_active], [null, 0]);
+  assert.ok(row.held_broken > 0);
+});
+
+test('S08-4: when the server stops, the job writes nothing more, and the next start says what happened', async (t) => {
+  const { start, open, sender, jobs, rows, models, amounts } = await modelsOf(t);
+  await start();
+  const writing = held();
+  sender.plan(writing);
+  open();
+  await writing.asked;
+  const { held_running: aside } = amounts();
+  await jobs.close({ seconds: 0 });
+  await new Promise((done) => setTimeout(done, 20));
+  assert.deepEqual([rows()[0].status, amounts().held_running], ['running', aside]);
+  models.endInterrupted();
+  assert.deepEqual([rows()[0].status, amounts()], ['failed', { held_running: 0, held_broken: aside }]);
 });

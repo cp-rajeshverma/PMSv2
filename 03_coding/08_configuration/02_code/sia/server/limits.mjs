@@ -19,9 +19,15 @@ const ALL_PROJECTS = 100_000; // S03-7: every project, because a missing one cou
 /** Ends a change in which there is nothing to do. It would need an entry otherwise (AD-8). */
 const NOTHING_TO_SAVE = new Error('Nothing was saved, because it is saved already');
 
-/** RULE-CFG-38: what a model can cost at most for this many bytes. price: of priceList of 06_usage. */
-export const highestCost = (price, { bytes, longest_answer: output }) =>
-  costOfTokens(price.prices, { input: bytes + MORE_BYTES, output });
+/**
+ * RULE-CFG-38: what a model can cost at most for this many bytes. price: of priceList of 06_usage. The prompt can have fewer
+ * tokens than bytes, so each price that it can get counts, also when the one for long prompts is lower.
+ */
+export function highestCost({ prices }, { bytes, longest_answer: output }) {
+  const input = bytes + MORE_BYTES;
+  const possible = prices.filter(({ prompt_over: over }) => over === 0 || input > over);
+  return Math.max(...possible.map((row) => costOfTokens([{ ...row, prompt_over: 0 }], { input, output })));
+}
 
 /** RULE-CFG-37: the month on the clock of the server: { name: 2026-12, from, to }, as times in UTC. */
 export function monthOf(now) {

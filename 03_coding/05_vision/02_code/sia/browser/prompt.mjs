@@ -2,7 +2,8 @@
 // pasted, or SIA asks a model, see "useAnswerWays". Everything after it is the same.
 // work: { view, code, run, state, madeFrom, keep(), reload(problem) }. madeFrom: of the prompt that the page shows.
 // state: { copied, pasted, made_from, call }. copied: the marks of the prompt that was copied last. made_from: those of the prompt
-// that the pasted answer belongs to. call: the call of SIA that gave this answer, or undefined. keep(): stores the state, with every change.
+// that the pasted answer belongs to. call: the call of SIA that gave this answer, or undefined when the
+// person changed it. from: the same, also after a change: its answer is not needed any more once this one is saved. keep(): stores the state, with every change.
 import { ask } from '../../../../00_foundation/02_code/packages/browser/api.mjs';
 import { choice, field, noticePlace, startForm } from '../../../../00_foundation/02_code/packages/browser/form.mjs';
 import { html } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
@@ -119,13 +120,14 @@ export function startReading(work, { name, found, hasTyped, dropped, ways }) {
   const list = card.querySelector(`#${MODEL}`);
   list.onchange = () => keepSetting(MODEL, list.value);
   /** For both ways: the same reading and the same checks (RULE-CFG-30). */
-  const readNow = async (model) => {
+  const readNow = async (model, undo = () => {}) => {
     const { pasted: content, made_from, call } = state;
     const body = { kind: 'answer', content, made_from, ...(call ? { call } : { model: model || null }) };
     let answer;
     try {
       answer = await ask(`${apiOf(code, run)}/prompts/${name}/check`, body);
     } catch (error) {
+      undo();
       if (error.fields?.content) error.fields = { pasted: error.fields.content };
       // A model that is not offered any more: the mistake stands at the list, and the pasted answer stays.
       else if (error.fields?.model) throw error;
@@ -137,12 +139,19 @@ export function startReading(work, { name, found, hasTyped, dropped, ways }) {
   ways?.start(view, {
     hasTyped,
     dropped,
-    isKnown: (call) => state.call === call,
+    isKnown: (call) => state.from === call,
+    isUsed: (call) => state.call === call,
     /** The answer takes the place of a pasted one, and is kept in the browser like one. */
     take(call) {
-      Object.assign(state, { pasted: call.answer, made_from: call.made_from, call: call.call, isRead: false });
+      const { pasted, made_from, call: earlier, from, isRead } = state;
+      const code = call.call;
+      Object.assign(state, { pasted: call.answer, made_from: call.made_from, call: code, from: code, isRead: false });
       keep();
-      return readNow();
+      return readNow(undefined, () => {
+        // It was not read, so the page still offers it.
+        Object.assign(state, { pasted, made_from, call: earlier, from, isRead });
+        keep();
+      });
     },
   });
   startForm(card, {

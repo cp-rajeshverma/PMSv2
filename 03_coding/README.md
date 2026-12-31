@@ -151,6 +151,7 @@ With a key SIA can ask a model itself. Without one copy and paste works. How it 
 | `settings_wrong` | A variable with a key is empty, or has a space or a hidden character. SIA does not start. The line names the variable, never its value |
 | `key_not_accepted` | The provider refused the key with this name |
 | `model_call_failed` | A model did not answer. `word` says why: `no_answer`, `account` (the amount at the provider is used up), `key`, `wrong` (a mistake in SIA or in "Models and routing"), `declined`, `too_long`, `broken`. `request` is the number for the support of the provider |
+| `model_call_not_begun` | A call could not be saved for a minute before anything was sent. It has failed and cost nothing |
 | `model_call_not_saved` | The result could not be saved for a minute, for example because the disk is full. The line has the tokens. What the call can cost stays set aside |
 
 ## Backup

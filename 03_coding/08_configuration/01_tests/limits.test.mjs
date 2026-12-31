@@ -31,6 +31,12 @@ test('RULE-CFG-38: the highest cost of every example, to a millionth of a dollar
     assert.equal(highestCost(priceOf(model), { bytes, longest_answer }), wanted, `${model} ${bytes}`);
 });
 
+test('RULE-CFG-38: when long prompts are cheaper, the price of a normal one counts too, because nobody knows the tokens before', () => {
+  const row = (prompt_over, input, output) => ({ prompt_over, input, output });
+  const prices = [row(0, 4_000_000, 20_000_000), row(100_000, 1_000_000, 5_000_000)];
+  assert.equal(highestCost({ prices }, { bytes: 100_000, longest_answer: 1000 }), 101_000 * 4 + 1000 * 20);
+});
+
 test('RULE-CFG-37: a month begins at midnight of its first day on the clock of the server', () => {
   const { name, from, to } = monthOf(new Date(2026, 11, 31, 23, 59));
   const text = (...parts) => new Date(...parts).toISOString().slice(0, 19).concat('Z');

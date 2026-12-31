@@ -97,7 +97,13 @@ function openedPage(code, run, { vision, canvas, prompt }, problem) {
           await forgetCall(work); // otherwise it would come back with the page
           if (!discard.isConnected) return;
           // The prompt that was copied can still be answered.
-          Object.assign(state, { pasted: '', made_from: undefined, call: undefined, found: undefined });
+          Object.assign(state, {
+            pasted: '',
+            made_from: undefined,
+            call: undefined,
+            from: undefined,
+            found: undefined,
+          });
           work.keep();
           reload();
         };
@@ -158,7 +164,7 @@ const keepState = ({ text, state, code, run }) => {
 /* ---- What came back ---- */
 /** The answer of the call is not needed any more (RULE-CFG-34). */
 const forgetCall = async ({ state, prompt }) => {
-  if (state.call) await prompt.ways?.forget(state.call);
+  if (state.from) await prompt.ways?.forget(state.from);
 };
 function startAnswer(work) {
   const { state, prompt, reload, keep } = work;
@@ -168,11 +174,12 @@ function startAnswer(work) {
     /** Whether an answer that comes by itself would replace something that the person wrote. */
     hasTyped() {
       const { found, answers, pasted } = state;
-      if (!found) return pasted.trim() !== '';
+      const isPasted = pasted.trim() !== '' && pasted !== state.readFrom; // and not read yet
+      if (!found || isPasted) return isPasted;
       return found.questions.some(({ recommended }, index) => recommended !== answers[index]);
     },
     dropped() {
-      Object.assign(state, { pasted: '', made_from: undefined, call: undefined, found: undefined });
+      Object.assign(state, { pasted: '', made_from: undefined, call: undefined, from: undefined, found: undefined });
       keep();
       reload();
     },
@@ -182,7 +189,12 @@ function startAnswer(work) {
 function showRead(work, { data: found }) {
   const { text, state, keep } = work;
   const isNothing = found.questions.length === 0;
-  Object.assign(state, { found, answers: found.questions.map(({ recommended }) => recommended), ...newSending() });
+  Object.assign(state, {
+    found,
+    readFrom: state.pasted,
+    answers: found.questions.map(({ recommended }) => recommended),
+    ...newSending(),
+  });
   if (isNothing && !found.checks.some(({ result }) => result === 'blocking')) text.drop();
   else keep();
   restart(work);

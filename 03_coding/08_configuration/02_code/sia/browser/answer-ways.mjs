@@ -1,6 +1,7 @@
 // The two ways to an answer on the page of any prompt: copy and paste, or SIA asks a model (GEN-03, GEN-08). The page of the
 // stage hands over its form for a pasted answer, and gets the answer of a model to read it in the same way.
 import { ask, askOnce } from '../../../../00_foundation/02_code/packages/browser/api.mjs';
+import { openDialog } from '../../../../00_foundation/02_code/packages/browser/dialog.mjs';
 import { noticeOf } from '../../../../00_foundation/02_code/packages/browser/form.mjs';
 import { html, show } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
 import { keepSetting, setting } from '../../../../00_foundation/02_code/packages/browser/keep.mjs';
@@ -55,10 +56,11 @@ export async function answerWays({ code, run, prompt }) {
       <div data-by="${BY_MODEL}"${isByHand() && html` hidden`}></div>`,
 
     /**
-     * Makes it work, once it is shown. page: { isKnown(call): whether the page has read the answer of this call, hasTyped():
+     * Makes it work, once it is shown. page: { isKnown(call): whether the page has read the answer of this call, isUsed(call):
+     * whether it still has it as it was, hasTyped():
      * whether the person would lose something when it is read now, take(call): reads it, dropped(): its answer is not wanted }.
      */
-    start(view, { isKnown, hasTyped, take, dropped }) {
+    start(view, { isKnown, isUsed, hasTyped, take, dropped }) {
       clearTimeout(timer); // of the page before
       const card = view.querySelector('[data-card=answer]');
       const place = card.querySelector(`[data-by=${BY_MODEL}]`);
@@ -111,9 +113,9 @@ export async function answerWays({ code, run, prompt }) {
           const { data } = await askOnce(`${calls}/${call.call}`, undefined, 'GET', { unattended: '1' });
           if (!place.isConnected) return;
           if (!isOpen(data)) return refresh();
-          const hasChanged = data.text !== call.text;
           choice.data.call = data;
-          if (hasChanged) showNow(); // a screen reader reads every change
+          // Only the words, so the keyboard keeps its place. A screen reader reads every change.
+          if (data.text !== call.text) show(place.querySelector('[data-writing]'), wordsOf(data));
         } catch ({ status }) {
           if (!place.isConnected) return;
           if (status === 404) return refresh(); // stopped in another tab
@@ -147,8 +149,12 @@ export async function answerWays({ code, run, prompt }) {
       const stop = async (call) => {
         problem = undefined;
         try {
-          const { data } = await ask(`${calls}/${call.call}`, undefined, 'DELETE');
-          say(data.stopped ? 'Stopped. Nothing was saved.' : 'Stopped before a model was asked.');
+          // The answer can have arrived a moment ago. Then it is paid, and nobody wants to lose it.
+          const { data: now } = await ask(`${calls}/${call.call}`);
+          if (isOpen(now)) {
+            await ask(`${calls}/${call.call}`, undefined, 'DELETE');
+            say('Stopped. Nothing was saved.');
+          }
         } catch ({ message, status }) {
           if (status !== 404) problem = message; // it has ended meanwhile
         }
@@ -156,6 +162,7 @@ export async function answerWays({ code, run, prompt }) {
       };
       const discard = async (call) => {
         const wasShown = isKnown(call.call);
+        if (wasShown && hasTyped() && !(await isSure())) return;
         await forget(call.call);
         if (!place.isConnected) return;
         say('The answer is discarded.');
@@ -166,7 +173,7 @@ export async function answerWays({ code, run, prompt }) {
       const showNow = (focus) => {
         clearTimeout(timer);
         const { call } = choice.data;
-        show(place, contentOf(choice, { code, problem, isKnown }));
+        show(place, contentOf(choice, { code, problem, isKnown, isUsed }));
         const on = (selector, work) => {
           const button = place.querySelector(selector);
           if (button) button.onclick = () => work(button);
@@ -188,23 +195,35 @@ export async function answerWays({ code, run, prompt }) {
 /* ---- What stands there ---- */
 const MANUAL = html`<button type="button" data-by-hand>Copy and paste</button>`;
 
-function contentOf({ data, can }, { code, problem, isKnown }) {
+function contentOf({ data, can }, { code, problem, isKnown, isUsed }) {
   const { call } = data;
   const said = problem && html`<div role="alert" data-problem tabindex="-1">${noticeOf(problem, 'warn')}</div>`;
   if (isOpen(call)) return html`${said}${writing(call)}`;
   const isDone = call?.status === 'done';
   const failed = call?.status === 'failed' && failure(call);
   const waiting = isDone && !isKnown(call.call) && isThere(call);
-  const known = isDone && isKnown(call.call) && lastAnswer(call);
+  const known = isDone && isKnown(call.call) && lastAnswer(call, isUsed(call.call));
   if (!can.call.ok) return html`${said}${failed}${waiting}${known}${cannot(data, can.call.why, code)}`;
   return html`${said}${failed}${waiting}${receivers(data)}<div class="row"><button type="button" class="${!waiting && 'primary'}" data-send>${
     failed ? 'Try again' : isDone ? 'Send the prompt again' : 'Send the prompt'
   }</button>${known}</div>`;
 }
 
-const writing = ({ text }) => {
+const isSure = () =>
+  openDialog({
+    title: 'Discard the answer?',
+    content: html`<p>What you changed in it, and did not save, is lost too.</p>`,
+    confirm: 'Discard',
+    isDanger: true,
+    async send() {},
+  });
+
+const wordsOf = ({ text }) => {
   const [first, ...others] = text.split(/(?<=\.) /);
-  return html`<div role="status"><p data-writing tabindex="-1"><b>${first}</b> ${others.join(' ')} You can leave this page and come back.</p>
+  return html`<b>${first}</b> ${others.join(' ')} You can leave this page and come back.`;
+};
+const writing = (call) => {
+  return html`<div role="status"><p data-writing tabindex="-1">${wordsOf(call)}</p>
       <div class="under"><div class="skel"></div><div class="skel"></div></div></div>
     <div class="row"><button type="button" data-stop>Stop</button><span class="small muted">What the model has written until then can cost something.</span></div>`;
 };
@@ -226,9 +245,9 @@ const isThere = ({ text }) =>
     <button type="button" class="primary" data-read>Read the answer</button><button type="button" data-discard-call>Discard</button></div>`;
 
 /** RULE-CFG-32: also when it was not the first model of the rule. */
-const lastAnswer = ({ models }) => {
+const lastAnswer = ({ models }, isAsItWas) => {
   const { model_name: name } = models.find(({ state }) => state === 'answered');
-  return html`<span class="small muted" data-answered>The last answer came from ${name}. It is checked below.</span>
+  return html`<span class="small muted" data-answered>The last answer came from ${name}. ${isAsItWas ? 'It is checked below.' : 'You changed it, or pasted another one.'}</span>
     <button type="button" class="quiet" data-discard-call>Discard</button>`;
 };
 
