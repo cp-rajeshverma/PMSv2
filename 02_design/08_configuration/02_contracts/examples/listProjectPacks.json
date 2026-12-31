@@ -1,0 +1,22 @@
+{
+  "data": [
+    {
+      "id": "house-rules",
+      "short_name": "House rules",
+      "name": "Hosting rules of SOFTSMITH",
+      "revision": "r0.1",
+      "confirmed": null,
+      "offered": true,
+      "only_project": true,
+      "rules": 1,
+      "file": null,
+      "has_draft": false,
+      "projects": 1
+    }
+  ],
+  "can": {
+    "add": {
+      "ok": true
+    }
+  }
+}

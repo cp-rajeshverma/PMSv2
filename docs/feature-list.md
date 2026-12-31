@@ -175,7 +175,7 @@ Ids are never used again. A missing number belongs to a feature that was withdra
 
 | Id | Feature | Note |
 |---|---|---|
-| CFG-01 | Manage Template page: list and structure | Add, edit and version |
+| CFG-01 | Manage Template page: list and structure | Change the texts, try them and version. A new template comes with the stage that uses it |
 | CFG-02 | Project templates that override platform templates | |
 | CFG-03 | Manage Compliance Pack page with 12 starter packs | Add, edit and version |
 | CFG-04 | Certified PDF attached to each pack | |
@@ -184,8 +184,8 @@ Ids are never used again. A missing number belongs to a feature that was withdra
 | CFG-07 | LLM model profiles: provider, model, purpose, largest prompt, key variable name | Keys are never stored |
 | CFG-08 | Routing rules by prompt type, stage, chunk and size, with fallback order | Used for every call in API key mode |
 | CFG-09 | Try a prompt against the rules | |
-| CFG-10 | Platform and project level for models | |
-| CFG-11 | Rubrics and metric definitions managed as library items | |
+| CFG-10 | Platform and project level for models | Models and rules for the platform. A project has a monthly limit and can exclude models |
+| CFG-11 | Rubrics and metric definitions managed as library items | Built with `15_quality` and `16_metrics`, where their content is made |
 
 ## 09 discovery (stage 1)
 

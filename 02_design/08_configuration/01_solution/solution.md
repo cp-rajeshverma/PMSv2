@@ -4,7 +4,7 @@ template: solution-design
 capability: 08_configuration
 status: final
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-31
 sources:
   - ../../../01_mockup/08_configuration/02_brd/BRD.md
   - ../../01_project/01_solution/solution.md
@@ -15,6 +15,8 @@ sources:
 # Configuration solution, loading part
 
 How SIA builds what the [configuration BRD](../../../01_mockup/08_configuration/02_brd/BRD.md) asks for: the library gets into the database and is handed to `01_project`. The [architecture](../../00_foundation/01_architecture/architecture.md) and the [standards](../../00_foundation/03_standards/README.md) apply. This document says only what they leave open.
+
+The other parts of this capability have documents of their own: [models and calls](models.md), and [packs and templates on pages](packs-and-templates.md).
 
 | Part | File |
 |---|---|
@@ -323,31 +325,22 @@ It follows the sample data of the [mockup](../../../01_mockup/01_project/01_ux/m
 
 ## Room for the later parts
 
-Only to show that nothing has to be built anew. None of it is built now.
+Decided since then, on 31 December 2026:
 
-| Later | Fits as |
+| Part | Where |
 |---|---|
-| Templates and prompts (CFG-01) | Kind `template`, text from Markdown files, in chunks. The first one and the kind `question_set` come with story 36, see the [vision design](../../05_vision/01_solution/solution.md#questions-and-template). Their pages come later |
-| Certified PDF (CFG-04) | Not in `library.json`. The revision names a file and its hash, and the design of CFG-04 decides where the file is |
-| Templates and packs of one project (CFG-02, CFG-05) | A column `project_id` in `library_item`, null for the platform. SQLite takes every null as different, so two unique indexes replace the one of today: for rows with a project and for rows without. A project cannot use an id of the platform, because a choice keeps only the id |
-| Models (CFG-07) | Kind `model`. Only the name of the variable for the key, never the key |
-| Routing (CFG-08) | One item of the kind `routing`, so its rules change together. This is the `r0.2` that a run shows |
-| Rubrics and metrics (CFG-11) | Kinds `rubric` and `metric` |
+| Pages for packs and templates, certified PDF, packs and templates of one project, an import after a change on a page | [Packs and templates](packs-and-templates.md) |
+| Models and rules | [Models](models.md#data). They are no items of the library |
+| Rubrics and metrics (CFG-11) | Kinds `rubric` and `metric`, with `15_quality` and `16_metrics` |
 
 A new kind is a list in the schema, and a line in the service. That raises `format` only when an earlier reader could not work any more.
-
-**When people edit packs on a page,** three things are added:
-
-- `version` in `library_item` (AD-9), and a column in the revision that says whether it came from a file or a person.
-- An import compares with the last revision that came **from a file**. When the file has not changed, the edit stays. When both changed, the import stops at this item and a person decides. The same holds for `is_offered`: the page part also keeps what the last file said about it. So an import never overwrites an edit silently.
-- Rule 11 then counts only for items that came from a file.
 
 ## What could be misused
 
 | Misuse | Prevented by |
 |---|---|
 | Somebody weakens a pack in the files | Every change is reviewed (S02-10), the version has to go up, the preview names the pack, the entry has both revisions |
-| Text in a pack gives a model instructions, for every project | The same review. Rules, templates and prompts are the texts of the library that get into prompts, and the answer of a model starts no action (S05-9). A page for editing needs an answer of its own to this |
+| Text in a pack gives a model instructions, for every project | The same review. Rules, templates and prompts are the texts of the library that get into prompts, and the answer of a model starts no action (S05-9). For pages see [packs and templates](packs-and-templates.md#what-could-be-misused) |
 | Somebody changes `library.json` on the server | Possible for whoever runs the server, like changing the code. It is checked again and needs an import with an entry. Accepted |
 | A pack disappears by mistake | Refused (rule 11) |
 | An earlier build brings back earlier rules | Refused (rule 10) |

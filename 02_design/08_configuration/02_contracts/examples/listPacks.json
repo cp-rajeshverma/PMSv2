@@ -1,0 +1,46 @@
+{
+  "data": [
+    {
+      "id": "dpdp",
+      "short_name": "DPDP",
+      "name": "DPDP Act (India)",
+      "revision": "r0.1",
+      "confirmed": null,
+      "offered": true,
+      "only_project": false,
+      "rules": 6,
+      "file": null,
+      "has_draft": true,
+      "projects": 1
+    },
+    {
+      "id": "iso-27001",
+      "short_name": "ISO 27001",
+      "name": "ISO/IEC 27001",
+      "revision": "r0.2",
+      "confirmed": {
+        "by": "Information security officer",
+        "on": "2026-12-15"
+      },
+      "offered": true,
+      "only_project": false,
+      "rules": 6,
+      "file": {
+        "name": "iso-27001-checklist.pdf",
+        "bytes": 1843200,
+        "revision": "r0.2",
+        "added": {
+          "at": "2026-12-31T14:00:00Z",
+          "by": "Meera Shah"
+        }
+      },
+      "has_draft": false,
+      "projects": 1
+    }
+  ],
+  "can": {
+    "add": {
+      "ok": true
+    }
+  }
+}

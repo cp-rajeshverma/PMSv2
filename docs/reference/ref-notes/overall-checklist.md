@@ -21,6 +21,7 @@
 - [ ] **A page never says more than the server knows:** when the server is not sure, its answer has a field for that, and the page does not guess from other fields. After a restore, for example, SIA does not know what RAM shows.
 - [ ] **A page that keeps typed text also keeps it when somebody else removed the item it belongs to:** the review of story 37 found that such a text was deleted while the page said it was saved.
 - [ ] **Prove the tests of a rule by breaking the code on purpose:** in a copy, never in the repository. A break that no test notices needs a test.
+- [ ] **A trial with random cases also runs the faulty rule, to prove that it notices the mistake:** and count how often the difficult case really came up. The first trial of the limit for model calls missed a hole, because each call had only one model. The second one had only 44 broken connections among 10,292, because its random numbers were bad.
 - [ ] **Measure a speed that the design promises again as soon as the real tables exist:** at full size and on disk. The nightly look at the rows of runs was planned with 43 ms and first took 1.2 seconds.
 - [ ] **Measure a speed with the real settings of the database:** SIA overwrites deleted text and waits for the disk. Deleting a run was planned with 11 ms and takes about 100.
 - [ ] **A test that loses an answer names the request whose answer is lost:** the page also sends requests by itself, for example for suggestions. On a slow moment one of them takes the lost answer, and the test fails without an error in the code.
@@ -41,6 +42,7 @@
 - [ ] **Try shared code in the second application before a design counts on it:** the access module was planned for SIA and RAM, but did not start in RAM. A trial in a copy showed it while `06_usage` was designed.
 - [ ] **Every wait for a file or another system has a time limit, also reading a file after its folder has answered:** the review of story 42 found that one file that never finished stopped everything that RAM takes over, without a notice and without a line in the log.
 - [ ] **Measure a rule of thumb with our own data before building it in:** "4 characters for one token" was about a third too low for the tokens of our texts. Measured were 2.7.
+- [ ] **Measure how much room is left under a fixed limit before designing new pages:** the script of SIA had 192,781 of 200,000 bytes when the pages of `08_configuration` were designed. It came up only by chance, and the script has to be divided first.
 - [ ] **Verify coding CLI hooks & versions:**
   - [ ] Confirm `antigravity` (`agy >= 1.1.3`), `claude` (`>= 2.1.78` if used, for `StopFailure` hook support), and/or `gemini` (`>= 0.46`) are installed on `PATH`.
   - [ ] Complete one-time interactive trust/authentication per CLI (`agy`, `claude`, `gemini`) so headless/spawned sessions do not hang on first-run dialogs.

@@ -124,6 +124,29 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 
 `07_dashboard` stays open after story 43, so it does not join the complete capabilities. Its requirements and rules of the first part all get their tests with these stories.
 
+## Models, packs and templates
+
+The rest of `08_configuration`, for SIA. It follows the designs of the [models](../02_design/08_configuration/01_solution/models.md) and of the [packs and templates](../02_design/08_configuration/01_solution/packs-and-templates.md#order-of-building). Every story that changes something also writes its entries. Pages are tested in Edge and Chrome, wide and on a phone, in light and dark.
+
+| No. | Story | Needed for | State |
+|---|---|---|---|
+| 45 | Models with their use, rules, first content, choosing, trying a prompt. Keys from the environment and the test that looks for one everywhere. Calls as jobs, five at once, with every failure against a server of the test. Limit, excluded models, measured entries, answers for 7 days. Two test cases that the review of the design found: a broken connection before the next model, and a project that is archived while a model writes. In the foundation: `atOnce`, reading keys. In `05_vision`: `promptFor`, `call`. In `06_usage`: `addMeasured`, `spentIn`, `is_call`. In `02_run`: models in the configuration of a run. Server | CFG-07 to CFG-10, GEN-03, GEN-08, BR-CFG-09 to 17, RULE-CFG-18 to 43, 54 | – |
+| 46 | "SIA asks a model" and the suggested model on the pages of the vision, calls by SIA, all projects, models and routing. First the scripts in parts, because 192,781 of 200,000 bytes are used (S07-5) | The same, for the pages | – |
+| 47 | Drafts, putting into use, confirming, certified PDF, larger requests, templates and trying them, import after a change on a page. Server | CFG-01, CFG-03, CFG-04, CFG-06, BR-CFG-18 to 22, RULE-CFG-44 to 50 | – |
+| 48 | Pages of packs and templates | The same, for the pages | – |
+| 49 | Packs and templates of one project, server and pages. In `01_project`: own packs in Project setup, first in its mockup | CFG-02, CFG-05, BR-CFG-23, RULE-CFG-51 to 54 | – |
+| 50 | Key flow from a limit to a saved draft of a model, and from a changed prompt to the next draft. Every requirement and rule with its test. `08_configuration` joins the complete capabilities in `00_foundation/02_code/check/requirements.mjs`. Full check | S09-2, S09-3, S10-2 | – |
+
+**Order**, decided by Rajesh Verma on 31 December 2026:
+
+| Session | Stories | Side by side | At the end a person can |
+|---|---|---|---|
+| 2 | 45 and 46 | One is server, the other is pages. The contract and its examples are the border. The changes in the foundation and in the contracts of `05_vision` come first | Get a checked draft from a model without copying, within a limit that is never exceeded |
+| 3 | 47 and 48 | The same | Change a pack or a prompt on a page, try it, and put it into use |
+| 4 | 49 and 50 | No. The key flow comes last | Give one project its own rules and prompts. The capability is complete |
+
+A real call needs a key and costs money. Session 2 makes one only after Rajesh Verma has entered the key on the server and agreed.
+
 ## After the foundation
 
 The order inside a capability is in its design. The capabilities after these follow the build order in the [feature list](../docs/feature-list.md#capabilities).

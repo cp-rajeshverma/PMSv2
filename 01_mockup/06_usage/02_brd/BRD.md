@@ -227,7 +227,7 @@ The rounded costs add up to $461.03. The page adds the exact amounts and shows $
 
 ## Decided for later
 
-**Spending limits,** decided on 30 December 2026. They are built with the first calls that SIA makes itself, in the models part of `08_configuration`, and get their rules there.
+**Spending limits,** decided on 30 December 2026. They come with the first calls that SIA makes itself. Their rules are RULE-CFG-36 to 43 of the [configuration BRD](../../08_configuration/02_brd/BRD.md#business-rules).
 
 - One monthly limit in US dollars for each project, set by a platform admin.
 - A warning at 80%. At 100% SIA makes no more calls for this project until the next month or a higher limit.

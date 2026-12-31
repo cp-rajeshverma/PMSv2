@@ -1,0 +1,11 @@
+{
+  "data": {
+    "checks": [
+      {
+        "result": "blocking",
+        "text": "The answer is not complete. Copy it again, from the first line to the last."
+      }
+    ],
+    "tried": false
+  }
+}

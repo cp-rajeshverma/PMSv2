@@ -216,6 +216,8 @@ test('S10-2: documents, checks and tools need no browser', (t) => {
     'README.md',
     '03_coding/README.md',
     '02_design/02_run/01_solution/solution.md',
+    '02_design/02_run/01_solution/tables.sql',
+    '02_design/02_run/01_solution/tables-models.sql',
     'docs/usage/token-log.csv',
   ];
   const { run, left, reasons } = choose(t, documents);
