@@ -7,6 +7,9 @@ export const TITLE = 'Usage';
 export const LIST_PRICE =
   'Cost is calculated with the list prices of the providers in US dollars, also when somebody has a subscription. It is not a bill.';
 
+export const ESTIMATE =
+  'Estimated from the length of prompt and answer. What the assistant thought, and what else was in its chat, is not included.';
+
 const numbers = new Intl.NumberFormat('en-US');
 export const numberOf = (number) => numbers.format(number);
 export const entriesText = (count) => `${numberOf(count)} ${count === 1 ? 'entry' : 'entries'}`;

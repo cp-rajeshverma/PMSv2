@@ -266,16 +266,16 @@ export const FITS = 'document.documentElement.scrollWidth <= innerWidth';
 
 /**
  * Runs tests of the pages of SIA, as built, in one browser. name: Edge or Chrome. tests: [[title, run]].
- * use({ browser, pages }): what the tests need.
+ * use({ browser, pages }): what the tests need. app: ram for the pages of RAM.
  */
-export async function browserTests(name, tests, use) {
+export async function browserTests(name, tests, use, { app = 'sia' } = {}) {
   const file = BROWSERS.get(name);
   if (!file) {
     test(name, { skip: `${name} is not installed` }, () => {});
     return;
   }
   const folder = mkdtempSync(join(tmpdir(), 'sdlcpipe-test-'));
-  buildPages({ coding: resolve(import.meta.dirname, '../..'), app: 'sia', target: join(folder, 'pages') });
+  buildPages({ coding: resolve(import.meta.dirname, '../..'), app, target: join(folder, 'pages') });
   const pages = readPages(join(folder, 'pages'));
   rmSync(folder, { recursive: true });
   const browser = await startBrowser(file);
