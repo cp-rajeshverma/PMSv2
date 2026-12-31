@@ -4,6 +4,7 @@ import { runService } from '../../../02_run/02_code/sia/server/service.mjs';
 import { activityService } from '../../../03_activity-log/02_code/sia/server/service.mjs';
 import { accessService } from '../../../04_user-access/02_code/packages/server/service.mjs';
 import { visionService } from '../../../05_vision/02_code/sia/server/service.mjs';
+import { usageService } from '../../../06_usage/02_code/sia/server/service.mjs';
 import { libraryService } from '../../../08_configuration/02_code/sia/server/service.mjs';
 
 const randomMark = () => randomBytes(12).toString('base64url');
@@ -33,9 +34,12 @@ export function modulesOf({ database, now, settings, folders, exchange, jobs, lo
     library: library.current,
   });
   const runs = runService({ database, now, activity, access, projects, folders, exchange, jobs, log });
+  const usage = usageService({ database, now, activity, access, projects, runs, newMark });
+  const { countAnswer, modelChoices, requireOffered } = usage;
   const vision = visionService({
     ...{ database, now, activity, access, projects, runs, newMark },
+    usage: { countAnswer, modelChoices, requireOffered },
     library: { questionSet: library.questionSet, template: library.template, rulesFor: library.rulesFor },
   });
-  return { access, projects, library, runs, vision };
+  return { access, projects, library, runs, usage, vision };
 }

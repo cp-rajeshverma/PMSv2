@@ -72,12 +72,21 @@ function openedPage(code, run, { vision, canvas, prompt }, problem) {
   const state = stateOf(text.earlier?.value, data.version);
   return {
     ...page,
-    content: html`${above}${state.isBack && backNotice(text.earlier.at)}${promptCard(prompt.data)}${answerCard(state.pasted)}
+    content: html`${above}${state.isBack && backNotice(text.earlier.at)}${promptCard(prompt.data)}${answerCard(state.pasted, prompt.data.models)}
       <div data-found></div>${backToCanvas(code, run)}`,
     after(view, showPage) {
       openText(text);
       const reload = (refused) => showPage(missingPage(code, run, refused));
-      const work = { view, code, run, text, state, reload, madeFrom: prompt.data.made_from };
+      const work = {
+        view,
+        code,
+        run,
+        text,
+        state,
+        reload,
+        models: prompt.data.models,
+        madeFrom: prompt.data.made_from,
+      };
       work.keep = () => keepState(work);
       startPrompt(work, prompt.data);
       startReading(work, { name: MISSING, found: (answer) => showRead(work, answer) });
@@ -156,10 +165,10 @@ function showRead(work, { data: found }) {
 }
 /** The card of the answer again, because a form sends only once, and below it what was found. */
 function restart(work) {
-  const { view, state } = work;
+  const { view, state, models } = work;
   const card = view.querySelector('[data-card=answer]');
   const next = document.createElement('div');
-  show(next, answerCard(state.pasted));
+  show(next, answerCard(state.pasted, models));
   card.replaceWith(next.firstElementChild);
   startReading(work, { name: MISSING, found: (answer) => showRead(work, answer) });
   showFound(work);

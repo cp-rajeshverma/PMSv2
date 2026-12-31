@@ -18,6 +18,15 @@ export const findById = (database, id) =>
     [id],
   );
 
+/** The same for several, with their customer and whether they are active. */
+export const overviews = (database, ids) =>
+  database.all(
+    `SELECT p.id, p.code, p.is_active, r.title, r.customer_id
+     FROM project p JOIN project_revision r ON r.project_id = p.id AND r.number = p.revision
+     WHERE p.id IN (SELECT value FROM json_each(?)) ORDER BY p.id`,
+    [JSON.stringify(ids)],
+  );
+
 export const idsOfCustomer = (database, org) =>
   database.all('SELECT id FROM project WHERE org_id = ?', [org]).map(({ id }) => id);
 

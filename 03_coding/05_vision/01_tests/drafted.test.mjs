@@ -53,6 +53,24 @@ test('RULE-VIS-20: a corrected text keeps what it was built with, and the one of
   assert.equal(whyNotYet(withText(answered, 'Saved', chunk), chunk), undefined);
 });
 
+test('BR-USE-01: when SIA made the prompt is no change, so a text that is as saved again is not kept as unsaved', () => {
+  const at = '2026-12-19T11:20:00Z';
+  // A text that SIA knows no marks of gets those of the prompt that the page shows, and these have a time.
+  const chunk = chunkOf({ made_from: null });
+  const typed = withText(emptyState(), 'Better', chunk, { ...marks(1), at });
+  assert.equal(withText(typed, 'Saved', chunk, { ...marks(1), at: '2026-12-19T12:00:00Z' }).draft, undefined);
+  // An answer with the same words as the saved text.
+  const pasted = { ...emptyState(), pasted: 'pasted', made_from: { ...marks(1), at } };
+  const answered = withAnswer(pasted, read('Saved'), chunkOf());
+  assert.equal(withText(answered, 'Saved', chunkOf()).draft, undefined);
+  assert.notEqual(
+    withText({ ...answered, draft: { ...answered.draft, made_from: { ...marks(2), at } } }, 'Saved', chunkOf()).draft,
+    undefined,
+  );
+  // It goes with the answer, because the server counts with it.
+  assert.equal(answered.draft.made_from.at, at);
+});
+
 test('BR-VIS-07: the save pair is off until there is a text to save without a known blocking problem', () => {
   assert.equal(whyNotYet(emptyState(), EMPTY), 'Read the answer before saving.');
   assert.equal(whyNotYet(emptyState(), chunkOf()), 'Nothing has changed.');

@@ -109,8 +109,8 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 
 | No. | Story | Needed for | State |
 |---|---|---|---|
-| 40 | Tables, first models, price list, counting an answer, sums, all projects, usage of a run, the part of a publish, and the command for the token log. In `04_user-access`: `seesCost`, `can.cost`. In `01_project`: `overviewOf`. In `02_run`: `facts`, `statusesOf`. In `05_vision`: counting and the choice of models. Another customer and the nightly look for the new tables. SIA, server | USE-01 to USE-04, USE-08, BR-USE-01 to 10, 12 to 14, RULE-USE-01 to 26 without the pages, the part of RULE-RUN-19 and 21 that waited, BR-PRJ-04, BR-ACC-14 | To do |
-| 41 | Usage, all projects, model prices, the choice beside a pasted answer, usage on the page of a run and in the comparison, menu, and the two changes in the pages of `05_vision`. SIA, pages | USE-01 to USE-04, USE-07, BR-USE-01 to 10, RULE-USE-10, 11, 16, 17, 19, 20 | To do |
+| 40 | Tables, first models, price list, counting an answer, sums, all projects, usage of a run, the part of a publish, and the command for the token log. In `04_user-access`: `seesCost`, `can.cost`. In `01_project`: `overviewOf`. In `02_run`: `facts`, `statusesOf`. In `05_vision`: counting and the choice of models. Another customer and the nightly look for the new tables. SIA, server | USE-01 to USE-04, USE-08, BR-USE-01 to 10, 12 to 14, RULE-USE-01 to 26 without the pages, the part of RULE-RUN-19 and 21 that waited, BR-PRJ-04, BR-ACC-14 | Done, `a3fffa0` |
+| 41 | Usage, all projects, model prices, the choice beside a pasted answer, usage on the page of a run and in the comparison, menu, and the two changes in the pages of `05_vision`. SIA, pages | USE-01 to USE-04, USE-07, BR-USE-01 to 10, RULE-USE-10, 11, 16, 17, 19, 20 | Done, `b054d7f` |
 | 42 | Signing in to RAM: activity, settings, command for the first person, routes. Taking over projects and runs, with its notices. Overview. Usage by stage, outcome and session. RAM, server | [BR-DSH-01 to 05](../01_mockup/07_dashboard/02_brd/BRD.md#business-requirements), RULE-DSH-01 to 08, USE-05, USE-06, BR-USE-03, 09, 11, 12, 14, RULE-USE-19 to 21, RULE-RUN-14, 17 | To do |
 | 43 | Pages of RAM: signing in, own account, project selector, overview, usage. Key flow from a pasted answer in SIA to RAM, with both as processes of their own, in Edge and Chrome. Every requirement and rule with its test. `06_usage` joins the complete capabilities in `00_foundation/02_code/check/requirements.mjs` | USE-05 to USE-07, BR-USE-03, 09, 11, 12, BR-DSH-01, 03 to 06, S09-2, S09-3 | To do |
 
@@ -423,6 +423,25 @@ Decided while stories 38 and 39 were built, on 30 December 2026, and reported to
 | 39 | "Continue anyway" is remembered until SIA is loaded again |
 | 39 | What the key flows of the stages share is in `02_run/01_tests/flow-parts.mjs` |
 
+Decided while stories 40 and 41 were built, on 30 December 2026, and reported to Rajesh Verma with them. Details are in the [design](../02_design/06_usage/01_solution/solution.md#counting-an-answer).
+
+| Story | Decided |
+|---|---|
+| 40 | A model that is not offered is refused before the answer is read. The rule is in `06_usage`, and the vision asks for it |
+| 40 | A wrong field deeper than two levels is named with its whole path, `price.rates.input`. Otherwise both inputs of a price would have the same name |
+| 40 | A run or a stage without entries is ignored as a filter, as the contract says. The kind never is, because "Measured" can have no entry |
+| 40 | The characters of an answer are those of the whole pasted text with even line breaks. Its hash is made from the cleaned text, so the same answer with other line breaks is counted once |
+| 40 | The same words count again when the prompt was made from something else, for example when nothing was missing twice, with other answers |
+| 40 | A token log that does not end with a line break is refused, because its end can be missing |
+| 40 | The nightly look also reports entries whose run was never there |
+| 41 | The filters and the page stand in the address, `#/projects/SDC/usage/run=RUN-003&stage=0`, so it can be sent to a colleague. What is wrong there or has no entries is ignored and the address corrected. A filter adds no step to the history of the browser |
+| 41 | Without a match the cost says "None" and not "No price", because there is no entry that could have one |
+| 41 | After a conflict about a price the values of now stand beside each field that differs, and the next save replaces them |
+| 41 | Somebody of the own company without the role sees "This area is for platform admins" at `#/usage`. A person of a customer sees "Usage is not shown to you" |
+| 41 | The remembered model belongs to the browser, not to the person |
+| 41 | Beside the mockup: name and version of a model are two fields, "Since" also has the time, "By run" also says how much is estimated, and "All projects" marks archived projects |
+| 41 | The browser tests of the vision are two files for each browser, because one needed 237 of the 300 seconds that a file has |
+
 ## Open points
 
 | Point | Decide with |
@@ -447,6 +466,10 @@ Decided while stories 38 and 39 were built, on 30 December 2026, and reported to
 | The exchange folder on a network share: hard links, and what happens when the share is gone for a while. Seen already: when it does not answer, SIA starts after 8 seconds, and its process ends about 10 seconds after "stopped". When four questions to dead computers are open, all work with files waits for some seconds, also local work. Try too: a mapped drive as workspace. On this computer it was tried only through its own share | Before go-live, if SIA and RAM get different computers |
 | The server does nothing else while it checks a finished backup: about half a second for 300 MB on a local disk. Measure it with the real folder on the other disk or computer | Before go-live |
 | How the server is stopped on Windows without cutting off work | Before go-live |
+| Beside a pasted answer the page says "It is used to estimate what the work costs", as the mockup does. People of a customer read it too. It has no figure | Before the first person of a customer works in SIA |
+| The usage of an archived project can be opened only with its address. "All projects" has no links | When somebody misses it |
+| When the computer stands still for more than 15 seconds during the browser tests, a page says "The server did not answer", and the test that reads it fails. Seen once in a full check on 31 December 2026, in a page of `05_vision`. A lost answer gives the same error, and alone the same tests passed. The test now says what the page shows | When it happens again |
+| Twice a browser of the tests stopped answering, in several files at the same moment, and the same files passed in the next run. The cause was not found. A third time, on 31 December 2026, the computer was in standby: it went deeper into it 10 seconds after the browsers had started, they were gone, and the check waited for 13 hours without an end. An answer that a browser still owes is never given up when its connection closes, which can be why. Until that is changed, the computer has to stay awake during `npm run check` | The next change of `browser.mjs` in the tests of `00_foundation` |
 
 ## Approval
 

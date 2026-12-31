@@ -1,12 +1,26 @@
 // The own account, as the pages need it: who I am, what I may do, and where I am signed in.
 import * as store from './store.mjs';
 
+const ONLY_OWN_COMPANY = 'Tokens and cost are shown only to people of the company that runs this platform.';
+
 /** projectWithId(id): { code, title }, or undefined. mayOpenSetup(id): of a user. */
 export function accounts({ database, sessions, projectWithId, mayOpenSetup }) {
   /** The name of the first role that allows it (RULE-ACT-04), or undefined. */
   const roleWith = (user, feature, project) =>
     store.rolesThatCount(database, { user, feature, project }).find((role) => role.allowed === 1)?.name;
   const mayUse = (user, feature, project) => roleWith(user, feature, project) !== undefined;
+  /**
+   * RULE-ACC-11: tokens and cost are for platform admins, and for people of the own company with a role in this project. Without
+   * a project a role in any of them counts. A feature cannot say this, because it belongs to a role and not to a company.
+   */
+  const seesCost = (id, project) => {
+    if (store.findUser(database, id)?.is_active !== 1) return false;
+    const roles = store.rolesOfUser(database, id);
+    if (roles.some(({ code, project_id }) => code === 'platform_admin' && project_id === null)) return true;
+    const isHere = ({ scope, project_id }) =>
+      scope === 'project' && project_id !== null && (!project || project_id === project.id);
+    return store.findAccount(database, id).is_platform_owner === 1 && roles.some(isHere);
+  };
   const allowed = (ok, why) => (ok ? { ok } : { ok, why });
 
   /** The projects in which a user has a role, by title: [{ id, project: its code, title, roles }]. */
@@ -45,9 +59,10 @@ export function accounts({ database, sessions, projectWithId, mayOpenSetup }) {
         users: allowed(mayUse(user, 'user.read'), 'Only admins and initiators see all users.'),
         platform: allowed(isPlatformAdmin, 'Only a platform admin changes platform settings.'),
         invite: allowed(mayUse(user, 'user.invite'), 'Ask a project admin to invite someone or to change a role.'),
+        cost: allowed(seesCost(id), ONLY_OWN_COMPANY),
       },
     };
   };
 
-  return { roleWith, mayUse, projectsOf, accountOf };
+  return { roleWith, mayUse, seesCost, projectsOf, accountOf };
 }

@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import Ajv from 'ajv/dist/2020.js';
 import { readContracts, serverContract } from '../02_code/contract-files.mjs';
 import { findScripts, openDatabase } from '../02_code/packages/database.mjs';
+import { inputCheck, wrongInput } from '../02_code/packages/input.mjs';
 import { createLog } from '../02_code/packages/log.mjs';
 import { Refusal } from '../02_code/packages/refusal.mjs';
 import { createServer } from '../02_code/packages/server.mjs';
@@ -128,6 +129,17 @@ test('S03-2: a handler gets the person and the checked input as plain values, an
   assert.deepEqual({ ...given.path }, { user: 'ana-ruiz' });
   const asked = await frame.send('POST', '/password-requests', { body: { email: 'ana@example.com' } });
   assert.equal(asked.status, 202);
+});
+
+test('S03-2: what lies deep in the content is named with its whole path, so two of the same name are two', () => {
+  const rates = { type: 'object', properties: { input: { type: 'string', 'x-text': 'Enter a price.' } } };
+  const price = { type: 'object', properties: { rates, long: { type: 'object', properties: { rates } } } };
+  const check = inputCheck({ schema: { type: 'object', properties: { price } }, httpPart: 'body' });
+  const { error } = check({ price: { rates: { input: 1 }, long: { rates: { input: 2 } } } });
+  const text = 'Enter a price.';
+  assert.deepEqual(wrongInput({ validation: error, validationContext: 'body' }).more.fields, {
+    ...{ 'price.rates.input': text, 'price.long.rates.input': text },
+  });
 });
 
 test('S03-2: unknown fields are refused, everywhere', async (t) => {

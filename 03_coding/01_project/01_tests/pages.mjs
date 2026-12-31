@@ -81,7 +81,7 @@ const tests = [
     async (t) => {
       const { goTo, titled, signedIn, codes, texts, text, menu, read, problems } = await siteOf(t);
       await signedIn(meera);
-      assert.deepEqual(await menu(), ['Runs', 'Vision canvas', SETUP, 'Your account']);
+      assert.deepEqual(await menu(), ['Runs', 'Usage', 'Vision canvas', SETUP, 'Model prices', 'Your account']);
       assert.equal(await text('.side [aria-current] .t'), SETUP);
       assert.deepEqual(await texts('.crumb li'), ['Configuration', SETUP]);
       assert.deepEqual(await codes(), ['SDC', 'OCP', 'OWN', 'OLD']);
@@ -137,7 +137,7 @@ const tests = [
       giveRole(tom, 'team_member', projectId('SDC'));
       giveRole(tom, 'architect', projectId('OCP'));
       await signedIn(tom, 'Runs');
-      assert.deepEqual(await menu(), ['Runs', 'Vision canvas', 'Your account']);
+      assert.deepEqual(await menu(), ['Runs', 'Usage', 'Vision canvas', 'Model prices', 'Your account']);
       await goTo('#/setup');
       await titled(SETUP);
       await until("document.querySelector('.state') !== null");
@@ -347,7 +347,7 @@ const tests = [
       assert.equal(await text('table'), undefined);
       await read("document.querySelector('.state button').click()");
       await titled('No approved project'); // still a team member in SDC
-      assert.deepEqual(await menu(), ['Your account']);
+      assert.deepEqual(await menu(), ['Model prices', 'Your account']);
     },
   ],
   [

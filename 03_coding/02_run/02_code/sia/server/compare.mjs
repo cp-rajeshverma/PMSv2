@@ -34,8 +34,8 @@ function resultOf(left, right) {
   return left.mark === right.mark ? 'same' : 'different';
 }
 
-/** published: of published.mjs. */
-export function comparing({ database, projects, published }) {
+/** published: of published.mjs. later: of later-modules.mjs. */
+export function comparing({ database, projects, published, later }) {
   /** RULE-RUN-20: two different runs of one project, the lower number first. one, other: their codes, in any order. */
   const pairOf = (code, one, other) => {
     const project = projects.findProject(code);
@@ -46,15 +46,16 @@ export function comparing({ database, projects, published }) {
   };
 
   return {
-    /** Without texts. facts: of modules that are built later. */
-    compareRuns(code, one, other) {
+    /** Without texts. facts: of modules that are built later, only what this person may see. */
+    compareRuns(person, code, one, other) {
       const { project, rows } = pairOf(code, one, other);
       const progress = progressOf(database, rows);
       const isShown = published.shownIn(project);
       const [left, right] = rows.map((row) => ({
         ...{ run: runCode(row.number), purpose: row.purpose, status: row.is_active === 1 ? 'active' : 'inactive' },
         ...{ in_ram: isShown(row), started_at: row.created_at, progress: progress.get(row.id) },
-        ...{ configuration: startedWith(store.configurationOf(database, row.id)), facts: [] },
+        configuration: startedWith(store.configurationOf(database, row.id)),
+        facts: later.factsOf({ person, project, run: row.number }),
       }));
       const documents = matched(...rows.map(({ id }) => documentsIn(compareStore.listChunks(database, id)))).map(
         (pair) => ({

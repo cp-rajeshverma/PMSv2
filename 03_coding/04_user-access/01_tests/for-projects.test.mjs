@@ -130,3 +130,26 @@ test('nameOfUser gives the name, also of an inactive person', async (t) => {
   assert.equal(nameOfUser(omar), 'Omar Haddad');
   assert.equal(nameOfUser(99), undefined);
 });
+
+test('RULE-ACC-11, BR-ACC-14: tokens and cost are for platform admins, and for the own company in its projects', async (t) => {
+  const { newAccess, change, giveRole } = await peopleOf(t);
+  const { seesCost } = newAccess();
+  const SIARAM = { id: 1, org_id: 1 };
+  const asked = (person) => [seesCost(person, SIARAM), seesCost(person, SDC), seesCost(person)];
+  assert.deepEqual(asked(meera), [true, true, true]);
+  assert.deepEqual(asked(rajesh), [true, true, true]);
+  assert.deepEqual(asked(tom), [true, false, true]);
+  assert.deepEqual(asked(PEOPLE.ravi), [false, false, false]); // of the own company, without a role
+  assert.deepEqual(asked(elena), [false, false, false]);
+  assert.deepEqual(asked(lena), [false, false, false]);
+  assert.deepEqual(asked(omar), [false, false, false]); // not active
+  assert.deepEqual(asked(99), [false, false, false]);
+  giveRole(elena, 'project_admin', SDC.id);
+  assert.deepEqual(asked(elena), [false, false, false]);
+  giveRole(PEOPLE.ravi, 'initiator', null); // no role in a project
+  giveRole(PEOPLE.ravi, 'platform_admin', SDC.id); // counts only without a project
+  assert.deepEqual(asked(PEOPLE.ravi), [false, false, false]);
+  assert.throws(() => seesCost(tom, { id: 1 }), /org_id/);
+  change((transaction) => transaction.run('UPDATE user_role_map SET is_active = 0 WHERE user_id IN (1, 6)'));
+  assert.deepEqual([asked(meera), asked(tom)], Array(2).fill([false, false, false]));
+});

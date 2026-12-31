@@ -177,7 +177,8 @@ export const missingPageTests = ({ siteOf }) => {
         assert.equal(await tab.typedIn('answer'), 'Not saved');
         await tab.save('Answers saved in r0.1.');
         await tab.goOn(`${VISION}/missing`, TITLE);
-        assert.ok((await tab.read("document.querySelector('#prompt').value")).includes('Not saved'));
+        // Waits, because this says what the page shows when there is no prompt, for example after an answer that came too late.
+        await tab.until("document.querySelector('#prompt').value.includes('Not saved')");
 
         site.startRun('Third');
         await click('[data-discard]');

@@ -108,7 +108,9 @@ function noticesOf({ notices, published }, can) {
 
 const summaryOf = (data, can) => html`<div class="card"><dl class="kv">
   <dt>Status</dt><dd>${badge(data.status)}</dd><dt>Started</dt><dd>${timeOf(data.started_at)}, by ${data.started_by}</dd>
-  <dt>Chunks validated</dt><dd class="num">${progressText(data.progress)}</dd>
+  <dt>Chunks validated</dt><dd class="num">${progressText(data.progress)}</dd>${data.facts.map(
+    ({ name, value }) => html`<dt>${name}</dt><dd class="num">${value}</dd>`,
+  )}
   <dt>Last published</dt><dd>${publishedText(data, can)}</dd></dl></div>`;
 
 /** What nobody can press is not shown. This says who can, or what has to happen first. */

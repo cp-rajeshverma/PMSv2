@@ -156,7 +156,14 @@ const tests = [
       await listed(...TWO);
       assert.deepEqual(await texts('th'), ['Select to compare', ...COLUMNS, 'Actions']);
       assert.deepEqual(await texts('.crumb li'), ['Work', SDC, 'Runs']);
-      assert.deepEqual(await menu(), ['Runs', 'Vision canvas', 'Project setup', 'Your account']);
+      assert.deepEqual(await menu(), [
+        'Runs',
+        'Usage',
+        'Vision canvas',
+        'Project setup',
+        'Model prices',
+        'Your account',
+      ]);
       assert.equal(await text('.side [aria-current] .t'), 'Runs');
       assert.equal(await chosen(), SDC);
       const [started, documents, validated] = (await site.cellsOf(1)).slice(3);
@@ -478,7 +485,7 @@ const tests = [
       const { signedIn, listed, texts, text, menu, read, deactivateRun, open, address, ready, step } = site;
       await signedIn(tom);
       await listed(...TWO);
-      assert.deepEqual(await menu(), ['Runs', 'Vision canvas', 'Your account']);
+      assert.deepEqual(await menu(), ['Runs', 'Usage', 'Vision canvas', 'Model prices', 'Your account']);
       assert.deepEqual(await texts('th'), ['Select to compare', ...COLUMNS]);
       assert.deepEqual(await texts('#view button'), ['Compare']);
       const why = ['start', 'activate or deactivate', 'delete'].map((what) => `Ask a project admin to ${what} a run.`);
@@ -702,12 +709,12 @@ const tests = [
       assert.equal(await read('location.hash'), '#/setup');
       const isOff = () => read("document.querySelector('#project').disabled");
       assert.deepEqual([await chosen(), await isOff()], ['No approved project', true]);
-      assert.deepEqual(await menu(), ['Project setup', 'Your account']);
+      assert.deepEqual(await menu(), ['Project setup', 'Model prices', 'Your account']);
       await read("fetch('/api/v1/session', { method: 'DELETE' })");
       await open(`${address}/`);
       await signIn(tom, 'No approved project');
       assert.equal(await text('.state h2'), 'No project is approved yet');
-      assert.deepEqual([await isOff(), await menu()], [true, ['Your account']]);
+      assert.deepEqual([await isOff(), await menu()], [true, ['Model prices', 'Your account']]);
       // As soon as one is approved, Runs is the first page, without a reload, in the same place of the history.
       const { place } = await read('history.state');
       setProject("status = 'approved'", 'SDC');

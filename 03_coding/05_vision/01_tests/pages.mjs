@@ -48,7 +48,14 @@ const tests = [
       const marked = () => texts('.side [aria-current] .t');
       await place.size(1280); // on a narrow one the menu is in the closed drawer
       const ENTRY = `.side a[href="${PROJECT}/vision"]`;
-      assert.deepEqual(await texts('.side a .t'), ['Runs', CANVAS, 'Project setup', 'Your account']);
+      assert.deepEqual(await texts('.side a .t'), [
+        'Runs',
+        'Usage',
+        CANVAS,
+        'Project setup',
+        'Model prices',
+        'Your account',
+      ]);
       assert.deepEqual(await texts('.side .grp'), ['Work', 'Stages', 'Configuration', 'You']);
       assert.deepEqual(await marked(), ['Runs']);
       await read(`document.querySelector('${ENTRY}').focus()`);
@@ -554,21 +561,17 @@ const tests = [
 ];
 
 const given = { siteOf: site };
-/** name: Edge or Chrome. */
+/** Two files for each browser, because one would need nearly all the time that a file has. name: Edge or Chrome. */
+const run = (name, some) =>
+  browserTests(name, some, (parts) => {
+    ({ browser, pages } = parts);
+  });
 export const runTests = (name) =>
-  browserTests(
-    name,
-    [
-      ...tests,
-      ...questionPageTests(given),
-      ...unsavedPageTests(given),
-      ...volumePageTests(given),
-      ...missingPageTests(given),
-      ...chunkPageTests(given),
-      ...chunkUnsavedPageTests(given),
-      ...openQuestionPageTests(given),
-    ],
-    (parts) => {
-      ({ browser, pages } = parts);
-    },
-  );
+  run(name, [...tests, ...questionPageTests(given), ...unsavedPageTests(given), ...volumePageTests(given)]);
+export const chunkTests = (name) =>
+  run(name, [
+    ...missingPageTests(given),
+    ...chunkPageTests(given),
+    ...chunkUnsavedPageTests(given),
+    ...openQuestionPageTests(given),
+  ]);

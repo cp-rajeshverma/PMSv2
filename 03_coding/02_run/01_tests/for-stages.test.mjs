@@ -66,8 +66,11 @@ test('S01-4: each part of a later module can be registered alone, and nothing el
   assert.deepEqual(parts, [publish, publish]);
   const page = { type: 'brd', address: ({ code, run, chunk }) => `#/${code}/${run}/${chunk}` };
   later.register({ page });
+  later.register({ facts: ({ run }) => [{ name: 'Notes', value: String(run) }] });
+  later.register({ facts: () => [] });
+  assert.deepEqual(later.factsOf({ run: 3 }), [{ name: 'Notes', value: '3' }]);
   for (const wrong of [
-    ...[{}, { remove: 'x' }, { page: {} }, { publish, facts() {} }],
+    ...[{}, { remove: 'x' }, { page: {} }, { publish, tokens() {} }, { facts: 'x' }],
     ...[{ page }, { page: { type: 'brd' } }, { page: { address: page.address } }],
   ])
     assert.throws(() => later.register(wrong), /registered|has to be a function/);
@@ -116,4 +119,17 @@ test('S07-3: a stage gets how far its chunks are without their texts, also of an
   assert.deepEqual(runs.chunkStates('SDC', 'RUN-001', DOCUMENT)[1], state('B', version, status, reason));
   assert.deepEqual([revision, runs.chunkStates('SDC', 'RUN-002', DOCUMENT)], ['r0.1', []]);
   assert.throws(() => runs.chunkStates('SDC', 'RUN-009', DOCUMENT), { status: 404 });
+});
+
+test('RULE-RUN-19: a later module learns the status of every run, also of a deleted one', async (t) => {
+  const { runs, deleted } = await deletesOf(t);
+  assert.deepEqual(runs.statusesOf('SDC'), [
+    { number: 1, status: 'inactive' },
+    { number: 2, status: 'active' },
+  ]);
+  await deleted('RUN-001');
+  assert.deepEqual(runs.statusesOf('SDC'), [
+    { number: 1, status: 'deleted' },
+    { number: 2, status: 'active' },
+  ]);
 });

@@ -83,6 +83,7 @@ test('the answer to signing in says who it is and what they may do, as in the co
       users: { ok: true },
       platform: { ok: false, why: 'Only a platform admin changes platform settings.' },
       invite: { ok: true },
+      cost: { ok: true },
     },
   });
   const short = (code) => {

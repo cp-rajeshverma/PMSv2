@@ -111,7 +111,7 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
         assert.match(
           await summary(),
           new RegExp(
-            `^Status\\s?●Active\\s?Started\\s?${TIME}, by Rajesh V Chunks validated\\s?1 of 6 Last published\\s?Not published yet\\. RAM shows nothing of this project\\.$`,
+            `^Status\\s?●Active\\s?Started\\s?${TIME}, by Rajesh V Chunks validated\\s?1 of 6Usage\\s?Not measured yet Last published\\s?Not published yet\\. RAM shows nothing of this project\\.$`,
           ),
         );
         assert.deepEqual(await texts('[data-document] h2'), [
@@ -166,7 +166,7 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
         const { notices, text, read, titled, goOn, deactivateRun, again, texts, summary } = site;
         assert.equal(await read("document.querySelectorAll('.chunk[href]').length"), 0); // its pages save nothing
         assert.equal(await text('[data-notices]'), 'This run is not active. Its documents can be read, not changed.');
-        assert.match(await summary(), /○Inactive.*0 of 3 Last/);
+        assert.match(await summary(), /○Inactive.*0 of 3Usage.* Last/);
         await read("document.querySelector('[data-document] a').click()");
         await titled('Vision');
         assert.equal(await read("document.querySelector('[data-text]').innerText"), '  One\n\n\ttwo   three');
@@ -187,7 +187,7 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
         await again();
         await goOn('/RUN-002', 'RUN-002');
         assert.deepEqual([await notices(), await texts('.state h2')], [[], ['No documents yet']]);
-        assert.match(await summary(), /None yet Last/);
+        assert.match(await summary(), /None yet.* Last/);
       },
     ],
     [

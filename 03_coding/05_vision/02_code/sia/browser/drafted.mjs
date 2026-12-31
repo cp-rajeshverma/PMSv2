@@ -84,11 +84,13 @@ export function afterSave({ copied, pasted, made_from, isRead, version }) {
   return pasted.trim() === '' || isRead ? state : { ...state, pasted, made_from };
 }
 
+/** When SIA made the prompt is only for counting. A saved text has no such time, and is the same with one. */
+const marksOf = ({ at: _at, ...marks }) => JSON.stringify(marks);
 /** With every change of the text. fallback: marks for a text that SIA knows none of. */
 export function withText(state, text, chunk, fallback) {
   const saved = chunk.made_from ?? fallback;
   const draft = state.draft ?? { made_from: saved, seen: chunk.seen, base: chunk.text ?? '' };
-  const isAsSaved = text === chunk.text && JSON.stringify(draft.made_from) === JSON.stringify(saved) && !state.sent;
+  const isAsSaved = text === chunk.text && marksOf(draft.made_from) === marksOf(saved) && !state.sent;
   return { ...state, draft: isAsSaved ? undefined : { ...draft, text } };
 }
 

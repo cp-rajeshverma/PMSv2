@@ -242,7 +242,7 @@ The design lane fills in the design column. The test and ticket columns follow w
 | BR-ACC-11 | 04, 24, 25, 26, 27 | ACC-04 | [A new company](../01_ux/EXPERIENCE.md#a-new-company) | [Data](../../../02_design/04_user-access/01_solution/solution.md#data) | | |
 | BR-ACC-12 | 10, 21 | ACC-01 | [Changing and removing](../01_ux/EXPERIENCE.md#changing-and-removing) | [Checking a request](../../../02_design/04_user-access/01_solution/solution.md#checking-a-request) | | |
 | BR-ACC-13 | 08, 09, 22, 28 | ACC-01 | [Changing and removing](../01_ux/EXPERIENCE.md#changing-and-removing) | [Rules](../../../02_design/04_user-access/01_solution/solution.md#how-each-rule-is-kept) | | |
-| BR-ACC-14 | 11 | USE-07 | [Roles](../01_ux/EXPERIENCE.md#roles) | [Parts](../../../02_design/04_user-access/01_solution/solution.md#parts) | | |
+| BR-ACC-14 | 11 | USE-07 | [Roles](../01_ux/EXPERIENCE.md#roles) | [Parts](../../../02_design/04_user-access/01_solution/solution.md#parts) | [for-projects](../../../03_coding/04_user-access/01_tests/for-projects.test.mjs), [rights](../../../03_coding/06_usage/01_tests/rights.test.mjs), [reader-pages](../../../03_coding/06_usage/01_tests/reader-pages.mjs) | Stories 40 and 41 in SIA. RAM: stories 42 and 43 |
 | BR-ACC-15 | 23 | ACT-01 | [History of access](../01_ux/EXPERIENCE.md#history-of-access) | [Roles](../../../02_design/04_user-access/01_solution/solution.md#roles) | | |
 
 ## Open questions

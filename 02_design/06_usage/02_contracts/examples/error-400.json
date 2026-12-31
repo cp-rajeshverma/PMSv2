@@ -1,6 +1,6 @@
 {
   "code": "wrong_input",
-  "message": "Something is missing or wrong.",
+  "message": "Some fields are not filled in correctly.",
   "fields": {
     "price.rates.input": "Enter US dollars for a million tokens, for example 4 or 0.125."
   },

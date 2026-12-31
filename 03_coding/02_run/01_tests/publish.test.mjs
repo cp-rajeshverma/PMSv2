@@ -79,7 +79,7 @@ test('BR-RUN-09, RULE-RUN-13, RULE-RUN-16: publishing gives RAM the run as saved
         ],
       },
     ],
-    parts: { 'open-questions': { questions: [] } },
+    parts: { 'open-questions': { questions: [] }, usage: { entries: [], other_runs: null } },
   });
   assert.deepEqual(await said(), {
     ...{

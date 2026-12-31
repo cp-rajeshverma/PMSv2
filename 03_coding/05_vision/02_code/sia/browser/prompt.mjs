@@ -4,8 +4,9 @@
 // state: { copied, pasted, made_from }. copied: the marks of the prompt that was copied last. made_from: those of the prompt
 // that the pasted answer belongs to. keep(): stores the state, with every change.
 import { ask } from '../../../../00_foundation/02_code/packages/browser/api.mjs';
-import { field, noticePlace, startForm } from '../../../../00_foundation/02_code/packages/browser/form.mjs';
+import { choice, field, noticePlace, startForm } from '../../../../00_foundation/02_code/packages/browser/form.mjs';
 import { html } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
+import { keepSetting, setting } from '../../../../00_foundation/02_code/packages/browser/keep.mjs';
 import { say } from '../../../../00_foundation/02_code/packages/browser/message.mjs';
 import { badge } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { answersText, canvasOf, placeOfPart } from './canvas.mjs';
@@ -67,10 +68,19 @@ export function startPrompt({ view, state, keep }, { text, made_from }) {
 export const isMarks = (value) => typeof value === 'object' && value !== null;
 
 /* ---- 2. Answer ---- */
-export const answerCard = (pasted) => html`<section class="card" data-card="answer"><h2>2. Answer</h2>${noticePlace}
+const MODEL = 'model'; // the setting with the last choice, for all pages with a pasted answer
+/** models: of the prompt, those that are offered. One that was chosen before and is not among them counts as not stated. */
+export const answerCard = (
+  pasted,
+  models,
+) => html`<section class="card" data-card="answer"><h2>2. Answer</h2>${noticePlace}
   <form novalidate>${field({
     ...{ name: 'pasted', label: 'Whole answer', type: 'lines', value: pasted, autocomplete: 'off' },
     hint: 'Use the copy button of the code block, and paste everything from the first line to the last.',
+  })}${choice({
+    ...{ name: MODEL, label: 'Which model gave the answer? (optional)', none: 'Not stated', value: setting(MODEL) },
+    options: models.map(({ model, name }) => ({ id: model, name })),
+    hint: 'SIA cannot see it. It is used to estimate what the work costs.',
   })}<button>Read the answer</button></form></section>`;
 
 /** name: as for readPrompt. found(answer): what the server read, while the page is still there. */
@@ -85,15 +95,19 @@ export function startReading({ view, code, run, state, madeFrom, keep, reload },
     state.isRead = false;
     keep();
   };
+  const list = card.querySelector(`#${MODEL}`);
+  list.onchange = () => keepSetting(MODEL, list.value);
   startForm(card, {
     check: ({ pasted }) => (pasted.trim() === '' ? { pasted: 'Paste the answer first.' } : {}),
-    async send() {
-      const body = { kind: 'answer', content: state.pasted, made_from: state.made_from };
+    async send({ model }) {
+      const body = { kind: 'answer', content: state.pasted, made_from: state.made_from, model: model || null };
       let answer;
       try {
         answer = await ask(`${apiOf(code, run)}/prompts/${name}/check`, body);
       } catch (error) {
         if (error.fields?.content) error.fields = { pasted: error.fields.content };
+        // A model that is not offered any more: the mistake stands at the list, and the pasted answer stays.
+        else if (error.fields?.model) throw error;
         else if ([403, 404, 422].includes(error.status) && card.isConnected) return reload(error.message);
         throw error;
       }

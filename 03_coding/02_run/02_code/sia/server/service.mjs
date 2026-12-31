@@ -49,9 +49,9 @@ export function runService({ database, now, activity, access, projects, folders,
   });
   later.register({ publish }); // the part "open-questions"
   return {
-    ...reading, // listRuns, getRun, placeOf
+    ...reading, // listRuns, getRun, placeOf. For later modules: statusesOf
     ...documentReading({ database, projects, questionsOf: questions.questionsOf }), // readDocument
-    ...comparing({ database, projects, published }), // compareRuns, compareChunk
+    ...comparing({ database, projects, published, later }), // compareRuns, compareChunk
     ...starting({ now, activity, access, projects, switching, reading }), // startRun
     activateRun: switching.activateRun,
     deactivateRun: switching.deactivateRun,
@@ -92,7 +92,7 @@ export const runApi = (runs) => ({
     startRun: ({ person, path, body, change }) => runs.startRun(person, path.code, body, change),
     getRun: ({ person, path }) => runs.getRun(person, path.code, path.run),
     readDocument: ({ path }) => runs.readDocument(path.code, path.run, path.document),
-    compareRuns: ({ path }) => runs.compareRuns(path.code, path.left, path.right),
+    compareRuns: ({ person, path }) => runs.compareRuns(person, path.code, path.left, path.right),
     compareChunk: ({ path }) => runs.compareChunk(path.code, path.left, path.right, path.document, path.chunk),
     activateRun: ({ person, path, body }) => runs.activateRun(person, path.code, path.run, body),
     deactivateRun: ({ person, path, body }) => runs.deactivateRun(person, path.code, path.run, body),
