@@ -103,13 +103,49 @@ test('RULE-PRJ-10: SIA does not start when the workspace and the platform are no
 });
 
 test('S08-5: without a needed setting it does not start, and names it', async () => {
-  const sia = start('sia', {});
-  assert.equal(await sia.ended, 1);
-  assert.equal(sia.lines.length, 1);
-  assert.equal(sia.lines[0].level, 'error');
-  assert.equal(sia.lines[0].event, 'settings_wrong');
-  for (const name of ['PORT', 'ADDRESS', 'DATABASE_FILE', 'BACKUP_DIR', 'EXCHANGE_DIR', 'WORKSPACE_DIR', 'OWN_COMPANY'])
-    assert.ok(sia.lines[0].problems.includes(`${name} is missing`));
+  const both = ['PORT', 'ADDRESS', 'DATABASE_FILE', 'BACKUP_DIR', 'EXCHANGE_DIR', 'OWN_COMPANY'];
+  for (const [app, names] of [
+    ['sia', [...both, 'WORKSPACE_DIR']],
+    ['ram', both],
+  ]) {
+    const { ended, lines } = start(app, {});
+    assert.equal(await ended, 1);
+    assert.equal(lines.length, 1);
+    assert.equal(lines[0].level, 'error');
+    assert.equal(lines[0].event, 'settings_wrong');
+    assert.deepEqual(lines[0].problems.toSorted(), names.map((name) => `${name} is missing`).sort());
+  }
+});
+
+test('S08-5: an installation of RAM without OWN_COMPANY does not start, and its database is not touched', async (t) => {
+  const { OWN_COMPANY: _company, ...env } = settings(t, 'ram');
+  const { ended, lines } = start('ram', env);
+  assert.equal(await ended, 1);
+  assert.deepEqual([lines.length, lines[0].problems], [1, ['OWN_COMPANY is missing']]);
+  assert.deepEqual(readdirSync(dirname(env.DATABASE_FILE)), ['.keep']);
+});
+
+test('what a module begins starts once the server listens, and a stop waits for its end before the database is closed', async (t) => {
+  const frame = JSON.stringify(pathToFileURL(join(code, 'packages/application.mjs')).href);
+  const root = folderWith(t, {
+    'start.mjs': `import { runApplication } from ${frame};
+await runApplication('ram', ({ log, database }) => ({
+  begin() {
+    log.info('test', 'began');
+    return async () => {
+      await new Promise((done) => setTimeout(done, 300));
+      log.info('test', 'ended', { open: database.get('SELECT 1 AS one').one === 1 });
+    };
+  },
+}));`,
+  });
+  const ram = start('ram', settings(t, 'ram'), [], join(root, 'start.mjs'));
+  await ram.line('began');
+  ram.child.send('stop');
+  assert.equal(await ram.ended, 0);
+  const events = ram.lines.map(({ event }) => event).filter((event) => !/^(job|backup|nightly|script)/.test(event));
+  assert.deepEqual(events, ['started', 'began', 'stopping', 'ended', 'stopped']);
+  assert.equal(ram.lines.find(({ event }) => event === 'ended').open, true);
 });
 
 test('S08-5: when the port is taken it does not start, and says so', async (t) => {
