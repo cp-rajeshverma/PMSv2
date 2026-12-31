@@ -92,7 +92,13 @@ function copyCode(coding, app, files, target) {
   for (const file of files.filter((name) => delivered.test(name))) cpSync(join(coding, file), join(target, file));
 }
 
-/** The packages needed at run time, as installed. So a server installs nothing from the network. */
+/** Only for people who develop: source maps, and what describes types. Node.js never loads them. */
+const NOT_LOADED = /\.(?:map|[cm]?ts)$/;
+
+/**
+ * The packages needed at run time, as installed. So a server installs nothing from the network. Without what Node.js never
+ * loads: the package of a model provider has 4,300 files, and 3,300 of them are of that kind.
+ */
 function copyPackages(coding, app, target) {
   const { packages } = readJson(join(coding, 'package-lock.json'));
   const wanted = packagesOf(app, packages);
@@ -106,7 +112,8 @@ function copyPackages(coding, app, target) {
     if (version !== entry.version) {
       throw new Error(`${folder} is installed in version ${version}, not ${entry.version}. Run "npm ci" first`);
     }
-    cpSync(join(coding, folder), join(target, folder), { recursive: true });
+    const filter = (file) => !NOT_LOADED.test(file);
+    cpSync(join(coding, folder), join(target, folder), { recursive: true, filter });
   }
 }
 

@@ -26,6 +26,9 @@ const source = {
   },
   'node_modules/used/package.json': { name: 'used', version: '1.0.0', main: 'index.js' },
   'node_modules/used/index.js': '',
+  'node_modules/used/index.js.map': '{}',
+  'node_modules/used/index.d.ts': '',
+  'node_modules/used/LICENSE': 'licence of used',
   'node_modules/behind/package.json': { name: 'behind', version: '1.0.0' },
   'node_modules/@anthropic-ai/sdk/package.json': { name: '@anthropic-ai/sdk', version: '1.0.0' },
   'node_modules/@anthropic-ai/sdk/node_modules/behind/package.json': { name: 'behind', version: '2.0.0' },
@@ -86,6 +89,13 @@ test('a build starts without the source, and has the needed packages but no tool
   assert.deepEqual(readdirSync(join(sia, 'node_modules')), ['@anthropic-ai', 'behind', 'only-sia', 'used']);
   assert.deepEqual(readdirSync(join(sia, '00_foundation')), ['02_code']);
   assert.deepEqual(readdirSync(join(sia, '00_foundation/02_code')).sort(), ['packages', 'sia']);
+});
+
+test('a package is delivered with its licence, and without what Node.js never loads', (t) => {
+  const coding = folderWith(t, source);
+  build({ coding, app: 'ram', number: '1' });
+  const files = readdirSync(join(coding, 'dist/ram/node_modules/used')).sort();
+  assert.deepEqual(files, ['LICENSE', 'index.js', 'package.json']);
 });
 
 test('a new build leaves nothing of the earlier one', (t) => {
