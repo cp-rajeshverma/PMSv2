@@ -69,7 +69,7 @@ CREATE TABLE model_call (
   models            TEXT NOT NULL,                       -- JSON: for each model of the rule its name and what happened. No text of the provider
   sending           TEXT,                                -- JSON while a model writes: its name, provider and price, so that its cost can be recorded whatever changes meanwhile
   held_running      INTEGER NOT NULL DEFAULT 0 CHECK (held_running >= 0),  -- set aside for the model that writes now
-  held_broken       INTEGER NOT NULL DEFAULT 0 CHECK (held_broken >= 0),   -- set aside until the end of the month after broken connections. Only grows
+  held_broken       INTEGER NOT NULL DEFAULT 0 CHECK (held_broken >= 0),   -- set aside after broken connections until the end of the month in which the call ended. Only grows
   started_at        TEXT,
   ended_at          TEXT,
   is_active         INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),  -- 0: discarded, saved or older than 7 days. Only what is held still counts

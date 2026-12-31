@@ -481,6 +481,25 @@ Decided while stories 42 and 43 were built, on 31 December 2026, and reported to
 | 43 | How the pages for somebody who is signed in begin is one code for SIA and RAM, in `04_user-access` |
 | 43 | In the key flow the person of the customer gets account and role in the database, while RAM is stopped, because nobody can be invited yet |
 
+Decided while stories 45 and 46 were built, on 31 December 2026 and 1 January 2027, and reported to Rajesh Verma with them. Details are in the [design](../02_design/08_configuration/01_solution/models.md).
+
+| Story | Decided |
+|---|---|
+| 45 | What a prompt is made from does not name the models, because another model changes no prompt. The configuration of a run does |
+| 45 | What is set aside after a broken connection counts in the month in which the call ended, so it stops at midnight and not with the nightly job |
+| 45 | An estimate after a broken connection is never higher than what was set aside |
+| 45 | An answer without any text counts as reported, and the next model is asked |
+| 45 | While the package only waits for its next attempt, a stop or the end of the 10 minutes costs nothing |
+| 45 | A call that waited when SIA stopped gets a new job at the next start |
+| 45 | A wrong field is named `models.0.key_name`, as the frame names it. The example of the contract was corrected |
+| 45 | Every wrong setting and every wrong key is named at once, and RAM does not get the package of the provider |
+| 46 | The pages of the vision are a later part too. Without that 5 KB were left for both parts of `08_configuration` |
+| 46 | An answer of a model never replaces what somebody typed meanwhile. The page says that it is there, and the person reads it with a click |
+| 46 | Beside the mockup: a rule and a model that is not saved yet can be removed, "Try a prompt" can name a project, and "Discard" removes the answer of a call |
+| 46 | "Calls by SIA" is in the menu for everybody with an approved project. People of a customer see there which models are allowed, and no amount |
+| 46 | An entry of the usage says whether SIA asked the model itself (`is_call`), because an estimate after a broken connection is calculated in another way |
+| 46 | "Try again" for a part that could not be loaded loads the whole page. Typed text comes back |
+
 ## Open points
 
 | Point | Decide with |

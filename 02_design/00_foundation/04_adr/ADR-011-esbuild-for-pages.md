@@ -30,5 +30,5 @@ One program does all of it: put together, make small, and give each file a name 
 - It contains a compiled part for each operating system. Its own script during installation is not needed and not allowed to run. Without it the version was tried on Windows.
 - The build stops when code of the application gets into the script that everybody gets (AD-3).
 - The licences of packages inside the scripts are in `licences.txt` next to the pages.
-- One page may have at most 200 KB of scripts and styles (S07-5). More stops the build.
+- One page may have at most 200 KB of scripts and styles (S07-5). More stops the build. Since story 46 the pages of some capabilities are parts that the browser loads when somebody opens one, see [size of the scripts](../../08_configuration/01_solution/models.md#size-of-the-scripts).
 - Licence MIT, read from the package register on 28 December 2026.

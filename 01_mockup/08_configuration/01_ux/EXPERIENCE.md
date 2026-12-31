@@ -63,6 +63,7 @@ The mockup has shorter addresses, and one page for the platform and the project.
 - "Discard" removes an answer that nobody wants. A new call replaces it too. Not drawn in the mockup.
 - A second call of the same person has to wait: "One of your calls is still running, for chunk B of the vision", with a link. Not drawn in the mockup.
 - The choice "Which model gave the answer?" is only with copy and paste. For a call SIA knows it.
+- An answer never replaces what somebody typed meanwhile. The page then says "The answer is there", with "Read the answer" and "Discard". Not drawn in the mockup.
 - The tag **Suggested model** stands beside the size of the prompt, for both ways.
 
 ## Calls by SIA
@@ -78,8 +79,8 @@ The mockup has shorter addresses, and one page for the platform and the project.
 - **Models** says for each use which model, how large a prompt may be, how long the answer, and the state of the key: "Set", "Not set" or "Not accepted".
 - **Check key** asks the provider whether it accepts the key and has the model. Nothing of a project is sent. The state "Not accepted" comes from this check or from a call.
 - **A key is never entered here.** The field asks for the name of the variable on the server. Who pastes a key by mistake is told to replace it at the provider, and nothing is saved.
-- **Rules** are read from top to bottom. "Up" changes the order.
-- **Try a prompt** uses what is on the page, also unsaved. It names the rule, the order, and why a model is skipped. The last line is always "Copy and paste".
+- **Rules** are read from top to bottom. "Up" changes the order, "Remove" takes a rule away. A model that was never saved can be removed too, a saved one is switched off with "Can be used". Not drawn in the mockup.
+- **Try a prompt** uses what is on the page, also unsaved. It names the rule, the order, and why a model is skipped. With a project, which is optional and not drawn in the mockup, the models that it excludes are skipped. The last line is always "Copy and paste".
 - The save pair is that of the foundation. A revision that was used for a call is locked, so "Save" starts the next one. A rule that can never be reached, and a kind of prompt without any rule, are named above the save pair as warnings. Not drawn in the mockup.
 
 ## Compliance packs

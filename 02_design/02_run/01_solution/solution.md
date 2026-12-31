@@ -66,7 +66,7 @@ A module that is built later registers what it adds. The run module asks all of 
 
 Today a part of a publish, `remove` and `page`, the page of a chunk, can be registered. The others come with the first module that needs them, each under a name of its own next to `publish`. What `05_vision` added is in [what changes here](../../05_vision/01_solution/solution.md#what-changes-in-02_run).
 
-Until `06_usage` exists, a run shows no usage. Until `08_configuration` has models, a run has no part "Models and routing". Runs that started before then never get one.
+Until `06_usage` exists, a run shows no usage. Runs that started before `08_configuration` had models have no part "Models and routing", and never get one.
 
 ## Data
 
@@ -225,7 +225,7 @@ Anything else is refused with 422, also every status for a chunk without a text.
 |---|---|---|
 | Project profile | `r0.2, saved 22 Dec 2026` | The project is saved. The mark is made from the revision, its content and the time of the save. The version of the project is not used, because archiving and restoring raise it too |
 | Compliance packs | `DPDP r0.1, ISO 27001 r0.1`, or `None` | A pack is added or removed, or gets another text for prompts, see [`08_configuration`](../../08_configuration/01_solution/solution.md) |
-| Models and routing, with `08_configuration` | `r0.2` | They are saved |
+| Models and routing, of [`08_configuration`](../../08_configuration/01_solution/models.md#models-and-rules) | `r0.2` | They are saved |
 
 - The day is that of the clock of the server, because the text is stored. The page of a reader in another time zone can show another day for the same save.
 - A pack that was only confirmed has a new revision with the same text for prompts. The page then shows two revisions and "Same", and says that what goes into prompts is the same.
@@ -397,7 +397,7 @@ The [stories](../../../03_coding/stories.md#runs) follow this order.
 | `05_vision` | The first documents outside of tests, the link from a chunk to its page, and the page part of RULE-RUN-08: typed text stays when the run was deactivated. Prompts with the latest configuration (RULE-RUN-12), and buttons for saving that are off without an active run |
 | `06_usage` | Tokens and cost on the run page and in the comparison |
 | `07_dashboard` | RAM reads the file and shows the run. "Open in RAM", with the address of RAM |
-| `08_configuration` | "Models and routing" |
+| `08_configuration` | "Models and routing". Built with story 45 |
 | `10_review` | Reviews: saved only into the active run, and deleted with their run |
 | `15_quality` | The notice about a no-go on the active run |
 | `03_activity-log`, the rest | The link to all activity of a run, and the history in a publish |

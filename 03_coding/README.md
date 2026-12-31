@@ -43,6 +43,7 @@ Environment variables. The server does not start when a needed one is missing or
 | `EXCHANGE_DIR` | Yes | Complete path of the folder in which SIA and RAM exchange files, the same for both. Each makes its own half in it, `from-sia` or `from-ram`. When it is missing, the server starts with a warning, and only publishing waits |
 | `WORKSPACE_DIR` | SIA | Complete path of the folder with all project folders. When it is missing, SIA starts with a warning, and only what needs project folders is off. It must be apart from the code, the database, the backups and the exchange folder: not the same, not inside and not above. Otherwise SIA does not start |
 | `OWN_COMPANY` | Yes | Name of the organization that runs the platform, the same in SIA and in RAM. The command for the first person saves it. If the setting later names another one, the application does not start. Capital letters and the number of spaces make no difference |
+| `SIA_KEY_...` | No, only SIA | A key of a model provider, see [below](#keys-of-model-providers) |
 
 The server log goes to the standard output, one line of JSON for each event. Whoever installs the server directs it into the `logs` folder and keeps it for 30 days (S06-7). `GET /health` says whether each part can be used.
 
@@ -130,6 +131,27 @@ The project has to exist and must not be archived. The entries belong to it and 
 ## Prices of the models
 
 A server loads the first price list by itself, at the first start after the command for the first person, or after the update that brings it. After that the database is the truth: platform admins change prices on a page, and a later version of SIA changes none. The file is `06_usage/02_code/sia/server/first-models.json`.
+
+## Keys of model providers
+
+With a key SIA can ask a model itself. Without one copy and paste works. How it is protected is in the [design](../02_design/08_configuration/01_solution/models.md#keys).
+
+1. Make a key at the provider, for this installation only, and set a monthly limit there too. It is a second protection that does not depend on SIA.
+2. Enter it where the other settings of the server are, as `SIA_KEY_ANTHROPIC`. On a development computer that is `.env.sia` in this folder, which Git ignores. Any other name works as long as it begins with `SIA_KEY_` and "Models and routing" names it.
+3. Start SIA again. As platform admin open "Models and routing" and select "Check key". It costs nothing.
+4. Open "Calls by SIA" of a project and set a monthly limit. Before that SIA sends nothing.
+
+- **Who can read the file:** only the account of the server, and who runs it. On Windows: `icacls .env.sia /inheritance:r /grant:r "<account of the server>:R" "<your account>:F"`. On Linux: `chown` it to the account of the server, and `chmod 600`.
+- **To replace a key:** enter the new one, start SIA again, "Check key", then withdraw the old one at the provider.
+- **A key that became known:** withdraw it at the provider first, then replace it.
+- Everything in the environment that begins with `ANTHROPIC_` is ignored.
+
+| Line in the server log | Meaning |
+|---|---|
+| `settings_wrong` | A variable with a key is empty, or has a space or a hidden character. SIA does not start. The line names the variable, never its value |
+| `key_not_accepted` | The provider refused the key with this name |
+| `model_call_failed` | A model did not answer. `word` says why: `no_answer`, `account` (the amount at the provider is used up), `key`, `wrong` (a mistake in SIA or in "Models and routing"), `declined`, `too_long`, `broken`. `request` is the number for the support of the provider |
+| `model_call_not_saved` | The result could not be saved for a minute, for example because the disk is full. The line has the tokens. What the call can cost stays set aside |
 
 ## Backup
 

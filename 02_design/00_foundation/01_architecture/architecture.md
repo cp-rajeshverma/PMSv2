@@ -357,7 +357,7 @@ Every capability follows all rules. These need the most attention:
 | Topic | Decided in | When |
 |---|---|---|
 | Columns and API of a capability | Its own design | When the capability starts |
-| Spending limits for model calls | Designed in [`08_configuration`](../../08_configuration/01_solution/models.md#counting-and-limit) | Built with story 45, before the first call |
+| Spending limits for model calls | Designed in [`08_configuration`](../../08_configuration/01_solution/models.md#counting-and-limit) | Built with story 45 |
 | Company sign-in | `04_user-access` | When a customer asks for it (ACC-03) |
 | Checks of prompt quality after a template or model changes | Trying a draft is designed in [`08_configuration`](../../08_configuration/01_solution/packs-and-templates.md#trying-a-draft). Comparing results by numbers: `15_quality` | Built with story 47 |
 | Another database or more than one server | New decision record | When the size in [Context](#context) is exceeded |
