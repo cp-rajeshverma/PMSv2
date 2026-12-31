@@ -22,6 +22,7 @@ No feature is visible after these stories. Every capability needs them.
 | 5 | API frame: input check, roles for each route, error format, request key | Every API (AD-3, AD-7) | Done, `667e06a` |
 | 6 | Jobs, with the nightly backup kept for 30 days | Publishing, email, model calls (AD-10), recovery within 24 hours | Done, `ee10868` |
 | 7 | Folders module and exchange folder | Project folders, and publishing from SIA to RAM (AD-6, AD-11) | Done, `f9e1047` |
+| 44 | `npm run check:changed`: only the browser tests that a change needs. A browser test ends when its browser is gone | S10-2, S10-3 | Done, `d671e81` |
 
 ## User access, basic part
 
@@ -487,7 +488,7 @@ Decided while stories 42 and 43 were built, on 31 December 2026, and reported to
 | Beside a pasted answer the page says "It is used to estimate what the work costs", as the mockup does. People of a customer read it too. It has no figure | Before the first person of a customer works in SIA |
 | The usage of an archived project can be opened only with its address. "All projects" has no links | When somebody misses it |
 | The computer sometimes becomes five times slower for a minute, without a visible program that causes it. On 31 December 2026 two page tests of `05_vision` that open a second tab failed because of it, in two runs: a request took longer than the 15 seconds after which a page gives up. Repeated 12 times each they passed, with this code and with that before it. The tests now give a request more time, the application does not | When it happens again |
-| Twice a browser of the tests stopped answering, in several files at the same moment, and the same files passed in the next run. The cause was not found. A third time, on 31 December 2026, the computer was in standby: it went deeper into it 10 seconds after the browsers had started, they were gone, and the check waited for 13 hours without an end. An answer that a browser still owes is never given up when its connection closes, which can be why. Until that is changed, the computer has to stay awake during `npm run check` | The next change of `browser.mjs` in the tests of `00_foundation` |
+| Twice a browser of the tests stopped answering, in several files at the same moment, and the same files passed in the next run. The cause was not found. A third time, on 31 December 2026, the computer was in standby, the browsers were gone, and the check waited for 13 hours. Since story 44 every open question to a browser fails when its connection closes, so a check ends. The computer still has to stay awake during it: a result from a time in standby says nothing | When it happens again |
 
 ## Approval
 
