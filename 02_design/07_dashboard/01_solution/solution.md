@@ -4,7 +4,7 @@ template: solution-design
 capability: 07_dashboard
 status: final
 created: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 sources:
   - ../../../01_mockup/07_dashboard/02_brd/BRD.md
   - ../../../01_mockup/07_dashboard/01_ux/EXPERIENCE.md
@@ -15,7 +15,7 @@ sources:
 
 # Dashboard solution, first part
 
-How RAM builds what the [first part of the dashboard BRD](../../../01_mockup/07_dashboard/02_brd/BRD.md) asks for. The [architecture](../../00_foundation/01_architecture/architecture.md) and the [standards](../../00_foundation/03_standards/README.md) apply. It was compared with the code as of 30 December 2026: RAM starts, answers `/health` and has a database. It has no route, no page, and reads nothing.
+How RAM builds what the [first part of the dashboard BRD](../../../01_mockup/07_dashboard/02_brd/BRD.md) asks for. The [architecture](../../00_foundation/01_architecture/architecture.md) and the [standards](../../00_foundation/03_standards/README.md) apply. It fits the code after stories 42 and 43.
 
 | Part | File |
 |---|---|
@@ -45,6 +45,8 @@ This module owns the import, because every capability of RAM needs it and none o
 | `findProject(code)`, `projectWithId(id)`, `projectsOfCustomer(organization)` | As in SIA. The start hands them to the access service. The first gives only projects that are shown | `04_user-access` |
 | `publishOf(code)` | `{ run, at }` of the publish that RAM shows, or null. So a page can say how old it is, and that nothing was published | `06_usage` |
 | `noticesOf(code)` | See [Notices](#notices) | `06_usage` |
+| `begin()` | Called when the server listens. Looks at once, and again 10 seconds after each look. Gives the function that ends it | `start.mjs` |
+| `look()` | One look. `begin` repeats it | Tests |
 | `lostRows()` | For the nightly look | `start.mjs` |
 
 ## How each rule is kept
@@ -70,14 +72,17 @@ A round, 10 seconds after the end of the one before. The first one begins when t
 
 1. **The list,** when its mark is new: in one change, projects are added, changed, switched on, or switched off when they are archived or not there any more.
 2. **Each run,** when its mark is new and its project is shown: read, check with its schema, check each registered part with its own schema, then in one change `published_run` and `replace` of every module. A part that nobody registered is ignored.
-3. **When something is wrong,** nothing of this file is taken over. Its mark is kept with the reason, for the notice, so the same file is not read again before the next start. Only what can change without a new file is tried in every round: a project that is not in the list yet, a file that is gone, a folder that cannot be reached.
+3. **When something is wrong,** nothing of this file is taken over. Its mark is kept with the reason, for the notice, so the same file is not read again before the next start. Only what can change without a new file is tried in every round: a project that is not in the list yet, a file that is gone, a folder that cannot be reached, and a save that the database cannot do at the moment, for example because the disk is full.
+4. **When a folder does not answer** for 5 seconds, it counts as not reachable for this look.
 
 - **`housekeeping`,** because it is an import and nobody did it in RAM. The check command lists it.
-- **Between two files** the round gives way to requests. The largest file has 8.3 MB. Reading and checking it blocks other requests for a moment, which story 42 measures.
+- **Between two files** the round gives way to requests. Reading and saving a file are two pauses, with a chance for requests in between. The [figures](#speed) are below.
 - **At each start everything is read again.** So a new version of RAM fills the tables of a new capability by itself, and nobody has to publish again. It also means that the content of the file does not have to be stored.
 - **An unknown project** is in the server log, and its run is tried again in the next round.
 - **Restored projects:** the row and its published data stay while it is archived, so it comes back at once.
-- **Stopping:** the server waits for the round that is running.
+- **An archived project** that RAM never had is not added. A list that names a project twice counts as damaged.
+- **An empty folder,** after the old one was lost: the notices about earlier files go, the data stays, and numbers can begin again.
+- **Stopping:** the server waits for the round that is running, 10 seconds at most. After the reading of a file nothing new is saved.
 
 ### Notices
 
@@ -95,9 +100,9 @@ A round, 10 seconds after the end of the one before. The first one begins when t
 
 ### Signing in to RAM
 
-The code of `04_user-access` is in `packages/`, and its tables are in the database of RAM already. This was tried on 30 December 2026: it does not start there, because its actions name an area, which the activity service of RAM refuses. With the first line of this table changed in a copy, the first person got a link, signed up, and could open a published project. All tests of `03_activity-log` passed in it too.
+The code of `04_user-access` is in `packages/`, and its tables are in the database of RAM already. Story 42 brought what was missing:
 
-| What is missing | Change |
+| Part | Change |
 |---|---|
 | `declare` of the activity service of RAM | Accepts `area`, only `people` or `platform`, and never together with a type. `write`: `platform` needs no person. Everything else stays: neither area nor type means people. None of them is on the activity page (RULE-ACT-22) |
 | Setting `OWN_COMPANY` | Also for RAM, with the same name as in SIA. Without it RAM does not start any more, so every existing installation of RAM needs it before the update |
@@ -122,6 +127,9 @@ The code of `04_user-access` is in `packages/`, and its tables are in the databa
 - `#/projects/<code>` is the overview. The first page is that of the project that was chosen last, otherwise the first one in the list.
 - The project selector works as in SIA. It is a page part of this module, because RAM has no code of `02_run`.
 - Coming back to the tab asks for the projects again. Nothing asks in between.
+- Without a project the address is `#/no-project`. When a project came meanwhile, coming back to the tab opens it.
+- With a notice and nothing published before, the page says "There is nothing to show yet", because nobody knows whether something was published. "Nothing published yet" is only for a project without a file.
+- How the pages begin for somebody who is signed in is in `04_user-access`, for SIA and RAM.
 - The links between SIA and RAM (GEN-12, RUN-06) come with the rest of this capability. They need an address of the other application in the settings.
 
 | Feature | Who has it at first | Locked |
@@ -139,7 +147,19 @@ The code of `04_user-access` is in `packages/`, and its tables are in the databa
 
 ## Speed
 
-Not measured yet. Story 42 measures taking over a run with 2,000 chunks, and 50 projects after a start. A request may wait at most 1 second meanwhile (S07-1).
+Measured on 31 December 2026 with the code of story 42, without HTTP, with 50 projects that have 6,000 entries of usage each. A request may wait at most 1 second (S07-1).
+
+| Action | In all | Longest wait of a request meanwhile |
+|---|---|---|
+| Take over one project | 82 ms, slowest 100 ms | |
+| All 50 projects for the first time | 9.1 s | 600 ms |
+| All 50 projects after a start | 5.3 s | 233 ms |
+| A look without anything new | 7 ms | 1 ms |
+| A run with 2,000 chunks, 9.7 MB | 135 ms | 101 ms |
+| A run with 2,000 chunks, 95.7 MB | 376 ms | 206 ms |
+| All 50 projects get another customer in one list | 7.1 s | 7.1 s |
+
+The last one is above the limit. This is an [open point](../../../03_coding/stories.md#open-points): it needs one customer with many large projects whose name is corrected.
 
 ## Order of building
 
@@ -147,7 +167,9 @@ Stories 42 and 43, together with [`06_usage`](../../06_usage/01_solution/solutio
 
 **Tried on 30 December 2026,** in a copy outside the repository: these tables next to those of RAM, signing in, the example of the project list and of a published run with usage, written by the exchange module of SIA and read by that of RAM, `check` for a project that is there and for one that is not, and a file with an unknown format.
 
-**Not tried:** the timer, two files at once, stopping during a round, and pages.
+**Tried with stories 42 and 43:** the timer, stopping during a look, and both applications as processes of their own, from a pasted answer in SIA to RAM. An installation made with the code before was updated: every row stayed, there was a backup before, and after the command for the first person RAM showed what was published already.
+
+**Not tried:** SIA and RAM on two computers.
 
 ## Decisions
 

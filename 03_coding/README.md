@@ -14,8 +14,8 @@ Node.js 26.15.1 is needed (`.nvmrc`). Run the commands in this folder.
 | `npm run check` | Everything that has to be right before a merge |
 | `npm test` | Only the tests, without those in a browser |
 | `npm run test:browser` | The tests in Edge and Chrome, `*.browser-test.mjs` |
-| `npm run sia`, `npm run ram` | Makes the pages of SIA and starts the application from the source, with the settings in `.env.sia` or `.env.ram` in this folder. Git ignores these files. Ctrl+C stops it |
-| `npm run sia:first-person -- --email ... --name "..."` | Makes the first platform admin and shows a link once, see [below](#first-person) |
+| `npm run sia`, `npm run ram` | Makes the pages and starts the application from the source, with the settings in `.env.sia` or `.env.ram` in this folder. Git ignores these files. Ctrl+C stops it |
+| `npm run sia:first-person -- --email ... --name "..."`, `npm run ram:first-person -- ...` | Makes the first platform admin and shows a link once, see [below](#first-person) |
 | `npm run sia:library` | Shows what the library of this build would change, and imports it, see [below](#library) |
 | `npm run sia:token-log` | Shows what a token log would add to the usage of a project, and loads it, see [below](#token-log) |
 | `npm run contracts` | Writes `contract.json` next to the code, from the approved contracts, and copies the schemas of exchanged files. Run it after a contract changed |
@@ -41,16 +41,17 @@ Environment variables. The server does not start when a needed one is missing or
 | `BACKUP_DIR` | Yes | Complete path of the folder for backups, on another disk or computer. When it is missing, the server starts with a warning, but an update that changes the structure of the database does not start |
 | `EXCHANGE_DIR` | Yes | Complete path of the folder in which SIA and RAM exchange files, the same for both. Each makes its own half in it, `from-sia` or `from-ram`. When it is missing, the server starts with a warning, and only publishing waits |
 | `WORKSPACE_DIR` | SIA | Complete path of the folder with all project folders. When it is missing, SIA starts with a warning, and only what needs project folders is off. It must be apart from the code, the database, the backups and the exchange folder: not the same, not inside and not above. Otherwise SIA does not start |
-| `OWN_COMPANY` | SIA | Name of the organization that runs the platform. The command for the first person saves it. If the setting later names another one, SIA does not start. Capital letters and the number of spaces make no difference |
+| `OWN_COMPANY` | Yes | Name of the organization that runs the platform, the same in SIA and in RAM. The command for the first person saves it. If the setting later names another one, the application does not start. Capital letters and the number of spaces make no difference |
 
 The server log goes to the standard output, one line of JSON for each event. Whoever installs the server directs it into the `logs` folder and keeps it for 30 days (S06-7). `GET /health` says whether each part can be used.
 
 ## First person
 
-Nobody can sign in to a new installation. The command makes the own organization and the first platform admin, and shows a link that works once, for 72 hours (RULE-ACC-28). It works only while SIA is stopped.
+Nobody can sign in to a new installation. The command makes the own organization and the first platform admin, and shows a link that works once, for 72 hours (RULE-ACC-28). It works only while the application is stopped. SIA and RAM have accounts of their own, so each needs it once.
 
 ```text
 npm run sia:first-person -- --email ana@example.com --name "Ana Ruiz"
+npm run ram:first-person -- --email ana@example.com --name "Ana Ruiz"
 npm run first-person -- --email ana@example.com --name "Ana Ruiz"      in a build, with the same environment variables as the server
 ```
 
@@ -67,6 +68,22 @@ The two dashes ` -- ` before the first value are needed, and double quotation ma
 **After a typing mistake:** the command shows name, email, organization and database, so compare them at once. The command cannot take back a wrong account. While nobody has used the new installation, stop SIA, move the database file away together with the files of the same name that end with `-wal` and `-shm`, and run the command again.
 
 The link is shown only in the console, and not stored. Each use is in the activity log, with its reason. Whoever may use this command can become platform admin, so only those who run the server have access to it.
+
+## What RAM shows
+
+RAM looks into the exchange folder every 10 seconds and takes over the newest list of projects and the newest publish of each. Nobody has to do anything. Before its first person exists it does nothing. After each start it reads every newest file once more ([design](../02_design/07_dashboard/01_solution/solution.md#taking-over)).
+
+Until people can be invited, only platform admins can sign in to RAM.
+
+| Line in the server log | Meaning |
+|---|---|
+| `list_taken_over`, `run_taken_over` | RAM shows it now |
+| `run_waits` | A run whose project is not in the list yet. The list brings it |
+| `exchange_unreadable`, `not_taken_over` | A file is damaged, has another format or could not be saved. RAM keeps what it had, and every page of the project says so. Publish again |
+| `folder_unreachable`, `folder_back` | The exchange folder. RAM goes on with what it has |
+| `look_failed` | Something that nobody expected. The next look comes in any case |
+
+A capability that shows a part of a publish registers it with `register` of the dashboard service: name, schema, and `replace`, which is called in the change that takes over the run.
 
 ## Library
 
@@ -219,9 +236,9 @@ createServer({ ..., check, features, apis: [{ contract, handlers: { createProjec
 | Saying no | `throw new Refusal(422, 'RULE-PRJ-01', 'Another project already has this title.')` |
 | Request key | The handler also gets `change`. It is `change` of the database, and what it gives inside is the answer. Rules that read the database belong inside, so a repeat gets the first answer and not a refusal |
 | Not built yet | An operation without a handler answers 404. A handler without an operation stops the start |
-| Who is asking | `check` of `04_user-access`. SIA has it, RAM gets it with step 6 of that design. A project that a person may not open answers 404, like one that does not exist. Without it every route that needs a person answers 401. `person` in the input is `{ id, name, role }`, as an activity entry needs it. Without a project in the address the role can come from any project, so a change in a project finds it again for that project, with `roleWith`. The check runs before the content arrives, so every change asks again inside its transaction (RULE-ACC-10). A list takes its projects from `projectsOf` |
+| Who is asking | `check` of `04_user-access`, in both applications. A project that a person may not open answers 404, like one that does not exist. Without it every route that needs a person answers 401. `person` in the input is `{ id, name, role }`, as an activity entry needs it. Without a project in the address the role can come from any project, so a change in a project finds it again for that project, with `roleWith`. The check runs before the content arrives, so every change asks again inside its transaction (RULE-ACC-10). A list takes its projects from `projectsOf` |
 | Features | A module declares its features with `declareFeatures`, each with the roles that have it at first. `saveFeatures` writes them once every module has declared its own. A contract that names a feature nobody declared stops the start |
-| Connecting | `sia/start.mjs` and `ram/start.mjs` make the modules of their application, in the function that they give to `runApplication`. It gets the database, the settings, the folders, the exchange folder and the jobs. A command has none of the last three. The foundation itself knows no module. When two modules need each other, one gets functions of the other there, as `modules.mjs` does for user access and projects |
+| Connecting | `sia/start.mjs` and `ram/start.mjs` make the modules of their application, in the function that they give to `runApplication`. What it gives can have `begin`, called when the server listens. It gives a function that ends what began. It gets the database, the settings, the folders, the exchange folder and the jobs. A command has none of the last three. The foundation itself knows no module. When two modules need each other, one gets functions of the other there, as `modules.mjs` does for user access and projects |
 
 ## Jobs
 

@@ -4,7 +4,7 @@ template: solution-design
 capability: 06_usage
 status: final
 created: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 sources:
   - ../../../01_mockup/06_usage/02_brd/BRD.md
   - ../../../01_mockup/06_usage/01_ux/EXPERIENCE.md
@@ -17,7 +17,7 @@ sources:
 
 # Usage solution
 
-How SIA and RAM build what the [usage BRD](../../../01_mockup/06_usage/02_brd/BRD.md) asks for. The [architecture](../../00_foundation/01_architecture/architecture.md) and the [standards](../../00_foundation/03_standards/README.md) apply. This document says only what they leave open. It fits the code of SIA after stories 40 and 41. The part of RAM was compared with the code as of 30 December 2026.
+How SIA and RAM build what the [usage BRD](../../../01_mockup/06_usage/02_brd/BRD.md) asks for. The [architecture](../../00_foundation/01_architecture/architecture.md) and the [standards](../../00_foundation/03_standards/README.md) apply. This document says only what they leave open. It fits the code after stories 40 to 43.
 
 | Part | File |
 |---|---|
@@ -199,6 +199,8 @@ The import of `07_dashboard` calls `replace(transaction, project, part)` of this
 - **`listUsageSessions`** groups by the number of the session. Outcomes, texts and models of the 20 sessions of a page are read afterwards.
 - **The state** follows from `publishOf` of `07_dashboard`: without a publish `not_published`, with one and without rows `no_usage`. It also gives run and time for the line under the title.
 - **A publish with usage of nobody** has no rows either. The page then says the same as for `no_usage`.
+- **Sums and sessions on one page** are two answers. RAM can take over a newer publish between them, so the page reads the sums again after the sessions and repeats both when they differ (BR-DSH-02).
+- **Money, sums and who may see them** are in `packages`, the same code as in SIA.
 - `notices` come from [`07_dashboard`](../../07_dashboard/01_solution/solution.md#notices).
 
 ### Loading the token log
@@ -261,7 +263,7 @@ Nothing that exists changes its meaning.
 
 ## Speed
 
-Measured on 30 December 2026 with Node.js 26.15.1. SIA with its real code, RAM with these tables and a program of the same rules, on disk with the settings of the database: 300,000 entries, 6,000 for each of 50 projects, 141 MB. Without HTTP:
+Measured on 30 December 2026 with Node.js 26.15.1. SIA with its real code, RAM on 31 December with that of story 42, on disk with the settings of the database: 300,000 entries, 6,000 for each of 50 projects, 141 MB. Without HTTP:
 
 | Action | Middle value | Slowest | When the entries of all projects are mixed one by one |
 |---|---|---|---|
@@ -273,9 +275,9 @@ Measured on 30 December 2026 with Node.js 26.15.1. SIA with its real code, RAM w
 | Look of the night | 548 ms | 576 ms | 1.7 s, slowest 1.9 s |
 | Another customer for a project | 95 ms | 95 ms | 1 s |
 | Load a token log of 60,000 lines | 3.7 s | | 3.7 s |
-| RAM: take over the part | 96 to 122 ms | 170 ms | |
-| RAM: by stage and outcome | 22 ms | 54 ms | |
-| RAM: one page of sessions | 33 ms | 42 ms | |
+| RAM: take over the part | 82 ms | 100 ms | |
+| RAM: by stage and outcome | 16 ms | 46 ms | |
+| RAM: one page of sessions | 9 ms | 17 ms | |
 
 "All projects" is above 200 ms. This is accepted: only platform admins open it, and it stays below the target of 1 second. Freezing adds to the 363 ms that the largest run needs today. Another customer is rare, and the look runs at night.
 
