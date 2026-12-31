@@ -8,6 +8,7 @@ import { crumbsBehind, projectNotFound, runAddress } from '../../../../02_run/02
 import {
   costOf,
   costOfSum,
+  ESTIMATE,
   entriesText,
   entriesTile,
   LIST_PRICE,
@@ -155,7 +156,7 @@ function howCounted({ source, estimate, tokens, model, cost, rates, note }) {
   const part = (name, characters, sum) =>
     `${name}: ${numberOf(characters)} characters ÷ ${each} = ${numberOf(sum)} tokens.`;
   const none = model ? 'No price was known.' : 'The model was not stated, so there is no price.';
-  return html`<p>Estimated from the length of prompt and answer. What the assistant thought, and what else was in its chat, is not included.</p>
+  return html`<p>${ESTIMATE}</p>
     <p>${part('Prompt', prompt, tokens.input)} ${part('Answer', answer, tokens.output)}</p>${price || html`<p>${none}</p>`}`;
 }
 
