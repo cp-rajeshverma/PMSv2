@@ -1,0 +1,41 @@
+{
+  "data": {
+    "call": "CALL-0042",
+    "prompt": "vision/B",
+    "status": "done",
+    "models": [
+      {
+        "model_name": "Claude Opus 5.6",
+        "provider": "Anthropic",
+        "state": "answered",
+        "text": "It answered."
+      },
+      {
+        "model_name": "Claude Sonnet 5.6",
+        "provider": "Anthropic",
+        "state": "waiting",
+        "text": "It was not needed."
+      }
+    ],
+    "text": "Claude Opus 5.6 answered.",
+    "answer": "=== SIA TEXT ===\n## 5. Objectives\n\n| Id | Objective | How it is measured | Target | Priority |\n| --- | --- | --- | --- | --- |\n| OBJ-01 | Salaries are ready sooner | Days until they are ready | 1 | Must |\n\n## 6. Products and services\n\nNot stated.\n\n## 7. Market\n\nNot stated.\n=== SIA QUESTIONS ===\n[]\n=== SIA END ===",
+    "made_from": {
+      "answers": 7,
+      "inputs": {
+        "Q05": "7afb012c50f23dc2974bf968de78d137c73bba92b47409d724a69918363c7cd9",
+        "Q07": "703c3b8d8a07885fb59cb2cf6bfde6e52d0a000d03f84e44429d988a20b2b89c",
+        "Q08": "703c3b8d8a07885fb59cb2cf6bfde6e52d0a000d03f84e44429d988a20b2b89c",
+        "Q09": "beb55b4387fdec2cffbe82186a55c4fb3e5fbc43e46a074f2cb58b8084f7593e"
+      },
+      "template": "r0.1",
+      "configuration": {
+        "profile": "1900eab6c028483d7126599ee6f50de0d27907b5c65fa90524580b4b0f9852b0",
+        "packs": "dbd1afe9efa12c30ecd93a3f62cf9d19afff6ca0efce19893027f6ef4ce91a12"
+      },
+      "at": "2026-12-19T11:20:00Z"
+    },
+    "started": "2026-12-31T10:15:00Z",
+    "ended": "2026-12-31T10:17:10Z",
+    "kept_until": "2027-01-07T10:17:10Z"
+  }
+}

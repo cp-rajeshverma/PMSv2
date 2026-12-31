@@ -48,7 +48,7 @@
   ];
   const next = c => CHUNKS[CHUNKS.findIndex(x => x[0] === c) + 1]?.[0];
 
-  window.VisionScreens = function ({ usage, common, retry, runs, activity, render, sample, current }) {
+  window.VisionScreens = function ({ usage, calls, common, retry, runs, activity, render, sample, current }) {
     let answers = { ...SAMPLE }, rows = ROWS(), growth = '15', at = 0, savedAs = REV;
     let step = 'ready', missing = 'ready', known = 2, draftText = null, draftOf = '';
     let open = [{ id: 'OQ-001', text: 'By when does a chunk have to be approved?', from: 'Chunk B', now: 'Within one day', blocks: 'Target of OBJ-01', owner: 'Ravi Menon, product owner', done: false }, { id: 'OQ-002', text: 'Do reviewers need the pages in Hindi?', from: 'Chunk C', now: 'Not known yet', blocks: '', owner: '', done: false }];
@@ -151,10 +151,11 @@
 
     /* ---- Prompt and answer, the same for missing questions and for a chunk ---- */
     const promptCard = (size, extra) => `<section class="card"><h2>1. Prompt</h2><div class="row" style="margin-bottom:12px"><span class="tag num">${size} characters</span>${extra}</div>
-      <div class="row"><button class="primary" id="copy">Copy prompt</button><span class="small muted">Run it in the assistant of your choice. What you copy leaves SIA, so use only an assistant that your company allows.</span></div>
+      <div class="row"><button class="${calls.asks() ? '' : 'primary'}" id="copy">Copy prompt</button><span class="small muted">Run it in the assistant of your choice. What you copy leaves SIA, so use only an assistant that your company allows.</span></div>
       <details style="margin-top:12px"><summary>Read the prompt</summary><textarea readonly aria-label="Prompt" style="margin-top:8px">You write one part of the vision document of an application, from the answers of a person who may have no technical knowledge. (The filled-in prompt appears here.)</textarea></details></section>`;
-    const answerCard = shown => `<section class="card"><h2>2. Answer</h2><div class="field"><label for="ans">Whole answer</label><textarea id="ans" aria-describedby="ansh">${shown ? esc(`${START}\n…\n=== SIA END ===`) : ''}</textarea><span id="ansh" class="hint">Use the copy button of the code block, and paste everything from the first line to the last.</span></div>${usage.choice()}<button id="read">Read the answer</button></section>`;
-    const promptEvents = (v, done) => {
+    const answerCard = (shown, prompt, st) => `<section class="card"><h2>2. Answer</h2>${calls.answerCard({ prompt, st, manual: `<div class="field"><label for="ans">Whole answer</label><textarea id="ans" aria-describedby="ansh">${shown ? esc(`${START}\n…\n=== SIA END ===`) : ''}</textarea><span id="ansh" class="hint">Use the copy button of the code block, and paste everything from the first line to the last.</span></div>${usage.choice()}<button id="read">Read the answer</button>` })}</section>`;
+    const promptEvents = (v, prompt, done) => {
+      calls.answerEvents(v, { prompt, done });
       usage.choiceEvents(v);
       on(v, '#copy', () => toast('Prompt copied.'));
       on(v, '#read', () => {
@@ -169,7 +170,7 @@
       if (isEmpty(st)) { page.html = notes(st) + state({ title: 'Nothing to ask about yet', text: 'Answer the first question, then SIA can look for what is missing.', action: '<a class="btn primary" href="#/vision/questions/Q01">Open the questions</a>' }); return page; }
       const off = why(st);
       if (off) { page.html = notes(st) + state({ title: 'Nothing can be asked now', text: off, action: '<a class="btn" href="#/vision">Back to the vision canvas</a>' }); return page; }
-      page.html = `${notes(st)}${promptCard('6,900', '')}${answerCard(missing !== 'ready')}
+      page.html = `${notes(st)}${promptCard('6,900', calls.suggested('missing', st))}${answerCard(missing !== 'ready', 'missing', st)}
         ${missing === 'read' ? `<section class="card"><h2>3. Questions that came back</h2><p class="small muted" style="margin-bottom:12px">The recommended answer is filled in. Keep it, change it, or empty the field to skip the question.</p>
           <div class="field"><label for="m1">How long may a review take?</label><textarea id="m1">One working day</textarea><span class="hint">§5 Objectives. The goal has no time yet.</span></div>
           <div class="field"><label for="m2">Who may see the figures about cost?</label><textarea id="m2">Not known yet</textarea><span class="hint">§8 Users. Two kinds of users read the reports.</span></div>
@@ -179,7 +180,7 @@
     }
     function missingEvents(v) {
       commonEvents(v);
-      promptEvents(v, () => { missing = known > 2 ? 'none' : 'read'; render(); });
+      promptEvents(v, 'missing', () => { missing = known > 2 ? 'none' : 'read'; render(); });
       on(v, '#add', () => { known += [...v.querySelectorAll('#m1, #m2')].filter(x => x.value.trim()).length; missing = 'ready'; log('answered questions about what was missing'); render(); toast('Answers added. Ask again, or start with the draft.'); });
     }
 
@@ -203,7 +204,7 @@
       page.html = `${notes(st)}
         ${shown === 'Needs regeneration' ? '<div class="note bad"><div><b>This chunk needs regeneration.</b> The answer to Q09 changed after it was drafted. Its text stays until you save another one.</div></div>' : ''}
         ${before && !locked ? `<div class="note warn"><div><b>Chunk ${before[0]} is not validated yet.</b> If it changes, this chunk may need regeneration.</div><button class="quiet" id="anyway">Continue anyway</button></div>` : ''}
-        ${off ? '' : promptCard('9,400', '<span class="tag">Compliance packs: no rule for the vision</span>') + answerCard(read)}
+        ${off ? '' : promptCard('9,400', '<span class="tag">Compliance packs: no rule for the vision</span>' + calls.suggested(id, st)) + answerCard(read, id, st)}
         ${read ? `<section class="card"><h2>3. Check</h2><ul class="checks">${checks.map(([s, t]) => `<li>${badge(s)}<span>${esc(t)}</span></li>`).join('')}</ul></section>
         <section class="card"><h2>4. Questions that came back</h2><div class="field"><label for="c1">By when does the first version have to be ready?</label><textarea id="c1">31 March 2027</textarea><span class="hint">§5 Objectives. The recommended answer is filled in.</span></div>
           <fieldset class="plain"><legend>What happens with it</legend><label class="pick"><input type="radio" id="c1-use" name="c1w" value="use" checked><span>Use this answer</span></label><label class="pick"><input type="radio" id="c1-open" name="c1w" value="open"><span>Keep it as an open question, with this answer for now</span></label><label class="pick"><input type="radio" id="c1-out" name="c1w" value="out"><span>Leave it out</span></label></fieldset>
@@ -215,7 +216,7 @@
     function chunkEvents(v, id, st) {
       commonEvents(v);
       on(v, '#anyway', b => b.closest('.note').remove());
-      promptEvents(v, () => { step = `read ${id}`; render(); toast('Answer read. 1 warning, nothing blocking.'); });
+      promptEvents(v, id, () => { step = `read ${id}`; render(); toast('Answer read. 1 warning, nothing blocking.'); });
       on(v, '#again', () => { const w = v.querySelector('[name=c1w]:checked').value; if (w === 'use') known++; step = 'ready'; log('answered questions about what was missing'); render(); toast(w === 'use' ? 'Answer added. The prompt is new.' : 'No answer was added.'); });
       on(v, '#checktext', () => { step = `read ${id}`; render(); });
       const t = v.querySelector('#txt'); if (t) t.oninput = () => { draftText = t.value; setDirty(true); canSave(); };

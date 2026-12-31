@@ -1,0 +1,211 @@
+---
+title: "Packs and templates solution"
+template: solution-design
+capability: 08_configuration
+status: final
+created: 2026-12-31
+updated: 2026-12-31
+sources:
+  - ../../../01_mockup/08_configuration/02_brd/BRD.md
+  - ../../../01_mockup/08_configuration/01_ux/EXPERIENCE.md
+  - ../../05_vision/01_solution/solution.md
+  - ../../00_foundation/01_architecture/architecture.md
+---
+
+# Packs and templates solution
+
+How packs and templates are read and changed on pages, for the platform and for one project. It builds the [configuration BRD](../../../01_mockup/08_configuration/02_brd/BRD.md), rules 44 to 54, on top of the [library](solution.md), whose rules all stay. The [architecture](../../00_foundation/01_architecture/architecture.md) and the [standards](../../00_foundation/03_standards/README.md) apply.
+
+| Part | File |
+|---|---|
+| Entities | [tables-pages.sql](tables-pages.sql): changes of two tables that are installed, and two new ones |
+| API | [api-library.yaml](../02_contracts/api-library.yaml), with an example of every answer in `examples/` |
+| Models and calls | [models.md](models.md) |
+
+## Parts
+
+The library service gets the functions for the pages. Its checks are those of the [library](solution.md#what-is-checked), so a pack from a page has to be as right as one from a file.
+
+```mermaid
+flowchart LR
+  P[Pages] --> A[Routes] --> S[Library service]
+  F[library.json] -- import --> S
+  S --> C[mistakesIn: one check for both]
+  S --> D[(items, revisions, drafts, files)]
+  S -- "current, rulesFor, template: with the project" --> O[Projects, vision, later stages]
+  T[Try a draft] -- "promptFor with the draft" --> V[Vision]
+```
+
+### What other modules may call
+
+| Function | Changes to | First used by |
+|---|---|---|
+| `current(project)` | Also gives the packs of this project. Without a project only those of the platform | `01_project` |
+| `rulesFor(project, packs, {...})` | Gets the project, and looks only at packs of the platform and of this project. Two projects can have the same id for different packs, so without it the rules of another customer could get into a prompt | Prompts |
+| `template(id, project)`, `questionSet(id, project)` | The own one of this project when it has one in use, otherwise that of the platform. With `own` and `revision` | `05_vision` |
+| `draftOf(person, id, project)` | New: the draft of a template, for trying it | `05_vision` |
+
+## Data
+
+| Entity | One row is | Worth knowing |
+|---|---|---|
+| `library_item` | As before. `project_id` says to whom it belongs | `file_hash` and `file_is_offered` are what the last file said. Null: made on a page |
+| `library_draft` | One change that nobody uses yet | At most one for each item. The content has the form of a revision, and may have mistakes |
+| `library_file` | The certified PDF of one revision | In the database, so every backup has it, and a restore never misses a file |
+
+- **A new item** is a row with `revision` 0 and its draft. `current()`, all lists for choosing and the nightly look for a missing revision leave it out. Its `sort_order` is one more than the highest of its kind. Discarding its draft deletes it. The id can then be used again, because nobody ever used it.
+- **Discarding a draft** deletes its row, as deleting an unsaved text. The entry says so.
+- **`library_item_revision.import_id`** is null for a revision from a page. `created_by` says who put it into use.
+- **`mark` and `revision`** follow the rules of today. So runs warn when a text for prompts changed, and only then.
+- **The nightly look** also covers drafts, files and `project_id`.
+- **Another customer:** items, revisions, drafts and files of the project get the new `org_id`.
+- **Size:** 12 files of 2 MB add 24 MB to the database and to each of the 30 nightly backups. A file of 10 MB is written in one transaction, see [tried](#tried).
+- **Personal data (S04-9):** who changed something. A confirmation holds a position. A certified PDF can name the expert who signed it: the page says that everybody with a role can save the file.
+
+## Drafts, and putting into use
+
+| Step | What happens |
+|---|---|
+| First "Save draft" | The draft begins with the current revision, which it remembers in `begun_from` |
+| Every save | One entry, as for a chunk. `version`, conflict and repeat as everywhere (AD-9). The answer has all mistakes that `mistakesIn` finds, also compared with all earlier revisions. The draft is saved in any case, unless it does not fit the contract |
+| "Put into use" | In one transaction: version, no mistake, a reason, the item is still at `begun_from`. Then the next revision is written, `mark` calculated, the draft deleted, one entry |
+| The item changed meanwhile, for example by an import | 409 `newer_revision`. The page shows both texts |
+| A save after that | The page sends `begun_from` with every save. It stays as it was, unless the person chose "Go on from the new one" after seeing both. So nobody undoes an import without knowing it |
+
+- **What counts as the same** is decided by the hash of today. A draft without a difference cannot be put into use.
+- **Confirmed packs:** when rules, scope or standard differ, the new revision has `confirmed: null`. The person cannot keep the earlier confirmation. `confirmPack` writes the next revision with position and date, and needs no draft. While a draft waits, it is refused, because nobody would know what was confirmed.
+- **No longer offered** (`setPackOffered`) is not content and gives no new revision, as with an import. It needs a reason.
+- **Rule 01:** `mistakesAgainst` of today checks ids of rules that were removed or belonged to another pack. It gets the revisions of the platform and of the project.
+
+### An import after a change on a page
+
+For each item of the file, `file` is its content now, `last` is `file_hash`, and `now` is the hash of the current revision:
+
+| Page changed it (`now` is not `last`) | File changed it (`file` is not `last`) | Import |
+|---|---|---|
+| No | No | Nothing |
+| No | Yes | The next revision, as today |
+| Yes | No | Nothing. The change on the page stays |
+| Yes | Yes, and `file` is `now` | Nothing, only `file_hash` follows |
+| Yes | Yes | Stops, and names the item |
+
+- **To decide,** the command gets `--keep pack/dpdp` or `--take pack/dpdp`, once for each such item. The preview names them all. `--take` starts the next revision from the file, so the text of the page stays in the history. Both set `file_hash` and `file_is_offered` to those of the file, so a decision is asked for only once.
+- **`offered`** is compared in the same way with `file_is_offered`.
+- **Questions and template of a stage are decided together,** because a chunk needs its questions. When one of the two stops, both do, and `--keep template/vision` counts for both.
+- **The result is checked too,** and not only the file: what stays from a page and what comes from the file have to fit together. Otherwise the import stops and names the mistake.
+- **An open draft** stays. Its `begun_from` is then an earlier revision, so putting it into use says that something is newer.
+- **An item that was made on a page and comes with a file too,** with the same id: named as a conflict. `--keep` or `--take` decides, and from then on it counts as one from a file.
+- **Rule 11** looks only at items with a `file_hash`.
+- Items of a project are never touched by an import.
+- `library-file` and `npm run check` do not change: they compare files with files.
+
+## Certified PDF
+
+- **Adding:** `attachPdf` gets name and content as base64 in JSON. The route may have 14,000,000 bytes, `x-most-bytes` in the contract, all others stay at 1 MB. The largest file has 10,000,000 bytes.
+- **Checked:** begins with `%PDF-`, the size, a name of at most 120 characters without a path. Nothing else: SIA cannot say whether a PDF is harmless. So it never opens one. The page saves it on the computer, where the protection of the computer looks at it.
+- **Reading:** `readPdf` gives it as base64 too, only after "Save on this computer". Lists read name, size and revision, never the content.
+- **One file for a revision.** Another one for the same revision is refused with 422: the certified text would change without a trace. After `confirmPack` there is a new revision, which can have a new file.
+- **Why in the database:** one place, one backup, no new door to the file system (AD-11). Above about 100 files this should be looked at again.
+
+## Templates
+
+**What a page can change:** of a question `text`, `example`, `hint`; of a chunk `instructions` and its text; `missing` and `draft`. The contract has only these fields, so nothing else can arrive. The service puts them into the content of today. The checks then find a heading, a table or a placeholder that is gone.
+
+- **One draft for two items.** The questions of a stage (`question_set`) and its `template` have the same id and are one thing for people. A draft of each is saved in the same transaction, and both are put into use together. Only what differs gets a new revision.
+- **Dividing lines of an answer** are in both prompts. A new check: `=== SIA TEXT ===`, `=== SIA QUESTIONS ===` and `=== SIA END ===` are there once in `draft`, the last two in `missing`, and `{{MARK}}` stands around the information. Without them no answer could be read, and text from people could look like an instruction (S05-9).
+- **No new template on a page.** A stage without code could not use it.
+
+### Trying a draft
+
+`tryTemplate` gets project, run and prompt. It asks the vision for `promptFor` with the content of the draft instead of the template in use.
+
+- **Who:** whoever may change the template, with `run.read` in the project of the run. `promptFor` checks this for every trial, also for one that comes with `startCall`: without `library.update`, or `library.update_project` for an own template, it is refused. For the platform only projects of the own company, because the answers of a customer are not test data (S04-10).
+- **The answer:** copied and pasted, or with a call. Then `checkTrial` runs the checks of the vision for this chunk. `startCall` gets the version of the draft, so the prompt is the one that the page showed. The call counts for the limit of that project. Its prompt has the name `vision/B-trial`, for an own template `vision/B-own-trial`, and the usage says "Tried a template".
+- **`tried_at`** is set, without an entry, when an answer could be read, and only while the draft has the content that was tried. Every save empties it.
+- **Nothing is saved in the run,** no text, no question, no mark.
+
+This is the check of quality that the [architecture](../../00_foundation/01_architecture/architecture.md#left-to-later) asks for before templates can be edited. Comparing the results of many drafts by numbers belongs to `15_quality`.
+
+## Packs and templates of one project
+
+- **Own packs** are items of the kind `pack` with a project. Their id must not be one of the platform, and later one of the platform cannot take it either: the import names it, and the platform chooses another id. A ticked pack is known by its id only, so both would mean different things.
+- **They are never suggested.** Project setup lists them below the suggestions, with "Only this project". Their fields for domains, data and regions are empty, and `for_any_project` is true.
+- **An own template** has the id of that of the platform on purpose, and the kind says that this is allowed only for `template` and `question_set`. `beginOwnTemplate` makes both items with a draft that begins with the revision of the platform (`begun_from`). Until it is put into use, the project uses that of the platform.
+- **`endOwnTemplate`** sets `is_active` to 0 and discards the draft. A later own one goes on with the next revision of the same item.
+- **Whose template a text was made with:** today the vision keeps only the revision, and refuses a text whose revision is higher than the current one. With two templates, r0.3 of the platform and r0.1 of the project can follow each other. So `made_from` and `vision_draft` get `template_of`, `platform` or `project`, and revisions are compared only within the same one. A text of the other one gets the warning "The template changed", and can be saved.
+
+| Feature | Who has it at first |
+|---|---|
+| `library.read`: packs, with their files | Every role, platform admin |
+| `template.read` | Project admin, platform admin |
+| `library.update`: everything of the platform | Platform admin, locked |
+| `library.update_project`: packs and own templates of the project | Project admin, platform admin |
+
+Templates hold the prompts, so not everybody reads them. A project admin of a customer can change what a model is asked in the own project. The checks, the marks around information and the limit hold for them too.
+
+## What changes in other modules
+
+| Where | Change | Story |
+|---|---|---|
+| Foundation, API frame | `x-most-bytes` at an operation, from the contract into `contract.json` | 47 |
+| `08_configuration`, command | `--keep`, `--take`, and the comparison with `file_hash` | 47 |
+| `05_vision`, service | `promptFor` and the checks accept the content of a draft. From story 49 on it hands the project to `template`, `questionSet` and `rulesFor` | 47, 49 |
+| `05_vision`, contract and table | `template_of` in `MadeFrom`, not required, `platform` when it is missing. A column in `vision_draft` with a script of its own. `checkMadeFrom` compares within the same template | 49 |
+| `01_project` | `current(project)`. Project setup shows own packs. `getProjectOptions` gets `own` for a pack. First in its mockup | 49 |
+| `02_run` | Nothing | – |
+| `03_activity-log` | The actions of the [list](../../../01_mockup/03_activity-log/02_brd/BRD.md#recorded-actions) | 47, 49 |
+
+## What could be misused
+
+| Misuse | Prevented by |
+|---|---|
+| Somebody weakens a pack or a prompt | Draft, reason, an entry with both revisions, every earlier text stays. For the platform only platform admins |
+| Text in a pack gives a model instructions, for every project | Only platform admins write packs of the platform. A model has no tools, code checks its answer, a person reads it |
+| A project admin changes a prompt so that checks are passed | The checks are code and stay the same |
+| A pack of one project shows up in another, or its rules get into a prompt there | `project_id` in every query, also of `rulesFor`, and a test with two projects that use the same id |
+| A confirmation stays with another text | The service removes it with the changed text |
+| A harmful PDF | Never opened by SIA, saved only after a click, the page says who added it |
+| Many large files | One for each revision, 10 MB, only people who may change the pack |
+| An id that tells customers about each other | The refusal for an id says only that it is not free |
+
+## Order of building
+
+| Session | Stories | At the end a person can |
+|---|---|---|
+| 2 | 45 and 46, see [models](models.md#order-of-building) | Get a checked draft from a model without copying, within a limit |
+| 3 | 47 server of packs and templates, 48 their pages. Side by side, the contract is the border | Change a pack or a prompt, try it, and put it into use |
+| 4 | 49 packs and templates of one project, server and pages. 50 key flow over everything, every requirement and rule with its test, full check | Give one project its own rules and prompts. The capability is complete |
+
+The limit and the excluded models of a project come with session 2 already, because no call can be made without them.
+
+## Tried
+
+On 31 December 2026, outside the repository, with Node.js 26.15.1:
+
+- The script on a database with items that are installed. They get what the last file said, and both new indexes refuse the same id twice in their part only.
+- The five cases of an [import](#an-import-after-a-change-on-a-page).
+- **A file of 10 MB:** 213 to 280 ms to save with the settings of SIA, 46 ms to read the request, which has 13,333,377 bytes. During this time SIA answers nobody else. That is accepted: files are added rarely.
+- Every example against its contract.
+
+**Not tried:** the pages with real data, and how a changed prompt changes the drafts of a model.
+
+## Decisions
+
+Made by Rajesh Verma on 31 December 2026.
+
+| Decision | Described in |
+|---|---|
+| Changed on pages by platform admins, as a draft first, with a reason. A changed pack is a starter again | [Drafts](#drafts-and-putting-into-use) |
+| Certified PDFs in the database, up to 10 MB each | [Certified PDF](#certified-pdf) |
+| Rubrics and metrics come with `15_quality` and `16_metrics` | [BRD](../../../01_mockup/08_configuration/02_brd/BRD.md#scope) |
+| Four sessions, this design included | [Order of building](#order-of-building) |
+
+## Open questions
+
+They are in the [BRD](../../../01_mockup/08_configuration/02_brd/BRD.md#open-questions).
+
+## Approval
+
+| Role | Name | Decision | Date |
+|---|---|---|---|
+| Owner of the MVP scope | Rajesh Verma | The decisions above approved. The design itself is approved with its pull request | 31 Dec 2026 |

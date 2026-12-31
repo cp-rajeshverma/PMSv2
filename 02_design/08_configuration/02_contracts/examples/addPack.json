@@ -1,0 +1,58 @@
+{
+  "data": {
+    "id": "eu-ai-act",
+    "version": 1,
+    "revision": null,
+    "only_project": false,
+    "offered": true,
+    "confirmed": null,
+    "content": null,
+    "saved": {
+      "at": "2026-12-31T15:00:00Z",
+      "by": "Meera Shah"
+    },
+    "file": null,
+    "projects": [],
+    "revisions": [],
+    "draft": {
+      "version": 1,
+      "begun_from": null,
+      "saved": {
+        "at": "2026-12-31T15:00:00Z",
+        "by": "Meera Shah"
+      },
+      "content": {
+        "short_name": "EU AI Act",
+        "name": "",
+        "standard": "",
+        "scope": "",
+        "reason": "",
+        "for_any_project": false,
+        "domains": [],
+        "data_types": [],
+        "regions": [],
+        "rules": []
+      },
+      "mistakes": [
+        {
+          "place": "Name",
+          "text": "Enter a name."
+        },
+        {
+          "place": "Rules",
+          "text": "A pack needs at least one rule."
+        }
+      ],
+      "ends_confirmation": false
+    }
+  },
+  "can": {
+    "change": {
+      "ok": true
+    },
+    "use": {
+      "ok": false,
+      "why": "Correct 2 mistakes first."
+    }
+  }
+}

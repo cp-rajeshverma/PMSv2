@@ -1,0 +1,249 @@
+{
+  "data": {
+    "id": "dpdp",
+    "version": 1,
+    "revision": "r0.1",
+    "only_project": false,
+    "offered": true,
+    "confirmed": null,
+    "content": {
+      "short_name": "DPDP",
+      "name": "DPDP Act (India)",
+      "standard": "Digital Personal Data Protection Act, 2023, and the Rules of November 2025 (India)",
+      "scope": "Solutions that process digital personal data of people in India. Most duties apply from May 2027",
+      "reason": "Personal data of people in India",
+      "for_any_project": false,
+      "domains": [],
+      "data_types": [
+        "personal",
+        "health",
+        "cards",
+        "children"
+      ],
+      "regions": [
+        "in"
+      ],
+      "rules": [
+        {
+          "id": "DPDP-01",
+          "title": "Personal data and purpose identified",
+          "text": "Every personal data item and the purpose it is processed for are identified in the requirements and the data model.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "DPDP-02",
+          "title": "Notice and consent",
+          "text": "Where consent is the basis, the notice, the capture of consent and its withdrawal are designed; other lawful uses are named.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "DPDP-03",
+          "title": "Accuracy, retention and erasure",
+          "text": "Data is kept accurate, a retention period is stated for each kind of data, and erasure when the purpose ends is designed.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "DPDP-04",
+          "title": "Rights and grievance redress",
+          "text": "A person can see a summary of their data, correct or erase it, and reach a grievance contact; who handles each request is stated.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        },
+        {
+          "id": "DPDP-05",
+          "title": "Security safeguards and breach intimation",
+          "text": "Reasonable security safeguards are described, and the steps to inform the authority and the people affected after a breach are assigned.",
+          "stages": [
+            3
+          ],
+          "artifacts": [
+            "design"
+          ]
+        },
+        {
+          "id": "DPDP-06",
+          "title": "Children and transfers",
+          "text": "Where users may be under 18, parental consent and the limits on tracking are designed; transfers outside India are checked against the restrictions in force.",
+          "stages": [
+            2,
+            3
+          ],
+          "artifacts": [
+            "brd",
+            "design"
+          ]
+        }
+      ]
+    },
+    "saved": {
+      "at": "2026-12-29T12:00:00Z",
+      "by": null
+    },
+    "file": null,
+    "projects": [
+      "AI SDLC Pipe Platform"
+    ],
+    "revisions": [
+      {
+        "revision": "r0.1",
+        "saved": {
+          "at": "2026-12-29T12:00:00Z",
+          "by": null
+        },
+        "has_file": false
+      }
+    ],
+    "draft": {
+      "version": 1,
+      "begun_from": "r0.1",
+      "saved": {
+        "at": "2026-12-31T13:00:00Z",
+        "by": "Meera Shah"
+      },
+      "content": {
+        "short_name": "DPDP",
+        "name": "DPDP Act (India)",
+        "standard": "Digital Personal Data Protection Act, 2023, and the Rules of November 2025 (India)",
+        "scope": "Solutions that process digital personal data of people in India. Most duties apply from May 2027",
+        "reason": "Personal data of people in India",
+        "for_any_project": false,
+        "domains": [],
+        "data_types": [
+          "personal",
+          "health",
+          "cards",
+          "children"
+        ],
+        "regions": [
+          "in"
+        ],
+        "rules": [
+          {
+            "id": "DPDP-01",
+            "title": "Personal data and purpose identified",
+            "text": "Every personal data item and the purpose it is processed for are identified in the requirements and the data model.",
+            "stages": [
+              2,
+              3
+            ],
+            "artifacts": [
+              "brd",
+              "design"
+            ]
+          },
+          {
+            "id": "DPDP-02",
+            "title": "Notice and consent",
+            "text": "Where consent is the basis, the notice, the capture of consent and its withdrawal are designed; other lawful uses are named.",
+            "stages": [
+              2,
+              3
+            ],
+            "artifacts": [
+              "brd",
+              "design"
+            ]
+          },
+          {
+            "id": "DPDP-03",
+            "title": "Accuracy, retention and erasure",
+            "text": "Data is kept accurate, a retention period is stated for each kind of data, and erasure when the purpose ends is designed.",
+            "stages": [
+              2,
+              3
+            ],
+            "artifacts": [
+              "brd",
+              "design"
+            ]
+          },
+          {
+            "id": "DPDP-04",
+            "title": "Rights and grievance redress",
+            "text": "A person can see a summary of their data, correct or erase it, and reach a grievance contact; who handles each request is stated.",
+            "stages": [
+              2,
+              3
+            ],
+            "artifacts": [
+              "brd",
+              "design"
+            ]
+          },
+          {
+            "id": "DPDP-05",
+            "title": "Security safeguards and breach intimation",
+            "text": "Reasonable security safeguards are described, and the steps to inform the authority and the people affected after a breach are assigned.",
+            "stages": [
+              3
+            ],
+            "artifacts": [
+              "design"
+            ]
+          },
+          {
+            "id": "DPDP-06",
+            "title": "Children and transfers",
+            "text": "Where users may be under 18, parental consent and the limits on tracking are designed; transfers outside India are checked against the restrictions in force.",
+            "stages": [
+              2,
+              3
+            ],
+            "artifacts": [
+              "brd",
+              "design"
+            ]
+          },
+          {
+            "id": "DPDP-07",
+            "title": "Contact for questions",
+            "text": "The notice names a contact for questions about personal data.",
+            "stages": [
+              2
+            ],
+            "artifacts": [
+              "brd"
+            ]
+          }
+        ]
+      },
+      "mistakes": [],
+      "ends_confirmation": false
+    }
+  },
+  "can": {
+    "change": {
+      "ok": true
+    },
+    "use": {
+      "ok": true
+    }
+  }
+}

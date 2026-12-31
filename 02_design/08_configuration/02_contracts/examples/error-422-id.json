@@ -1,0 +1,8 @@
+{
+  "code": "RULE-CFG-51",
+  "message": "This id is not free. Take another one.",
+  "fields": {
+    "id": "This id is not free. Take another one."
+  },
+  "request": "k3f9-000127"
+}
