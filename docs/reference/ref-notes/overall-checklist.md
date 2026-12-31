@@ -157,6 +157,8 @@
 ### 5.2 Upstream Authoring with BMAD (HTML Mockups, BRD, HLD)
 - [ ] Register custom organizational templates (`BRD`, `HLD Part01`, `Part01a`, `Part02`, `Part03`) and compliance rules under `_bmad/custom/` via **BMad Customize**.
 - [ ] Author/audit HTML Mockups + UX specs with **Sally** (`System UX Design` → `Epic UX Design` / `UX Audit`).
+- [ ] **When several pages tell one story, keep all its figures in one file, and let the pages calculate from it:** the 17 early pages of SIA take theirs from `mockups/early/story.js`, and the review found no wrong sum.
+- [ ] **Look at the pictures of every new page yourself, wide and on a phone, also when all measurements are good:** for the early pages of SIA, width, contrast and buttons were fine, but a badge covered a link and text columns were too narrow to read.
 - [ ] Author capability-scoped BRDs with **Mary** (`Business Requirements Document (BRD)`).
 - [ ] Author overall architecture + per-use-case solution approaches with **Winston** (`Solution Design`, `Architecture Spine`, `Decision Record`, `Epic Technical Design`, `API Design`).
 
