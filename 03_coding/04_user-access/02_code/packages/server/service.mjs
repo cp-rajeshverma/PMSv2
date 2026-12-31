@@ -19,7 +19,7 @@ const ROLES_IN_PROJECT = ROLES.filter(({ scope }) => scope === 'project').map(({
 /**
  * Access of one application. The start makes one. app: sia or ram, because each has its own cookie (RULE-ACC-01).
  * organization: name of the own one (OWN_COMPANY). address: where people open this application, for links.
- * findProject(code): { id, org_id: the customer }, and projectWithId(id): { code, title }. Both give undefined for one
+ * findProject(code): { id, org_id: the customer }, and projectWithId(id): { code, title, isHidden }. Both give undefined for one
  * that does not exist. projectsOfCustomer(organization): the ids of its projects. The module that owns the projects
  * gives all three, and mayOpenSetup(person): whether Project setup is for this person. RAM has no such page.
  */

@@ -1,5 +1,5 @@
 // Makes a platform admin and shows the link once (RULE-ACC-28). The application has to be stopped.
-// Usage: npm run sia:first-person -- --email ana@example.com --name "Ana Ruiz" --reason "Why, if there is one already"
+// Usage: npm run sia:first-person, or ram:first-person, -- --email ana@example.com --name "Ana Ruiz" --reason "Why, if there is one already"
 import { parseArgs } from 'node:util';
 import { runCommand } from '../../../../00_foundation/02_code/packages/application.mjs';
 import { readPerson } from './first-person.mjs';

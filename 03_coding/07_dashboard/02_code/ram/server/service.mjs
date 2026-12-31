@@ -56,7 +56,11 @@ export function dashboardService({ database, now, access, exchange, log }) {
       const project = shown(code);
       return project && { id: project.id, org_id: project.org_id, code: project.code };
     },
-    projectWithId: (id) => store.findById(database, id),
+    /** Also one that is archived, because roles still point to it. isHidden: nobody sees it at the moment. */
+    projectWithId(id) {
+      const project = store.findById(database, id);
+      return project && { code: project.code, title: project.title, isHidden: project.is_active === 0 };
+    },
     projectsOfCustomer: (organization) => store.idsOfCustomer(database, organization),
 
     /** The publish that RAM shows: { run, at }, or null (BR-DSH-03). */

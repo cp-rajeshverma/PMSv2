@@ -14,6 +14,7 @@ const LIST = { kind: 'project-list', schemas: { 1: listSchema } };
 const RUN = { kind: 'run', schemas: { 1: runSchema } };
 const SECONDS_BETWEEN = 10;
 const TIME_FOR_FOLDER = 5000; // milliseconds
+const TIME_FOR_FILE = 30_000; // one can have 100 MB
 /** These can change without a new file, so the next look tries again. */
 const PASSING = ['unreachable', 'link', 'missing'];
 /** Of SQLite: the database is in use, the disk has a problem or is full. */
@@ -35,6 +36,7 @@ export function takingOver({ database, now, access, exchange, log, parts, custom
   let folder; // the problem of the folder, or undefined
   const said = new Map(); // what is in the log already, so that it is there once and not every ten seconds
   let isEnding = false;
+  let hasWaited = false; // whether this look has waited for a file in vain
 
   const sayOnce = (level, about, event, details) => {
     const text = JSON.stringify([event, details]);
@@ -45,6 +47,7 @@ export function takingOver({ database, now, access, exchange, log, parts, custom
 
   /** What stays known about a file that could not be taken over. The exchange module has its own problems in the log. */
   const failed = (file, error) => {
+    if (error.isLate) return { problem: NO_FOLDER };
     if (PASSING.includes(error.reason)) return { problem: error.reason === 'missing' ? undefined : NO_FOLDER };
     if (!error.reason) {
       const { kind, project, number } = file;
@@ -122,10 +125,38 @@ export function takingOver({ database, now, access, exchange, log, parts, custom
   const newestList = exchange && withLimit(() => exchange.newest(LIST.kind), TIME_FOR_FOLDER);
   const newestRuns = exchange && withLimit(() => exchange.newest(RUN.kind), TIME_FOR_FOLDER);
 
+  const readers = new Map(); // by kind and project: { file, isLate, ask }. While one does not answer nobody asks for it again
+  const readerOf = ({ kind, project }, schemas) => {
+    const name = `${kind} ${project}`;
+    if (!readers.has(name)) {
+      const reader = { isLate: false };
+      reader.ask = withLimit(() => exchange.read(reader.file, schemas), TIME_FOR_FILE);
+      readers.set(name, reader);
+    }
+    return readers.get(name);
+  };
+  /**
+   * The content of a file. When it does not come in time, this look ends for all: the next files would probably take as
+   * long. From the next look on this file fails at once, so the others have their turn.
+   */
+  async function contentOf(file, schemas) {
+    const reader = readerOf(file, schemas);
+    reader.file = file;
+    try {
+      const content = await reader.ask();
+      reader.isLate = false;
+      return content;
+    } catch (error) {
+      if (error.isLate && !reader.isLate) hasWaited = true;
+      reader.isLate = error.isLate === true;
+      throw error;
+    }
+  }
+
   /** Reads one file and takes it over. Gives what is known about it then, or undefined when RAM stops meanwhile. */
   async function read(file, { schemas }, work) {
     try {
-      const content = await exchange.read(file, schemas);
+      const content = await contentOf(file, schemas);
       await giveWay(); // reading and saving are two pauses for a request, and not one long one
       if (isEnding) return undefined;
       await work(content);
@@ -160,16 +191,18 @@ export function takingOver({ database, now, access, exchange, log, parts, custom
         takeRun(content);
       });
       if (known) runs.set(code, known);
+      if (hasWaited) return;
       await giveWay();
     }
   }
 
   /** One look. It never throws, because the next one comes in any case. */
   async function look() {
-    if (!exchange || access.ownOrganization() === undefined) return; // before the first person nobody owns a project
+    hasWaited = false;
     try {
+      if (!exchange || access.ownOrganization() === undefined) return; // before the first person nobody owns a project
       await lookAtList();
-      await lookAtRuns();
+      if (!hasWaited) await lookAtRuns();
       folder = undefined;
       if (said.delete('folder')) log.info('dashboard', 'folder_back');
     } catch (error) {

@@ -83,7 +83,28 @@ test('BR-USE-09, RULE-USE-19: a person of a customer gets nothing about tokens a
     assert.throws(() => usage[name]({ id: elena }, 'SDC', { page: 1 }), { status: 403 }, name);
 });
 
-test('RULE-USE-19, RULE-DSH-07: when a project gets another customer, its people lose it with their role, and usage stays', async (t) => {
+test('RULE-DSH-06: a project that is archived is not in the own account either, until it is restored', async (t) => {
+  const { publishList, look, modules, server, cookieOf } = await placeOf(t);
+  const mine = async () => {
+    const headers = { cookie: cookieOf(rajesh) };
+    const answer = await server().inject({ method: 'GET', url: '/api/v1/account', headers });
+    return answer.json().data.projects.map(({ project }) => project);
+  };
+  const before = await mine();
+  assert.ok(before.includes('SDC'));
+  await publishList(SIARAM, { ...SDC, status: 'archived' });
+  await look();
+  assert.deepEqual(
+    await mine(),
+    before.filter((code) => code !== 'SDC'),
+  );
+  assert.deepEqual(modules().access.lostRows(), []);
+  await publishList(SIARAM, SDC);
+  await look();
+  assert.deepEqual(await mine(), before);
+});
+
+test('RULE-USE-19, RULE-DSH-07: when a project gets another customer, its usage goes along, and people of the own company keep both', async (t) => {
   const { publishList, look, codes, good, idOf, rows } = await placeOf(t);
   await publishList(SIARAM, { ...SDC, customer: 'RV Tech' });
   await look();

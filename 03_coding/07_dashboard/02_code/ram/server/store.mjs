@@ -3,7 +3,7 @@ export const allProjects = (database) =>
   database.all(`SELECT id, org_id, code, title, is_active FROM project ORDER BY id`);
 export const findProject = (database, code) =>
   database.get('SELECT id, org_id, code, title, is_active FROM project WHERE code = ?', [code]);
-export const findById = (database, id) => database.get('SELECT code, title FROM project WHERE id = ?', [id]);
+export const findById = (database, id) => database.get('SELECT code, title, is_active FROM project WHERE id = ?', [id]);
 export const idsOfCustomer = (database, organization) =>
   database.all('SELECT id FROM project WHERE org_id = ? ORDER BY id', [organization]).map(({ id }) => id);
 

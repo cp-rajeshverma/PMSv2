@@ -73,7 +73,7 @@ A round, 10 seconds after the end of the one before. The first one begins when t
 1. **The list,** when its mark is new: in one change, projects are added, changed, switched on, or switched off when they are archived or not there any more.
 2. **Each run,** when its mark is new and its project is shown: read, check with its schema, check each registered part with its own schema, then in one change `published_run` and `replace` of every module. A part that nobody registered is ignored.
 3. **When something is wrong,** nothing of this file is taken over. Its mark is kept with the reason, for the notice, so the same file is not read again before the next start. Only what can change without a new file is tried in every round: a project that is not in the list yet, a file that is gone, a folder that cannot be reached, and a save that the database cannot do at the moment, for example because the disk is full.
-4. **When a folder does not answer** for 5 seconds, it counts as not reachable for this look.
+4. **When the folder does not answer** for 5 seconds, or a file for 30, this look ends with the notice about the folder. From the next look on this file fails at once until it answers, so the other projects have their turn.
 
 - **`housekeeping`,** because it is an import and nobody did it in RAM. The check command lists it.
 - **Between two files** the round gives way to requests. Reading and saving a file are two pauses, with a chance for requests in between. The [figures](#speed) are below.

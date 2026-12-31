@@ -16,7 +16,7 @@ export function startSelector(code) {
 }
 
 const isShown = (code) => shownProjects().some((project) => project.code === code);
-/** The code, or undefined without any project. One that was archived gives its place to the first one until it is back. */
+/** The code, or undefined without any project. One that was archived gives its place to the first one. */
 export const projectOfNow = () => (isShown(chosen) ? chosen : shownProjects()[0]?.code);
 
 /** For openFrame. path: of the page. On the page of a project that is not shown none is chosen. */

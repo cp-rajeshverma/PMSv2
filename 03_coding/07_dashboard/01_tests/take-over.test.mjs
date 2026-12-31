@@ -387,6 +387,42 @@ test('RULE-DSH-08: a folder that does not answer costs one look, and not all tha
   isSlow = false;
 });
 
+test('RULE-DSH-08, BR-DSH-04: a file that does not answer has its notice, costs one wait, and does not hold the other projects', async (t) => {
+  const { publishList, publishRun, exchangeOf, restart, look, shown } = await ramOf(t);
+  await publishList(SIARAM, SDC);
+  for (const code of ['SDC', 'SIARAM']) await publishRun(code, 1);
+  await look();
+  for (const code of ['SDC', 'SIARAM']) await publishRun(code, 2, { run: 'RUN-004' });
+  const real = exchangeOf('ram');
+  let isSlow = true;
+  let asked = 0;
+  let end;
+  const read = (file, schemas) => {
+    if (file.project !== 'SDC' || !isSlow) return real.read(file, schemas);
+    asked += 1;
+    return new Promise((done) => {
+      end = done;
+    });
+  };
+  restart({ exchange: { ...real, read } });
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const soon = () => new Promise((done) => setImmediate(done));
+  const looking = look();
+  while (asked === 0) await soon();
+  t.mock.timers.tick(30_000);
+  await looking;
+  await look(); // SDC fails at once, and SIARAM has its turn
+  assert.equal(asked, 1);
+  assert.deepEqual(await shown('SDC'), ['RUN-003', `RAM cannot look for newer records at the moment. ${BEFORE}`]);
+  assert.deepEqual(await shown('SIARAM'), ['RUN-004']);
+  // The late answer is not used. The next look reads the file again.
+  isSlow = false;
+  end();
+  await soon();
+  await look();
+  assert.deepEqual(await shown('SDC'), ['RUN-004']);
+});
+
 test('RULE-DSH-02: a file that is gone or locked is tried again, and one problem does not hold the others', async (t) => {
   const { publishList, publishRun, exchangeOf, restart, look, shown } = await ramOf(t);
   await publishList(SIARAM, SDC);

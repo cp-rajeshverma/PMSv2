@@ -79,7 +79,7 @@ Until people can be invited, only platform admins can sign in to RAM.
 |---|---|
 | `list_taken_over`, `run_taken_over` | RAM shows it now |
 | `run_waits` | A run whose project is not in the list yet. The list brings it |
-| `exchange_unreadable`, `not_taken_over` | A file is damaged, has another format or could not be saved. RAM keeps what it had, and every page of the project says so. Publish again |
+| `exchange_unreadable`, `not_taken_over` | A file is damaged or has another format. RAM keeps what it had, and every page of the project says so. Publish again. When the disk is full or the database is in use, RAM tries again by itself |
 | `folder_unreachable`, `folder_back` | The exchange folder. RAM goes on with what it has |
 | `look_failed` | Something that nobody expected. The next look comes in any case |
 
