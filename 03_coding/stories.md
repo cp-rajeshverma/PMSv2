@@ -22,7 +22,7 @@ No feature is visible after these stories. Every capability needs them.
 | 5 | API frame: input check, roles for each route, error format, request key | Every API (AD-3, AD-7) | Done, `667e06a` |
 | 6 | Jobs, with the nightly backup kept for 30 days | Publishing, email, model calls (AD-10), recovery within 24 hours | Done, `ee10868` |
 | 7 | Folders module and exchange folder | Project folders, and publishing from SIA to RAM (AD-6, AD-11) | Done, `f9e1047` |
-| 44 | `npm run check:changed`: only the browser tests that a change needs. A browser test ends when its browser is gone | S10-2, S10-3 | Done, `d671e81` |
+| 44 | `npm run check:changed`: only the browser tests that a change needs. A browser test ends when its browser is gone | S10-2, S10-3 | Done, `d671e81`, `c6ea1b6` |
 
 ## User access, basic part
 
