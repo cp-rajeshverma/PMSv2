@@ -11,7 +11,8 @@ Node.js 26.15.1 is needed (`.nvmrc`). Run the commands in this folder.
 | Command | Does |
 |---|---|
 | `npm ci` | Installs the packages, exactly as in the lock file |
-| `npm run check` | Everything that has to be right before a merge |
+| `npm run check:changed` | Before every push: all checks without a browser, and the browser tests that the change needs, see [below](#check-by-change) |
+| `npm run check` | The same with all browser tests. When a capability is complete, and before a release (S10-2) |
 | `npm test` | Only the tests, without those in a browser |
 | `npm run test:browser` | The tests in Edge and Chrome, `*.browser-test.mjs` |
 | `npm run sia`, `npm run ram` | Makes the pages and starts the application from the source, with the settings in `.env.sia` or `.env.ram` in this folder. Git ignores these files. Ctrl+C stops it |
@@ -217,7 +218,7 @@ Browser code is in a folder `browser` of each part. `pages.mjs` makes the pages 
 
 **The key flow of a capability** (`flow-edge.browser-test.mjs`, `flow-chrome.browser-test.mjs`) runs with SIA as a process of its own, only with the keyboard, on a wide screen in light and on a phone in dark. What the flows share is in `01_project/01_tests/flow.mjs`. Only one process can open the database. So what colleagues do meanwhile, or a stage that is not built yet, happens while SIA is stopped: the test opens the database with the same modules, saves by their rules and closes it. After its start SIA does the jobs that wait. See `meanwhile` in `02_run/01_tests/flow-parts.mjs`, which also has what the flows of the stages share.
 
-**How long a browser test waits:** a page has 20 seconds. The time between the answer of the server and the moment the browser shows the page does not count. This holds for all pages of the same browser, because the others wait too. The browser starts a program for the page then, and on a computer that checks every program this took up to 48 seconds. That time has its own limit of 100 seconds and its own message. Each address that a test opens can start a program, so a test opens few.
+**How long a browser test waits:** a page has 20 seconds. The time between the answer of the server and the moment the browser shows the page does not count. This holds for all pages of the same browser, because the others wait too. The browser starts a program for the page then, and on a computer that checks every program this took up to 48 seconds. That time has its own limit of 100 seconds and its own message. When the browser is gone, for example after a standby, every open question to it fails at once. Each address that a test opens can start a program, so a test opens few.
 
 ## Routes
 
@@ -261,6 +262,24 @@ database.change((transaction) => { ...; jobs.start(transaction, 'run_publish', {
 | Stopping | The server waits 10 seconds. Then `signal` is aborted, and the job runs again after the next start. With `repeatable: false` it is failed |
 | `hour: 2` | Starts the job every day at this hour of the server, or after the start when it was missed or the newest one had failed. With `eachStart: true` also at every start |
 | `isOpen(from, kind, id)` | Whether a job still waits or runs. Also inside a change |
+
+## Check by change
+
+`npm run check:changed` runs everything of `npm run check` except browser tests that the change does not need. Run `git fetch` before: it compares with `origin/main` as this computer knows it, or with the own `main` when there is no other. What is not committed counts too. When it cannot compare, all browser tests run. Before the first test it says what changed, which browser tests run, and which it leaves out and why.
+
+| Changed | Browser tests |
+|---|---|
+| Code, contract or example of a capability, and `library/` for `08_configuration` | Of the capability and of those that use it, in Edge and Chrome |
+| The foundation, `04_user-access`, the theme in the mockup, the contracts of the foundation | Of the owner in both, of the others in Edge. In Chrome when Edge is not installed |
+| A test helper | Those that import it. In its own capability both browsers, elsewhere one |
+| Documents, checks, tools, tests without a browser | None |
+| Anything else, for example `package.json` or a helper that is gone | All |
+
+**A capability uses another one** when its code imports it, when `modules.mjs` of SIA or RAM hands something of it over, or when its browser tests import or name it, for example to read an example of a contract. That a test starts all of SIA does not count. Only direct use counts: what else could go wrong is found by the full check.
+
+A new module is made in `modules.mjs` like the others, `const name = nameService({ ... })`. What it gets stands inside these brackets, and nowhere else in that file. Otherwise the command cannot see it, and every change of a capability runs everything. `start.mjs` hands nothing from one module to another. The choice is in `00_foundation/02_code/check/changed.mjs`.
+
+Both commands name a browser that is not installed, and fail when there is none. A part that needs more than 15 minutes, or the browser tests more than 60, is ended with everything it started, and counts as failed.
 
 ## What `npm run check` proves today
 

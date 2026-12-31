@@ -19,6 +19,7 @@
     "library-file": "node 08_configuration/02_code/library-file.mjs",
     "theme": "node 00_foundation/02_code/theme-files.mjs",
     "check": "node 00_foundation/02_code/check/run.mjs",
+    "check:changed": "node 00_foundation/02_code/check/run.mjs --changed",
     "test": "node --test --test-timeout=30000 \"*/01_tests/**/*.test.mjs\"",
     "test:browser": "node --test --test-timeout=300000 --test-concurrency=2 \"*/01_tests/**/*.browser-test.mjs\"",
     "format": "biome check --write .",
