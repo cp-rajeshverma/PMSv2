@@ -4,7 +4,7 @@ template: brd
 capability: 07_dashboard
 status: final
 created: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 sources:
   - ../01_ux/EXPERIENCE.md
   - ../../02_run/02_brd/BRD.md
@@ -91,12 +91,12 @@ The coding lane fills in the test column. `02_run` left two rules to this capabi
 
 | Requirement | Rules | Feature | UX | Design | Test | Ticket |
 |---|---|---|---|---|---|---|
-| BR-DSH-01 | 01, 02 | DSH-01 | [Overview](../01_ux/EXPERIENCE.md#overview) | [Taking over](../../../02_design/07_dashboard/01_solution/solution.md#taking-over) | | Stories 42, 43 |
-| BR-DSH-02 | 03, 04, 05 | DSH-12 | [States](../01_ux/EXPERIENCE.md#states) | [Taking over](../../../02_design/07_dashboard/01_solution/solution.md#taking-over) | | Story 42 |
-| BR-DSH-03 | 02 | DSH-01 | [Overview](../01_ux/EXPERIENCE.md#overview) | [Pages](../../../02_design/07_dashboard/01_solution/solution.md#pages) | | Stories 42, 43 |
-| BR-DSH-04 | 04, 08 | DSH-13 | [States](../01_ux/EXPERIENCE.md#states) | [Notices](../../../02_design/07_dashboard/01_solution/solution.md#notices) | | Stories 42, 43 |
-| BR-DSH-05 | 06, 07 | ACC-01 | [Overview](../01_ux/EXPERIENCE.md#overview) | [Signing in to RAM](../../../02_design/07_dashboard/01_solution/solution.md#signing-in-to-ram) | | Stories 42, 43 |
-| BR-DSH-06 | 08 | RUN-06 | [States](../01_ux/EXPERIENCE.md#states) | [Taking over](../../../02_design/07_dashboard/01_solution/solution.md#taking-over) | | Story 43 |
+| BR-DSH-01 | 01, 02 | DSH-01 | [Overview](../01_ux/EXPERIENCE.md#overview) | [Taking over](../../../02_design/07_dashboard/01_solution/solution.md#taking-over) | [take-over](../../../03_coding/07_dashboard/01_tests/take-over.test.mjs), [processes](../../../03_coding/07_dashboard/01_tests/processes.test.mjs), [update](../../../03_coding/07_dashboard/01_tests/update.test.mjs), [key-flow](../../../03_coding/06_usage/01_tests/key-flow.mjs) | Stories 42, 43 |
+| BR-DSH-02 | 03, 04, 05 | DSH-12 | [States](../01_ux/EXPERIENCE.md#states) | [Taking over](../../../02_design/07_dashboard/01_solution/solution.md#taking-over) | [take-over](../../../03_coding/07_dashboard/01_tests/take-over.test.mjs), [ram-pages](../../../03_coding/06_usage/01_tests/ram-pages.mjs) | Stories 42, 43 |
+| BR-DSH-03 | 02 | DSH-01 | [Overview](../01_ux/EXPERIENCE.md#overview) | [Pages](../../../02_design/07_dashboard/01_solution/solution.md#pages) | [take-over](../../../03_coding/07_dashboard/01_tests/take-over.test.mjs), [pages](../../../03_coding/07_dashboard/01_tests/pages.mjs), [ram-pages](../../../03_coding/06_usage/01_tests/ram-pages.mjs) | Stories 42, 43 |
+| BR-DSH-04 | 04, 08 | DSH-13 | [States](../01_ux/EXPERIENCE.md#states) | [Notices](../../../02_design/07_dashboard/01_solution/solution.md#notices) | [take-over](../../../03_coding/07_dashboard/01_tests/take-over.test.mjs), [ram-read](../../../03_coding/06_usage/01_tests/ram-read.test.mjs), [pages](../../../03_coding/07_dashboard/01_tests/pages.mjs), [ram-pages](../../../03_coding/06_usage/01_tests/ram-pages.mjs) | Stories 42, 43 |
+| BR-DSH-05 | 06, 07 | ACC-01 | [Overview](../01_ux/EXPERIENCE.md#overview) | [Signing in to RAM](../../../02_design/07_dashboard/01_solution/solution.md#signing-in-to-ram) | [rights](../../../03_coding/07_dashboard/01_tests/rights.test.mjs), [take-over](../../../03_coding/07_dashboard/01_tests/take-over.test.mjs), [pages](../../../03_coding/07_dashboard/01_tests/pages.mjs) | Stories 42, 43 |
+| BR-DSH-06 | 08 | RUN-06 | [States](../01_ux/EXPERIENCE.md#states) | [Taking over](../../../02_design/07_dashboard/01_solution/solution.md#taking-over) | [take-over](../../../03_coding/07_dashboard/01_tests/take-over.test.mjs), [key-flow](../../../03_coding/06_usage/01_tests/key-flow.mjs) | Stories 42, 43 |
 
 ## Open questions
 

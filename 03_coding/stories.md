@@ -2,7 +2,7 @@
 title: "Stories of the coding lane"
 status: final
 created: 2026-12-27
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # Stories of the coding lane
@@ -111,8 +111,8 @@ Step 1 of the [order of building](../02_design/04_user-access/01_solution/soluti
 |---|---|---|---|
 | 40 | Tables, first models, price list, counting an answer, sums, all projects, usage of a run, the part of a publish, and the command for the token log. In `04_user-access`: `seesCost`, `can.cost`. In `01_project`: `overviewOf`. In `02_run`: `facts`, `statusesOf`. In `05_vision`: counting and the choice of models. Another customer and the nightly look for the new tables. SIA, server | USE-01 to USE-04, USE-08, BR-USE-01 to 10, 12 to 14, RULE-USE-01 to 26 without the pages, the part of RULE-RUN-19 and 21 that waited, BR-PRJ-04, BR-ACC-14 | Done, `a3fffa0` |
 | 41 | Usage, all projects, model prices, the choice beside a pasted answer, usage on the page of a run and in the comparison, menu, and the two changes in the pages of `05_vision`. SIA, pages | USE-01 to USE-04, USE-07, BR-USE-01 to 10, RULE-USE-10, 11, 16, 17, 19, 20 | Done, `b054d7f` |
-| 42 | Signing in to RAM: activity, settings, command for the first person, routes. Taking over projects and runs, with its notices. Overview. Usage by stage, outcome and session. RAM, server | [BR-DSH-01 to 05](../01_mockup/07_dashboard/02_brd/BRD.md#business-requirements), RULE-DSH-01 to 08, USE-05, USE-06, BR-USE-03, 09, 11, 12, 14, RULE-USE-19 to 21, RULE-RUN-14, 17 | To do |
-| 43 | Pages of RAM: signing in, own account, project selector, overview, usage. Key flow from a pasted answer in SIA to RAM, with both as processes of their own, in Edge and Chrome. Every requirement and rule with its test. `06_usage` joins the complete capabilities in `00_foundation/02_code/check/requirements.mjs` | USE-05 to USE-07, BR-USE-03, 09, 11, 12, BR-DSH-01, 03 to 06, S09-2, S09-3 | To do |
+| 42 | Signing in to RAM: activity, settings, command for the first person, routes. Taking over projects and runs, with its notices. Overview. Usage by stage, outcome and session. RAM, server | [BR-DSH-01 to 05](../01_mockup/07_dashboard/02_brd/BRD.md#business-requirements), RULE-DSH-01 to 08, USE-05, USE-06, BR-USE-03, 09, 11, 12, 14, RULE-USE-19 to 21, RULE-RUN-14, 17 | Done, `63c8580` |
+| 43 | Pages of RAM: signing in, own account, project selector, overview, usage. Key flow from a pasted answer in SIA to RAM, with both as processes of their own, in Edge and Chrome. Every requirement and rule with its test. `06_usage` joins the complete capabilities in `00_foundation/02_code/check/requirements.mjs` | USE-05 to USE-07, BR-USE-03, 09, 11, 12, BR-DSH-01, 03 to 06, S09-2, S09-3 | Done, `eae4698`, key flow `c490298` |
 
 **Order**, decided by Rajesh Verma on 30 December 2026:
 
@@ -442,12 +442,26 @@ Decided while stories 40 and 41 were built, on 30 December 2026, and reported to
 | 41 | Beside the mockup: name and version of a model are two fields, "Since" also has the time, "By run" also says how much is estimated, and "All projects" marks archived projects |
 | 41 | The browser tests of the vision are two files for each browser, because one needed 237 of the 300 seconds that a file has |
 
+Decided while stories 42 and 43 were built, on 31 December 2026, and reported to Rajesh Verma with them. Details are in the designs of [`07_dashboard`](../02_design/07_dashboard/01_solution/solution.md#taking-over) and [`06_usage`](../02_design/06_usage/01_solution/solution.md#in-ram).
+
+| Story | Decided |
+|---|---|
+| 42 | When saving is not possible at the moment, for example because the disk is full, RAM tries the same file again. Every other error waits for a new file or the next start |
+| 42 | A folder that does not answer for 5 seconds counts as not reachable for this look |
+| 42 | An archived project that RAM never had is not added. A list that names a project twice is damaged. A customer name of only spaces means the own company |
+| 42 | When the exchange folder is empty again, the notices about earlier files go, and the data stays |
+| 42 | Money, sums and the rule who sees them are one code for both applications, in `06_usage/02_code/packages`. The routes of user access and the command for the first person too |
+| 43 | Sums and sessions are two answers. The page reads the sums again after the sessions, so both are always of one publish |
+| 43 | While there is a notice and nothing was published before, the page says "There is nothing to show yet" and not "Nothing published yet", because nobody knows |
+| 43 | A session with both kinds is "Partly estimated". The sentence about estimates is there only when something is estimated |
+| 43 | How the pages for somebody who is signed in begin is one code for SIA and RAM, in `04_user-access` |
+| 43 | In the key flow the person of the customer gets account and role in the database, while RAM is stopped, because nobody can be invited yet |
+
 ## Open points
 
 | Point | Decide with |
 |---|---|
 | How a team without its own API key gets answers from a model inside SIA. Each provider decides which subscriptions may be used by another application. Until then copy and paste works with all of them | The models part of `08_configuration` |
-| In RAM an entry without a type is always about a person (RULE-ACT-22), and an action has no area. The entry about new features of roles does not fit, so the access service cannot start in RAM yet | `04_user-access`, step 6 |
 | A start changes the features of a role without raising its `version`. A page that is open during an update could then take away a new feature without a conflict | `saveRoleFeatures` |
 | A project gets another customer in SIA while people of the earlier one still have a role in RAM. RAM then refuses the import (RULE-ACC-04), each time again | `04_user-access`, step 6 |
 | A page that is open while the name of a customer is corrected sends the earlier name with its next save. SIA would then make a new customer with it | `updateOrganization` |
@@ -461,14 +475,18 @@ Decided while stories 40 and 41 were built, on 30 December 2026, and reported to
 | Two windows next to each other: when somebody else signs in in one, the other stays visible until its next request | Accepted, look at it again before go-live |
 | "What each role may do" has no page yet, so "Your account" has no link to it | Step 2 of user access |
 | The key flow of user access in the UX (a project admin brings a designer into the project) needs inviting. Until then the whole path of a person is tested: link, account, new password, out and in | Step 2 of user access |
-| The link to RAM in the top bar needs the address of RAM. No setting has it yet | The first story that shows something of RAM |
+| SIA has no link to RAM in the top bar, and RAM none to SIA: neither knows the address of the other. No setting has it yet | The rest of `07_dashboard` |
 | After a restore, jobs that were open in the backup run again. An email could be sent twice. For publishing it is solved: the same file counts as written, and another one gets a new number | Email |
 | The exchange folder on a network share: hard links, and what happens when the share is gone for a while. Seen already: when it does not answer, SIA starts after 8 seconds, and its process ends about 10 seconds after "stopped". When four questions to dead computers are open, all work with files waits for some seconds, also local work. Try too: a mapped drive as workspace. On this computer it was tried only through its own share | Before go-live, if SIA and RAM get different computers |
 | The server does nothing else while it checks a finished backup: about half a second for 300 MB on a local disk. Measure it with the real folder on the other disk or computer | Before go-live |
 | How the server is stopped on Windows without cutting off work | Before go-live |
+| In RAM a project gets another customer while people of the earlier one have a role in it: they still open its overview. Nobody can have such a role before invitations | `04_user-access`, steps 2 and 6 |
+| One entry in the exchange folder that cannot be looked at, for example a broken link with the name of a run, stops all newer records in RAM. Every page says that RAM cannot look | When it happens |
+| When one list gives very many projects another customer at once, RAM answers nobody meanwhile: 7 seconds for 50 projects with 6,000 entries each, 0.14 seconds for one | When a customer has more than 7 projects of this size |
+| The page for signing in to RAM says "A project admin invites you by email", as in SIA. Until invitations exist this is not possible | Step 2 of user access |
 | Beside a pasted answer the page says "It is used to estimate what the work costs", as the mockup does. People of a customer read it too. It has no figure | Before the first person of a customer works in SIA |
 | The usage of an archived project can be opened only with its address. "All projects" has no links | When somebody misses it |
-| When the computer stands still for more than 15 seconds during the browser tests, a page says "The server did not answer", and the test that reads it fails. Seen once in a full check on 31 December 2026, in a page of `05_vision`. A lost answer gives the same error, and alone the same tests passed. The test now says what the page shows | When it happens again |
+| The computer sometimes becomes five times slower for a minute, without a visible program that causes it. On 31 December 2026 two page tests of `05_vision` that open a second tab failed because of it, in two runs: a request took longer than the 15 seconds after which a page gives up. Repeated 12 times each they passed, with this code and with that before it. The tests now give a request more time, the application does not | When it happens again |
 | Twice a browser of the tests stopped answering, in several files at the same moment, and the same files passed in the next run. The cause was not found. A third time, on 31 December 2026, the computer was in standby: it went deeper into it 10 seconds after the browsers had started, they were gone, and the check waited for 13 hours without an end. An answer that a browser still owes is never given up when its connection closes, which can be why. Until that is changed, the computer has to stay awake during `npm run check` | The next change of `browser.mjs` in the tests of `00_foundation` |
 
 ## Approval

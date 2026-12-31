@@ -218,7 +218,7 @@ The design lane filled in the design column, and the coding lane tests and ticke
 | RULE-RUN-08: the page keeps typed text in the browser. That SIA refuses the save, loses nothing and takes the same text later is tested | Nothing any more. Tested with the first pages that save, story 37 of `05_vision` |
 | RULE-RUN-07: the buttons for saving are off without an active run, and say why. That SIA refuses the save is tested | Nothing any more. Tested with story 37 of `05_vision` |
 | RULE-RUN-12: a new prompt uses the latest configuration. That a stage gets the marks of now, and that a text keeps its own, is tested | Nothing any more. Tested with story 38 of `05_vision` |
-| RULE-RUN-14, RULE-RUN-17: what RAM shows. That the newest file is complete and of the right run is tested as RAM reads it | `07_dashboard` |
+| RULE-RUN-14, RULE-RUN-17: what RAM shows. Built and tested with story 42 in [take-over](../../../03_coding/07_dashboard/01_tests/take-over.test.mjs) | `07_dashboard` |
 | RULE-RUN-19, RULE-RUN-21: usage, tokens and cost | `06_usage` |
 
 | Requirement | Rules | Feature | UX | Design | Test | Ticket |

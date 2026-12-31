@@ -48,6 +48,11 @@ const CONTRACTS = [
     target: '04_user-access/02_code/sia/server/contract.json',
   },
   {
+    source: '02_design/04_user-access/02_contracts/api.yaml',
+    app: 'ram',
+    target: '04_user-access/02_code/ram/server/contract.json',
+  },
+  {
     source: '02_design/05_vision/02_contracts/api.yaml',
     app: 'sia',
     target: '05_vision/02_code/sia/server/contract.json',
@@ -60,6 +65,29 @@ const CONTRACTS = [
   {
     source: '02_design/06_usage/02_contracts/published-usage.schema.json',
     target: '06_usage/02_code/sia/server/published-usage.schema.json',
+  },
+  {
+    source: '02_design/06_usage/02_contracts/api-ram.yaml',
+    app: 'ram',
+    target: '06_usage/02_code/ram/server/contract.json',
+  },
+  {
+    source: '02_design/06_usage/02_contracts/published-usage.schema.json',
+    target: '06_usage/02_code/ram/server/published-usage.schema.json',
+  },
+  {
+    source: '02_design/07_dashboard/02_contracts/api.yaml',
+    app: 'ram',
+    target: '07_dashboard/02_code/ram/server/contract.json',
+  },
+  // What RAM reads. SIA has its own copy of both (AD-1).
+  {
+    source: '02_design/01_project/02_contracts/project-list.schema.json',
+    target: '07_dashboard/02_code/ram/server/project-list.schema.json',
+  },
+  {
+    source: '02_design/02_run/02_contracts/published-run.schema.json',
+    target: '07_dashboard/02_code/ram/server/published-run.schema.json',
   },
 ];
 

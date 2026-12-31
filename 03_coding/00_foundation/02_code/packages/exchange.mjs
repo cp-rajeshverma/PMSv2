@@ -28,7 +28,7 @@ function misfit(schema, content) {
 function checkContent(content, schemas) {
   const { format, kind, sequence, time, project } = content ?? {};
   if (!Object.hasOwn(schemas, String(format)))
-    throw unreadable(`It has the format ${Number(format)}, which is not known`);
+    throw Object.assign(unreadable(`It has the format ${Number(format)}, which is not known`), { format });
   if (!Number.isInteger(sequence) || sequence < 1 || sequence > LARGEST_NUMBER) throw unreadable('It has no number');
   const [, namedKind, namedProject = null] = NAME.exec(nameOf({ kind, project, number: sequence })) ?? [];
   if (namedKind !== kind || namedProject !== project) throw unreadable('Its kind or project is wrong');
@@ -50,6 +50,7 @@ function parse(bytes) {
 /**
  * folder: with the two halves from-sia and from-ram. The application writes only in its own one.
  * Every function throws a FolderProblem with a reason: unreachable, link, unreadable, missing or number_taken.
+ * For a format that is not known the problem also has { format }, as it stands in the file.
  */
 export function createExchange({ folder, app, log }) {
   const own = `from-${app}`;

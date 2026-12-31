@@ -1,0 +1,64 @@
+{
+  "source": "02_design/06_usage/02_contracts/api-ram.yaml",
+  "operations": {
+    "readPublishedUsage": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/usage",
+      "feature": "usage.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "listUsageSessions": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/usage/sessions",
+      "feature": "usage.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000,
+            "default": 1
+          }
+        }
+      }
+    }
+  }
+}

@@ -3,7 +3,7 @@ import * as store from './store.mjs';
 
 const ONLY_OWN_COMPANY = 'Tokens and cost are shown only to people of the company that runs this platform.';
 
-/** projectWithId(id): { code, title }, or undefined. mayOpenSetup(id): of a user. */
+/** projectWithId(id): { code, title, isHidden: left out, or whether nobody sees it at the moment }, or undefined. mayOpenSetup(id): of a user. */
 export function accounts({ database, sessions, projectWithId, mayOpenSetup }) {
   /** The name of the first role that allows it (RULE-ACT-04), or undefined. */
   const roleWith = (user, feature, project) =>
@@ -28,7 +28,7 @@ export function accounts({ database, sessions, projectWithId, mayOpenSetup }) {
     const roles = store.rolesOfUser(database, id).filter(({ scope }) => scope === 'project');
     const projects = [...Map.groupBy(roles, ({ project_id }) => project_id)].flatMap(([projectId, list]) => {
       const project = projectWithId(projectId);
-      if (!project) return []; // the nightly look reports it
+      if (!project || project.isHidden) return []; // the nightly look reports one that does not exist
       const named = list.map(({ code, name }) => ({ role: code, name }));
       return [{ id: projectId, project: project.code, title: project.title, roles: named }];
     });

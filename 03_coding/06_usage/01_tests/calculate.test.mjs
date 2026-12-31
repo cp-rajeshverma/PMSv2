@@ -1,19 +1,20 @@
 // The examples of the BRD, calculated by hand there, and what lies between them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { moneyText } from '../02_code/packages/server/money.mjs';
+import { sumOf } from '../02_code/packages/server/sums.mjs';
 import {
   amountOf,
   costOf,
   dollarsText,
-  moneyText,
   perTenOf,
   perTokenText,
   rowFor,
   tokensOf,
 } from '../02_code/sia/server/calculate.mjs';
 import firstModels from '../02_code/sia/server/first-models.json' with { type: 'json' };
+import { lineOf } from '../02_code/sia/server/line.mjs';
 import { beginningOf, sessionOf } from '../02_code/sia/server/sessions.mjs';
-import { lineOf, sumOf } from '../02_code/sia/server/sums.mjs';
 
 const OPUS = [{ prompt_over: 0, input: 4_000_000, output: 20_000_000 }];
 const HAIKU = [

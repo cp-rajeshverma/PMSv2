@@ -19,7 +19,12 @@ import {
   runsPage,
   startSelector,
 } from '../../../../02_run/02_code/sia/browser/pages.mjs';
-import { accountPage, signInAgain, signOut } from '../../../../04_user-access/02_code/packages/browser/pages.mjs';
+import {
+  accountPage,
+  openSignedIn,
+  roleOf,
+  signOut,
+} from '../../../../04_user-access/02_code/packages/browser/pages.mjs';
 import {
   activeVisionPage,
   chunkPage,
@@ -38,19 +43,13 @@ import {
   usageHome,
   usagePage,
 } from '../../../../06_usage/02_code/sia/browser/pages.mjs';
-import { ask, askOnce, belongsTo, whenSessionEnds } from '../../packages/browser/api.mjs';
-import { coverPage, goHome, isPageCovered, openFrame, refreshNavigation } from '../../packages/browser/frame.mjs';
+import { goHome, openFrame, refreshNavigation } from '../../packages/browser/frame.mjs';
 import { html } from '../../packages/browser/html.mjs';
-import { leaving, startUnsaved } from '../../packages/browser/unsaved.mjs';
+import { leaving } from '../../packages/browser/unsaved.mjs';
 
 const SIA = { name: 'SIA', longName: 'SDLC In Action' };
-const AGAIN = '?again';
 const NO_PROJECT = '#/no-project';
 
-const roleOf = ({ platform_admin, initiator, organization }) => {
-  if (platform_admin) return 'Platform admin';
-  return initiator ? `Initiator, ${organization.name}` : organization.name;
-};
 const hasRole = ({ platform_admin, initiator, projects }) => platform_admin || initiator || projects.length > 0;
 /** Runs, once a project is approved. Before that whoever can prepare one does so, and the others read what is missing. */
 const homeOf = ({ can }) => runsHome() ?? (can.setup.ok ? '#/setup' : NO_PROJECT);
@@ -63,45 +62,16 @@ const noProjectPage = (data) => ({
     : html`<div class="state"><h2>You are not in a project yet.</h2>
         <p>Ask a project admin or a platform admin.</p></div>`,
 });
-/** This page does not show who it is, and not whose page it was. */
-const OTHER_PERSON = {
-  title: 'Somebody else is signed in',
-  text: 'Somebody else signed in in this browser, so this page is closed. Text that is not saved comes back when its own person signs in again within 7 days.',
-};
-const SIGNED_OUT = {
-  title: 'You are signed out',
-  text: 'You signed out in another tab. What was not saved is deleted.',
-};
-/** Instead of all pages. */
-const only = (title, text) =>
-  openFrame({
-    ...SIA,
-    routes: [
-      [
-        /^/,
-        () => ({
-          title,
-          content: html`<div class="note bad" role="alert"><div>${text}</div>
-      <a class="btn" href="/">Try again</a></div>`,
-        }),
-      ],
-    ],
-  });
-
-try {
-  const account = await ask('/account');
-  const { data, can } = account;
-  if (location.search === AGAIN) history.replaceState(history.state, '', `/${location.hash}`);
-  whenSessionEnds(async () => !isPageCovered() && signInAgain(data.email));
-  belongsTo(data.user, () => coverPage({ name: SIA.name, ...OTHER_PERSON }));
-  startUnsaved(data.user, { signedOut: () => coverPage({ name: SIA.name, ...SIGNED_OUT }) });
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) return;
-    // By itself, so it does not keep the session alive. Any other problem is said when the person does something.
-    askOnce('/account', undefined, 'GET', { unattended: '1' }).catch(() => {});
+await openSignedIn(SIA, {
+  comeBack({ data, can }) {
     if (can.setup.ok) askWaiting();
     if (hasRole(data)) askApproved();
-  });
+  },
+  open,
+});
+
+async function open(account) {
+  const { data, can } = account;
   startSelector(data.user);
   if (hasRole(data)) await loadApproved();
   const links = [{ href: '#/account', label: 'Your account' }];
@@ -159,9 +129,4 @@ try {
     ],
   });
   if (can.setup.ok) askWaiting();
-} catch (error) {
-  if (error.status !== 401) only('SIA could not be loaded', `${error.message} Nothing you saved is lost.`);
-  // The session ended just now, so the server gives the pages for signing in. Once, and not without an end.
-  else if (location.search !== AGAIN) location.replace(`/${AGAIN}${location.hash}`);
-  else only('Your session has ended', 'SIA did not accept the session of this browser.');
 }

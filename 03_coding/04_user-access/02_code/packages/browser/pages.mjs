@@ -13,7 +13,6 @@ import { loadPage } from '../../../../00_foundation/02_code/packages/browser/loa
 import { openWith, say } from '../../../../00_foundation/02_code/packages/browser/message.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
 import { forgetUnsaved, unsavedNames } from '../../../../00_foundation/02_code/packages/browser/unsaved.mjs';
-import { checkCookie } from './sign-in/cookie.mjs';
 import { checkRepeated, newPasswordFields, userNameField } from './sign-in/passwords.mjs';
 
 /** "Your account": who I am, my password, and where I am signed in. */
@@ -112,26 +111,6 @@ function startSignOutElsewhere(view) {
   };
 }
 
-/** The session ended: a dialog on top of the page, so that nothing typed is lost. Gives true when they are signed in. */
-export const signInAgain = async (email) => {
-  const isIn = await openDialog({
-    title: 'Sign in again',
-    content: html`<p class="above">Your session has ended. This page stays as it is.</p>
-      <p class="above"><span class="muted">Email</span><br><b>${email}</b></p>
-      ${userNameField(email)}
-      ${field({ name: 'password', label: 'Password', type: 'password', autocomplete: 'current-password' })}`,
-    confirm: 'Sign in',
-    check: ({ password }) => (password ? {} : { password: 'Enter your password.' }),
-    // Always the same person, because what is typed on the page is theirs.
-    async send({ password }) {
-      await askOnce('/session', { email, password });
-      await checkCookie();
-    },
-  });
-  if (isIn) say('You are signed in again.');
-  return isIn;
-};
-
 let isLeaving = false;
 export async function signOut() {
   if (isLeaving) return;
@@ -168,3 +147,5 @@ export async function signOut() {
     isLeaving = false;
   }
 }
+
+export { openSignedIn, roleOf } from './signed-in.mjs';

@@ -5,20 +5,23 @@ import { html, show } from '../../../../00_foundation/02_code/packages/browser/h
 import { loadPage } from '../../../../00_foundation/02_code/packages/browser/load.mjs';
 import { askApproved } from '../../../../01_project/02_code/sia/browser/pages.mjs';
 import { crumbsBehind, projectNotFound, runAddress } from '../../../../02_run/02_code/sia/browser/pages.mjs';
-import { filtersFrom, filtersOf, filtersText, isFiltered } from './filters.mjs';
-import { scopeButtons, startScope, usageAddress } from './places.mjs';
 import {
   costOf,
   costOfSum,
+  ESTIMATE,
   entriesText,
+  entriesTile,
   LIST_PRICE,
   notShown,
   numberOf,
+  pageButtons,
   periodOf,
   shareText,
   TITLE,
   tilesOf,
-} from './words.mjs';
+} from '../../packages/browser/words.mjs';
+import { filtersFrom, filtersOf, filtersText, isFiltered } from './filters.mjs';
+import { scopeButtons, startScope, usageAddress } from './places.mjs';
 
 const KINDS = { measured: 'Measured', estimated: 'Estimated' };
 const pageOf = (code) => ({ title: TITLE, crumbs: crumbsBehind('Work', code, TITLE) });
@@ -74,7 +77,10 @@ const noUsage = (code) => html`<div class="state"><h2>No usage yet</h2>
 
 /** What can change while the page is open, each in a place of its own. */
 const partsOf = (code, answer) => ({
-  tiles: tilesOf(answer.sum, isFiltered(filtersOf(answer)) ? 'With these filters' : 'Of the whole project'),
+  tiles: tilesOf(
+    answer.sum,
+    entriesTile(answer.sum, isFiltered(filtersOf(answer)) ? 'With these filters' : 'Of the whole project'),
+  ),
   runs: runsTable(code, answer.runs),
   filters: filterFields(answer),
   entries: answer.data.length === 0 ? noMatch(answer) : entriesCard(code, answer),
@@ -118,14 +124,6 @@ const matching = (answer) => entriesText(answer.sum.entries);
 const noMatch = ({ all }) => html`<div class="state"><h2>No entry matches these filters</h2>
   <p>${entriesText(all)} ${all === 1 ? 'is' : 'are'} hidden.</p><button data-clear>Show all entries</button></div>`;
 
-const pageButtons = ({ page, pages }, label) =>
-  pages > 1 &&
-  html`<div class="row pager" role="group" aria-label="${label}"><button data-page="${page - 1}"${
-    page === 1 && html` disabled`
-  }>Newer</button><span class="small num">Page ${numberOf(page)} of ${numberOf(pages)}</span><button data-page="${page + 1}"${
-    page === pages && html` disabled`
-  }>Older</button></div>`;
-
 const COLUMNS = ['When', 'What', 'Run', 'Model', 'Tokens', 'Cost'];
 const entriesCard = (code, answer) => html`<section class="card" data-entries>
   <div class="row above"><b tabindex="-1" id="count">${matching(answer)}</b>${pageButtons(answer, 'Pages, above the list')}</div>
@@ -158,7 +156,7 @@ function howCounted({ source, estimate, tokens, model, cost, rates, note }) {
   const part = (name, characters, sum) =>
     `${name}: ${numberOf(characters)} characters ÷ ${each} = ${numberOf(sum)} tokens.`;
   const none = model ? 'No price was known.' : 'The model was not stated, so there is no price.';
-  return html`<p>Estimated from the length of prompt and answer. What the assistant thought, and what else was in its chat, is not included.</p>
+  return html`<p>${ESTIMATE}</p>
     <p>${part('Prompt', prompt, tokens.input)} ${part('Answer', answer, tokens.output)}</p>${price || html`<p>${none}</p>`}`;
 }
 

@@ -148,6 +148,8 @@ tbody tr:hover td { background: var(--bg); }
 td.mono { white-space: nowrap; }
 /* A date, a run number or an amount: never over two lines. The table scrolls instead */
 td.oneline { white-space: nowrap; }
+th.group { color: var(--ink); font-size: inherit; white-space: normal; }
+td.member { padding-left: 28px; }
 /* Activity: filters in one row, entries grouped by day */
 .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: var(--s2) var(--s3); align-items: end; }
 .filters .field { margin: 0; min-width: 0; }

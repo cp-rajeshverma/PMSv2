@@ -29,7 +29,8 @@ export function settings(t, app, changes = {}) {
     DATABASE_FILE: join(root, 'data', `${app}.db`),
     BACKUP_DIR: join(root, 'backup'),
     EXCHANGE_DIR: join(root, 'exchange'),
-    ...(app === 'sia' ? { WORKSPACE_DIR: join(root, 'workspace'), OWN_COMPANY: 'SOFTSMITH' } : {}),
+    OWN_COMPANY: 'SOFTSMITH',
+    ...(app === 'sia' ? { WORKSPACE_DIR: join(root, 'workspace') } : {}),
     ...changes,
   };
 }

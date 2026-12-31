@@ -1,6 +1,6 @@
 // What the command for the token log shows, for a person.
 import { STAGES } from '../../../../00_foundation/02_code/packages/stages.mjs';
-import { moneyText } from './calculate.mjs';
+import { moneyText } from '../../packages/server/money.mjs';
 
 const count = new Intl.NumberFormat('en-US');
 const entries = (number) => `${count.format(number)} ${number === 1 ? 'entry' : 'entries'}`;

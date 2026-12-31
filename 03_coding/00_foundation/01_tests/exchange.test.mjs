@@ -136,7 +136,7 @@ test('S03-9: unknown fields are ignored, an unknown format is refused', async (t
   put(root, 'run-SIARAM-00000001.json', { ...run, sequence: 1, later: { a: 1 } });
   assert.deepEqual((await read()).later, { a: 1 });
   put(root, 'run-SIARAM-00000002.json', { ...run, sequence: 2, format: 2 });
-  await assert.rejects(read(), { reason: 'unreadable', message: /format 2/ });
+  await assert.rejects(read(), { reason: 'unreadable', message: /format 2/, format: 2 });
 });
 
 test('AD-6: a file that cannot be read is reported once, without its content', async (t) => {

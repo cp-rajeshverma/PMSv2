@@ -7,6 +7,9 @@ export const TITLE = 'Usage';
 export const LIST_PRICE =
   'Cost is calculated with the list prices of the providers in US dollars, also when somebody has a subscription. It is not a bill.';
 
+export const ESTIMATE =
+  'Estimated from the length of prompt and answer. What the assistant thought, and what else was in its chat, is not included.';
+
 const numbers = new Intl.NumberFormat('en-US');
 export const numberOf = (number) => numbers.format(number);
 export const entriesText = (count) => `${numberOf(count)} ${count === 1 ? 'entry' : 'entries'}`;
@@ -26,8 +29,8 @@ export const costOfSum = ({ cost, without_price: missing }) =>
 
 const tile = (label, value, below) =>
   html`<div class="kpi"><div class="l">${label}</div><div class="v num">${value}</div><div class="d">${below}</div></div>`;
-/** Tokens, cost and entries of a sum. below: what stands under the number of entries. */
-export function tilesOf(sum, below) {
+/** Tokens and cost of a sum, and a third tile: { label, value, below }. */
+export function tilesOf(sum, third) {
   const { entries, tokens, cost, cost_estimated: estimated, without_price: missing } = sum;
   const about = [estimated && `${estimated.text} of it estimated`, missing > 0 && noPriceText(missing)].filter(Boolean);
   const isEmpty = entries === 0; // then there is nothing that could have a price
@@ -35,7 +38,7 @@ export function tilesOf(sum, below) {
     'Cost at list price',
     isEmpty ? 'None' : (cost?.text ?? 'No price'),
     !isEmpty && (about.join('. ') || 'In US dollars'),
-  )}${tile('Entries', numberOf(entries), below)}</div>`;
+  )}${tile(third.label, third.value, third.below)}</div>`;
 }
 
 /**
@@ -54,3 +57,15 @@ export const notShown = (page, why) => ({
   ...page,
   content: html`<div class="state"><h2>Usage is not shown to you</h2><p>${why}</p></div>`,
 });
+
+/** The third tile of SIA. below: what stands under the number of entries. */
+export const entriesTile = ({ entries }, below) => ({ label: 'Entries', value: numberOf(entries), below });
+
+/** The buttons above and below a list, the newest first. */
+export const pageButtons = ({ page, pages }, label) =>
+  pages > 1 &&
+  html`<div class="row pager" role="group" aria-label="${label}"><button data-page="${page - 1}"${
+    page === 1 && html` disabled`
+  }>Newer</button><span class="small num">Page ${numberOf(page)} of ${numberOf(pages)}</span><button data-page="${page + 1}"${
+    page === pages && html` disabled`
+  }>Older</button></div>`;

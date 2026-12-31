@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sdlcpipe/published-run/usage/1",
+  "title": "Usage, a part of the published run",
+  "description": "Under parts.usage of the published run. All usage of the project up to this publish, the earliest entry first. It names no person. RAM shows it only to people who may see tokens and cost.",
+  "type": "object",
+  "required": [
+    "entries",
+    "other_runs"
+  ],
+  "properties": {
+    "entries": {
+      "type": "array",
+      "description": "Of the runs that RAM shows or has shown, and what is not from a run",
+      "items": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "run",
+          "stage",
+          "text",
+          "use_case",
+          "model",
+          "source",
+          "tokens",
+          "cost",
+          "session"
+        ],
+        "properties": {
+          "from": {
+            "$ref": "#/$defs/time"
+          },
+          "to": {
+            "$ref": "#/$defs/time"
+          },
+          "run": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^RUN-[0-9]{3,}$",
+            "description": "Null: not from a run"
+          },
+          "stage": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "use_case": {
+            "type": "string",
+            "description": "The outcome. Empty: not stated"
+          },
+          "model": {
+            "type": "string",
+            "description": "Claude Opus 5.6. Empty: not stated"
+          },
+          "source": {
+            "enum": [
+              "measured",
+              "estimated"
+            ]
+          },
+          "tokens": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cost": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Millionths of a US dollar. Null: no price"
+          },
+          "session": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Counted in this file. The same number: the same session"
+          }
+        }
+      }
+    },
+    "other_runs": {
+      "description": "Runs that were never published, as one sum. Null: there is none with usage",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "runs",
+            "measured",
+            "estimated"
+          ],
+          "properties": {
+            "runs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "measured": {
+              "$ref": "#/$defs/sum"
+            },
+            "estimated": {
+              "$ref": "#/$defs/sum"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "time": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"
+    },
+    "sum": {
+      "type": "object",
+      "required": [
+        "entries",
+        "tokens",
+        "cost",
+        "without_price"
+      ],
+      "properties": {
+        "entries": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cost": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Of the entries that have one"
+        },
+        "without_price": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
