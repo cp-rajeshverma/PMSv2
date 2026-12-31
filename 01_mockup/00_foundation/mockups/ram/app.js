@@ -53,17 +53,13 @@
   const board = (title, list) => `<section class="card"><h2>${title}</h2><ul class="list small">${list.map(([a, b]) => `<li><b>${a}</b><br><span class="muted">${b}</span></li>`).join('')}</ul></section>`;
   const kpi = (l, v, d, none) => `<div class="kpi"><div class="l">${l}</div><div class="v num ${none ? 'none' : ''}">${v}</div><div class="d">${d}</div></div>`;
 
-  /* Collected from the documents SIA published; the ones that block work soonest come first */
-  const QUESTIONS = [
-    ['How many letters may a project code have?', 'BRD for Project setup', 'Three to six', 'Ravi Menon', 'BRD chunk B, 29 Dec 2026'],
-    ['Is the go or no-go for a release recorded in SIA or in RAM?', 'Vision', 'In RAM', 'No owner yet', 'Stage 3, 5 Jan 2027'],
-    ['How long are usage records kept?', 'Journeys and screens', 'Five years', 'Priya Das', 'Data model, 12 Jan 2027']
-  ];
-  const questions = () => `<section class="card"><h2>Open questions <span class="tag">3 of 7</span></h2><div class="scroll"><table><thead><tr><th>Question</th><th>From</th><th>Used for now</th><th>Who answers</th><th>Blocks</th></tr></thead>
+  /* Collected from the documents SIA published; the ones that block work soonest come first. The whole list is in early/story.js */
+  const QUESTIONS = Early.QUESTIONS.slice(0, 3);
+  const questions = () => `<section class="card"><h2>Open questions <span class="tag">3 of ${Early.QUESTIONS.length}</span></h2><div class="scroll"><table><thead><tr><th>Question</th><th>From</th><th>Used for now</th><th>Who answers</th><th>Blocks</th></tr></thead>
     <tbody>${QUESTIONS.map(([q, from, now, who, blocks]) => `<tr><td>${esc(q)}</td><td>${esc(from)}</td><td>${esc(now)}</td><td>${who === 'No owner yet' ? `<b>${who}</b>` : esc(who)}</td><td>${esc(blocks)}</td></tr>`).join('')}</tbody></table></div><p class="small" style="margin-top:8px"><a href="#/gaps">All open questions</a></p></section>`;
 
   function overview({ state: st }) {
-    const page = { crumbs: ['AI SDLC Pipe Platform', 'Overview'], title: 'AI SDLC Pipe Platform', intro: `Run RUN-003 · published by SIA on ${PUBLISHED}`, after: retry };
+    const page = { crumbs: ['AI SDLC Pipe Platform', 'Overview'], title: 'AI SDLC Pipe Platform', intro: `Run RUN-003 · published by SIA on ${PUBLISHED}`, after: v => { retry(v); Early.overview.after(v); } };
     page.html = common(st);
     if (page.html) { page.intro = ''; if (noProject(st)) { page.title = 'Overview'; page.crumbs = ['Overview']; } return page; }
     /* What RAM shows until the other parts of 07_dashboard are built */
@@ -73,10 +69,11 @@
       <section class="card"><h2>Stage 2, Business Requirements, is 85% complete</h2>
         <div class="scroll" tabindex="0" role="region" aria-label="Lifecycle stages"><ol class="strip">${STAGES.map((s, i) => `<li><a href="#/stage/${i}" class="${s[1] === 'Completed' ? 'ok' : s[1] === 'In progress' ? 'warn' : ''} ${i === 2 ? 'now' : ''}" ${i === 2 ? 'aria-current="step"' : ''}><span class="muted">Stage ${i}</span><b>${esc(s[0])}</b>${badge(s[1])}${score(s[3])}<span class="muted">${s[4]}</span></a></li>`).join('')}</ol></div>
         <div class="gaps"><span class="muted">Gap scores</span><span>0 to 1 ${badge('No rubric yet')}</span><span>1 to 2 ${badge('Conditional', 'Conditional 76')}</span><span>2 to 3 ${badge('Not reviewed')}</span></div></section>
+      ${Early.overview.filter()}
       <div class="kpis">
         ${kpi('Stages completed', '2 of 9', 'Stage 2 is in progress')}
         ${kpi('Lifecycle progress', '32%', 'Average of the 9 stages')}
-        ${kpi('Artifacts approved', '6 of 9', 'All modules')}
+        ${kpi('Artifacts approved', ...Early.overview.approved())}
         ${kpi('Stories done', 'No stories yet', 'They start in stage 4', 1)}
         ${kpi('Open high or critical', '1', 'Due 29 Dec 2026')}
         ${kpi('Decisions recorded', '14', '2 in the last week')}
@@ -87,7 +84,8 @@
         ${kpi('Days to go-live', '95', 'Target 29 Mar 2027')}
       </div>
       ${questions()}
-      <div class="two">${board('Done', [['BRD chunk A drafted', '22 Dec 2026'], ['Discovery & UX signed off', '15 Dec 2026']])}${board('Doing', [['BRD for Project setup', 'r0.3, 1 of 4 chunks in review'], ['Requirement pack', '2 items to confirm']])}${board('Next', [['Decide go or no-go for stage 2', 'Product owner, by 29 Dec 2026'], ['Start the architecture document', 'Architect, 5 Jan 2027']])}</div>`;
+      <div class="two">${board('Done', [['BRD chunk A drafted', '22 Dec 2026'], ['Discovery & UX signed off', '15 Dec 2026']])}${board('Doing', [['BRD for Project setup', 'r0.3, 2 of 4 chunks in review'], ['Requirement pack', '2 items to confirm']])}${board('Next', [['Decide go or no-go for stage 2', 'Product owner, by 4 Jan 2027'], ['Start the architecture document', 'Architect, 5 Jan 2027']])}</div>
+      ${Early.overview.more()}`;
     return page;
   }
 
@@ -100,6 +98,8 @@
     const c = common(st);
     if (c) { page.html = c; return page; }
     if (+n !== 2) {
+      const idea = early.stage(+n);
+      if (idea) return { ...idea, html: old(st) + idea.html, after: v => { retry(v); idea.after(v); } };
       page.html = old(st) + (s[1] === 'Not started'
         ? state({ title: 'This stage has not started', text: `It is ${s[4]}. Its gate, steps and documents appear once SIA publishes work for it.` })
         : state({ title: 'Sample page: see stage 2', text: 'Every stage page has the same layout. This mockup fills in stage 2 only.', action: '<a class="btn" href="#/stage/2">Open stage 2</a>' }));
@@ -132,16 +132,23 @@
     const s = SCREENS[path.split('/').slice(0, 2).join('/')];
     if (!s) return null;
     if (noProject(st)) return { crumbs: [s.label], title: s.label, html: common(st) };
+    /* An early idea is shown until the capability has a page of its own. Its route comes first then */
+    const idea = early.page({ path }), missing = idea && common(st);
+    if (missing) return { ...idea, intro: '', actions: '', html: missing, after: retry };
+    if (idea) return { ...idea, html: old(st) + idea.html, after: v => { retry(v); idea.after?.(v); } };
+    if (path.split('/')[2]) return null;
     return { crumbs: [['Overview', '#/'], s.label], title: s.label, html: state({ title: 'Not designed yet', text: `This screen is designed in 01_mockup/${s.cap}. The frame, components and states around it are already settled here.`, action: '<a class="btn" href="#/">Back to the overview</a>' }) };
   }
 
   const Usage = UsageScreens({ app: 'RAM', common, retry, render: () => app.render(), level, sample: 1, current: () => 1, runs: { has: () => true }, notice: old });
   const Activity = ActivityScreens({ app: 'RAM', common, retry, level, current: () => 'SIARAM', notice: old });
   const Access = AccessScreens({ activity: Activity, app: 'RAM', other: 'SIA', home: '#/', common: st => ['Loading', 'No approved project'].includes(st) ? common(st) : '', retry, level, render: () => app.render(), projects: () => [{ code: 'SIARAM', name: 'AI SDLC Pipe Platform', customer: 'SOFTSMITH' }], current: () => 'SIARAM' });
+  const user = st => level(st) === 'platform' ? { name: 'Meera Shah', role: 'Platform admin' } : level(st) === 'project' ? { name: 'Rajesh V', role: 'Project admin' } : st === 'As person of a customer' ? { name: 'Elena Rossi', role: 'Stakeholder, AISMITH' } : { name: 'Ravi Menon', role: 'Product owner' };
+  const early = Early.startRam({ sia: SIA, activity: Activity, render: () => app.render(), user: () => user(document.getElementById('mock').value), decision: () => decision });
   const app = Shell.mount({
     id: 'ram', name: 'RAM', longName: 'Review, Assurance & Monitoring', home: '#/', apps: [SIA, { name: 'RAM' }], nav, search: 'Search artifacts and decisions', print: true,
     projects: st => noProject(st) ? [] : PROJECTS, account: Access.account, onRender: Access.onRender,
-    user: st => level(st) === 'platform' ? { name: 'Meera Shah', role: 'Platform admin' } : level(st) === 'project' ? { name: 'Rajesh V', role: 'Project admin' } : st === 'As person of a customer' ? { name: 'Elena Rossi', role: 'Stakeholder, AISMITH' } : { name: 'Ravi Menon', role: 'Product owner' },
+    user,
     mockStates: ['Populated', 'Nothing published', 'Loading', 'Refresh failed', 'Unreadable records', 'No-go with caveat', 'No approved project', 'As project admin', 'As platform admin', 'Session ended', 'Email not sent', 'Wrong password', 'Too many attempts', 'Link expired', 'No usage published', 'As person of a customer', 'First version'],
     routes: [...Access.routes, ...Activity.routes, ...Usage.routes, [/^\/$/, overview], [/^\/stage\/(\d)$/, stagePage], [/^\/[\w-]+(?:\/[\w-]+)?$/, laterPage]]
   });

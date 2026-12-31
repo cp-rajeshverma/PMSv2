@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const { badge } = Shell;
-  const { BRD, FUNCTIONS, CALLS, EPICS, STORIES, DEFECTS, sum, table, card, tiles, id, line, checks, list, small, add, app } = Early;
+  const { BUILD_STEPS: STEPS, far, BRD, FUNCTIONS, CALLS, EPICS, STORIES, DEFECTS, sum, table, card, tiles, id, line, checks, list, small, add, app } = Early;
   const items = s => BRD.filter(x => x.story === s.id), functionsOf = s => [...new Set(items(s).map(x => x.fn))];
   const inAll = BRD.filter(x => !x.story);
 
@@ -26,8 +26,6 @@
   });
 
   /* ---- Stage 5 ---- */
-  const STEPS = ['Failing test', 'Code', 'All tests pass', 'Review', 'Merged'];
-  const far = s => s.merged ? 5 : s.id === 'ST-05' ? 1 : 0;
   const cell = (n, k) => n > k ? '<span class="mark ok" aria-hidden="true">✓</span><span class="sr">Done</span>' : n === k && n ? '<span class="mark warn" aria-hidden="true">◐</span><span class="sr">In progress</span>' : '<span class="mark" aria-hidden="true">○</span><span class="sr">Not started</span>';
   const now = STORIES.find(s => far(s) === 1);
   add('/build', sub => sub ? null : {

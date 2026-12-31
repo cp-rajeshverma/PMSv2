@@ -1,27 +1,30 @@
 ---
-title: "Open questions and gaps of the SIA mockup"
+title: "Open questions and gaps of the SIA and RAM mockups"
 status: draft
 created: 2026-12-31
 updated: 2026-12-31
 sources:
   - mockups/sia/index.html
+  - mockups/ram/index.html
   - ../../docs/feature-list.md
 ---
 
-# Open questions and gaps of the SIA mockup
+# Open questions and gaps of the SIA and RAM mockups
 
-What came up while the 17 early pages of SIA were drawn. Each capability answers its own questions when it is designed. The mockup shows the recommendation where it can, and nothing here is decided. Where the mockup shows something else, the row says so.
+What came up while the early pages of SIA and RAM were drawn. Each capability answers its own questions when it is designed. The mockup shows the recommendation where it can, and nothing here is decided. Where the mockup shows something else, the row says so.
 
-**Most important first:** questions 1, 4, 8, 14 and 20. They change how several capabilities work together.
+**Most important first:** questions 1, 4, 8, 14 and 20 for SIA, and 28, 29, 31, 38 and 39 for RAM. They change how several capabilities work together.
 
 ## Contents
 
-- [Questions by capability](#questions-by-capability)
+- [Questions by capability](#questions-by-capability): [SIA](#sia), [RAM](#ram)
 - [Where drawn pages contradict each other](#where-drawn-pages-contradict-each-other)
 - [Only partly drawn](#only-partly-drawn)
 - [Not drawn yet](#not-drawn-yet)
 
 ## Questions by capability
+
+### SIA
 
 | No. | Capability | Question | Recommendation |
 |---|---|---|---|
@@ -44,7 +47,7 @@ What came up while the 17 early pages of SIA were drawn. Each capability answers
 | 17 | `20_testing` | Is a defect found after go-live a defect or a change request? | A defect while the close watch lasts, a change request afterwards |
 | 18 | `20_testing` | Which words do requirements, stories and defects have? The early pages also use other words that are not in the status list: To confirm, Confirmed, Ready, Sent back, Not covered, Not run yet, Open, Closed | Each capability adds the words it really needs to the status list. High, Medium and Low say how bad a defect is |
 | 19 | `21_release` | Who may decide about a release? In SIA no role has this right yet | Sponsor or product owner, as for the gates in RAM. A project admin can enter it for them |
-| 20 | `21_release` | Is this decision made in SIA or in RAM? The feature list (REL-01) and the foundation say SIA, the overview of RAM says "In RAM" for now | In SIA as approved, for now. Better in the long run: in RAM with all other gates, and SIA shows it. Decide before `15_quality` is designed |
+| 20 | `21_release` | Is this decision made in SIA or in RAM? The feature list (REL-01), the foundation and both mockups say SIA | In SIA as approved, for now. Better in the long run: in RAM with all other gates, and SIA shows it. Decide before `15_quality` is designed |
 | 21 | `21_release` | Which release does a run belong to? Release 1.1 follows after 1.0 | One new run for each release. The number of the release is a field of the run |
 | 22 | `22_operation` | Does a change request start a new run, or does it change the documents of the active one? | It changes them as new revisions in the active run. A bigger change gets a run of its own |
 | 23 | `22_operation` | May a small change pass over some of the 10 steps? | No step is left out, but one sentence is enough where nothing changes |
@@ -53,9 +56,33 @@ What came up while the 17 early pages of SIA were drawn. Each capability answers
 | 26 | `09_discovery` | No step of journey UJ-02 brings an archived project back, although the requirement NT-0017 names it | A third journey, or one more step in UJ-02. SIA should check steps, not only ids |
 | 27 | `12_solution` | Can the architecture of the whole application start before the BRD of the whole application? | Yes, with the vision and the first BRD. The sections that need more stay drafts |
 
+### RAM
+
+| No. | Capability | Question | Recommendation |
+|---|---|---|---|
+| 28 | `07_dashboard` | How is "85% complete" calculated? Stage 2 shows it while 0 of 4 chunks are validated | One rule for each stage, from facts: validated chunks, merged stories, passed tests. The early stage pages do it this way, the drawn stage 2 does not |
+| 29 | `07_dashboard` | A new publish replaces everything that RAM had. Where does a trend come from then? | RAM keeps a few figures of each publish, with its date. Decide before the publishing format is extended |
+| 30 | `07_dashboard` | "What changed": since the publish before, or since this person was here last? | Since the publish before. The mockup shows one week, because the activity log has only one publish |
+| 31 | `07_dashboard` | What is a module, and who enters it? SIA has no field for it | A list in Project setup. Each document and story names one of them |
+| 32 | `07_dashboard` | Which tiles does the module filter change? | All that can be counted for one module. The mockup changes only "Artifacts approved" |
+| 33 | `07_dashboard` | What belongs on the printed one-page report? | Health, strip, tiles and board. The mockup leaves out the timeline, what changed and the SIA lane |
+| 34 | `13_artifact` | Does a planned document count as an artifact? 6 of 9 includes two that nobody has begun | Yes, otherwise the figure looks better than it is |
+| 35 | `13_artifact` | How does RAM know the files and commits? It never reads a repository | SIA publishes the list: name, kind, date, person, artifact. Never the content |
+| 36 | `13_artifact` | May customers see the names of code files? | No, only documents and mockups. The mockup shows all |
+| 37 | `14_traceability` | Who writes an open item: a check, a reviewer, or both? | Both, in SIA. RAM shows them, and nobody types them a second time |
+| 38 | `15_quality` | Who gives a score, and where? RAM keeps the scores, but the prompts are in SIA | SIA prepares and runs the scoring like any other prompt, a person confirms the score in RAM. Decide first, because it changes both applications |
+| 39 | `15_quality` | Does a new run need a new go? The go for stages 0 and 1 was given on RUN-001 and RUN-002 | No. The go stays, and RAM says which run it was given on. A project admin can ask for a new one |
+| 40 | `15_quality` | Does a no-go for one document stop anything (QLT-05)? | No, only the no-go of a stage. For a document it is a hint for the gate |
+| 41 | `15_quality` | Who may confirm a score or decide at a gate? | Confirm: product owner or architect. Decide: product owner or sponsor. Both rights belong to roles, as in SIA |
+| 42 | `16_metrics` | Are the 23 mandatory metrics and their targets right? The list in the mockup is an invented proposal | The project confirms them when it starts. Begin with about 10, and add the others later |
+| 43 | `16_metrics` | Which words do the results have? "On target", "Near target" and "Off target" are not in the status list. "Serious" for a risk and "Covered" are not either | Add the first three to the status list, and find words for the others when their capability is designed |
+| 44 | `16_metrics` | Who writes corrective actions, and who closes them? | Product owner or project admin in RAM. The next result that is on target closes them |
+| 45 | `17_decision-risk` | Do gates and the release count as decisions? The mockup counts 14 without them | No. They have their own place, and the list links to them |
+| 46 | `21_release` | RAM learns of the release decision only after the next publish. Is that early enough? | SIA offers to publish right after the decision is recorded |
+
 ## Where drawn pages contradict each other
 
-The pages of the capabilities stay as they are. These points are for the next change of each page.
+The pages of the capabilities stay as they are. These points are for the next change of each page, unless they are marked as corrected.
 
 | No. | Where | What does not fit | Recommendation |
 |---|---|---|---|
@@ -63,13 +90,19 @@ The pages of the capabilities stay as they are. These points are for the next ch
 | B | [Activity](../03_activity-log/01_ux/EXPERIENCE.md) | A chunk that was sent back gets "Needs regeneration". The status list has "Rework" for this | "Rework" after sending back, "Needs regeneration" only after a changed input |
 | C | [Activity](../03_activity-log/01_ux/EXPERIENCE.md), [usage](../06_usage/01_ux/EXPERIENCE.md) | Neither has an entry for expectations or confirmed requirements | Add them when `09_discovery` is designed |
 | D | [Runs](../02_run/01_ux/EXPERIENCE.md) | All chunks of the BRD open the page of chunk B | Open the chunk that was selected |
-| E | [RAM overview](mockups/ram/index.html), BRD chunk B in SIA | "How many letters may a project code have?" is an open question on both, but was decided on 23 Dec 2026 | Use another question. Part of the RAM session |
+| E | [RAM overview](mockups/ram/index.html), BRD chunk B in SIA | "How many letters may a project code have?" is an open question on both, but was decided on 23 Dec 2026 | **Corrected.** Both now ask "May a project have a second business area?", which waits for an answer in the expectations. The old question is in Reviews and gaps, with its answer |
 | F | [Activity](../03_activity-log/01_ux/EXPERIENCE.md), [usage](../06_usage/01_ux/EXPERIENCE.md) | Vision chunk E was validated on 19 Dec 2026, but drafted on 20 Dec 2026 | Correct the day in the usage |
-| G | [RAM overview](mockups/ram/index.html) | The decision about stage 2 is planned by 29 Dec 2026. The early pages say that the BRD is approved on 4 Jan 2027, one day before stage 3 | Plan the decision for 4 Jan 2027. Part of the RAM session |
+| G | [RAM overview](mockups/ram/index.html) | The decision about stage 2 is planned by 29 Dec 2026. The early pages say that the BRD is approved on 4 Jan 2027, one day before stage 3 | **Corrected.** The decision is planned for 4 Jan 2027 |
+| H | [RAM overview](mockups/ram/index.html) | The question about the release decision said "In RAM", but it was decided for SIA | **Corrected.** It now says "In SIA" |
+| I | [RAM overview](mockups/ram/index.html), [activity](../03_activity-log/01_ux/EXPERIENCE.md) | The board said that 1 of 4 BRD chunks is in review. On 24 Dec 2026 it was two, A and C | **Corrected.** It now says 2 of 4 |
+| J | [Runs](../02_run/01_ux/EXPERIENCE.md), [activity](../03_activity-log/01_ux/EXPERIENCE.md) | Stages 0 and 1 got their go while the vision and the journeys of that run were not finished | The early stage pages explain it with the reason of the go. See question 39 |
+| K | [Vision](../05_vision/01_ux/EXPERIENCE.md) | Its two open questions are not among the four that RAM shows from the vision. The page shows r0.3, RAM shows r0.4 | Correct it together with A |
+| L | [Project setup](../01_project/01_ux/EXPERIENCE.md), [runs](../02_run/01_ux/EXPERIENCE.md) | They also name the pack SAFE. The activity log, BRD chunk B and RAM name only DPDP and ISO 27001 | Leave SAFE out of the main state |
+| M | [RAM stage 2](mockups/ram/index.html#/stage/2) | A decision made there is dated 25 Dec 2026, but its entry in the activity log 26 Dec 2026 | Use 26 Dec 2026 on both |
 
 ## Only partly drawn
 
-Every feature of these pages is in the mockup. The following is only hinted at:
+The following is missing or only hinted at:
 
 | Features | What is missing |
 |---|---|
@@ -78,9 +111,19 @@ Every feature of these pages is in the mockup. The following is only hinted at:
 | REV-03 | A validation that is refused. The page only says so |
 | REQ-04, REQ-05 | A real comparison, and the content of the other BRDs |
 | SOL-01, SOL-02, SOL-04 | The text of a section, the reason for each single practice, and the text of a rule |
-| PLN-02 | The decision about stage 4, which is made in RAM |
+| DSH-09 | Stage 2 was drawn before the other stages. Steps, milestones, decisions, "Open in SIA" and "Back" and "Next" are missing there |
+| REL-01 | SIA shows the release just before the decision, RAM shows it on the evening of the same day |
+| DSH-14 | The search box does nothing yet, and the module filter changes one tile |
+| ART-02, ART-03 | The text of a document, and older versions to open |
+| TRC-02 | A free choice of two documents. Three pairs can be chosen |
+| QLT-06, QLT-07 | A score that fails because of a critical rule, and the rules of each rubric |
+| MET-02, MET-05 | Results after 10 Mar 2027, more than three results for a metric, and closing a corrective action |
+| DEC-04 | A decision that was recorded in SIA appearing in RAM. The two mockups do not talk to each other |
 | TST-01 | The list of the single tests |
 
 ## Not drawn yet
 
+Templates, compliance packs, models and routing, and rubrics and metrics are designed in `08_configuration`. Their pages in the mockup say "Not designed yet" until then.
+
+In RAM every page is drawn. DSH-16, the dashboard as one offline file, is planned for later.
 Templates, compliance packs, models and routing are designed in [`08_configuration`](../08_configuration/01_ux/EXPERIENCE.md). Rubrics and metrics come with `15_quality` and `16_metrics`. Their page says "Not designed yet" until then.
