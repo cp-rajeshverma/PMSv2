@@ -65,6 +65,8 @@ export async function siteOf(t, { limit = 20, before = () => {}, ...given } = {}
     await until("document.querySelector('[data-by=model]').hidden === false");
   };
   const isRead = () => until("document.activeElement.id === 'check'");
+  /** What the browser says beside a refusal that the test expects. */
+  const others = (status) => site.problems.filter((one) => !one.includes(`status of ${status} `));
   const receivers = () => text('[data-card=answer] dl');
-  return { ...site, ...toolsOf(site), sender, press: press_, key: press, choose, byModel, isRead, receivers };
+  return { ...site, ...toolsOf(site), sender, press: press_, key: press, choose, byModel, isRead, receivers, others };
 }

@@ -172,7 +172,7 @@ const modelsCard = ({ data, can }) => html`<section class="card" data-card="mode
       ? 'Take the tick away when this project may not send its prompts to a model. It counts from the next call on.'
       : can.models.why
   }</p><div role="alert" data-notice></div>
-  <div class="scroll" tabindex="0" role="region" aria-label="Models of this project"><table class="log">
+  <div class="scroll" tabindex="0" role="region" aria-label="Models of this project"><table>
     <thead><tr>${COLUMNS.map((name) => html`<th scope="col">${name}</th>`)}</tr></thead>
     <tbody>${data.models.map(
       ({ model, name, provider, data_note: note, allowed }) =>
@@ -182,7 +182,7 @@ const modelsCard = ({ data, can }) => html`<section class="card" data-card="mode
             : allowed
               ? 'Yes'
               : 'No'
-        }</td><td class="oneline">${name}</td><td>${provider}</td><td class="what">${note || html`<span class="muted">Not stated</span>`}</td></tr>`,
+        }</td><td class="oneline">${name}</td><td>${provider}</td><td class="words">${note || html`<span class="muted">Not stated</span>`}</td></tr>`,
     )}</tbody></table></div></section>`;
 
 /** Each tick is one decision, so there is no save button. */
@@ -191,7 +191,9 @@ function startModels(view, { code, answer, showPage }) {
   const all = [...view.querySelectorAll('[data-allow]')];
   let isBusy = false;
   for (const input of all) {
-    input.onclick = (event) => isBusy && event.preventDefault();
+    input.onclick = (event) => {
+      if (isBusy) event.preventDefault();
+    };
     input.onchange = async () => {
       const { allow: model } = input.dataset;
       const { name } = data.models.find((one) => one.model === model);

@@ -113,7 +113,7 @@ const tests = [
     'BR-CFG-17, RULE-CFG-54: a project admin takes a tick away, each tick counts at once, and two people do not overwrite each other',
     async (t) => {
       const place = await onCalls(t, { id: rajesh });
-      const { read, said, until, models, person, exclude, text, rule, forget, problems } = place;
+      const { read, said, until, models, person, exclude, text, rule, forget } = place;
       const allowed = () =>
         models
           .readProjectCalls(person(rajesh), 'SDC')
@@ -142,7 +142,7 @@ const tests = [
       await tick(SONNET);
       await until("document.querySelector('[data-card=models] .note') !== null");
       assert.equal(await read(`document.querySelector('[data-allow="${SONNET}"]').checked`), false); // as it is saved
-      assert.deepEqual(problems, []);
+      assert.deepEqual(place.others(409), []);
     },
   ],
   [
@@ -174,7 +174,7 @@ const tests = [
       const other = await site(t, { id: rajesh, part: '#/calls', title: 'Calls of all projects' });
       assert.match(await other.text('.state'), /^This area is for platform admins/);
       const none = await site(t, { id: paul, part: '#/projects/OCP/calls', title: 'Project not found' });
-      assert.deepEqual([problems, other.problems, none.problems, await text('h1')], [[], [], [], 'Calls by SIA']);
+      assert.deepEqual([problems, other.others(403), none.others(404), await text('h1')], [[], [], [], 'Calls by SIA']);
     },
   ],
   [
@@ -264,14 +264,14 @@ const tests = [
         'Drafting, second choice comes next when it fails',
         LAST,
       ]);
-      await select('project', 'SDC');
+      await select('try-project', 'SDC');
       assert.deepEqual(await tried(), [
         'Rule 2: Drafting, second choice, Claude Sonnet 5.6',
         'Drafting is skipped. It is not allowed in this project.',
         'Drafting, second choice is used',
         LAST,
       ]);
-      await type('characters', '400,001');
+      await type('try-characters', '400,001');
       assert.deepEqual(await tried(), ['No rule fits. Copy and paste.']);
       await press('[data-rule="1"]');
       await inDialog('Change rule 2');
@@ -279,10 +279,10 @@ const tests = [
       await takeOver();
       assert.match((await tried())[1], /^Drafting is skipped\. /);
       assert.deepEqual(sender.sent, []);
-      await type('characters', 'many');
+      await type('try-characters', 'many');
       await choose('Try');
-      await until("document.querySelector('#characters-hint').className === 'fail'");
-      assert.equal((await wrongAt('characters'))[1], 'Enter a whole number of characters, for example 9400.');
+      await until("document.querySelector('#try-characters-hint').className === 'fail'");
+      assert.equal((await wrongAt('try-characters'))[1], 'Enter a whole number of characters, for example 9400.');
       assert.equal(await text('[data-card=try] h2'), 'Try a prompt');
       assert.deepEqual(problems, []);
     },
@@ -336,7 +336,7 @@ const tests = [
         save,
         isOff,
       } = place;
-      const { confirm, noDialog, problems } = place;
+      const { confirm, noDialog } = place;
       await press('[data-model="0"]');
       await inDialog('Change Drafting');
       await fill({ longest_answer: '24000' });
@@ -369,7 +369,7 @@ const tests = [
       const { content } = models.readModelConfiguration().data;
       assert.deepEqual([content.models[0].longest_answer, content.models[1].use], [24_000, 'Changed by a colleague']);
       assert.equal(await read("localStorage.getItem('texts')"), '[]');
-      assert.deepEqual(problems, []);
+      assert.deepEqual(place.others(409), []);
     },
   ],
   [
@@ -403,7 +403,7 @@ const tests = [
     'S05-3, S11-4: who is no platform admin has no entry in the menu, and reads whose area it is',
     async (t) => {
       const place = await site(t, { id: rajesh, part: MODELS, title: TITLE });
-      const { texts, text, size, titled, read, problems } = place;
+      const { texts, text, size, titled, read } = place;
       await size(1280);
       assert.ok(!(await texts('.side a .t')).includes(TITLE));
       assert.match(await text('.state'), /^This area is for platform admins/);
@@ -414,7 +414,7 @@ const tests = [
       assert.deepEqual(await admin.texts('.side a .t'), [
         ...['Runs', 'Usage', 'Vision canvas', 'Project setup', 'Calls by SIA', 'Model prices', TITLE, 'Your account'],
       ]);
-      assert.deepEqual([problems, admin.problems], [[], []]);
+      assert.deepEqual([place.others(403), admin.problems], [[], []]);
     },
   ],
   [

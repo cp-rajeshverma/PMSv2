@@ -65,7 +65,7 @@ export const answerPageTests = ({ siteOf }) => {
         await goOn(`${PROJECT}/usage`, 'Usage');
         const [entry] = await site.entries();
         assert.match(entry.join(' '), /Vision chunk B drafted.*Rajesh V|Vision chunk B drafted.*Tom Berg/);
-        assert.match(entry.join(' '), /9,730 Measured \$0\.14/);
+        assert.match(entry.join(' '), /9,730,Measured \$0\.14/);
         await read("document.querySelector('details').open = true");
         assert.match(await text('[data-entries] details div'), /^Reported by the provider\. Input 3,480,/);
         await goOn(`${PROJECT}/calls`, 'Calls by SIA');
@@ -172,6 +172,7 @@ export const answerPageTests = ({ siteOf }) => {
         );
         await press('[data-way=manual]');
         await readAnswer(await answerFor('B'));
+        await site.save('Chunk B saved in r0.1.');
         await site.goOn(`${PROJECT}/usage`, 'Usage');
         assert.deepEqual((await site.entries()).map((one) => /Measured|Estimated/.exec(one.join(' '))[0]).sort(), [
           'Estimated',
@@ -197,8 +198,9 @@ export const answerPageTests = ({ siteOf }) => {
         assert.deepEqual(sender.sent, []);
         await press('[data-send]');
         await until("document.querySelector('[data-problem]') === null");
-        assert.equal(sender.sent[0]?.model ?? SONNET, SONNET);
-        assert.deepEqual(site.problems, []);
+        await until("document.querySelector('[data-failed], [data-problem], .checks') !== null");
+        assert.equal(sender.sent[0].model, SONNET);
+        assert.deepEqual(site.others(409), []);
       },
     ],
     [
@@ -261,8 +263,7 @@ export const answerPageTests = ({ siteOf }) => {
           /One of your calls is still running, for chunk B of the vision\.$/,
         );
         await read("document.querySelector('[data-cannot] a').click()");
-        await atChunk('B');
-        await until("document.querySelector('[data-writing]') !== null");
+        await until(`location.hash.endsWith('/B') && document.querySelector('[data-writing]') !== null`);
         assert.deepEqual(site.problems, []);
       },
     ],
@@ -349,6 +350,7 @@ export const answerPageTests = ({ siteOf }) => {
         await isRead();
         await lookAt('answered');
         setLimit(null);
+        await site.save('Chunk B saved in r0.1.');
         await back();
         await lookAt('off');
         assert.equal(await site.text('.crumb li:nth-child(2)'), SDC);

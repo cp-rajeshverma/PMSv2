@@ -139,7 +139,7 @@ function keyNotices({ content, states }) {
 
 /* ---- Models ---- */
 const table = (label, columns, rows) =>
-  html`<div class="scroll" tabindex="0" role="region" aria-label="${label}"><table class="log">
+  html`<div class="scroll" tabindex="0" role="region" aria-label="${label}"><table>
     <thead><tr>${columns.map((name) => html`<th scope="col">${name}</th>`)}<th scope="col"><span class="sr">Actions</span></th></tr></thead>
     <tbody>${rows}</tbody></table></div>`;
 const button = (name, value, label, about, more) =>
@@ -162,10 +162,10 @@ const modelsCard = (content, data) => html`<section class="card" data-card="mode
     ['Name and use', 'Model', 'Largest prompt', 'Longest answer', 'Key'],
     content.models.map((one, index) => {
       const known = data.choices.models.find(({ model }) => model === one.model);
-      return html`<tr><td class="what"><b>${one.name}</b>${!one.offered && html` <span class="tag">Not offered</span>`}${
+      return html`<tr><td class="words"><b>${one.name}</b>${!one.offered && html` <span class="tag">Not offered</span>`}${
         one.id === null && html` <span class="tag">New</span>`
       }<br><span class="muted">${one.use}</span></td>
-        <td class="what">${known?.name ?? one.model}<br><span class="muted">${known?.provider}${one.data_note && `. ${one.data_note}`}</span></td>
+        <td class="words">${known?.name ?? one.model}<br><span class="muted">${known?.provider}${one.data_note && `. ${one.data_note}`}</span></td>
         <td class="num oneline">${numbers.format(one.largest_prompt)} characters</td>
         <td class="num oneline">${numbers.format(one.longest_answer)} tokens</td>
         <td>${keyOf(one.key_name, data)}<br><span class="mono small muted">${one.key_name}</span></td>
@@ -239,7 +239,7 @@ const rulesCard = (content, { choices }) => html`<section class="card" data-card
       return html`<tr data-rule-line><td class="num">${index + 1}</td><td>${KINDS[rule.kind] ?? 'Any'}</td>
         <td>${rule.stage === null ? 'Any' : `${rule.stage} ${stage?.name ?? ''}`}</td><td>${rule.chunk ?? 'Any'}</td>
         <td class="num oneline">${sizeText(rule)}</td>
-        <td class="what">${rule.use.map((name, at) => html`${at > 0 && html`<br>`}${at + 1}. ${nameIn(content, name)}`)}</td>
+        <td class="words">${rule.use.map((name, at) => html`${at > 0 && html`<br>`}${at + 1}. ${nameIn(content, name)}`)}</td>
         <td class="act">${button('up', index, 'Up', about, index === 0 && html` disabled`)}${button('rule', index, 'Change', about)}${button('remove-rule', index, 'Remove', about)}</td></tr>`;
     }),
   )}<p class="small muted under">Copy and paste is always possible, also when no rule fits.</p></section>`;
@@ -359,9 +359,11 @@ function startKeys({ view, state, data, page, again, isShown }) {
 }
 
 /* ---- Trying a prompt ---- */
+/** The fields have names of their own, because a dialog above the page has a "kind" too, and an id is there only once. */
+const ofTry = (name) => `try-${name}`;
 const tryCard = (tried, { choices }) => {
   const { values, answer } = tried ?? { values: { kind: 'draft', stage: '0', chunk: 'B', characters: '9400' } };
-  const one = (name, label, options, none) => choice({ name, label, options, none, value: values[name] });
+  const one = (name, label, options, none) => choice({ name: ofTry(name), label, options, none, value: values[name] });
   return html`<section class="card" data-card="try"><h2>Try a prompt</h2>
     <p class="muted above">Uses the rules as they are on this page, also when they are not saved. Nothing is sent.</p>
     <div role="alert" data-notice></div>
@@ -370,7 +372,7 @@ const tryCard = (tried, { choices }) => {
       'Stage',
       stagesOf(choices),
       'Choose one',
-    )}${one('chunk', 'Chunk', chunksOf(choices), 'None')}${plainField('characters', 'Size in characters', values.characters)}${one(
+    )}${one('chunk', 'Chunk', chunksOf(choices), 'None')}${plainField(ofTry('characters'), 'Size in characters', values.characters)}${one(
       'project',
       'Project (optional)',
       approvedProjects().map(({ code, title }) => ({ id: code, name: title })),
@@ -386,18 +388,22 @@ function resultOf({ rule, order }) {
   return html`<p class="under"><b>Rule ${rule}: ${first ? `${first.name}, ${first.model_name}` : 'no model can be called, so copy and paste'}</b></p>
     <ol class="list">${order.map((one) => html`<li>${one.name} ${words(one)}</li>`)}<li>Copy and paste</li></ol>`;
 }
+const valuesIn = (typed) =>
+  Object.fromEntries(Object.entries(typed).map(([name, value]) => [name.slice(ofTry('').length), value]));
 function startTrying({ view, state, page, again }) {
   const card = view.querySelector('[data-card=try]');
   startForm(card, {
-    check({ kind, stage, characters }) {
+    check(typed) {
+      const { kind, stage, characters } = valuesIn(typed);
       const size = numberFrom(characters);
       return {
-        ...(kind ? {} : { kind: 'Choose one.' }),
-        ...(stage ? {} : { stage: 'Choose one.' }),
-        ...(size ? {} : { characters: 'Enter a whole number of characters, for example 9400.' }),
+        ...(kind ? {} : { [ofTry('kind')]: 'Choose one.' }),
+        ...(stage ? {} : { [ofTry('stage')]: 'Choose one.' }),
+        ...(size ? {} : { [ofTry('characters')]: 'Enter a whole number of characters, for example 9400.' }),
       };
     },
-    async send(values) {
+    async send(typed) {
+      const values = valuesIn(typed);
       const { kind, stage, chunk, characters, project } = values;
       const body = { kind, stage: Number(stage), chunk: chunk || null, characters: numberFrom(characters) };
       let answer;
@@ -407,7 +413,10 @@ function startTrying({ view, state, page, again }) {
         const { project: ofProject, characters: ofSize, ...others } = error.fields ?? {};
         const list = mistakesOf(others, state.content);
         if (list.length > 0) error.message = `The rules on this page have a mistake. ${list.join(' ')}`;
-        error.fields = { ...(ofProject && { project: ofProject }), ...(ofSize && { characters: ofSize }) };
+        error.fields = {
+          ...(ofProject && { [ofTry('project')]: ofProject }),
+          ...(ofSize && { [ofTry('characters')]: ofSize }),
+        };
         throw error;
       }
       if (card.isConnected) again({ ...page, tried: { values, answer: answer.data } }, state, '[data-tried]');
