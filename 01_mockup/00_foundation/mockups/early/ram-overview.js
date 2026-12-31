@@ -11,14 +11,14 @@
   const TODAY = '24 Dec 2026';
   function timeline() {
     const W = 940, L = 190, ROW = 30, T = 28, H = T + STAGES.length * ROW + 8, a = dayOf('28 Nov 2026'), b = dayOf('12 Apr 2027');
-    const x = d => L + (d - a) / (b - a) * (W - L - 10), text = (px, py, t, more = '') => `<text x="${px}" y="${py}" ${more} style="font-size:var(--fs-label);fill:var(--${more.includes('data-ink') ? 'ink' : 'muted'})">${t}</text>`;
+    const x = d => L + (d - a) / (b - a) * (W - L - 10), text = (px, py, t, more = '') => `<text x="${px}" y="${py}" ${more} style="font-size:var(--fs-label);paint-order:stroke;stroke:var(--panel);stroke-width:4px;fill:var(--${more.includes('data-ink') ? 'ink' : 'muted'})">${t}</text>`;
     const months = ['1 Dec 2026', '1 Jan 2027', '1 Feb 2027', '1 Mar 2027', '1 Apr 2027'].map(d => `<path d="M${x(dayOf(d))} ${T - 6}V${H}" style="stroke:var(--line)"/>${text(x(dayOf(d)) + 4, 14, d.slice(2))}`).join('');
     const rows = STAGES.map((s, n) => {
       const y = T + n * ROW, from = x(dayOf(s.from)), to = x(dayOf(s.to) + 1), st = n < 2 ? ['ok', 'done'] : n === 2 ? ['warn', 'in progress'] : ['none', 'planned'], days = `${short(s.from)} to ${short(s.to)}`, right = to + 150 < W;
       return `<g><title>Stage ${n}, ${esc(s.name)}: ${s.from} to ${s.to}, ${st[1]}</title>${text(0, y + 16, `${n} ${esc(s.name)}`, 'data-ink')}<rect x="${from}" y="${y + 4}" width="${to - from}" height="16" rx="4" style="fill:var(--${n < 3 ? st[0] : 'none-soft'});stroke:var(--${st[0]})"/>${text(right ? to + 6 : from - 6, y + 16, `${days}, ${st[1]}`, `text-anchor="${right ? 'start' : 'end'}"`)}</g>`;
     }).join('');
     const now = x(dayOf(TODAY));
-    return `<div class="scroll" tabindex="0" role="region" aria-label="Timeline of the stages"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${STAGES.map((s, n) => `Stage ${n}, ${esc(s.name)}: ${s.from} to ${s.to}`).join('. ')}">${months}${rows}<path d="M${now} ${T - 6}V${H}" style="stroke:var(--accent);stroke-width:2"/></svg></div>
+    return `<div class="scroll" tabindex="0" role="region" aria-label="Timeline of the stages"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${STAGES.map((s, n) => `Stage ${n}, ${esc(s.name)}: ${s.from} to ${s.to}`).join('. ')}">${months}<path d="M${now} ${T - 6}V${H}" style="stroke:var(--accent);stroke-width:2"/>${rows}</svg></div>
       ${small(`The upright line is ${TODAY}, when SIA published last. Days after it are planned.`)}`;
   }
 

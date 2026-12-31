@@ -96,10 +96,13 @@ The pages of the capabilities stay as they are. These points are for the next ch
 | H | [RAM overview](mockups/ram/index.html) | The question about the release decision said "In RAM", but it was decided for SIA | **Corrected.** It now says "In SIA" |
 | I | [RAM overview](mockups/ram/index.html), [activity](../03_activity-log/01_ux/EXPERIENCE.md) | The board said that 1 of 4 BRD chunks is in review. On 24 Dec 2026 it was two, A and C | **Corrected.** It now says 2 of 4 |
 | J | [Runs](../02_run/01_ux/EXPERIENCE.md), [activity](../03_activity-log/01_ux/EXPERIENCE.md) | Stages 0 and 1 got their go while the vision and the journeys of that run were not finished | The early stage pages explain it with the reason of the go. See question 39 |
+| K | [Vision](../05_vision/01_ux/EXPERIENCE.md) | Its two open questions are not among the four that RAM shows from the vision. The page shows r0.3, RAM shows r0.4 | Correct it together with A |
+| L | [Project setup](../01_project/01_ux/EXPERIENCE.md), [runs](../02_run/01_ux/EXPERIENCE.md) | They also name the pack SAFE. The activity log, BRD chunk B and RAM name only DPDP and ISO 27001 | Leave SAFE out of the main state |
+| M | [RAM stage 2](mockups/ram/index.html#/stage/2) | A decision made there is dated 25 Dec 2026, but its entry in the activity log 26 Dec 2026 | Use 26 Dec 2026 on both |
 
 ## Only partly drawn
 
-Every feature of these pages is in the mockup. The following is only hinted at:
+The following is missing or only hinted at:
 
 | Features | What is missing |
 |---|---|
@@ -108,11 +111,13 @@ Every feature of these pages is in the mockup. The following is only hinted at:
 | REV-03 | A validation that is refused. The page only says so |
 | REQ-04, REQ-05 | A real comparison, and the content of the other BRDs |
 | SOL-01, SOL-02, SOL-04 | The text of a section, the reason for each single practice, and the text of a rule |
+| DSH-09 | Stage 2 was drawn before the other stages. Steps, milestones, decisions, "Open in SIA" and "Back" and "Next" are missing there |
+| REL-01 | SIA shows the release just before the decision, RAM shows it on the evening of the same day |
 | DSH-14 | The search box does nothing yet, and the module filter changes one tile |
 | ART-02, ART-03 | The text of a document, and older versions to open |
 | TRC-02 | A free choice of two documents. Three pairs can be chosen |
 | QLT-06, QLT-07 | A score that fails because of a critical rule, and the rules of each rubric |
-| MET-02, MET-05 | More than three results for a metric, and closing a corrective action |
+| MET-02, MET-05 | Results after 10 Mar 2027, more than three results for a metric, and closing a corrective action |
 | DEC-04 | A decision that was recorded in SIA appearing in RAM. The two mockups do not talk to each other |
 | TST-01 | The list of the single tests |
 

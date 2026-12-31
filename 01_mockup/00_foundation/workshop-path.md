@@ -94,7 +94,7 @@ This path shows why there are two applications: SIA is where the work is done, R
 |---|---|---|
 | Sponsors | Overview: timeline, what changed | What do you want to know every Monday? |
 | Product owners | Stage 2: record a no-go. In the state "No-go in RAM" SIA then shows what happens | Who may decide at which gate? |
-| Quality | Quality, then GS-002 | Is 75 the right pass mark for a document? |
+| Quality | Quality, then QS-005 | Is 75 the right pass mark for a document? |
 | Reviewers | Artifacts, then the BRD | What do you have to see before you approve? |
 | Delivery | Delivery metrics, both days | Which of the 23 mandatory metrics do you really need? |
 | Risk and law | Risks; Decisions and ADRs | Who has to see a risk, and how early? |

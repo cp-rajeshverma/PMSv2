@@ -27,7 +27,7 @@
     }
     const a = art(sub);
     if (!a) return null;
-    const down = ARTIFACTS.filter(x => x.from.includes(a.id)), s = scoreOf(a.id), reviews = REVIEWS.filter(r => r[2] === a.id), items = ITEMS.filter(i => i.between.includes(a.id)), d = gates[a.id];
+    const down = ARTIFACTS.filter(x => x.from.includes(a.id)), s = scoreOf(a.id), gs = SCORES.find(x => x.gap && x.doc === a.id), reviews = REVIEWS.filter(r => r[2] === a.id), items = ITEMS.filter(i => i.between.includes(a.id)), d = gates[a.id];
     const flow = codes => codes.length ? list(codes.map(c => `<a href="#/artifacts/${c}">${art(c).name}</a> ${badge(art(c).status)}`)) : `<p class="muted">Nothing yet</p>`;
     return {
       label: 'Artifacts', title: a.name, crumb: a.id, sia: a.sia, intro: `${badge(a.status, a.rev ? `${a.status} ${a.rev}` : a.status)} <span class="mono">${a.id}</span> · <a href="#/stage/${a.stage}">Stage ${a.stage}</a> · ${a.module}`,
@@ -37,10 +37,10 @@
         ${a.versions.length ? card('Versions', table('Versions', ['Version', 'Date', 'What happened'], a.versions.map(([r, on, what]) => [id(r), line(on), what]))) : ''}
         <div class="two">${card('Reviews', reviews.length ? list(reviews.map(r => `${badge(r[4])} ${r[1]}<br><span class="small muted">${r[3]}, ${r[0]}</span>`)) : `<p class="muted">${a.type === 'Mockup' ? 'Read together with the journeys.' : a.id === 'SIARAM-BRD-PROJECT' ? 'No review is finished yet. Chunks A and C are waiting.' : 'No review yet'}</p>`)}
         ${card('Open and closed points', items.length ? list(items.map(i => `<b>${i.id}</b> ${i.text}<br>${i.open ? badge('In progress', 'Open') : badge('Completed', 'Closed')} <span class="small muted">${i.severity} · ${i.owner} · due ${i.due}</span>`)) : '<p class="muted">Nobody found a problem.</p>')}
-        ${card('Quality', s ? `<p>${quality(a)} <span class="small muted">scored on ${s.rev}, ${s.on}</span></p><p class="small" style="margin-top:8px"><a href="#/quality/${s.id}">See where points were lost</a></p>` : `<p>${quality(a)}</p>`)}
+        ${card('Quality', s ? `<p>${quality(a)} <span class="small muted">scored on ${s.rev}, ${s.on}</span></p><p class="small" style="margin-top:8px"><a href="#/quality/${s.id}">See where points were lost</a></p>${gs ? `<p style="margin-top:12px">${scoreBadge(gs.score, 1)} <span class="small muted">gap score from the journeys</span></p><p class="small" style="margin-top:8px"><a href="#/quality/${gs.id}">See what got lost</a></p>` : ''}` : `<p>${quality(a)}</p>`)}
         ${s ? card(`Go or no-go for this document ${badge(d ? d.go : 'Awaiting decision')}`, `${d ? `<p>${d.by}, on ${d.on}. ${esc(d.why)}</p>` : '<p class="muted">Optional. The decision for the whole stage counts.</p>'}<button id="gate" style="margin-top:12px">${d ? 'Change decision' : 'Record go or no-go'}</button>`) : ''}</div>
         <a class="btn" href="#/artifacts">All artifacts</a>`,
-      after: v => { const b = v.querySelector('#gate'); if (b) b.onclick = () => gate({ key: a.id, title: `Go or no-go for ${a.name}`, scores: `The quality score is ${s.score}. The pass mark is 75.`, on: '26 Dec 2026', ref: a.id, href: `#/artifacts/${a.id}` }); }
+      after: v => { const b = v.querySelector('#gate'); if (b) b.onclick = () => gate({ key: a.id, title: `Go or no-go for ${a.name}`, scores: `The quality score is ${s.score}, with a pass mark of 75.${gs ? ` The gap score is ${gs.score}, with a pass mark of 85.` : ''}`, on: '26 Dec 2026', ref: a.id, href: `#/artifacts/${a.id}` }); }
     };
   });
 
@@ -61,7 +61,7 @@
       <form class="card filters" aria-label="Filter the files">${select(repo, 'kind', 'Kind of file', kinds, 'All kinds')}</form>
       ${card('Folders', FOLDERS.map(([name, about, all]) => {
         const kept = all.filter(x => !repo.kind || x[1] === repo.kind);
-        return `<details style="margin-bottom:12px" ${kept.length ? 'open' : ''}><summary><b class="mono">${name}</b> ${about} <span class="tag">${kept.length === 1 ? '1 file' : `${kept.length} files`}</span></summary>${kept.length ? table(`Files in ${name}`, ['File', 'Kind', 'Changed', 'By', 'Artifact'], kept.map(x => [id(x[0]), x[1], line(x[2]), line(x[3]), x[4] ? ['mono', link(x[4])] : none('None')])) : `<p class="muted" style="margin-top:8px">${all.length ? 'No file of this kind.' : 'No files yet. They come with stage 3.'}</p>`}</details>`;
+        return `<details style="margin-bottom:12px" ${kept.length ? 'open' : ''}><summary><b class="mono">${name}</b> ${about} <span class="tag">${!kept.length ? 'No files' : kept.length === 1 ? '1 file' : `${kept.length} files`}</span></summary>${kept.length ? table(`Files in ${name}`, ['File', 'Kind', 'Changed', 'By', 'Artifact'], kept.map(x => [id(x[0]), x[1], line(x[2]), line(x[3]), x[4] ? ['mono', link(x[4])] : none('None')])) : `<p class="muted" style="margin-top:8px">${all.length ? 'No file of this kind.' : 'No files yet. They come with stage 3.'}</p>`}</details>`;
       }).join('') + small('RAM shows names and dates. Code cannot be opened or downloaded here. A document opens as an artifact.'))}`,
     after: v => chosen(v, repo)
   });
@@ -86,9 +86,11 @@
         ${tiles([['Requirements in the BRD', `${inBrd.length} of ${confirmed.length}`, missing(inBrd, confirmed).map(n => n.id).join(', ')], ['Open items', open.length, `${open.filter(i => i.severity === 'High').length} of them is high`], ['Open questions', QUESTIONS.length, `${QUESTIONS.filter(q => q[3] === 'No owner yet').length} has no owner`], ['Reviews', REVIEWS.length, 'Of documents and gates']])}
         ${card('From stage to stage', table('Coverage from stage to stage', ['From', 'To', 'Covered', 'Missing', 'Gap score'], [
           ['0 Initiation & Governance', '1 Discovery & UX', badge('Not measured yet'), none('The points of the vision are not compared yet'), badge('No rubric yet')],
-          ['1 Discovery & UX', '2 Business Requirements', bar(inBrd.length, confirmed.length), missing(inBrd, confirmed).map(n => `<b>${n.id}</b> ${n.text}`).join('<br>'), '<a href="#/quality/GS-002">Conditional 76</a>'],
+          ['1 Discovery & UX', '2 Business Requirements', bar(inBrd.length, confirmed.length), missing(inBrd, confirmed).map(n => `<b>${n.id}</b> ${n.text}`).join('<br>'), `<a href="#/quality/GS-002">${scoreBadge(SCORES.find(s => s.gap).score, 1)}</a>`],
           ['2 Business Requirements', '3 Solution Design', badge('Not started'), none('<a href="#/stage/3">See how it could look on 20 Jan 2027</a>'), badge('Not reviewed')],
-          ['3 Solution Design', '4 Agile Planning', badge('Not started'), none('<a href="#/stage/4">See how it could look on 29 Jan 2027</a>'), badge('Not reviewed')]]))}
+          ['3 Solution Design', '4 Agile Planning', badge('Not started'), none('<a href="#/stage/4">See how it could look on 29 Jan 2027</a>'), badge('Not reviewed')],
+          ['4 Agile Planning', '5 Build', badge('Not started'), none('<a href="#/build">See how it could look on 12 Feb 2027</a>'), badge('Not applicable')],
+          ['5 Build', '6 Testing', badge('Not started'), none('<a href="#/stage/6">See how it could look on 10 Mar 2027</a>'), badge('No rubric yet')]]))}
         ${card('From document to document', `<div class="filters" style="margin-bottom:12px"><div class="field"><label for="f-pair">Compare</label><select id="f-pair" data-f="pair">${Object.entries(PAIRS).map(([k, p]) => option(k, g.pair, p[0])).join('')}</select></div></div>
           <p><b>${a.length} of ${b.length}.</b> ${what}.</p>${table(name, ['Requirement', 'What it says', 'Journey', 'BRD item', 'Result'], b.map(n => [id(n.id), n.text, n.journey ? id(n.journey) : none('None'), n.by ? id(n.by) : none('None'), a.includes(n) ? badge('Passed', 'Covered') : badge('Warning', 'Missing')]))}`)}
         ${card('Open items', `<div class="filters" style="margin-bottom:12px">${select(g, 'severity', 'How bad', ['High', 'Medium', 'Low'], 'All')}${select(g, 'status', 'Status', ['Open', 'Closed'], 'Open and closed')}</div>

@@ -261,7 +261,7 @@
     { id: 'OI-004', text: 'The BRD changed after it was scored. The score is out of date.', kind: 'Out of date', severity: 'Medium', between: ['SIARAM-BRD-PROJECT'], owner: 'Ravi Menon', due: '4 Jan 2027', open: 1 },
     { id: 'OI-003', text: 'NT-0018 is in no journey. It happens in the background.', kind: 'Missing', severity: 'Low', between: ['SIARAM-UXJ-PROJECT'], owner: 'Ravi Menon', due: '4 Jan 2027', open: 1 },
     { id: 'OI-002', text: 'The journeys had too many steps.', kind: 'Unclear', severity: 'Medium', between: ['SIARAM-UXJ-PROJECT'], owner: 'Ravi Menon', due: '21 Dec 2026', open: 0, closed: '21 Dec 2026' },
-    { id: 'OI-001', text: 'The vision did not say how many people and projects are expected.', kind: 'Missing', severity: 'High', between: ['SIARAM-VISION-001'], owner: 'Rajesh V', due: '19 Dec 2026', open: 0, closed: '19 Dec 2026' }
+    { id: 'OI-001', text: 'The vision named only 10 projects. It has to say how many are really expected.', kind: 'Missing', severity: 'High', between: ['SIARAM-VISION-001'], owner: 'Rajesh V', due: '19 Dec 2026', open: 0, closed: '19 Dec 2026' }
   ];
   /* day, what, artifact, who, result, comment */
   const REVIEWS = [
@@ -288,7 +288,7 @@
     { id: 'RISK-03', text: 'One person has several review roles and overlooks something.', chance: 'Medium', impact: 'Medium', owner: 'Rajesh V', then: 'A second role reads every chunk.', since: '11 Dec 2026', open: 1 },
     { id: 'RISK-04', text: 'Names of people are kept longer than allowed.', chance: 'Low', impact: 'High', owner: 'Priya Das', then: 'The time is decided before the data model.', since: '19 Dec 2026', open: 1 },
     { id: 'RISK-05', text: 'The drafts cost more than planned.', chance: 'Medium', impact: 'Low', owner: 'Rajesh V', then: 'The use is looked at every week.', since: '19 Dec 2026', open: 1 },
-    { id: 'RISK-06', text: 'Nobody knows how many people will use it.', chance: 'High', impact: 'Medium', owner: 'Rajesh V', then: 'The vision names 50 people and 50 projects.', since: '4 Dec 2026', open: 0, closed: '19 Dec 2026' }
+    { id: 'RISK-06', text: 'More projects come than the vision expects.', chance: 'High', impact: 'Medium', owner: 'Rajesh V', then: 'The vision now names 50 projects instead of 10.', since: '4 Dec 2026', open: 0, closed: '19 Dec 2026' }
   ];
 
   /* ---- Scores. The pass mark is 75 for quality and 85 for a gap ---- */
@@ -379,12 +379,13 @@
   const short = text => text.replace(/ \d{4}$/, '');
   /* One line, in the accent colour. points: [day, value]. The dashed line is the target. Each point tells its day and value */
   function chart({ title, points, max, min = 0, target, unit = '', from, to }) {
-    const W = 460, H = 200, L = 40, R = 60, T = 24, B = 30, a = dayOf(from || points[0][0]), b = dayOf(to || points.at(-1)[0]);
+    /* Narrow enough for a phone, so that the newest value is never cut */
+    const W = 304, H = 180, L = 34, R = target === undefined ? 20 : 80, T = 24, B = 30, a = dayOf(from || points[0][0]), b = dayOf(to || points.at(-1)[0]);
     const x = d => b === a ? (L + W - R) / 2 : L + (dayOf(d) - a) / (b - a) * (W - L - R), y = v => T + (max - v) / (max - min) * (H - T - B);
     const text = (px, py, t, more = '') => `<text x="${px}" y="${py}" style="font-size:var(--fs-label);fill:var(--muted)" ${more}>${t}</text>`;
     const grid = [min, (min + max) / 2, max].map(v => `<path d="M${L} ${y(v)}H${W - R}" style="stroke:var(--line)"/>${text(L - 8, y(v) + 4, v, 'text-anchor="end"')}`).join('');
-    const goalLine = target === undefined ? '' : `<path d="M${L} ${y(target)}H${W - R}" style="stroke:var(--line-strong);stroke-dasharray:4 4"/>${text(W - R + 8, y(target) + 4, `Target ${target}`)}`;
-    const dots = points.map(([d, v]) => `<g><title>${d}: ${v}${unit}</title><circle cx="${x(d)}" cy="${y(v)}" r="14" style="fill:transparent"/><circle cx="${x(d)}" cy="${y(v)}" r="4.5" style="fill:var(--accent);stroke:var(--panel);stroke-width:2"/><text x="${x(d)}" y="${y(v) - 10}" text-anchor="middle" style="font-size:var(--fs-label);font-weight:600;fill:var(--ink)">${v}</text></g>`).join('');
+    const goalLine = target === undefined ? '' : `<path d="M${L} ${y(target)}H${W - R}" style="stroke:var(--line-strong);stroke-dasharray:4 4"/>${text(W - R + 18, y(target) + 4, `Target ${target}`)}`;
+    const dots = points.map(([d, v]) => `<g><title>${d}: ${v}${unit}</title><circle cx="${x(d)}" cy="${y(v)}" r="14" style="fill:transparent"/><circle cx="${x(d)}" cy="${y(v)}" r="4.5" style="fill:var(--accent);stroke:var(--panel);stroke-width:2"/><text x="${x(d)}" y="${y(v) - 10}" text-anchor="middle" style="font-size:var(--fs-label);font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:4px;">${v}</text></g>`).join('');
     const ends = [...new Set([from || points[0][0], to || points.at(-1)[0]])].map((d, i) => text(x(d), H - 8, short(d), `text-anchor="${i ? 'end' : points.length === 1 || b === a ? 'middle' : 'start'}"`)).join('');
     return `<figure style="margin:0"><figcaption><h3>${title}</h3></figcaption><div class="scroll" tabindex="0" role="region" aria-label="Chart: ${title}"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${title}. ${points.map(([d, v]) => `${d}: ${v}${unit}`).join('. ')}">${grid}${goalLine}<path d="${points.map(([d, v], i) => `${i ? 'L' : 'M'}${x(d)} ${y(v)}`).join('')}" style="fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round"/>${dots}${ends}</svg></div>
       <details class="small"><summary>Read as a table</summary>${table(title, ['Day', 'Value'], points.map(([d, v]) => [line(d), ['num', `${v}${unit}`]]))}</details></figure>`;

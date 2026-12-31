@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const { esc, badge, toast, dialog } = Shell;
-  const { SCORES, formerOf, goal, scoreBadge, RUBRICS, STAGES, MODULES, ARTIFACTS, METRICS, ACTIONS, sum, table, card, tiles, id, line, small, chart, wrong, addRam, app, gates } = Early;
+  const { SCORES, formerOf, goal, scoreBadge, RUBRICS, STAGES, MODULES, ARTIFACTS, METRICS, ACTIONS, sum, table, card, tiles, id, line, small, chart, wrong, addRam, app } = Early;
   const none = text => `<span class="muted">${text}</span>`;
   const quality = SCORES.filter(s => !s.gap), gap = SCORES.find(s => s.gap), art = code => ARTIFACTS.find(a => a.id === code);
   const flags = s => `${s.old ? ' <span class="tag">out of date</span>' : ''}${s.by ? '' : ' <span class="tag">unconfirmed</span>'}`;
@@ -15,7 +15,7 @@
       html: `
         ${tiles([['Average of completed stages', '80.5', 'Stages 0 and 1'], ['Lowest gap score', gap.score, 'Stage 1 to 2'], ['To be scored again', quality.filter(s => s.old).length, 'Its document changed'], ['Not confirmed by a person', SCORES.filter(s => !s.by).length, SCORES.filter(s => !s.by).map(s => s.id).join(', ') || 'All are confirmed']])}
         ${card('Stages', table('Scores and decisions by stage', ['Stage', 'Quality', 'Gap to the stage before', 'Go or no-go'], STAGES.map((s, n) => {
-          const q = quality.find(x => x.stage === n), d = n === 2 ? app.decision() : gates[`Stage ${n}`];
+          const q = quality.find(x => x.stage === n), d = n === 2 && app.decision();
           return [`<a href="#/stage/${n}">${n} ${s.name}</a>`, q ? `<a href="#/quality/${q.id}">${scoreBadge(q.score)}</a>${flags(q)}` : badge(n < 5 ? 'Not reviewed' : 'Not applicable'), n === 2 ? `<a href="#/quality/${gap.id}">${scoreBadge(gap.score, 1)}</a>${flags(gap)}` : badge(n === 0 || n === 5 || n > 6 ? 'Not applicable' : n === 1 || n === 6 ? 'No rubric yet' : 'Not reviewed'), n < 2 ? `${badge('Go')} <span class="small muted">Ravi Menon</span>` : d ? badge(d.go) : n === 2 ? badge('Awaiting decision') : n === 7 ? none('Decided in SIA') : badge('Not started')];
         })))}
         ${card('Documents', table('Scores by document', ['Document', 'Scored on', 'Quality', 'Confirmed by', 'Date'], quality.map(s => [`<a href="#/quality/${s.id}">${s.name}</a>`, `${s.rev}${s.old ? `, now ${art(s.doc).rev}` : ''}`, `${scoreBadge(s.score)}${flags(s)}`, s.by || none('Nobody yet'), line(s.on)])))}
@@ -31,7 +31,7 @@
       label: 'Quality', title: `${s.id}: ${s.name}`, crumb: s.id, sia: art(s.doc).sia, intro: `${scoreBadge(s.score, s.gap)}${flags(s)} pass mark ${goal(s.gap)}`,
       html: `
         ${s.old ? `<div class="note warn"><div><b>This score is out of date.</b> It was given for ${s.rev}. The document is now ${art(s.doc).rev} and has to be scored again.</div></div>` : ''}
-        ${card(`Where ${100 - s.score} points were lost`, table('Rules', ['Rule', 'Points', 'Lost', 'Evidence'], lost.map(([rule, max, got, why, critical]) => [`${rule}${critical ? ' <span class="tag">critical</span>' : ''}`, ['num', `${got} of ${max}`], ['num', max - got], why])))}
+        ${card(`Where ${100 - s.score} points were lost`, table('Rules', ['Rule', 'Points', 'Lost', 'Evidence'], lost.map(([rule, max, got, why, critical]) => [`${rule}${critical ? ' <span class="tag">critical</span>' : ''}`, ['num oneline', `${got} of ${max}`], ['num', max - got], ['what', why]])))}
         <div class="two">${card('What was scored', `<ul class="list">${[...s.gap ? [s.from] : [], s.doc].map(c => `<li><a href="#/artifacts/${c}">${art(c).name}</a></li>`).join('')}</ul>${small(`${s.rev}, on ${s.on}. RAM added up the points again and got the same result.`)}`)}
         ${card('Confirmed by a person', s.by ? `<p>${badge('Passed', 'Confirmed')} ${esc(s.by)}</p>` : '<p class="muted" style="margin-bottom:12px">Nobody has confirmed it yet. Until then it only informs.</p><button class="primary" id="yes">Confirm this score</button>')}</div>
         ${card('History', `${picture(s)}${table('History', ['Score', 'Revision', 'Date', 'Result'], history(s).reverse().map(([on, n, rev, code]) => [id(code), rev, line(on), scoreBadge(n, s.gap)]))}`)}
@@ -49,11 +49,11 @@
   const starts = m => m.stage > 6;
   const status = m => !later ? badge('Not measured yet') : verdict(m) ? badge(verdict(m), WORDS[verdict(m)]) : starts(m) ? badge('Not applicable', `From stage ${m.stage}`) : badge('Not measured yet');
   const trend = m => { const [a, b] = m.results.slice(-2); return !b ? 'First result' : a[1] === b[1] ? 'Same' : (b[1] > a[1]) === (m.sign === '≥') ? 'Better' : 'Worse'; };
-  const target = m => `${m.sign} ${m.target}${m.unit}`;
+  const target = m => m.target ? `${m.sign} ${m.target}${m.unit}` : '0';
   const name = mid => METRICS.find(m => m.id === mid).name;
   const must = METRICS.filter(m => m.must);
   const view = () => `<div class="row" style="margin-bottom:16px"><span class="seg" role="group" aria-label="Day"><button data-later="" aria-pressed="${!later}">24 Dec 2026</button><button data-later="1" aria-pressed="${later}">Look ahead to ${LATER}</button></span></div>`;
-  const switched = v => v.querySelectorAll('[data-later]').forEach(b => { b.onclick = () => { later = Boolean(b.dataset.later); app.render(); document.querySelector(`[data-later="${later ? 1 : ''}"]`).focus(); }; });
+  const switched = v => v.querySelectorAll('[data-later]').forEach(b => { b.onclick = () => { later = Boolean(b.dataset.later); if (!later && location.hash === '#/metrics/later') window.history.replaceState(null, '', '#/metrics'); app.render(); document.querySelector(`[data-later="${later ? 1 : ''}"]`).focus(); }; });
   const day = () => later ? { day: LATER, before: 'nothing was measured' } : {};
   const actions = () => later ? `${table('Corrective actions', ['Id', 'Metric', 'What went wrong', 'What is done', 'Owner', 'Due', 'Status'], ACTIONS.map(a => [id(a[0]), `<a href="#/metrics/${a[1]}">${name(a[1])}</a>`, esc(a[2]), esc(a[3]), line(esc(a[4])), line(esc(a[5])), badge('In progress', 'Open')]))}<button id="act" style="margin-top:12px">Add a corrective action</button>` : '<p class="muted">None yet. They start with the first result that is off target.</p>';
   function addAction() {
@@ -70,10 +70,12 @@
     });
   }
   addRam('/metrics', sub => {
-    if (!sub) {
+    /* A link from a stage page opens the later day at once */
+    if (sub === 'later') later = true;
+    if (!sub || sub === 'later') {
       const n = w => METRICS.filter(m => verdict(m) === w).length, without = must.filter(m => !later || (!m.results.length && !starts(m)));
       return {
-        label: 'Delivery metrics', ...day(), intro: `${METRICS.length} metrics in 7 groups. ${must.length} are proposed as mandatory`,
+        label: 'Delivery metrics', crumb: `Look ahead to ${LATER}`, ...day(), intro: `${METRICS.length} metrics in 7 groups. ${must.length} are proposed as mandatory`,
         html: `${view()}
           ${later ? tiles([['On target', n('Pass'), `Of ${n('Pass') + n('Conditional') + n('Fail')} with a result`], ['Near target', n('Conditional'), 'To be watched'], ['Off target', n('Fail'), 'With a corrective action'], ['Mandatory without a result', without.length, without.map(m => m.id).join(', ')], ['Not applicable yet', METRICS.filter(starts).length, 'They start in stages 7 and 8']])
             : '<div class="note"><div><b>Nothing is measured yet.</b> The targets are proposals. The project confirms them before the first result.</div></div>'}

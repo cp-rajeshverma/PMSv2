@@ -29,7 +29,7 @@
       status: 'Completed', percent: 100, dates: 'done 15 Dec 2026', sia: '#/expectations',
       go: { go: 'Go', by: 'Ravi Menon, product owner', on: '15 Dec 2026', why: 'Two journeys are enough to begin. Both are written again in the next run.' },
       after: 'The score was 74 on that day. New wishes can still be confirmed after the stage is completed.',
-      criteria: [['Quality score of the journeys is 75 or more', scoreBadge(score('SIARAM-UXJ-PROJECT').score), '<a href="#/quality/QS-006">Score detail</a>'], ['Every journey is validated', badge('Passed', '2 of 2'), '<a href="#/artifacts/SIARAM-UXJ-PROJECT">Journeys and screens</a>'], ['Every requirement is confirmed', badge('In progress', `${NEEDS.filter(n => !n.open).length} of ${NEEDS.length}`), '<a href="#/runs">2 came later and wait for an answer</a>'], ['Gap score from the vision', badge('No rubric yet'), 'It informs nobody yet, and it stops nothing']],
+      criteria: [['Quality score of the journeys is 75 or more', scoreBadge(score('SIARAM-UXJ-PROJECT').score), '<a href="#/quality/QS-006">Score detail</a>'], ['Every journey is validated', badge('Passed', '2 of 2'), '<a href="#/artifacts/SIARAM-UXJ-PROJECT">Journeys and screens</a>'], ['Every requirement is confirmed', badge('In progress', `${NEEDS.filter(n => !n.open).length} of ${NEEDS.length}`), '<a href="#/runs">2 came later and wait for an answer</a>'], ['Gap score from the vision', badge('No rubric yet'), 'Nobody has written the rules for it yet']],
       steps: [['Completed', 'Collect what people want, in their own words'], ['Completed', 'Confirm what was understood'], ['Completed', 'Describe journeys and screens'], ['Completed', 'Try the mockups']],
       milestones: [['11 Dec 2026', 'First journeys written', 1], ['15 Dec 2026', 'Go for stage 1', 1], ['24 Dec 2026', 'Both journeys and 3 mockups approved', 1]],
       docs: ARTIFACTS.filter(a => a.stage === 1).map(doc), decisions: decided(1)
@@ -64,12 +64,13 @@
       ask: 'Product owner, by 12 Mar 2027',
       criteria: [['Every requirement has a test', count(BRD.length, BRD.length), `${TESTS} tests`], ['Every test was run', count(testsRun, TESTS), `${TESTS - testsRun} are planned for 12 Mar 2027`], ['At least 95% of the tests that were run pass', badge('Conditional', `${pct(testsPassed, testsRun)}%`), `${testsPassed} of ${testsRun}. ${testsRun - testsPassed} failed`], ['No high defect is open', badge('Fail', `${high.length} open`), high.map(d => d.id).join(', ')], ['Gap score from stories to tests', badge('No rubric yet'), 'It is still to be written']],
       extra: () => card('Defects', table('Defects', ['Id', 'What happens', 'How bad', 'Found', 'Status'], DEFECTS.map(d => [id(d.id), d.text, d.severity, line(d.found), openThen.includes(d) ? badge('In progress', 'Open') : badge('Completed', 'Closed')]))),
-      steps: [['Completed', 'Write the test design'], ['In progress', `Run the tests: ${testsRun} of ${TESTS}`], ['In progress', 'Correct the defects'], ['Not started', 'Trial by users']],
-      milestones: [['22 Feb 2027', 'Tests started', 1], ['12 Mar 2027', 'All tests run, DEF-002 closed', 0], ['18 Mar 2027', 'Users agree', 0]],
+      steps: [['Completed', 'Write the test design'], ['In progress', `Run the tests: ${testsRun} of ${TESTS}`], ['In progress', 'Correct the defects']],
+      milestones: [['22 Feb 2027', 'Tests started', 1], ['12 Mar 2027', 'All tests run, DEF-002 closed', 0]],
       docs: [], none: 'The tests are in the repository. Their results are above.', decisions: []
     },
     7: {
       status: 'In progress', percent: pct(met, CHECKLIST.length), dates: 'since 15 Mar 2027', sia: '#/release',
+      after: 'RAM shows the evening of this day. The page in SIA shows the morning, just before the decision.',
       fromSia: { go: 'Go', by: 'Ravi Menon, product owner', on: '24 Mar 2027', why: `${LOW.id} is corrected in the first week.` },
       criteria: CHECKLIST.map(([s, text, on, by]) => [text, badge(s), `${by}, ${on}`]),
       steps: [['Completed', 'Check the 10 points of the release'], ['Completed', 'Decide: go or no-go'], ['Not started', 'Inform the users'], ['Not started', 'Install release 1.0']],
@@ -100,14 +101,14 @@
       label: s.name, title: `${key}: ${s.name}`, sia: p.sia, day, before: `stage ${n} had not started`,
       intro: `${badge(p.status)} ${p.percent}% complete · ${p.dates}`,
       html: `
-        ${card(`Exit gate ${badge(d ? d.go : 'Awaiting decision')}`, `${table('Exit gate', ['Criterion', 'Result', 'Evidence'], p.criteria)}
+        ${card(`Exit gate ${badge(d ? d.go : 'Awaiting decision')}`, `${table('Exit gate', ['Criterion', 'Result', 'Evidence'], p.criteria.map(([a, b, c]) => [['what', a], b, ['what', c]]))}
           <div class="row" style="margin-top:16px">${decision}</div>${p.after ? small(p.after) : ''}${mine?.go === 'No-go' ? small('SIA stops the later stages until the decision changes, or someone there continues with a caveat.') : ''}`)}
         ${p.extra ? p.extra() : ''}
         <div class="two">${card('Documents', p.docs.length ? `<ul class="list small">${p.docs.map(([name, code, st, rev, href]) => `<li><b>${href ? `<a href="${href}">${name}</a>` : name}</b> <span class="tag mono">${code}</span> ${badge(st, rev ? `${st} ${rev}` : st)}</li>`).join('')}</ul>` : `<p class="muted">${p.none}</p>`)}
         ${card('Steps', checks(p.steps.map(([a, b]) => [a, b])))}
         ${card('Milestones', checks(p.milestones.map(([on, text, done]) => [done ? 'Completed' : 'Not started', `<b>${on}</b> ${text}`]).map(([a, b]) => [a, b])))}
         ${card('Decisions', p.decisions.length ? `<ul class="list small">${p.decisions.map(([a, b, on, st]) => `<li><b>${a}</b> ${b} <span class="muted">${on}</span>${st === 'Approved' ? '' : ` ${badge(st)}`}</li>`).join('')}</ul><p class="small" style="margin-top:8px"><a href="${n === 8 ? '#/changes' : '#/decisions'}">${n === 8 ? 'All change requests' : 'All decisions'}</a></p>` : '<p class="muted">No decision was recorded in this stage.</p>')}
-        ${card('Delivery metrics', `<p>${n > 2 && n < 7 ? `${m.length} metrics belong to this stage. <a href="#/metrics">See their results</a>` : `${badge('Not measured yet')} <span class="small muted">${m.length} metrics belong to this stage.</span> <a class="small" href="#/metrics">Open</a>`}</p>`)}</div>
+        ${card('Delivery metrics', `<p>${m.length} metrics belong to this stage. ${n > 4 && n < 7 ? '<a href="#/metrics/later">See the results until 10 Mar 2027</a>' : `<a href="#/metrics">See what is measured</a>`}</p>${small(n < 3 ? 'Nothing is measured yet.' : n < 5 ? 'The first results come on 12 Feb 2027.' : n > 6 ? 'Their results are not drawn in this mockup.' : 'They inform. They change neither the health nor this gate.')}`)}</div>
         <nav class="row noprint" aria-label="Stages in order">${step(n - 1, 'Back')}${step(+n + 1, 'Next')}</nav>`,
       after: v => {
         const b = v.querySelector('#gate');
