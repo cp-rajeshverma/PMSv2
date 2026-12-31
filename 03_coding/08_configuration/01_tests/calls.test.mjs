@@ -5,10 +5,12 @@ import { until } from '../../00_foundation/01_tests/installation.mjs';
 import { answerOf, TEXTS } from '../../05_vision/01_tests/drafting.mjs';
 import {
   BROKEN,
+  DOLLAR,
   elena,
   example,
   failed,
   held,
+  meera,
   modelsOf,
   OPUS,
   paul,
@@ -16,6 +18,7 @@ import {
   SONNET,
   said,
   tom,
+  USED,
 } from './models-place.mjs';
 
 const [CALL, NEXT] = ['CALL-0001', 'CALL-0002'];
@@ -674,4 +677,69 @@ test('RULE-CFG-40, RULE-RUN-19: a run is not deleted while a model writes for it
   assert.deepEqual([row.run_id, row.answer, row.prompt, row.made_from, row.models], [null, null, null, '{}', '[]']);
   assert.equal((await readProject()).body.data.held.amount, before);
   assert.deepEqual(models.lostRows(), []);
+});
+
+test('BR-CFG-15, RULE-CFG-37 to 40: whatever happens to many calls at once, neither SIA nor the worst possible bill is ever above the limit', async (t) => {
+  const LIMIT = 10;
+  const place = await modelsOf(t, { limit: LIMIT });
+  const { open, sender, start, discard, settled, giveRole, projectId, readProject, rows, choice } = place;
+  giveRole(elena, 'team_member', projectId('SDC'));
+  // The same each time (S09-7).
+  let seed = 7;
+  const random = (many) => {
+    seed = (seed * 48_271) % 2_147_483_647;
+    return seed % many;
+  };
+  const PRICES = { [OPUS]: [4, 20], [SONNET]: [2, 10] };
+  let bill = 0; // what the provider charges
+  const waiting = [];
+  sender.plan(({ model, prompt, longest_answer: longest, signal }) => {
+    const [input, output] = PRICES[model];
+    const most = (Buffer.byteLength(prompt) + 1000) * input + longest * output;
+    const { promise, resolve } = Promise.withResolvers();
+    let isOver = false;
+    const end = (result, cost) => {
+      if (isOver) return; // it was stopped before its turn, and is charged once
+      isOver = true;
+      bill += cost;
+      resolve(result);
+    };
+    const broken = (why) => end(failed('broken', { why, text: 'x'.repeat(random(5000)) }), most);
+    signal.addEventListener('abort', () => broken('stopped'));
+    waiting.push(() => {
+      const kind = random(6);
+      if (kind === 0) return end(failed('no_answer', { status: 529 }), 0);
+      if (kind <= 2) return broken('connection');
+      const tokens = { ...USED, output: 1 + random(longest) };
+      return end(said(A, { tokens }), tokens.input * input + tokens.output * output);
+    });
+    return promise;
+  });
+  open();
+  const people = [rajesh, tom, elena, meera];
+  const look = async () => {
+    const { spent, held: aside } = (await readProject({ by: meera })).body.data;
+    assert.ok(spent.amount + aside.amount <= LIMIT * DOLLAR, `${spent.amount} and ${aside.amount}`);
+    assert.ok(bill <= LIMIT * DOLLAR, `the bill is ${bill}`);
+  };
+  for (let step = 0; step < 130; step += 1) {
+    const by = people[random(people.length)];
+    const what = random(10);
+    if (what < 5) {
+      const { data } = (await choice('vision/A', { by })).body;
+      if (data.receiver) await start('vision/A', { by, model: data.receiver.model });
+    } else if (what < 9) waiting.shift()?.();
+    else {
+      const own = rows().findLast((one) => one.created_by === by && one.is_active === 1);
+      if (own) await discard(`CALL-${String(own.number).padStart(4, '0')}`, { by });
+    }
+    await look();
+  }
+  while (rows().some(({ status }) => ['waiting', 'running'].includes(status))) {
+    waiting.shift()?.();
+    await new Promise((done) => setImmediate(done));
+  }
+  await settled();
+  await look();
+  assert.ok(rows().length > 10 && bill > (LIMIT * DOLLAR) / 2, `${rows().length} calls, ${bill}`); // so it was close
 });
