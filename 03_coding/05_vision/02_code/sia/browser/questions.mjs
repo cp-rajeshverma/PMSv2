@@ -7,6 +7,7 @@ import { loadPage } from '../../../../00_foundation/02_code/packages/browser/loa
 import { badge } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
 import { notFound } from '../../../../02_run/02_code/sia/browser/pages.mjs';
+import { laterCard, startLater } from './answered-later.mjs';
 import {
   allParts,
   answersText,
@@ -22,7 +23,6 @@ import {
   withoutTyped,
 } from './canvas.mjs';
 import { conflictCard, noPlaceText, startConflict } from './conflict.mjs';
-import { laterCard, startLater } from './later.mjs';
 import {
   apiOf,
   backToCanvas,

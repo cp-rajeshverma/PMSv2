@@ -73,11 +73,12 @@ function borderProblem(from, to, order) {
   }
   if (from.capability === FOUNDATION && !isApp(from.part)) return 'S01-4 the foundation may not use a capability';
   if (order[from.capability] < order[to.capability]) return 'S01-4 a module that is built later';
-  // What a module offers: its service on the server, its pages in the browser.
+  // What a module offers: its service on the server, its pages in the browser, in two files: those that others need at once,
+  // and those that come when somebody opens one.
   const isBrowser = (place) => /(^|\/)browser\//.test(place.inside);
-  const offered = isBrowser(from) ? 'pages.mjs' : 'service.mjs';
-  if (posix.basename(to.inside) !== offered || isBrowser(from) !== isBrowser(to))
-    return `S01-3 only the ${offered} of another module may be imported`;
+  const offered = isBrowser(from) ? ['pages.mjs', 'later.mjs'] : ['service.mjs'];
+  if (!offered.includes(posix.basename(to.inside)) || isBrowser(from) !== isBrowser(to))
+    return `S01-3 only the ${offered.join(' or ')} of another module may be imported`;
   return undefined;
 }
 

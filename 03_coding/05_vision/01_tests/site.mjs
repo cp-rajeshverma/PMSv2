@@ -69,11 +69,21 @@ const SIMULATE = `if (!window.rules) {
  */
 export async function siteOf(
   t,
-  { browser, pages, runs: count = 2, id = tom, part = VISION, title = CANVAS, before = () => {}, earlierLibrary },
+  {
+    browser,
+    pages,
+    runs: count = 2,
+    id = tom,
+    part = VISION,
+    title = CANVAS,
+    before = () => {},
+    earlierLibrary,
+    sender,
+  },
 ) {
   const port = await freePort();
   const address = `http://sia.localhost:${port}`; // browsers accept the cookie there without HTTPS
-  const sia = await siaOf(t, { address, pages, earlierLibrary });
+  const sia = await siaOf(t, { address, pages, earlierLibrary, sender });
   const { create, approve, giveRole, projectId, change, later, runs, person, database, projects, server } = sia;
   change((transaction) => transaction.run('UPDATE user SET password_hash = ?', [cheapHash(PASSWORD)]));
   later((Date.now() - sia.now().getTime()) / 60_000 - count - 5); // the clock of this computer, once everything is there

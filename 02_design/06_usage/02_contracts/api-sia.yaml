@@ -166,8 +166,9 @@ components:
     Entry:
       type: object
       additionalProperties: false
-      required: [from, to, by, run, stage, type, subtype, text, use_case, model, source, requests, tokens, total, estimate, cost, rates, note]
+      required: [from, to, by, run, stage, type, subtype, text, use_case, model, source, requests, tokens, total, estimate, cost, rates, note, is_call]
       properties:
+        is_call: { type: boolean, description: 'SIA asked the model itself. Measured: reported by the provider. Estimated: the connection broke, and `estimate` says what the answer is calculated from' }
         from: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
         to: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
         by: { type: [string, 'null'], description: 'Null: loaded from the token log' }
@@ -199,7 +200,7 @@ components:
               required: [prompt_characters, answer_characters, characters_per_token]
               properties:
                 prompt_characters: { type: integer, minimum: 1 }
-                answer_characters: { type: integer, minimum: 1 }
+                answer_characters: { type: integer, minimum: 0, description: '0: a call that broke off before its first word' }
                 characters_per_token: { type: string, description: 'As it was then: 2.7' }
         cost: { $ref: 'common.yaml#/components/schemas/CostOrNone' }
         rates: { anyOf: [{ type: object, additionalProperties: false, required: [input, output], properties: { input: { $ref: '#/components/schemas/Dollars' }, output: { $ref: '#/components/schemas/Dollars' } } }, { type: 'null' }], description: 'What the cost was calculated with. Null: no price, or the cost came with the token log' }

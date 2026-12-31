@@ -25,7 +25,7 @@ export const readerPageTests = ({ siteOf }) => {
         const site = await siteOf(t, { ...counted, id: elena, part: '', title: 'Runs' });
         const { texts, text, read, goOn, has, inPage, size, atChunk, goTo, problems } = site;
         await size(1280);
-        assert.deepEqual(await texts('.side a .t'), ['Runs', 'Vision canvas', 'Your account']);
+        assert.deepEqual(await texts('.side a .t'), ['Runs', 'Vision canvas', 'Calls by SIA', 'Your account']);
         for (const [address, title] of [
           [USAGE, 'Usage'],
           ['#/usage', 'Usage of all projects'],

@@ -1,8 +1,8 @@
-// The way to an assistant outside of SIA and back, the same for what is missing and for a chunk: the prompt is copied, and
-// its answer is pasted. SIA sends nothing by itself (RULE-VIS-27).
+// The way from a prompt to its answer, the same for what is missing and for a chunk: the prompt is copied and its answer is
+// pasted, or SIA asks a model, see "useAnswerWays". Everything after it is the same.
 // work: { view, code, run, state, madeFrom, keep(), reload(problem) }. madeFrom: of the prompt that the page shows.
-// state: { copied, pasted, made_from }. copied: the marks of the prompt that was copied last. made_from: those of the prompt
-// that the pasted answer belongs to. keep(): stores the state, with every change.
+// state: { copied, pasted, made_from, call }. copied: the marks of the prompt that was copied last. made_from: those of the prompt
+// that the pasted answer belongs to. call: the call of SIA that gave this answer, or undefined. keep(): stores the state, with every change.
 import { ask } from '../../../../00_foundation/02_code/packages/browser/api.mjs';
 import { choice, field, noticePlace, startForm } from '../../../../00_foundation/02_code/packages/browser/form.mjs';
 import { html } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
@@ -23,9 +23,24 @@ export const saveFirst = ({ code, run }, parts, data) => html`<div class="state"
   <a class="btn primary" href="${questionAddress(code, run, placeOfPart(parts[0], data))}">Open the questions</a></div>`;
 export const KEPT = html`<p class="small muted under" data-kept>What you pasted and typed on this page is kept in this browser for 7 days.</p>`;
 
+/* ---- SIA asks a model ---- */
+let answerWays;
+/** 08_configuration asks the models and is built later, so the start hands over its part. Without it there is copy and paste. */
+export const useAnswerWays = (given) => {
+  answerWays = given;
+};
+/** name: as for readPrompt. Gives the prompt with { ways }, which can be undefined. */
+export async function readPromptWithWays(code, run, name) {
+  const [prompt, ways] = await Promise.all([
+    readPrompt(code, run, name),
+    answerWays?.({ code, run, prompt: `vision/${name}` }),
+  ]);
+  return { ...prompt, ways };
+}
+
 /* ---- 1. Prompt ---- */
 /** The prompt, or why there is none: it can have changed between two requests. name: missing, or the code of a chunk. */
-export const readPrompt = (code, run, name) =>
+const readPrompt = (code, run, name) =>
   ask(`${apiOf(code, run)}/prompts/${name}`).catch((error) => {
     if (![403, 422].includes(error.status)) throw error;
     return { refused: error.message };
@@ -33,11 +48,11 @@ export const readPrompt = (code, run, name) =>
 
 /** more: what else is said about the prompt, next to its size. */
 export const promptCard = (
-  { text, characters },
+  { data: { text, characters }, ways },
   more,
 ) => html`<section class="card" data-card="prompt"><h2>1. Prompt</h2>
-  <div class="row above"><span class="tag num">${numberOf(characters)} characters</span>${more}</div>
-  <div class="row"><button type="button" class="primary" data-copy aria-describedby="leaves">Copy prompt</button>
+  <div class="row above"><span class="tag num">${numberOf(characters)} characters</span>${ways?.suggested()}${more}</div>
+  <div class="row"><button type="button" class="${(!ways || ways.isByHand()) && 'primary'}" data-copy aria-describedby="leaves">Copy prompt</button>
     <span class="small muted" role="status" data-copied></span></div>
   <p class="small muted under" id="leaves">Run it in the assistant of your choice. What you copy leaves SIA, so use only an assistant that your company allows.</p>
   <details class="under"><summary>Read the prompt</summary><textarea id="prompt" class="tall under" readonly aria-label="Prompt">\n${text}</textarea></details></section>`;
@@ -69,22 +84,27 @@ export const isMarks = (value) => typeof value === 'object' && value !== null;
 
 /* ---- 2. Answer ---- */
 const MODEL = 'model'; // the setting with the last choice, for all pages with a pasted answer
-/** models: of the prompt, those that are offered. One that was chosen before and is not among them counts as not stated. */
-export const answerCard = (
-  pasted,
-  models,
-) => html`<section class="card" data-card="answer"><h2>2. Answer</h2>${noticePlace}
-  <form novalidate>${field({
+/** prompt: of readPromptWithWays. Its models are those that are offered. One that was chosen before and is not among them counts as not stated. */
+export const answerCard = (pasted, { data: { models }, ways }) =>
+  html`<section class="card" data-card="answer"><h2>2. Answer</h2>${noticePlace}${
+    ways ? ways.card(pastedForm(pasted, models)) : pastedForm(pasted, models)
+  }</section>`;
+const pastedForm = (pasted, models) =>
+  html`<form novalidate>${field({
     ...{ name: 'pasted', label: 'Whole answer', type: 'lines', value: pasted, autocomplete: 'off' },
     hint: 'Use the copy button of the code block, and paste everything from the first line to the last.',
   })}${choice({
     ...{ name: MODEL, label: 'Which model gave the answer? (optional)', none: 'Not stated', value: setting(MODEL) },
     options: models.map(({ model, name }) => ({ id: model, name })),
     hint: 'SIA cannot see it. It is used to estimate what the work costs.',
-  })}<button>Read the answer</button></form></section>`;
+  })}<button>Read the answer</button></form>`;
 
-/** name: as for readPrompt. found(answer): what the server read, while the page is still there. */
-export function startReading({ view, code, run, state, madeFrom, keep, reload }, { name, found }) {
+/**
+ * name: as for readPrompt. found(answer): what the server read, while the page is still there. hasTyped(): whether the person
+ * would lose something when an answer came by itself. dropped(): the answer of a call is not wanted any more.
+ */
+export function startReading(work, { name, found, hasTyped, dropped, ways }) {
+  const { view, code, run, state, madeFrom, keep, reload } = work;
   const card = view.querySelector('[data-card=answer]');
   const input = card.querySelector('#pasted');
   input.oninput = ({ inputType }) => {
@@ -92,27 +112,42 @@ export function startReading({ view, code, run, state, madeFrom, keep, reload },
     const isOther = state.pasted.trim() === '' || ['insertFromPaste', 'insertFromDrop'].includes(inputType);
     if (isOther || !state.made_from) state.made_from = state.copied ?? madeFrom;
     state.pasted = input.value;
+    state.call = undefined; // from now on it is a pasted one
     state.isRead = false;
     keep();
   };
   const list = card.querySelector(`#${MODEL}`);
   list.onchange = () => keepSetting(MODEL, list.value);
+  /** For both ways: the same reading and the same checks (RULE-CFG-30). */
+  const readNow = async (model) => {
+    const { pasted: content, made_from, call } = state;
+    const body = { kind: 'answer', content, made_from, ...(call ? { call } : { model: model || null }) };
+    let answer;
+    try {
+      answer = await ask(`${apiOf(code, run)}/prompts/${name}/check`, body);
+    } catch (error) {
+      if (error.fields?.content) error.fields = { pasted: error.fields.content };
+      // A model that is not offered any more: the mistake stands at the list, and the pasted answer stays.
+      else if (error.fields?.model) throw error;
+      else if ([403, 404, 422].includes(error.status) && card.isConnected) return reload(error.message);
+      throw error;
+    }
+    if (card.isConnected) found(answer);
+  };
+  ways?.start(view, {
+    hasTyped,
+    dropped,
+    isKnown: (call) => state.call === call,
+    /** The answer takes the place of a pasted one, and is kept in the browser like one. */
+    take(call) {
+      Object.assign(state, { pasted: call.answer, made_from: call.made_from, call: call.call, isRead: false });
+      keep();
+      return readNow();
+    },
+  });
   startForm(card, {
     check: ({ pasted }) => (pasted.trim() === '' ? { pasted: 'Paste the answer first.' } : {}),
-    async send({ model }) {
-      const body = { kind: 'answer', content: state.pasted, made_from: state.made_from, model: model || null };
-      let answer;
-      try {
-        answer = await ask(`${apiOf(code, run)}/prompts/${name}/check`, body);
-      } catch (error) {
-        if (error.fields?.content) error.fields = { pasted: error.fields.content };
-        // A model that is not offered any more: the mistake stands at the list, and the pasted answer stays.
-        else if (error.fields?.model) throw error;
-        else if ([403, 404, 422].includes(error.status) && card.isConnected) return reload(error.message);
-        throw error;
-      }
-      if (card.isConnected) found(answer);
-    },
+    send: ({ model }) => readNow(model),
   });
 }
 

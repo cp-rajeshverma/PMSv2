@@ -35,6 +35,7 @@ export function reading({ database, access, projects, runs, requireCost }) {
     rates:
       row.price_id === null ? null : { input: dollarsText(row.price_input), output: dollarsText(row.price_output) },
     note: row.note,
+    is_call: row.is_call === 1,
   });
 
   return {

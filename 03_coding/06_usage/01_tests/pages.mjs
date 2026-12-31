@@ -36,7 +36,14 @@ const tests = [
       });
       const { read, press, titled, ready, texts, entries, tiles, byRun, text, inPage, problems, size } = place;
       await size(1280);
-      assert.deepEqual(await texts('.side a .t'), ['Runs', 'Usage', 'Vision canvas', 'Model prices', 'Your account']);
+      assert.deepEqual(await texts('.side a .t'), [
+        'Runs',
+        'Usage',
+        'Vision canvas',
+        'Calls by SIA',
+        'Model prices',
+        'Your account',
+      ]);
       await read(`document.querySelector('${ENTRY}').focus()`);
       await press('Enter');
       await titled('Usage');

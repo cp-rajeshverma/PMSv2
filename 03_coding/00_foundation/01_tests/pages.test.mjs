@@ -138,7 +138,11 @@ test('without the built pages the API works', async (t) => {
 test('AD-3, S07-5: scripts are small, without source maps and comments, and the licences go along', (t) => {
   const { target } = place(t);
   const files = readdirSync(target, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
-  assert.deepEqual(files.map(({ name }) => name.replace(/-\w{8}\./, '.')).sort(), [
+  // The application is in parts: the frame, what its parts share, and the pages of a capability that come later.
+  const parts = readdirSync(join(target, 'assets/application'));
+  assert.ok(parts.some((name) => name.startsWith('application-')) && parts.some((name) => name.startsWith('later-')));
+  const names = files.filter(({ name }) => !/^(?:chunk|later)-/.test(name)).map(({ name }) => name);
+  assert.deepEqual(names.map((name) => name.replace(/-\w{8}\./, '.')).sort(), [
     ...[
       'application.html',
       'application.js',
@@ -155,7 +159,13 @@ test('AD-3, S07-5: scripts are small, without source maps and comments, and the 
   for (const { name, parentPath } of files.filter((entry) => /\.(js|css)$/.test(entry.name))) {
     const text = readFileSync(join(parentPath, name), 'utf8');
     // The build itself refuses a page with more than 200 KB. The vision canvas brought this script above 100.
-    assert.ok(text.length < 200_000 && !/sourceMapping|\/\*|\bimport\b[^(]/.test(text), name);
+    assert.ok(text.length < 200_000 && !/sourceMapping|\/\*/.test(text), name);
+    // Only parts beside it.
+    const imports = [...text.matchAll(/\b(?:from|import)\s*\(?\s*"([^"]+)"/g)].map(([, from]) => from);
+    assert.ok(
+      imports.every((from) => /^\.\/(?:chunk|later)-\w{8}\.js$/.test(from)),
+      `${name} ${imports}`,
+    );
   }
   const licences = readFileSync(join(target, 'licences.txt'), 'utf8');
   assert.match(licences, /^lowdb\n\nMIT License/);
@@ -221,6 +231,22 @@ test('a build with less files removes the earlier ones, and too much script stop
   const coding = small(t, { [`${SOURCE}sia/browser/sign-in.mjs`]: large });
   mkdirSync(join(coding, 'out'));
   assert.throws(() => buildPages({ coding, app: 'sia', target: join(coding, 'out') }), /S07-5 sign-in/);
+
+  // Of the parts that come later only the largest counts, together with the frame and what it shares with that part.
+  const page = '01_project/02_code/sia/browser/';
+  const partsOf = (...sizes) => {
+    const text = sizes.map((_size, index) => `import('../../../../${page}part${index}.mjs');`).join('\n');
+    const files = sizes.map((size, index) => [
+      `${page}part${index}.mjs`,
+      `import { shared } from './shared.mjs'; console.log(shared, '${'x'.repeat(size)}');`,
+    ]);
+    const shared = `export const shared = '${'y'.repeat(50_000)}';`;
+    const all = { ...Object.fromEntries(files), [`${page}shared.mjs`]: shared };
+    const coding = small(t, { ...all, [`${SOURCE}sia/browser/application.mjs`]: text });
+    return () => buildPages({ coding, app: 'sia', target: join(coding, 'out') });
+  };
+  partsOf(140_000, 140_000)();
+  assert.throws(partsOf(1000, 151_000), /S07-5 application/);
 });
 
 test('somebody who opens a wrong address gets a page, and a script gets the format of all errors', async (t) => {

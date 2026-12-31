@@ -133,6 +133,7 @@ async function sendText(work, as) {
   const revision = saved.seen.revision;
   const isNext = data.seen !== null && revision !== data.seen.revision;
   say(`Chunk ${chunk} saved ${isNext ? 'as' : 'in'} ${revision}. Not published yet.`);
+  work.forgetCall(); // when it does not arrive, the answer goes after 7 days
   if (!isShown()) return text.drop();
   keep(afterSave(state));
   text.mayWait = true;

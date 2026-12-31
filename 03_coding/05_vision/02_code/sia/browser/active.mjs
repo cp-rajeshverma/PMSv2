@@ -1,25 +1,12 @@
-// The entry of the menu: the vision of the active run. Its own address has no run, so it stays right when another run
+// The page behind the entry of the menu: the vision of the active run. Its own address has no run, so it stays right when another run
 // becomes active.
 import { ask } from '../../../../00_foundation/02_code/packages/browser/api.mjs';
 import { html } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
 import { loadPage } from '../../../../00_foundation/02_code/packages/browser/load.mjs';
 import { askApproved } from '../../../../01_project/02_code/sia/browser/pages.mjs';
-import {
-  noticesAbove,
-  projectNotFound,
-  projectOfNow,
-  runsAddress,
-} from '../../../../02_run/02_code/sia/browser/pages.mjs';
+import { noticesAbove, projectNotFound, runsAddress } from '../../../../02_run/02_code/sia/browser/pages.mjs';
 import { overviewPage } from './overview.mjs';
 import { CANVAS, crumbsOf, visionAddress } from './places.mjs';
-
-/** The address of the entry, or undefined when no project is approved. */
-export const visionHome = () => {
-  const code = projectOfNow();
-  return code && `#/projects/${code}/vision`;
-};
-/** Whether this path is a page of the vision. The menu then marks its entry, and not "Runs". */
-export const isVision = (path) => /^\/projects\/[A-Z]{3,6}\/(?:runs\/RUN-\d{3,}\/)?vision(?:\/|$)/.test(path);
 
 export const activeVisionPage = (code) =>
   loadPage({

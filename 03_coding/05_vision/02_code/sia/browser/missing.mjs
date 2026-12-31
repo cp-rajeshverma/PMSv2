@@ -7,8 +7,8 @@ import { say } from '../../../../00_foundation/02_code/packages/browser/message.
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
 import { textOf } from '../../../../00_foundation/02_code/packages/browser/unsaved.mjs';
 import { notFound } from '../../../../02_run/02_code/sia/browser/pages.mjs';
+import { sectionOf } from './answered-later.mjs';
 import { hasGone, placeOfPart, unsavedParts } from './canvas.mjs';
-import { sectionOf } from './later.mjs';
 import { addAnswers, afterFailure, newSending, problemOfAdded } from './later-answers.mjs';
 import {
   backToCanvas,
@@ -25,7 +25,7 @@ import {
   isMarks,
   KEPT,
   promptCard,
-  readPrompt,
+  readPromptWithWays,
   saveFirst,
   startPrompt,
   startReading,
@@ -46,7 +46,7 @@ export const missingPage = (code, run, problem) =>
       const vision = await readVision(code, run);
       const canvas = typedAnswers(code, vision);
       if (!vision.can.ask.ok || unsavedParts(canvas).length > 0) return { vision, canvas };
-      return { vision, canvas, prompt: await readPrompt(code, run, MISSING) };
+      return { vision, canvas, prompt: await readPromptWithWays(code, run, MISSING) };
     },
     page: (loaded) => openedPage(code, run, loaded, problem),
     failed: notFound(code, 'run', problem),
@@ -59,7 +59,7 @@ function openedPage(code, run, { vision, canvas, prompt }, problem) {
   const page = {
     title: TITLE,
     crumbs: crumbs(code, run),
-    intro: `Copy the prompt, paste the answer, and decide about each question. ${run}.`,
+    intro: `Get an answer to the prompt, and decide about each question. ${run}.`,
   };
   const above = html`<div role="status">${noticesOf(code, data, problem)}</div>${hasGone(canvas) && goneNotice({ code, run }, canvas)}`;
   const why = can.ask.ok ? prompt?.refused : can.ask.why;
@@ -72,7 +72,7 @@ function openedPage(code, run, { vision, canvas, prompt }, problem) {
   const state = stateOf(text.earlier?.value, data.version);
   return {
     ...page,
-    content: html`${above}${state.isBack && backNotice(text.earlier.at)}${promptCard(prompt.data)}${answerCard(state.pasted, prompt.data.models)}
+    content: html`${above}${state.isBack && backNotice(text.earlier.at)}${promptCard(prompt)}${answerCard(state.pasted, prompt)}
       <div data-found></div>${backToCanvas(code, run)}`,
     after(view, showPage) {
       openText(text);
@@ -84,18 +84,20 @@ function openedPage(code, run, { vision, canvas, prompt }, problem) {
         text,
         state,
         reload,
-        models: prompt.data.models,
+        prompt,
         madeFrom: prompt.data.made_from,
       };
       work.keep = () => keepState(work);
       startPrompt(work, prompt.data);
-      startReading(work, { name: MISSING, found: (answer) => showRead(work, answer) });
+      startAnswer(work);
       if (state.found) showFound(work);
       const discard = view.querySelector('[data-discard]');
       if (discard)
-        discard.onclick = () => {
+        discard.onclick = async () => {
+          await forgetCall(work); // otherwise it would come back with the page
+          if (!discard.isConnected) return;
           // The prompt that was copied can still be answered.
-          Object.assign(state, { pasted: '', made_from: undefined, found: undefined });
+          Object.assign(state, { pasted: '', made_from: undefined, call: undefined, found: undefined });
           work.keep();
           reload();
         };
@@ -154,6 +156,28 @@ const keepState = ({ text, state, code, run }) => {
 };
 
 /* ---- What came back ---- */
+/** The answer of the call is not needed any more (RULE-CFG-34). */
+const forgetCall = async ({ state, prompt }) => {
+  if (state.call) await prompt.ways?.forget(state.call);
+};
+function startAnswer(work) {
+  const { state, prompt, reload, keep } = work;
+  startReading(work, {
+    ...{ name: MISSING, ways: prompt.ways },
+    found: (answer) => showRead(work, answer),
+    /** Whether an answer that comes by itself would replace something that the person wrote. */
+    hasTyped() {
+      const { found, answers, pasted } = state;
+      if (!found) return pasted.trim() !== '';
+      return found.questions.some(({ recommended }, index) => recommended !== answers[index]);
+    },
+    dropped() {
+      Object.assign(state, { pasted: '', made_from: undefined, call: undefined, found: undefined });
+      keep();
+      reload();
+    },
+  });
+}
 /** answer: of checkAnswer. */
 function showRead(work, { data: found }) {
   const { text, state, keep } = work;
@@ -165,12 +189,12 @@ function showRead(work, { data: found }) {
 }
 /** The card of the answer again, because a form sends only once, and below it what was found. */
 function restart(work) {
-  const { view, state, models } = work;
+  const { view, state, prompt } = work;
   const card = view.querySelector('[data-card=answer]');
   const next = document.createElement('div');
-  show(next, answerCard(state.pasted, models));
+  show(next, answerCard(state.pasted, prompt));
   card.replaceWith(next.firstElementChild);
-  startReading(work, { name: MISSING, found: (answer) => showRead(work, answer) });
+  startAnswer(work);
   showFound(work);
   view.querySelector('#check').focus();
 }
@@ -230,6 +254,7 @@ function startUsing(work, place) {
       const answers = chosen();
       if (answers.length === 0) throw new Error('All fields are empty, so there is nothing to add.');
       await addAnswers(work, answers, () => form.isConnected);
+      await forgetCall(work);
       text.drop();
       say(`${answers.length} ${answers.length === 1 ? 'answer' : 'answers'} added.`);
       if (form.isConnected) reload();

@@ -7,6 +7,7 @@ import { buildSync } from 'esbuild';
 const CODE = '00_foundation/02_code';
 const BROWSERS = ['chrome140', 'edge140', 'firefox140'];
 const MOST_BYTES = 200_000; // scripts and styles of one page (S07-5)
+const CLOSED = 'application/'; // the folder that needs a session
 
 /**
  * Writes the HTML files and the folder "assets" into target. A new content has a new name, so browsers
@@ -15,15 +16,8 @@ const MOST_BYTES = 200_000; // scripts and styles of one page (S07-5)
 export function buildPages({ coding, app, target }) {
   const source = `${CODE}/${app}/browser`;
   if (!existsSync(join(coding, source))) return;
-  const { outputFiles, metafile } = buildSync({
+  const same = {
     absWorkingDir: resolve(coding),
-    entryPoints: {
-      first: `${CODE}/packages/browser/first.mjs`,
-      'sign-in': `${source}/sign-in.mjs`,
-      'application/application': `${source}/application.mjs`, // this folder needs a session
-      theme: `${CODE}/packages/browser/theme.css`,
-      icon: `${source}/icon.svg`,
-    },
     entryNames: '[dir]/[name]-[hash]',
     outdir: 'assets',
     loader: { '.svg': 'copy' },
@@ -35,31 +29,70 @@ export function buildPages({ coding, app, target }) {
     metafile: true,
     write: false,
     logLevel: 'silent',
+  };
+  // Two builds, so that what everybody gets shares no part with what needs a session (AD-3).
+  const everybody = buildSync({
+    ...same,
+    entryPoints: {
+      first: `${CODE}/packages/browser/first.mjs`,
+      'sign-in': `${source}/sign-in.mjs`,
+      theme: `${CODE}/packages/browser/theme.css`,
+      icon: `${source}/icon.svg`,
+    },
   });
-  const files = outputFiles.map(({ path, contents }) => ({ path, contents, name: basename(path) }));
+  // The pages of a capability that come with "import()" are a part of their own, which the browser loads when somebody opens one.
+  const closed = buildSync({
+    ...same,
+    entryPoints: { [`${CLOSED}application`]: `${source}/application.mjs` },
+    splitting: true,
+    chunkNames: `${CLOSED}[name]-[hash]`,
+  });
+  const filesOf = ({ outputFiles }, folder) =>
+    outputFiles.map(({ path, contents }) => ({ contents, name: basename(path), folder }));
+  const files = [...filesOf(everybody, 'assets'), ...filesOf(closed, `assets/${CLOSED.slice(0, -1)}`)];
   const find = (start) => files.find(({ name }) => name.startsWith(`${start}-`));
   const [first, signIn, application, theme, icon] = ['first', 'sign-in', 'application', 'theme', 'icon'].map(find);
-  refuseClosedCode(app, metafile);
-  const licences = licencesOf(coding, Object.keys(metafile.inputs));
-  for (const script of [signIn, application]) {
-    const size = script.contents.length + first.contents.length + theme.contents.length;
-    if (size > MOST_BYTES) throw new Error(`S07-5 ${script.name} and the styles have ${size} bytes, more than 200 KB`);
+  refuseClosedCode(app, everybody.metafile);
+  const inputs = [everybody, closed].flatMap(({ metafile }) => Object.keys(metafile.inputs));
+  const licences = licencesOf(coding, [...new Set(inputs)]);
+  for (const { name, size: ofScripts } of [
+    { name: signIn.name, size: signIn.contents.length },
+    { name: application.name, size: largestPage(closed.metafile) },
+  ]) {
+    const size = ofScripts + first.contents.length + theme.contents.length;
+    if (size > MOST_BYTES) throw new Error(`S07-5 ${name} and the styles have ${size} bytes, more than 200 KB`);
   }
 
   rmSync(target, { recursive: true, force: true });
   mkdirSync(join(target, 'assets/application'), { recursive: true });
-  const folderOf = (file) => (file === application ? 'assets/application' : 'assets');
-  for (const file of files) writeFileSync(join(target, folderOf(file), file.name), file.contents);
+  for (const { folder, name, contents } of files) writeFileSync(join(target, folder, name), contents);
   const write = (name, more) => {
     const parts = { app, first: first.name, theme: theme.name, icon: icon.name, ...more };
     writeFileSync(join(target, `${name}.html`), documentOf(parts));
   };
   const content = waitingPage(app.toUpperCase());
-  write('sign-in', { script: `${folderOf(signIn)}/${signIn.name}`, content });
-  write('application', { script: `${folderOf(application)}/${application.name}`, content });
+  write('sign-in', { script: `${signIn.folder}/${signIn.name}`, content });
+  write('application', { script: `${application.folder}/${application.name}`, content });
   for (const [name, problem] of Object.entries(PROBLEMS))
     write(name, { title: problem[0], content: problemPage(problem) });
   writeFileSync(join(target, 'licences.txt'), licences);
+}
+
+/** The bytes of the scripts that one page needs at most: those of the frame, and the largest part that comes later (S07-5). */
+function largestPage({ outputs }) {
+  /** A script with everything that it loads at once. */
+  const withParts = (name, found = new Set()) => {
+    if (found.has(name)) return found;
+    found.add(name);
+    for (const { path, kind } of outputs[name].imports) if (kind === 'import-statement') withParts(path, found);
+    return found;
+  };
+  const [frame] = Object.keys(outputs).filter((name) => outputs[name].entryPoint?.endsWith('/application.mjs'));
+  const atOnce = withParts(frame);
+  const bytesOf = (names) => names.reduce((sum, name) => sum + outputs[name].bytes, 0);
+  const later = Object.keys(outputs).filter((name) => outputs[name].entryPoint && name !== frame);
+  const sizes = later.map((name) => bytesOf([...withParts(name)].filter((one) => !atOnce.has(one))));
+  return bytesOf([...atOnce]) + Math.max(0, ...sizes);
 }
 
 /**

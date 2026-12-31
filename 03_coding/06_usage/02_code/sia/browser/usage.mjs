@@ -146,15 +146,18 @@ function entryRow(code, entry, stages) {
 }
 
 /** RULE-USE-10: everybody can calculate an estimate again, and knows what is not in it. */
-function howCounted({ source, estimate, tokens, model, cost, rates, note }) {
+function howCounted({ source, estimate, tokens, model, cost, rates, note, is_call: isCall }) {
   const price = rates && html`<p>Price then: $${rates.input} in and $${rates.output} out for a million tokens.</p>`;
   if (!estimate)
-    return html`<p>${source === 'measured' ? 'Measured' : 'Estimated in the token log'}. Input ${numberOf(tokens.input)}, written to the cache ${numberOf(tokens.cache_write)}, read from the cache ${numberOf(tokens.cache_read)}, output ${numberOf(tokens.output)}.</p>${
+    return html`<p>${isCall ? 'Reported by the provider' : source === 'measured' ? 'Measured' : 'Estimated in the token log'}. Input ${numberOf(tokens.input)}, written to the cache ${numberOf(tokens.cache_write)}, read from the cache ${numberOf(tokens.cache_read)}, output ${numberOf(tokens.output)}.</p>${
       price || (cost ? html`<p>The cost came with the token log.</p>` : html`<p>No price was known.</p>`)
     }${note && html`<p>Note: ${note}</p>`}`;
   const { prompt_characters: prompt, answer_characters: answer, characters_per_token: each } = estimate;
   const part = (name, characters, sum) =>
     `${name}: ${numberOf(characters)} characters ÷ ${each} = ${numberOf(sum)} tokens.`;
+  if (isCall)
+    return html`<p>The connection broke before the answer was complete. Input ${numberOf(tokens.input)} tokens.</p>
+      <p>${part('What had arrived', answer, tokens.output)} What the provider charges can be more.</p>${price}`;
   const none = model ? 'No price was known.' : 'The model was not stated, so there is no price.';
   return html`<p>${ESTIMATE}</p>
     <p>${part('Prompt', prompt, tokens.input)} ${part('Answer', answer, tokens.output)}</p>${price || html`<p>${none}</p>`}`;
