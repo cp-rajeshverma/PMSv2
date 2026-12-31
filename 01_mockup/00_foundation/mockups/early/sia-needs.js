@@ -104,8 +104,8 @@
   });
   /* Chunk B has its own page in the frame. The others show what they are about */
   const TEXT = {
-    A: ['## 2. Goals\nEvery application is described once, and work starts only after an approval.', '## 5. Scope\nSetting up, approving and archiving projects.'],
-    C: ['## 7. Functional requirements: Archive a project\nFR-PROJECT-07 A project admin can archive a finished project. Source: NT-0016', 'FR-PROJECT-08 An archived project can be brought back. Source: NT-0017'],
+    A: ['2. Goals\nEvery application is described once, and work starts only after an approval.', '5. Scope\nSetting up, approving and archiving projects.'],
+    C: ['7. Functional requirements: Archive a project\nFR-PROJECT-07 A project admin can archive a finished project. Source: NT-0016', 'FR-PROJECT-08 An archived project can be brought back. Source: NT-0017'],
     D: []
   };
   function chunk(c) {

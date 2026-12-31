@@ -25,7 +25,7 @@
       ${card(`Go or no-go for the release ${badge(decision ? decision.go : 'Awaiting decision')}`, decision
         ? `<p>${decision.go} by Ravi Menon, product owner, on 24 Mar 2027, entered by Rajesh V. "${esc(decision.why)}"</p><div class="row" style="margin-top:12px">${decision.go === 'Go' ? '<a class="btn primary" href="#/go-live">Open the go-live checklist</a>' : ''}<button id="go">Change decision</button></div>`
         : '<p style="margin-bottom:12px">9 points are met, and 1 has a warning. The product owner decides.</p><button class="primary" id="go">Record go or no-go</button>')}
-      ${card('Checklist', table('Release checklist', ['Result', 'Point', 'Checked', 'By', 'Proof'], LIST.map(([s, text, on, by, href]) => [badge(s), text, line(on), by, href ? `<a href="${href}">Open<span class="sr">: ${text}</span></a>` : '<span class="muted">Noted here</span>'])))}
+      ${card('Checklist', table('Release checklist', ['Result', 'Point', 'Checked', 'By', 'Proof'], LIST.map(([s, text, on, by, href]) => [badge(s), text, line(on), by, line(href ? `<a href="${href}">Open<span class="sr">: ${text}</span></a>` : '<span class="muted">Noted here</span>')])))}
       <div class="two">${card('What is in it', `${list(STORIES.map(s => `<a href="#/planning/${s.id}">${s.id}</a> ${s.name}`))}${small('Signing in and roles are a function with a BRD and stories of its own. This example follows Project setup only.')}`)}
       ${card('Known problem', `<p><b>${low.id}</b> ${low.text}</p><p class="muted" style="margin-top:8px">Low. It will be corrected in the first days after go-live.</p>`)}
       ${card('Who installs it', '<p>The installation runs outside SIA. SIA keeps the checklist, the decision and the result.</p>')}</div>`,

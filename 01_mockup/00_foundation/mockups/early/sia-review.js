@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const { esc, badge, toast } = Shell;
-  const { NEEDS, due, table, card, tiles, id, checks, small, wrong, add, app, statusOf, setStatus, waiting } = Early;
+  const { NEEDS, due, table, card, tiles, id, list, wrong, add, app, statusOf, setStatus, waiting } = Early;
   const PEOPLE = { 'Product owner': 'Ravi Menon', 'Business analyst': 'Rajesh V' };
   const done = [];
   let first = 'Business analyst';
@@ -25,7 +25,7 @@
         ${card(`BRD, chunk A: Goals, people and scope ${badge(statusOf('A'))}`, `<p class="muted"><span class="mono">SIARAM-BRD-PROJECT</span> r0.3 · §1–§6 · written by Rajesh V on 22 Dec 2026, sent for review on 23 Dec 2026</p>
           <details open style="margin-top:12px"><summary>Read the chunk</summary><p style="margin-top:8px"><b>Goals.</b> Every application is described once, and work starts only after an approval.</p><p style="margin-top:8px"><b>Scope.</b> Setting up, approving and archiving projects.</p><p style="margin-top:8px"><b>People.</b> Project admins describe a project. Platform admins approve it.</p></details>${form}${history}`)}
         ${open.length ? card('Requirements to confirm', table('Requirements to confirm', ['Id', 'Requirement', 'Who confirms', 'Open'], open.map(n => [id(n.id), n.text, n.fresh ? 'Ravi Menon, product owner' : 'Rajesh V, who asked for it', `<a href="#/expectations">Open<span class="sr"> ${n.id}</span></a>`]))) : ''}
-        ${card('Not ready for a review', checks([[statusOf('B') === 'Draft' ? 'Draft' : 'Needs regeneration', `<a href="#/brd/B">BRD chunk B</a>. It cannot be validated while <a href="#/brd">confirmed requirements are not covered</a>.`], ['Needs regeneration', '<a href="#/brd/C">BRD chunk C</a>. Tom Berg, dev lead, sent it back on 25 Dec 2026.'], ['Not started', '<a href="#/brd/D">BRD chunk D</a>']]))}`,
+        ${card('Not ready for a review', list([`${badge(statusOf('B'))} <a href="#/brd/B">BRD chunk B</a>. It cannot be validated while <a href="#/brd">confirmed requirements are not covered</a>.`, `${badge('Needs regeneration')} <a href="#/brd/C">BRD chunk C</a>. Tom Berg, dev lead, sent it back on 25 Dec 2026.`, `${badge('Not started')} <a href="#/brd/D">BRD chunk D</a>`]))}`,
       after: v => {
         const role = v.querySelector('#role');
         if (!role) return;

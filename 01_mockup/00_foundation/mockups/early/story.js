@@ -103,7 +103,13 @@
 
   /* ---- Parts. Cells and bodies are trusted markup, written here. What a person types goes through esc ---- */
   const sum = (list, f) => list.reduce((n, x) => n + f(x), 0);
-  const table = (label, head, rows) => `<div class="scroll" tabindex="0" role="region" aria-label="${label}"><table><thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => Array.isArray(c) ? `<td class="${c[0]}">${c[1]}</td>` : `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const length = c => Array.isArray(c) ? 0 : String(c).replace(/<[^>]+>/g, '').length;
+  /* The column with the longest text keeps a width that can be read on a phone. The table scrolls instead */
+  const table = (label, head, rows) => {
+    const most = head.map((h, k) => Math.max(0, ...rows.map(r => length(r[k])))), wide = Math.max(...most) > 24 ? most.indexOf(Math.max(...most)) : -1;
+    const cell = (c, k) => Array.isArray(c) ? `<td class="${c[0]}">${c[1]}</td>` : `<td ${k === wide ? 'class="what"' : ''}>${c}</td>`;
+    return `<div class="scroll" tabindex="0" role="region" aria-label="${label}"><table class="log"><thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(cell).join('')}</tr>`).join('')}</tbody></table></div>`;
+  };
   const card = (title, body, id = '') => `<section class="card" ${id ? `id="${id}"` : ''}><h2>${title}</h2>${body}</section>`;
   const tile = (label, value, line) => `<div class="kpi"><div class="l">${label}</div><div class="v num">${value}</div><div class="d">${line}</div></div>`;
   const tiles = list => `<div class="kpis">${list.map(t => tile(...t)).join('')}</div>`;
