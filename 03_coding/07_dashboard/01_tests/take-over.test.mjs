@@ -466,3 +466,21 @@ test('S04-2: rows that point to nothing are found', async (t) => {
     { table: 'published_usage', column: 'project_id', rows: 2 },
   ]);
 });
+
+test('RULE-DSH-02, RULE-DSH-03: when saving is not possible at the moment, nothing is changed and the next look tries again', async (t) => {
+  const { modules, publishList, publishRun, look, shown, events } = await ramOf(t);
+  let isFull = true;
+  const replace = () => {
+    if (isFull) throw Object.assign(new Error('database or disk is full'), { errcode: 13 });
+  };
+  modules().dashboard.register({ name: 'later-part', schema: {}, replace });
+  await publishList(SIARAM);
+  await publishRun('SIARAM', 1);
+  await look();
+  await look();
+  assert.deepEqual(await shown('SIARAM'), [null, 'Newer records could not be read.']);
+  assert.equal(events('not_taken_over').length, 1); // and not with every look
+  isFull = false;
+  await look();
+  assert.deepEqual(await shown('SIARAM'), ['RUN-003']);
+});

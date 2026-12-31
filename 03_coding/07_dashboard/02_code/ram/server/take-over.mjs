@@ -16,6 +16,9 @@ const SECONDS_BETWEEN = 10;
 const TIME_FOR_FOLDER = 5000; // milliseconds
 /** These can change without a new file, so the next look tries again. */
 const PASSING = ['unreachable', 'link', 'missing'];
+/** Of SQLite: the database is in use, the disk has a problem or is full. */
+const PASSING_WHILE_SAVING = [5, 6, 10, 13];
+const isPassing = ({ errcode }) => PASSING_WHILE_SAVING.includes(errcode & 0xff);
 
 const numberOfRun = (code) => Number(code.slice('RUN-'.length));
 
@@ -45,7 +48,8 @@ export function takingOver({ database, now, access, exchange, log, parts, custom
     if (PASSING.includes(error.reason)) return { problem: error.reason === 'missing' ? undefined : NO_FOLDER };
     if (!error.reason) {
       const { kind, project, number } = file;
-      log.error('dashboard', 'not_taken_over', { kind, project, number, error: error.message });
+      sayOnce('error', `file ${kind} ${project}`, 'not_taken_over', { kind, project, number, error: error.message });
+      if (isPassing(error)) return { problem: problemOf(error) }; // it has nothing to do with the file
     }
     return { mark: file.mark, problem: problemOf(error) };
   };
