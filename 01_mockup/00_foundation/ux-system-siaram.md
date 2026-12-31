@@ -73,7 +73,8 @@ Keyboard use, visible focus and readable contrast are built in. See [the accessi
 - Open them directly in a browser; no server is needed. All data is invented.
 - Other menu entries open a page that names the capability folder where they will be designed.
 - Screens of a capability live in its own folder and open inside the frame of SIA, or of both. So far: [project setup](../01_project/01_ux/EXPERIENCE.md), [runs](../02_run/01_ux/EXPERIENCE.md) and the [vision](../05_vision/01_ux/EXPERIENCE.md) in SIA, and [user access](../04_user-access/01_ux/EXPERIENCE.md) in both.
-- The search box is shown but does nothing yet. The overview leaves the timeline, the list of changes, the module filter and the SIA card to `07_dashboard`.
+- The search box is shown but does nothing yet.
+- Pages with the mark "Early idea" are first ideas for workshops and approve nothing. `07_dashboard` still designs the timeline, the list of changes, the module filter and the SIA card. See the [guided paths](workshop-path.md) and the [open questions](open-questions.md).
 - To see one application without the other, empty the `url` near the top of its `app.js`.
 
 **Changing the theme:** edit the files in `theme/`, then run `node 01_mockup/00_foundation/theme/sync.mjs`. With `--check` it reports copies that differ.

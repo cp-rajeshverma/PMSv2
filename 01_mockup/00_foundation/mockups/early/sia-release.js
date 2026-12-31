@@ -2,23 +2,9 @@
 (function () {
   'use strict';
   const { esc, badge, toast, dialog } = Shell;
-  const { BRD, STORIES, DEFECTS, sum, table, card, tiles, id, line, checks, list, small, wrong, on, add, app } = Early;
+  const { TESTS: all, LOW: low, CHECKLIST: LIST, REPORTED, CHANGE_STEPS: STEPS, CHANGES, STORIES, sum, table, card, tiles, id, line, checks, list, small, wrong, on, add, app } = Early;
   let decision = null;
 
-  /* ---- Stage 7. On 24 Mar 2027 only DEF-003 is open, and one test fails because of it ---- */
-  const all = sum(BRD, x => x.tests), low = DEFECTS.find(d => d.id === 'DEF-003');
-  const LIST = [
-    ['Passed', `All ${STORIES.length} stories are merged`, '19 Feb 2027', 'Tom Berg, dev lead', '#/build'],
-    ['Warning', `${all - 1} of ${all} tests pass. The other one belongs to ${low.id}, which is low`, '23 Mar 2027', 'Tom Berg, on behalf of QA', '#/testing'],
-    ['Passed', 'No open defect is high or medium', '12 Mar 2027', 'Tom Berg, on behalf of QA', '#/testing'],
-    ['Passed', 'Users tried it and agree', '18 Mar 2027', 'Ravi Menon, product owner', ''],
-    ['Passed', 'The rules of DPDP are met', '16 Mar 2027', 'Priya Das, data protection officer. Entered by Rajesh V', '#/data-model'],
-    ['Passed', 'A backup was brought back in a trial', '17 Mar 2027', 'Tom Berg, dev lead', ''],
-    ['Passed', 'The way back to the earlier state was tried', '17 Mar 2027', 'Tom Berg, dev lead', ''],
-    ['Passed', 'The installation was tried on a test server', '19 Mar 2027', 'Tom Berg, dev lead', ''],
-    ['Passed', 'What is new is written down for users', '22 Mar 2027', 'Rajesh V, business analyst', ''],
-    ['Passed', 'It is clear who helps in the first two weeks', '22 Mar 2027', 'Rajesh V, project admin', '#/go-live']
-  ];
   add('/release', sub => sub ? null : {
     intro: 'Release 1.0, Project setup · planned for 29 Mar 2027. People decide on facts, not on a feeling.',
     html: `
@@ -45,13 +31,6 @@
   });
 
   /* ---- Stage 8: the day of go-live, and the two weeks after it ---- */
-  const REPORTED = [
-    ['30 Mar 2027', 'The list does not say who sent a project for approval', 'Meera Shah', 'Solved with <a href="#/changes/CR-001">CR-001</a>', 1],
-    ['30 Mar 2027', 'The invitation email was in the spam folder', 'A new user', 'Solved: the sender is known to the mail server now', 1],
-    ['31 Mar 2027', 'After archiving, the keyboard starts at the top', 'Tom Berg', 'Solved: DEF-003 was corrected on 1 Apr 2027', 1],
-    ['2 Apr 2027', 'It is not clear what "None of these" means for data', 'Rajesh V', 'Solved: one sentence was added to the page', 1],
-    ['7 Apr 2027', 'No pack for rules on artificial intelligence', 'Priya Das', 'Open: it became <a href="#/changes/CR-003">CR-003</a>', 0]
-  ];
   add('/go-live', sub => sub ? null : {
     title: 'Go-live checklist', intro: 'Release 1.0 went live on 29 Mar 2027. For 14 days the team watches it closely, until 11 Apr 2027.',
     html: `
@@ -62,16 +41,6 @@
   });
 
   /* ---- Stage 8: change requests, always the same 10 steps ---- */
-  const STEPS = [
-    ['Take in and sort', 'What is wanted, by whom, how urgent', ''], ['Look at the effect, then decide', 'What changes, what it costs, yes or no', ''], ['Change the screens', 'Only what is different', '#/journeys'], ['Change the BRD', 'Only what is different', '#/brd'], ['Change the design', 'Only what is different', '#/solution'],
-    ['Plan', 'Stories for the change', '#/planning'], ['Build', 'Failing test first', '#/build'], ['Test', 'The change, and everything before it again', '#/testing'], ['Release', 'The same checklist', '#/release'], ['Close', 'All documents say what is true now', '']
-  ];
-  /* at: the step it is in. 11: all are done */
-  const CHANGES = [
-    { id: 'CR-001', name: 'Show who sent a project for approval', by: 'Meera Shah, platform admin', on: '30 Mar 2027', size: 'Small', at: 11, effect: ['1 screen: list of projects', '1 BRD item: FR-PROJECT-10', '1 story, 2 tests'], said: 'Yes. Ravi Menon, product owner, on 31 Mar 2027. Closed on 7 Apr 2027.' },
-    { id: 'CR-002', name: 'Print a project on one page', by: 'Ravi Menon, product owner', on: '31 Mar 2027', size: 'Medium', at: 3, effect: ['1 new screen: print view', '1 new BRD item, from NT-0020', '1 new function, about 2 stories'], said: 'Yes, for release 1.1. Ravi Menon, product owner, on 6 Apr 2027.' },
-    { id: 'CR-003', name: 'Suggest a pack for rules on artificial intelligence', by: 'Priya Das, data protection officer, entered by Rajesh V', on: '7 Apr 2027', size: 'Not known yet', at: 1, effect: ['Not looked at yet'], said: 'Not decided yet.' }
-  ];
   const status = c => c.at > 10 ? badge('Completed') : badge('In progress', `Step ${c.at} of 10`);
   add('/changes', sub => {
     if (!sub) return {

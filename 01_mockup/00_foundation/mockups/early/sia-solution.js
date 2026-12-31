@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const { esc, badge, toast, dialog } = Shell;
-  const { BRD, FUNCTIONS, CALLS, STORIES, sum, table, card, tiles, id, line, checks, list, chunks, small, wrong, add } = Early;
+  const { ADRS, BRD, FUNCTIONS, CALLS, STORIES, sum, table, card, tiles, id, line, checks, list, chunks, small, wrong, add } = Early;
   const APPROVED = 'Built on the BRD r0.4, approved on 4 Jan 2027.';
 
   /* ---- Architecture ---- */
@@ -48,13 +48,6 @@
   });
 
   /* ---- ADRs ---- */
-  const ADRS = [
-    { id: 'ADR-001', name: 'Use the database inside Node.js', status: 'Approved', on: '8 Jan 2027', why: 'SIA needs a database on one server. Few people will look after it.', options: [['The database inside Node.js', 'Nothing to install', 'Still young'], ['A database server', 'Known by many', 'One more program to run and to protect']], choice: 'The database inside Node.js.', then: ['One server for each application is enough.', 'If many more people come, the database is replaced in one place.'] },
-    { id: 'ADR-002', name: 'Keep the text of documents in the database', status: 'Approved', on: '8 Jan 2027', why: 'The word "Validated" is worth something only when it is certain which text it belongs to.', options: [['Text in the database, files as copies', 'A save is complete or not done', 'A changed file has no effect'], ['Text in files', 'Any program can change it', 'Text and status can differ']], choice: 'Text in the database, files as copies.', then: ['SIA writes a copy into the folder of the project.', 'A text that was written by hand is registered as a draft.'] },
-    { id: 'ADR-003', name: 'SIA and RAM exchange numbered files', status: 'Approved', on: '12 Jan 2027', why: 'SIA and RAM have to work when the other one is stopped.', options: [['Numbered files in one folder', 'No side waits for the other', 'Seconds, not at once'], ['One asks the other over the network', 'At once', 'Fails when the other is stopped']], choice: 'Numbered files in one folder.', then: ['RAM shows a publish after a few seconds.', 'The decisions of RAM come back to SIA in the same way.'] },
-    { id: 'ADR-004', name: 'One database for all projects', status: 'Approved', on: '14 Jan 2027', why: '50 projects of several customers are expected.', options: [['One database', 'Simple to run and to back up', 'Every question has to name the project'], ['One database for each project', 'Separate by nature', '50 databases to look after']], choice: 'One database. A customer who asks gets an installation of its own.', then: ['Every record belongs to exactly one project.', 'A test proves that no project sees another.'] },
-    { id: 'ADR-005', name: 'Mark a project as archived, never delete it', status: 'In review', on: '19 Jan 2027', why: 'A finished project has to leave the list, and its records have to stay.', options: [['Mark it', 'Can be brought back', 'The database grows'], ['Move it into an archive file', 'The database stays small', 'Bringing it back takes work']], choice: 'Proposed: mark it.', then: ['The title and the code stay taken.', 'How long records are kept has to be decided by the compliance owner.'] }
-  ];
   add('/adr', sub => {
     if (!sub) return {
       title: 'ADRs', intro: 'ADR means architecture decision record: one page for each big decision, with the reason.',

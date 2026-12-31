@@ -96,7 +96,7 @@
         <div class="field"><label for="ans">Whole answer</label><textarea id="ans" aria-describedby="ansh">${shown ? '## 7. Functional requirements: Set up a project\nFR-PROJECT-01 A project admin can save an idea with only a title and a code. Source: NT-0012' : ''}</textarea><span id="ansh" class="hint">Include everything, from the first line to the last.</span></div><button class="${shown ? '' : 'primary'}" id="read">Read the answer</button>`
         : '<p class="muted small" style="margin-bottom:12px">SIA sends the prompt to the suggested model. The key is read from the server and is never shown here.</p><button class="primary" id="read">Run the prompt</button>'}</section>
       ${shown ? `<section class="card"><h2>3. Check</h2><ul class="checks">${CHECK[block ? 'block' : 'pass'].map(([s, t]) => `<li>${badge(s)}<span>${esc(t)}</span></li>`).join('')}</ul></section>
-      <section class="card"><h2>4. Questions that came back</h2><div class="field"><label for="q1">How many letters may a project code have?</label><input id="q1" value="Three to six"><span class="hint">Recommended answer. Change it if it is wrong.</span></div><button id="again">Add my answers and ask again</button></section>` : ''}
+      <section class="card"><h2>4. Questions that came back</h2><div class="field"><label for="q1">May a project have a second business area?</label><input id="q1" value="Yes, at most one"><span class="hint">Recommended answer. Change it if it is wrong.</span></div><button id="again">Add my answers and ask again</button></section>` : ''}
       ${saveBar({ rev: 'r0.3', locked: st === 'Locked revision', blocked: st === 'Locked revision' ? '' : blocked })}`;
     return page;
   }
