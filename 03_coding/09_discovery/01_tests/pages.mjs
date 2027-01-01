@@ -108,6 +108,16 @@ const tests = [
       assert.match(await text('[data-back]'), /is back\. It is not saved yet: 2 new expectations\. ?Discard$/);
       assert.equal((await rows())[0][1], 'The second');
       assert.equal(await typedIn('wish'), 'The third');
+      // Also what stands in the dialog of a saved one, before "Change" was pressed.
+      await openIn('[data-change="EXP-001"]', 'Change EXP-001');
+      await type('words', 'Half a change');
+      await type('by', MEERA);
+      await reload(TITLE);
+      await openIn('[data-change="EXP-001"]', 'Change EXP-001');
+      assert.deepEqual([await typedIn('words'), await typedIn('by')], ['Half a change', MEERA]);
+      await key('Escape');
+      await noDialog();
+      assert.equal((await rows())[2][1], PHONE);
       // Leaving asks.
       await goTo(`${PROJECT}/runs`);
       await inDialog('Leave without saving?');

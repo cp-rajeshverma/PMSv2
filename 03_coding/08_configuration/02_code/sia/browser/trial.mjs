@@ -22,7 +22,7 @@ export function trialCard({ draft }, code) {
     ? 'There is no draft. Change a text first.'
     : draft.mistakes.length > 0 && 'Correct the mistakes in the draft first.';
   return html`<section class="card" data-card="trial"><h2>Try the draft</h2>
-    <p class="muted above">Makes the prompt with the saved answers of a run${code && ' of this project'} and checks the answer. Nothing is saved in that run. A call counts for ${code ? 'this' : 'its'} project.</p>${
+    <p class="muted above">Makes the prompt with what is saved in a run${code && ' of this project'} and checks the answer. Nothing is saved in that run. A call counts for ${code ? 'this' : 'its'} project.</p>${
       why ? html`<p data-no-trial>${why}</p>` : html`<div data-trial-form></div><div data-trial></div>`
     }</section>`;
 }

@@ -241,11 +241,26 @@ export function takeOver(work, { run: from, expectations, requirements }) {
   });
 }
 
+/** What was typed in the dialog of askWords before a reload, or undefined. It is one text, as for every dialog. */
+function keptWords(kept) {
+  if (!kept) return undefined;
+  const [text, raised_by] = kept.split(BETWEEN);
+  return { text, raised_by: raised_by ?? '' };
+}
+const BETWEEN = '\u0000'; // nobody can type it
+
 /**
  * The words of an expectation that can still change. Nothing is sent: they belong to the next save. Gives { text, raised_by }, or
- * undefined. name: of the entry, for the title.
+ * undefined. id: of the entry or the key of a new one. name: for the title. before: its words.
  */
-export async function askWords(name, { text, raised_by }) {
+export async function askWords(work, id, name, before) {
+  const address = location.hash;
+  const dialogName = `words ${id}`;
+  const { text, raised_by } = keptWords(work.page.typed.dialogs[dialogName]) ?? before;
+  const remember = (kept) => {
+    work.page.typed = withDialog(work.page.typed, dialogName, kept);
+    work.keep();
+  };
   let words;
   await openDialog({
     title: `Change ${name}`,
@@ -265,9 +280,15 @@ export async function askWords(name, { text, raised_by }) {
       const { text: wrong, raised_by: nobody } = problemsOf({ text: typed, raised_by: by });
       return { ...(wrong && { words: wrong }), ...(nobody && { by: nobody }) };
     },
+    start(dialog) {
+      const [wish, by] = ['words', 'by'].map((one) => dialog.querySelector(`[name="${one}"]`));
+      dialog.addEventListener('input', () => remember([wish.value, by.value].join(BETWEEN)));
+    },
     async send({ words: typed, by }) {
       words = { text: typed.replaceAll('\r\n', '\n'), raised_by: by };
     },
   });
+  // Another address: the text stays in the browser, and is there again in the same dialog.
+  if (words || location.hash === address) remember('');
   return words;
 }

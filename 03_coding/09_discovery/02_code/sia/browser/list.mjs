@@ -153,13 +153,15 @@ export function startList(view, work, { form, changed, isBusy }) {
     again: (id) => explainAgain(work, id),
     async change(id) {
       if (isTooMany('changed', id)) return;
-      const words = await askWords(id, page.typed.changed[id] ?? savedOf(id));
+      const words = await askWords(work, id, id, page.typed.changed[id] ?? savedOf(id));
       if (words && place.isConnected) edit(withChange(page.typed, savedOf(id), words), `[data-change="${id}"]`);
     },
     remove: (id) => isTooMany('removed', id) || edit(withRemoved(page.typed, savedOf(id)), `[data-keep="${id}"]`),
     keep: (id) => edit(withoutRemoved(page.typed, id), `[data-remove="${id}"]`),
     async changeNew(key) {
       const words = await askWords(
+        work,
+        key,
         'the new expectation',
         page.typed.added.find((one) => one.key === key),
       );
