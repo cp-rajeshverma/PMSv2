@@ -298,6 +298,11 @@ export function projectService({ database, now, activity, access, folders, excha
         ...{ id: row.id, code: row.code, title: row.title },
         ...{ customer: customerName(row, access) || null, archived: row.is_active === 0 },
       })),
+    /** For 08_configuration: [{ id, title, packs: ids }] of every project that has a pack now. Not archived ones. */
+    projectsWithPacks: () =>
+      [...Map.groupBy(store.packsInUse(database), ({ id }) => id)].map(([id, rows]) => ({
+        ...{ id, title: rows[0].title, packs: rows.map(({ pack }) => pack) },
+      })),
     /** For 04_user-access: the ids of the projects of an organization, also of archived ones. */
     projectsOfCustomer: (organization) => store.idsOfCustomer(database, organization),
 

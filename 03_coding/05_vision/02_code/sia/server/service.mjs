@@ -13,7 +13,7 @@ import { fiveYears } from './volumes.mjs';
 
 /**
  * projects, access, runs: the services of 01_project, 04_user-access and 02_run. library: { questionSet, template,
- * rulesFor } of 08_configuration, and usage: { countAnswer, modelChoices, requireOffered } of 06_usage. Both are built later, so
+ * rulesFor, draftOf, mayTry } of 08_configuration, and usage: { countAnswer, modelChoices, requireOffered } of 06_usage. Both are built later, so
  * the start hands them over (S01-4). isAnswerOf(person, code, call, content): of 08_configuration, whether a text is the answer
  * of this call. newMark(): 16 random characters (S02-8).
  */

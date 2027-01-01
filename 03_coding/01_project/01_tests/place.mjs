@@ -19,7 +19,7 @@ import { emptyOf, insert } from '../../04_user-access/01_tests/place.mjs';
 import { accessApi } from '../../04_user-access/02_code/sia/server/service.mjs';
 import { visionApi } from '../../05_vision/02_code/sia/server/service.mjs';
 import { usageApi } from '../../06_usage/02_code/sia/server/service.mjs';
-import { libraryService, modelApi } from '../../08_configuration/02_code/sia/server/service.mjs';
+import { libraryApi, libraryService, modelApi } from '../../08_configuration/02_code/sia/server/service.mjs';
 import { projectApi } from '../02_code/sia/server/service.mjs';
 
 const ADDRESS = 'https://sia.example.com';
@@ -69,6 +69,9 @@ export const fitsSuggestion = ajv.compile({ $ref: 'https://x/project#/components
 export const fitsOptions = ajv.compile({ $ref: 'https://x/project#/components/schemas/OptionsAnswer' });
 export const fitsList = ajv.compile({ $ref: 'https://x/project#/components/schemas/ProjectListAnswer' });
 
+/** For a second library service, as a later build brings it: the features of this one are saved already. */
+export const withFeatures = (access) => ({ ...access, declareFeatures() {} });
+
 /**
  * sender: what answers instead of a model, see 08_configuration/01_tests/models-place.mjs. Without it no key is set. pause: of modulesOf.
  * address and pages: for a test in a browser. newMark: of modulesOf. earlierLibrary: the content of an earlier library.json,
@@ -95,7 +98,8 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {}, newMark, 
   const features = access.saveFeatures();
   if (earlierLibrary) {
     const activity = activityService({ now });
-    libraryService({ database, now, activity, access, log, library: earlierLibrary }).loadFirst();
+    const ofEarlier = { database, now, activity, access: withFeatures(access), log, library: earlierLibrary };
+    libraryService(ofEarlier).loadFirst();
   }
   library.loadFirst(); // the real one, as a start does it. It changes nothing when an earlier one is loaded
   usage.loadFirst();
@@ -185,7 +189,7 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {}, newMark, 
     now,
     apis: [
       ...[accessApi(access), projectApi(projects), runApi(runs), questionApi(runs)],
-      ...[visionApi(vision), usageApi(usage), modelApi(models)],
+      ...[visionApi(vision), usageApi(usage), modelApi(models), libraryApi(library)],
     ],
   });
   t.after(() => {

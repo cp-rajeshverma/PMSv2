@@ -1,12 +1,13 @@
 export const lastImport = (database) =>
   database.get('SELECT version, content_hash FROM library_import ORDER BY version DESC LIMIT 1');
 
-/** Every item of these kinds with what it says now, in the order of the files. Prompts have much text, and few need them. */
+/** Every item of the platform with what it says now, in the order of the files. Not what has only a draft. Prompts have much text, and few need them. */
 export const currentItems = (database, kinds) =>
   database.all(
-    `SELECT i.id, i.kind, i.code, i.revision, i.sort_order, i.is_offered, r.content, r.content_hash
+    `SELECT i.id, i.kind, i.code, i.revision, i.sort_order, i.is_offered, i.file_hash, i.file_is_offered, r.content,
+       r.content_hash
      FROM library_item i JOIN library_item_revision r ON r.item_id = i.id AND r.number = i.revision
-     WHERE i.kind IN (SELECT value FROM json_each(?))
+     WHERE i.kind IN (SELECT value FROM json_each(?)) AND i.project_id IS NULL
      ORDER BY i.sort_order, i.id`,
     [JSON.stringify(kinds)],
   );
@@ -16,15 +17,19 @@ export const currentItem = (database, kind, code) =>
   database.get(
     `SELECT i.revision, r.content FROM library_item i
      JOIN library_item_revision r ON r.item_id = i.id AND r.number = i.revision
-     WHERE i.kind = ? AND i.code = ?`,
+     WHERE i.kind = ? AND i.code = ? AND i.project_id IS NULL`,
     [kind, code],
   );
+
+/** Items that were made on a page and were never in use: [{ kind, code, id }]. */
+export const unusedItems = (database) =>
+  database.all('SELECT id, kind, code FROM library_item WHERE revision = 0 AND project_id IS NULL ORDER BY id');
 
 /** What the items of one kind said in all their revisions. */
 export const allRevisions = (database, kind) =>
   database.all(
     `SELECT i.code, r.content FROM library_item_revision r JOIN library_item i ON i.id = r.item_id
-     WHERE i.kind = ? ORDER BY i.id, r.number`,
+     WHERE i.kind = ? AND i.project_id IS NULL ORDER BY i.id, r.number`,
     [kind],
   );
 
@@ -37,21 +42,24 @@ export const addImport = (transaction, { org, version, hash, at }) =>
     ).lastInsertRowid,
   );
 
-export const addItem = (transaction, { org, kind, code, order, offered, at }) =>
+/** From a file, so it remembers what the file says. */
+export const addItem = (transaction, { org, kind, code, order, offered, hash, at }) =>
   Number(
     transaction.run(
-      `INSERT INTO library_item (org_id, kind, code, sort_order, is_offered, created_at, changed_at)
-       VALUES (:org, :kind, :code, :order, :offered, :at, :at)`,
-      [{ org, kind, code, order, offered: +offered, at }],
+      `INSERT INTO library_item (
+         org_id, kind, code, sort_order, is_offered, file_hash, file_is_offered, created_at, changed_at
+       ) VALUES (:org, :kind, :code, :order, :offered, :hash, :offered, :at, :at)`,
+      [{ org, kind, code, order, offered: +offered, hash, at }],
     ).lastInsertRowid,
   );
 
-export const updateItem = (transaction, { id, revision, order, offered, at }) =>
+/** fileHash, fileOffered: what the file of this import says, also when something else counts. */
+export const updateItem = (transaction, { id, revision, order, offered, fileHash, fileOffered, at }) =>
   transaction.run(
-    `UPDATE library_item SET revision = :revision, sort_order = :order, is_offered = :offered,
-       changed_at = :at, changed_by = NULL
+    `UPDATE library_item SET revision = :revision, sort_order = :order, is_offered = :offered, file_hash = :fileHash,
+       file_is_offered = :fileOffered, version = version + 1, changed_at = :at, changed_by = NULL
      WHERE id = :id`,
-    [{ id, revision, order, offered: +offered, at }],
+    [{ id, revision, order, offered: +offered, fileHash, fileOffered: +fileOffered, at }],
   );
 
 export const addRevision = (transaction, { org, item, brought, number, content, hash, at }) =>
@@ -69,8 +77,26 @@ export const organizations = (database) =>
        SELECT 'library_item' AS name, org_id FROM library_item WHERE is_active = 1
        UNION ALL SELECT 'library_item_revision', org_id FROM library_item_revision WHERE is_active = 1
        UNION ALL SELECT 'library_import', org_id FROM library_import WHERE is_active = 1
+       UNION ALL SELECT 'library_draft', org_id FROM library_draft WHERE is_active = 1
+       UNION ALL SELECT 'library_file', org_id FROM library_file WHERE is_active = 1
      )
      SELECT name AS "table", org_id AS id, count(*) AS rows FROM used GROUP BY name, org_id ORDER BY name, org_id`,
+  );
+
+/** Ids of projects and people that the rows name. They belong to other modules: [{ table, column, id, rows }]. */
+export const idsOfOthers = (database) =>
+  database.all(
+    `WITH used AS (
+       SELECT 'library_item' AS name, 'project_id' AS part, project_id AS id FROM library_item
+       UNION ALL SELECT 'library_item', 'created_by', created_by FROM library_item
+       UNION ALL SELECT 'library_item', 'changed_by', changed_by FROM library_item
+       UNION ALL SELECT 'library_item_revision', 'created_by', created_by FROM library_item_revision
+       UNION ALL SELECT 'library_draft', 'created_by', created_by FROM library_draft
+       UNION ALL SELECT 'library_draft', 'changed_by', changed_by FROM library_draft
+       UNION ALL SELECT 'library_file', 'created_by', created_by FROM library_file
+     )
+     SELECT name AS "table", part AS "column", id, count(*) AS rows FROM used WHERE id IS NOT NULL
+     GROUP BY name, part, id ORDER BY name, part, id`,
   );
 
 /** Active rows whose id of another table exists nowhere (S04-2). */
@@ -78,8 +104,16 @@ export const lostRows = (database) =>
   database.all(
     `WITH lost AS (
        SELECT 'library_item' AS name, 'revision' AS part FROM library_item i
-         WHERE i.is_active = 1
+         WHERE i.is_active = 1 AND i.revision > 0
            AND NOT EXISTS (SELECT 1 FROM library_item_revision r WHERE r.item_id = i.id AND r.number = i.revision)
+       UNION ALL SELECT 'library_item', 'draft' FROM library_item i -- made on a page, and nothing says what it is
+         WHERE i.is_active = 1 AND i.revision = 0 AND NOT EXISTS (SELECT 1 FROM library_draft d WHERE d.item_id = i.id)
+       UNION ALL SELECT 'library_draft', 'item_id' FROM library_draft
+         WHERE is_active = 1 AND item_id NOT IN (SELECT id FROM library_item)
+       UNION ALL SELECT 'library_draft', 'begun_from' FROM library_draft
+         WHERE is_active = 1 AND begun_from NOT IN (SELECT id FROM library_item_revision)
+       UNION ALL SELECT 'library_file', 'revision_id' FROM library_file
+         WHERE is_active = 1 AND revision_id NOT IN (SELECT id FROM library_item_revision)
        UNION ALL SELECT 'library_item_revision', 'item_id' FROM library_item_revision
          WHERE is_active = 1 AND item_id NOT IN (SELECT id FROM library_item)
        UNION ALL SELECT 'library_item_revision', 'import_id' FROM library_item_revision

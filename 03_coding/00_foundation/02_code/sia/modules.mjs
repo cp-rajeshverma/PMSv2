@@ -42,7 +42,16 @@ export function modulesOf({
     projectsOfCustomer: (organization) => projects.projectsOfCustomer(organization),
     mayOpenSetup: (person) => projects.mayOpenSetup(person),
   });
-  const library = libraryService({ database, now, activity, access, log });
+  // The library asks which projects have a pack, and lets a stage make a prompt with a draft.
+  const library = libraryService({
+    ...{ database, now, activity, access, log },
+    projects: {
+      findProject: (code) => projects.findProject(code),
+      projectWithId: (id) => projects.projectWithId(id),
+      projectsWithPacks: () => projects.projectsWithPacks(),
+    },
+    stages: () => [vision.prompts],
+  });
   projects = projectService({
     ...{ database, now, activity, access, folders, exchange, jobs },
     library: library.current,
@@ -58,7 +67,10 @@ export function modulesOf({
   const vision = visionService({
     ...{ database, now, activity, access, projects, runs, newMark },
     usage: { countAnswer, modelChoices, requireOffered },
-    library: { questionSet: library.questionSet, template: library.template, rulesFor: library.rulesFor },
+    library: {
+      ...{ questionSet: library.questionSet, template: library.template, rulesFor: library.rulesFor },
+      ...{ draftOf: library.draftOf, mayTry: library.mayTry },
+    },
     isAnswerOf: (...given) => models.isAnswerOf(...given),
   });
   models = modelService({

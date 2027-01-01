@@ -604,7 +604,7 @@ components:
         data:
           type: object
           additionalProperties: false
-          required: [id, version, revision, only_project, offered, confirmed, content, saved, file, projects, revisions, draft]
+          required: [id, version, revision, only_project, offered, confirmed, content, saved, file, projects, revisions, choices, draft]
           properties:
             id: { $ref: '#/components/schemas/Id' }
             version: { $ref: '#/components/schemas/Version' }
@@ -617,8 +617,10 @@ components:
             file: { anyOf: [{ $ref: '#/components/schemas/File' }, { type: 'null' }] }
             projects: { type: array, items: { type: string }, description: 'Titles, of those that this person may see' }
             revisions: { type: array, items: { type: object, additionalProperties: false, required: [revision, saved, has_file], properties: { revision: { $ref: '#/components/schemas/RevisionText' }, saved: { $ref: '#/components/schemas/Saved' }, has_file: { type: boolean } } } }
+            choices: { type: object, additionalProperties: false, required: [domains, data_types, regions], properties: { domains: { $ref: '#/components/schemas/Choices' }, data_types: { $ref: '#/components/schemas/Choices' }, regions: { $ref: '#/components/schemas/Choices' } }, description: 'What can suggest a pack, with the names that people read' }
             draft: { anyOf: [{ $ref: '#/components/schemas/PackDraft' }, { type: 'null' }], description: 'Null: there is none, or this person may not change the pack' }
         can: { $ref: '#/components/schemas/CanChange' }
+    Choices: { type: array, items: { type: object, additionalProperties: false, required: [id, name], properties: { id: { $ref: '#/components/schemas/Id' }, name: { type: string } } } }
     PackDraft:
       type: object
       additionalProperties: false
@@ -702,6 +704,6 @@ components:
     SaveTemplateDraft: { type: object, additionalProperties: false, required: [seen, begun_from, content], properties: { seen: { $ref: '#/components/schemas/SeenDraft' }, begun_from: { $ref: '#/components/schemas/BegunFrom' }, content: { $ref: '#/components/schemas/TemplateContent' } } }
     PlaceOfTrial: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' }
     Try: { type: object, additionalProperties: false, required: [version, project, run, prompt], properties: { version: { $ref: '#/components/schemas/Version', description: Of the draft }, project: { $ref: '#/components/schemas/PlaceOfTrial' }, run: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/RunCode' }, prompt: { type: string, pattern: '^([A-Z]|missing)$' } } }
-    TrialAnswer: { type: object, additionalProperties: false, required: [data], properties: { data: { type: object, additionalProperties: false, required: [prompt, text, characters, made_from], properties: { prompt: { type: string, description: 'For startCall: vision/B-trial, for an own template vision/B-own-trial' }, text: { type: string }, characters: { type: integer, minimum: 1 }, made_from: { type: object } } } } }
+    TrialAnswer: { type: object, additionalProperties: false, required: [data], properties: { data: { type: object, additionalProperties: false, required: [prompt, text, characters, made_from], properties: { prompt: { type: string, description: 'For startCall: vision/B-trial, for an own template vision/B-own-trial' }, text: { type: string }, characters: { type: integer, minimum: 1 }, made_from: { type: object, description: 'As the stage gives it, with the version of the draft. It goes back with the answer' } } } } }
     CheckTrial: { type: object, additionalProperties: false, required: [version, project, run, prompt, content, made_from], properties: { version: { $ref: '#/components/schemas/Version' }, project: { $ref: '#/components/schemas/PlaceOfTrial' }, run: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/RunCode' }, prompt: { type: string, pattern: '^([A-Z]|missing)$' }, content: { type: string, minLength: 1, maxLength: 200000, x-text: 'Paste the answer first.' }, made_from: { type: object } } }
     CheckedAnswer: { type: object, additionalProperties: false, required: [data], properties: { data: { type: object, additionalProperties: false, required: [checks, tried], properties: { checks: { type: array, items: { type: object, additionalProperties: false, required: [result, text], properties: { result: { enum: [blocking, warning, passed] }, text: { type: string } } } }, tried: { type: boolean, description: The answer could be read } } } } }

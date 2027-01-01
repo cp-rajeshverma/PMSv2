@@ -95,12 +95,12 @@ function oldDates(delivered, packs) {
 /**
  * What an import changes: { added, changed, withdrawn, offeredAgain } as lists of { item, before }, unchanged as a
  * number, and reordered: the kinds with another order. An item can be changed and withdrawn at once.
- * earlier: undefined when nothing is loaded.
+ * earlier: undefined when nothing is loaded. moved: keys of items that get a new revision together with others.
  */
-export function changesBetween(earlier, delivered) {
+export function changesBetween(earlier, delivered, moved = new Set()) {
   const pairs = [...delivered.items.values()].map((item) => ({ item, before: earlier?.items.get(keyOf(item)) }));
   const known = pairs.filter(({ before }) => before);
-  const changed = known.filter(({ item, before }) => item.hash !== before.hash);
+  const changed = known.filter(({ item, before }) => item.hash !== before.hash || moved.has(keyOf(item)));
   const withdrawn = known.filter(({ item, before }) => before.offered && !item.offered);
   const offeredAgain = known.filter(({ item, before }) => !before.offered && item.offered);
   return {

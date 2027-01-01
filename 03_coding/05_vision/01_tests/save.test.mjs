@@ -1,7 +1,7 @@
 // Saving the answers and volumes of a run, through the API: revisions, repeats, conflicts, cleaning, and what is refused.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { PEOPLE } from '../../01_project/01_tests/place.mjs';
+import { PEOPLE, withFeatures } from '../../01_project/01_tests/place.mjs';
 import { activityService } from '../../03_activity-log/02_code/sia/server/service.mjs';
 import deliveredLibrary from '../../08_configuration/02_code/sia/server/library.json' with { type: 'json' };
 import { libraryService } from '../../08_configuration/02_code/sia/server/service.mjs';
@@ -408,7 +408,7 @@ function importNext({ database, now, access }, edit) {
   library.version += 1;
   edit(library.question_sets[0].steps);
   const activity = activityService({ now });
-  const service = libraryService({ database, now, activity, access, library });
+  const service = libraryService({ database, now, activity, access: withFeatures(access), library });
   service.importLibrary({ reason: 'Decided' });
   return (more) => {
     library.version += 1;

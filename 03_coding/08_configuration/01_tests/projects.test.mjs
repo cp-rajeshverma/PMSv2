@@ -1,7 +1,7 @@
 // What a new version of the library means for projects: they keep their choice, and use the current text.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { PEOPLE, refusal, siaOf } from '../../01_project/01_tests/place.mjs';
+import { PEOPLE, refusal, siaOf, withFeatures } from '../../01_project/01_tests/place.mjs';
 import { activityService } from '../../03_activity-log/02_code/sia/server/service.mjs';
 import deliveredLibrary from '../02_code/sia/server/library.json' with { type: 'json' };
 import { libraryService } from '../02_code/sia/server/service.mjs';
@@ -32,7 +32,9 @@ async function projectOf(t) {
     library.version += 1;
     edit(library);
     const activity = activityService({ now });
-    return libraryService({ database, now, activity, access, library }).importLibrary({ reason: 'Decided' });
+    return libraryService({ database, now, activity, access: withFeatures(access), library }).importLibrary({
+      reason: 'Decided',
+    });
   };
   const meera = person(PEOPLE.meera, 'Platform admin');
   const options = async () => (await projects.getProjectOptions()).data;

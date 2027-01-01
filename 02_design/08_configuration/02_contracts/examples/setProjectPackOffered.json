@@ -48,6 +48,74 @@
         "has_file": false
       }
     ],
+    "choices": {
+      "domains": [
+        {
+          "id": "healthcare",
+          "name": "Healthcare"
+        },
+        {
+          "id": "education",
+          "name": "Education"
+        },
+        {
+          "id": "retail",
+          "name": "Retail and e-commerce"
+        }
+      ],
+      "data_types": [
+        {
+          "id": "personal",
+          "name": "Personal data of people"
+        },
+        {
+          "id": "health",
+          "name": "Health data"
+        },
+        {
+          "id": "cards",
+          "name": "Payment card data"
+        },
+        {
+          "id": "children",
+          "name": "Data of children"
+        },
+        {
+          "id": "financial",
+          "name": "Financial records or transactions"
+        }
+      ],
+      "regions": [
+        {
+          "id": "in",
+          "name": "India"
+        },
+        {
+          "id": "eu",
+          "name": "European Union and EEA"
+        },
+        {
+          "id": "uk",
+          "name": "United Kingdom"
+        },
+        {
+          "id": "us",
+          "name": "United States"
+        },
+        {
+          "id": "me",
+          "name": "Middle East"
+        },
+        {
+          "id": "apac",
+          "name": "Other Asia-Pacific"
+        },
+        {
+          "id": "other",
+          "name": "Other regions"
+        }
+      ]
+    },
     "draft": null
   },
   "can": {
