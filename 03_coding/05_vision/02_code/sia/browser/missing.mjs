@@ -16,10 +16,11 @@ import {
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
 import { textOf } from '../../../../00_foundation/02_code/packages/browser/unsaved.mjs';
 import { listOf } from '../../../../00_foundation/02_code/packages/browser/words.mjs';
+import { problemOfAdded } from '../../../../02_run/02_code/sia/browser/later.mjs';
 import { notFound } from '../../../../02_run/02_code/sia/browser/pages.mjs';
 import { sectionOf } from './answered-later.mjs';
 import { hasGone, placeOfPart, unsavedParts } from './canvas.mjs';
-import { addAnswers, afterFailure, newSending, problemOfAdded } from './later-answers.mjs';
+import { addAnswers, afterFailure, newSending } from './later-answers.mjs';
 import { backToCanvas, chunkAddress, crumbsBehindCanvas, noticesOf, questionAddress, readVision } from './places.mjs';
 import { answerTo, readPromptOf, saveFirst, typedAnswers } from './saved-answers.mjs';
 

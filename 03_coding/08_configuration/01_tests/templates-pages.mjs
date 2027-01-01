@@ -12,6 +12,24 @@ let browser;
 let pages;
 const site = (t, given) => siteOf(t, { browser, pages, part: VISION_TEMPLATE, title: VISION_TITLE, ...given });
 const instructionsOf = (content, code) => content.chunks.find((one) => one.code === code);
+/** The plan of a run with one confirmed requirement. */
+const PLAN = `## 1. Journeys
+
+| Id | Journey | Who | Requirements | Screens |
+| --- | --- | --- | --- | --- |
+| UJ-01 | Ask for something | PER-01 | NT-0001 | SCR-01 |
+
+## 2. Screens
+
+| Id | Screen | What it is for |
+| --- | --- | --- |
+| SCR-01 | One request | Ask for something |
+
+## 3. Requirements without a journey
+
+| Requirement | Why |
+| --- | --- |
+`;
 /** A draft without a mistake. */
 const drafted = (content) => {
   instructionsOf(content, 'B').instructions = 'Give each goal an id, and be brief.';
@@ -449,6 +467,64 @@ const tests = [
       await confirm();
       await until("document.querySelector('.head .mono').textContent === 'r0.2'");
       assert.equal(await text('#why'), 'Nothing has changed.');
+      assert.deepEqual(problems, []);
+    },
+  ],
+  [
+    'RULE-CFG-50, DIS-07: the template of the journeys is tried with the plan or with one journey of the chosen run, and a run without a plan says so',
+    async (t) => {
+      const place = await site(t, {
+        part: `${TEMPLATES}/journeys`,
+        title: 'Template: Journeys and screens',
+        async before({ answerOcp, expectInOcp, agreeInOcp, savedDraft }) {
+          await answerOcp();
+          await expectInOcp();
+          await agreeInOcp();
+          await savedDraft('/templates/journeys', (content) => {
+            instructionsOf(content, 'PLAN').instructions += ' Tried for the plan.';
+            instructionsOf(content, 'JOURNEY').instructions += ' Tried for a journey.';
+          });
+        },
+      });
+      const { texts, text, has, select, until, choose, read, type, wrongAt, lookAt, call } = place;
+      const { planInOcp, isFocused, problems } = place;
+      const promptText = () => read("document.querySelector('#trial-text').value");
+      const isMade = () => until("document.querySelector('[data-trial] h3') === document.activeElement");
+      await makePrompt(place, 'PLAN');
+      assert.deepEqual(await texts('#trial-prompt option'), [
+        'Choose a prompt',
+        'Chunk PLAN, Journeys and screens',
+        'One journey',
+      ]);
+      assert.match(await promptText(), /Tried for the plan\..*A wish of OCP\./s);
+      assert.equal(await has('#trial-journey'), false);
+      await select('trial-prompt', 'JOURNEY');
+      await until("document.querySelector('#trial-journey') !== null");
+      await isFocused('#trial-prompt');
+      assert.match(await text('#trial-journey-hint'), /^This run has no plan with a journey yet\./);
+      await choose('Make the prompt');
+      await until("document.querySelector('#trial-journey-hint').className === 'fail'");
+      assert.equal((await wrongAt('trial-journey'))[1], 'Choose one.');
+
+      await planInOcp(PLAN);
+      await select('trial-run', '');
+      await until("document.querySelector('#trial-journey-hint').textContent === 'First choose a run.'");
+      await select('trial-run', 'RUN-001');
+      await until("document.querySelectorAll('#trial-journey option').length === 2");
+      assert.deepEqual(await texts('#trial-journey option'), ['Choose a journey', 'UJ-01, Ask for something']);
+      await select('trial-journey', 'UJ-01');
+      await lookAt('trying one journey');
+      await choose('Make the prompt');
+      await isMade();
+      assert.match(await promptText(), /Tried for a journey\./);
+      assert.match(await promptText(), /UJ-01/);
+      await type('pasted', 'Half an answer');
+      await choose('Check the answer');
+      await isChecked(place);
+      assert.match((await texts('[data-checked] li'))[0], /Blocking/);
+      // Nothing is saved in the run.
+      const { data } = await call('GET', '/projects/OCP/runs/RUN-001/journeys/UJ-01');
+      assert.deepEqual([data.text, data.status], [null, 'not_started']);
       assert.deepEqual(problems, []);
     },
   ],

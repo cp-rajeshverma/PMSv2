@@ -17,7 +17,7 @@ import {
   withMine,
   withSent,
   withText,
-} from '../02_code/sia/browser/drafted.mjs';
+} from '../../02_run/02_code/sia/browser/drafted.mjs';
 
 const marks = (answers) => ({ answers, inputs: {}, template: 'r0.1', configuration: { profile: '0'.repeat(64) } });
 const SEEN = { revision: 'r0.1', version: 3 };

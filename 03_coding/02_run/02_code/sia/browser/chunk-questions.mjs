@@ -1,9 +1,9 @@
-// The questions that came back with a chunk. Each has one of three ends, so no answer gets lost (RULE-VIS-12).
+// The questions that came back with a chunk. Each has one of three ends, so no answer gets
+// lost. The same in every stage, see chunk-page.mjs.
 import { field, noticePlace, startForm } from '../../../../00_foundation/02_code/packages/browser/form.mjs';
 import { html } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
 import { say } from '../../../../00_foundation/02_code/packages/browser/message.mjs';
-import { afterAdding, problemOfOpen } from './drafted.mjs';
-import { addAnswers, afterFailure, newSending, problemOfAdded } from './later-answers.mjs';
+import { afterAdding, problemOfAdded, problemOfOpen } from './drafted.mjs';
 
 const ENDS = {
   use: 'Use this answer',
@@ -31,9 +31,9 @@ const questionOf = ({ section, question, why, answer, what }, index) =>
       html`<label class="pick"><input type="radio" name="end-${index}" value="${name}"${name === what && html` checked`}><span>${words}</span></label>`,
   )}</fieldset>`;
 
-/** work: see chunk.mjs. */
+/** work: see chunk-page.mjs. */
 export function startQuestions(work) {
-  const { view, state, keep, isShown, reload } = work;
+  const { view, of, state, keep, isShown, reload } = work;
   const card = view.querySelector('[data-card=questions]');
   if (!card) return;
   card.oninput = ({ target }) => {
@@ -69,13 +69,13 @@ export function startQuestions(work) {
       const answers = chosen();
       if (answers.length === 0) throw new Error('Choose "Use this answer" for a question first.');
       if (answers.length > MOST) throw new Error(`Add up to ${MOST} answers at once. Keep the others open meanwhile.`);
-      await addAnswers(work, answers, isShown);
+      await of.addAnswers(work, answers, isShown);
       say(`${answers.length} ${answers.length === 1 ? 'answer' : 'answers'} added. The prompt is new.`);
       await work.forgetCall(); // the next prompt has the answers, so this one is over
       // The added answer can mark this chunk, so everything is asked for again. A typed text stays on the page.
-      if (isShown()) reload(undefined, { ...afterAdding(state), ...newSending() });
+      if (isShown()) reload(undefined, { ...afterAdding(state), ...of.newSending() });
     },
-    failed: (error) => afterFailure(card, error, work),
+    failed: (error) => of.failedToAdd(card, error, work),
   });
   card.onchange = ({ target }) => {
     const index = target.name.split('-')[1];

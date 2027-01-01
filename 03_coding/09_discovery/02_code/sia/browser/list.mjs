@@ -4,6 +4,7 @@ import { html, show } from '../../../../00_foundation/02_code/packages/browser/h
 import { say } from '../../../../00_foundation/02_code/packages/browser/message.mjs';
 import { badge } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { answerQuestion, askWords, explainAgain } from './dialogs.mjs';
+import { packsAddress } from './places.mjs';
 import {
   isFull,
   MOST,
@@ -15,7 +16,7 @@ import {
   withoutRemoved,
   withRemoved,
 } from './typed.mjs';
-import { becameText, isWaiting, openQuestion, STATUS } from './words.mjs';
+import { becameText, isInPack, isWaiting, openQuestion, STATUS } from './words.mjs';
 
 const ON_A_PAGE = 50;
 const ALL = 'all';
@@ -76,7 +77,7 @@ const newRow = (
     html`${button('change-new', key, 'Change', 'the new one')}${button('drop-new', key, 'Remove', 'the new one')}`
   }</td></tr>`;
 
-function rowOf(entry, { typed, isFixed }) {
+function rowOf(entry, { typed, isFixed, code, run }) {
   const { id, status, requirements, can } = entry;
   const isRemoved = id in typed.removed;
   const words = typed.changed[id] ?? entry;
@@ -86,10 +87,7 @@ function rowOf(entry, { typed, isFixed }) {
   }${notesOf(entry)}</td><td>${words.raised_by}</td><td>${
     requirements.length === 0
       ? html`<span class="muted">Nothing yet</span>`
-      : requirements.map(
-          (link) =>
-            html`<div>${link.waits ? button('card', id, becameText(link), 'on its card') : becameText(link)}</div>`,
-        )
+      : requirements.map((link) => html`<div>${becamePart(link, id, packsAddress(code, run))}</div>`)
   }</td><td class="oneline">${badge(...STATUS[status])}</td><td class="act">${
     !isFixed &&
     (isRemoved
@@ -98,6 +96,12 @@ function rowOf(entry, { typed, isFixed }) {
           can.change.ok && html`${button('change', id, 'Change')}${button('remove', id, 'Remove')}`
         }${!open && can.explain.ok && !isWaiting(entry) && button('again', id, 'Explain it again')}`)
   }</td></tr>`;
+}
+/** To its card while it waits, and to the packs once it counts. */
+function becamePart(link, id, packs) {
+  const words = becameText(link);
+  if (link.waits) return button('card', id, words, 'on its card');
+  return isInPack(link) ? html`<a href="${packs}">${words}</a>` : words;
 }
 /** What was said about it since, and why something of it was declined. */
 const notesOf = ({ answers, requirements }) =>

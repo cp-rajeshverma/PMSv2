@@ -86,6 +86,26 @@ export async function siteOf(t, { before = () => {}, id = PEOPLE.meera, ...given
       const added = [{ text: 'A wish of OCP', raised_by: 'Meera Shah' }];
       await call('POST', `${path}/expectations`, { as: 'update', seen: null, added, changed: [], removed: [] });
     };
+    /** The expectation is confirmed as NT-0001, so journeys can be planned. After expectInOcp. */
+    const agreeInOcp = async () => {
+      const path = '/projects/OCP/runs/RUN-001/expectations';
+      const requirement = { action: 'new', kind: 'business', text: 'A wish of OCP.', belongs_to: 'FEAT-01' };
+      const items = [{ expectation: 'EXP-001', understood: 'A wish.', requirements: [requirement] }];
+      const { made_from } = (await call('GET', `${path}/prompt`)).data;
+      const content = `=== SIA ITEMS ===\n${JSON.stringify(items)}\n=== SIA QUESTIONS ===\n[]\n=== SIA END ===`;
+      const [entry] = (await call('POST', `${path}/translation`, { content, made_from })).data.expectations;
+      const requirements = entry.requirements.map((link) => ({
+        ...{ id: link.requirement.id, version: link.requirement.version },
+      }));
+      await call('POST', `${path}/EXP-001/confirm`, { version: entry.version, requirements, on_behalf_of: '' });
+    };
+    /** Saves the plan of the journeys of this run. */
+    const planInOcp = async (text) => {
+      const path = '/projects/OCP/runs/RUN-001/journeys/PLAN';
+      const { made_from } = (await call('GET', `${path}/prompt`)).data;
+      const { seen } = (await call('GET', path)).data;
+      await call('PUT', path, { as: 'update', seen, text, made_from, open_questions: [] });
+    };
     /** What belongs to SDC: a pack in use with one rule, and its own template in use, changed by edit(content). */
     const ownPack = async (id, more = {}) => {
       await call('POST', '/projects/SDC/packs', { id, short_name: 'House rules' });
@@ -116,6 +136,8 @@ export async function siteOf(t, { before = () => {}, id = PEOPLE.meera, ...given
       importNext,
       answerOcp,
       expectInOcp,
+      agreeInOcp,
+      planInOcp,
       ...own,
     };
   };

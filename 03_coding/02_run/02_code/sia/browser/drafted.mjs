@@ -1,4 +1,4 @@
-// What a person does with one chunk of the draft, as plain values: the text that is not saved, the questions that came
+// What a person does with one chunk of a document, in every stage, as plain values: the text that is not saved, the questions that came
 // back, and what is sent. Nothing here knows the page. The server decides everything, and checks it again (AD-3).
 //
 // state: {
@@ -10,13 +10,14 @@
 //   draft: { text, made_from, seen, base }                   the text that is not saved, or undefined. seen, base: revision
 //                                                            and version, and the text that was saved when the person began
 //   sent: { text, seen, open }           a save without an answer. open: the questions that went with it
-//   key, isSent, version                 see later-answers.mjs
+//   key, isSent, version                 of sending answers, see the stage
 // }
-// chunk: the data of readVisionChunk.
+// chunk: the data of readVisionChunk or readJourneyChunk.
 import { lookOfText } from '../../../../00_foundation/02_code/packages/browser/looks.mjs';
 
 const LONGEST_TEXT = 60_000; // as in the contract
 const LONGEST_OPEN = 1000;
+const LONGEST_ADDED = 2000;
 const MOST_OPEN = 4;
 const NEEDS = 'needs_regeneration';
 
@@ -156,7 +157,7 @@ export function whyNotYet(state, chunk) {
 }
 const openOf = ({ questions }) => questions.filter(({ what }) => what === 'open');
 
-/** What saveVisionChunk gets. as: update or revision. */
+/** What saveVisionChunk and saveJourneyChunk get. as: update or revision. */
 export const bodyOf = (state, chunk, as) => ({
   ...{ as, seen: chunk.seen },
   ...textToSave(state, chunk),
@@ -174,3 +175,6 @@ export const problemOfText = (text) => {
 };
 export const problemOfOpen = (answer) =>
   [...answer].length > LONGEST_OPEN ? 'Write an answer of up to 1,000 characters.' : undefined;
+/** Of an answer that the next prompt gets. */
+export const problemOfAdded = (answer) =>
+  [...answer].length > LONGEST_ADDED ? 'Write an answer of up to 2,000 characters.' : undefined;

@@ -49,6 +49,33 @@ export function merged({ base, mine, now }) {
   return fromParts(parts.filter(({ key }) => known.has(key)));
 }
 
+/* ---- Trying a draft ---- */
+const JOURNEY = 'journey'; // a chunk that stands for every journey of a run
+/** What can be tried, [{ id, name }]. data: of readTemplate. A template without chunks has one prompt, for what comes next. */
+export const promptsOf = ({ sections, draft }) =>
+  sections.length === 0
+    ? [{ id: 'next', name: 'What is translated next' }]
+    : [
+        ...sections.map(({ chunk, title, for_each: each }) => ({
+          id: chunk,
+          name: each === JOURNEY ? title : `Chunk ${chunk}, ${title}`,
+        })),
+        ...(draft.content.missing === null ? [] : [{ id: 'missing', name: 'What is missing' }]),
+      ];
+/** Whether this prompt is made for one journey of the run, so that the person has to choose one (RULE-CFG-50). */
+export const needsJourney = ({ sections }, prompt) =>
+  sections.some(({ chunk, for_each: each }) => chunk === prompt && each === JOURNEY);
+/** answer: of readJourneys. { list: [{ id, name }], hint: what a person has to know, or undefined }. */
+export function journeysToTry({ data: { journeys } }) {
+  return {
+    list: journeys.map(({ id, name }) => ({ id, name: `${id}, ${name}` })),
+    hint:
+      journeys.length === 0
+        ? 'This run has no plan with a journey yet. Save a plan in it first, or try the prompt of the plan.'
+        : undefined,
+  };
+}
+
 /** The first words of a text, for a table. */
 export const shortText = (text, most = 90) => {
   const letters = [...text.replace(/\s+/g, ' ').trim()];

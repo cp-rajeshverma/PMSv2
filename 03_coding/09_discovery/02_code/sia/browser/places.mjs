@@ -6,6 +6,12 @@ import { crumbsBehind, noticesAbove, runAddress, runsAddress } from '../../../..
 export const TITLE = 'Expectations';
 export const expectationsAddress = (code, run) => `${runAddress(code, run)}/expectations`;
 export const translateAddress = (code, run) => `${expectationsAddress(code, run)}/translate`;
+export const PACKS = 'Requirement packs';
+export const packsAddress = (code, run) => `${expectationsAddress(code, run)}/packs`;
+export const JOURNEYS = 'Journeys and screens';
+export const journeysAddress = (code, run) => `${runAddress(code, run)}/journeys`;
+/** chunk: PLAN or the id of a journey. */
+export const journeyAddress = (code, run, chunk) => `${journeysAddress(code, run)}/${chunk}`;
 /** Of 05_vision: its chunks, and what they say about users and features. */
 export const visionAddress = (code, run) => `${runAddress(code, run)}/vision`;
 
