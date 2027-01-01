@@ -67,7 +67,7 @@ export function readPlan(text) {
   };
   return {
     journeys: read.journeys.map(([id, name, who, requirements, screens]) => ({
-      ...{ id, name, who: firstId(who), written: who },
+      ...{ id, name, who: firstId(who), people: idsIn(who).ids.length },
       requirements: listIn(requirements, id, 'requirement'),
       screens: listIn(screens, id, 'screen'),
     })),
@@ -93,15 +93,33 @@ export function rolesOf(plan, journey) {
 }
 
 const SCREEN_HEADING = /^(SCR-\d+)(?![\p{L}\p{N}])[\s:–—-]*(.*)$/u;
-const NAMED = /^\s*\*{0,2}(Fields|Actions|States)\s*:?\s*\*{0,2}\s*:?\s*(.*)$/i;
+const LABEL = /^(Fields|Actions|States)$/i;
+/**
+ * The label that a line of a screen begins with: { name: fields, actions or states, rest }, or undefined. "**States:** loading", "States:
+ * loading" and "#### States" are one. "States how many days are left." is a sentence.
+ */
+function labelOf(line) {
+  const text = line.trim().replace(/^#{4,6}\s+/, '');
+  const [, bold, behind] = /^\*\*([^*]+?)\s*:?\s*\*\*\s*:?(.*)$/.exec(text) ?? [];
+  const [name, rest = ''] = bold ? [bold, behind] : (/^([^:]*?)\s*(?::(.*))?$/.exec(text)?.slice(1) ?? ['']);
+  return LABEL.test(name) ? { name: name.toLowerCase(), rest: rest.trim() } : undefined;
+}
+const IS_ROW = /^\s*\|/;
+const IS_HEADING = /^\s*#/;
 
 /** What section 4 says about one screen: { id, name, isAddition, purpose, fields, actions, states, problems }. */
 function screenIn(parts, heading) {
   const [, id, name] = SCREEN_HEADING.exec(heading.name) ?? [undefined, short(heading.name), ''];
   const lines = linesUnder(parts, heading);
   const problems = [];
-  const first = lines.findIndex((line) => NAMED.test(line) || /^\s*\|/.test(line));
-  const purpose = cleanLine(lines.slice(0, first < 0 ? undefined : first).join(' '));
+  /** The words from here to the next label, table or heading. */
+  const wordsFrom = (from) => {
+    const end = lines.findIndex(
+      (line, at) => at >= from && (labelOf(line) || IS_ROW.test(line) || IS_HEADING.test(line)),
+    );
+    return lines.slice(from, end < 0 ? undefined : end).join(' ');
+  };
+  const purpose = cleanLine(wordsFrom(0));
   const tables = tablesIn(lines);
   const rowsIn = (columns, what) => {
     const found = tables.filter((table) => hasColumns(table, columns));
@@ -114,14 +132,20 @@ function screenIn(parts, heading) {
       );
     return rows.filter((row) => row.length === columns.length).map((row) => row.map(cleanLine));
   };
+  const isInTable = (index) => tables.some(({ start, rows }) => index >= start && index < start + 2 + rows.length);
+  const apart = lines.find((line, index) => IS_ROW.test(line) && !isInTable(index));
+  if (apart !== undefined)
+    problems.push(
+      `${id} has a row apart from its table (${short(cleanLine(apart))}). Put all rows into one table, without an empty line between them.`,
+    );
   const fields = rowsIn(FIELDS, 'fields');
   const actions = rowsIn(ACTIONS, 'actions');
   if (tables.some((table) => !hasColumns(table, FIELDS) && !hasColumns(table, ACTIONS)))
     problems.push(
       `A table of ${id} has other columns. Fields need ${FIELDS.join(', ')}, and actions ${ACTIONS.join(', ')}.`,
     );
-  const at = lines.findIndex((line) => NAMED.exec(line)?.[1].toLowerCase() === 'states');
-  const states = at < 0 ? '' : cleanLine([NAMED.exec(lines[at])[2], ...lines.slice(at + 1)].join(' '));
+  const at = lines.findIndex((line) => labelOf(line)?.name === 'states');
+  const states = at < 0 ? '' : cleanLine(`${labelOf(lines[at]).rest} ${wordsFrom(at + 1)}`);
   return {
     ...{ id, name, isAddition: keyOf(name) === keyOf(ADDITION), purpose, states, problems },
     fields: fields.map(([field, control, needed, comes_from]) => ({ field, control, needed, comes_from })),

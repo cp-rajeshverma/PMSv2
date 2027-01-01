@@ -82,18 +82,20 @@ const questionsText = (questions) =>
     .join('\n\n') || NONE;
 
 /**
- * As "inputs" in the contract. parts: { plan: readPlan of the saved one, planText: or null, journey: its row there, or undefined for the
+ * As "inputs" in the contract. The saved plan is no input of its own next prompt: saving it would make it look outdated at once, and who
+ * was faster is seen by its version. parts: { plan: readPlan of the saved one, planText: or null, journey: its row there, or undefined for the
  * plan, requirements: rows that this part gets, vision: of vision.mjs, answers, readOf: see screenMark }.
  */
 export function inputsOfPart(parts) {
-  const { plan, planText, journey, requirements, vision, answers } = parts;
-  const others = otherScreensText(parts);
+  const { plan, journey, requirements, vision, answers, readOf } = parts;
+  // Only what is said about them. Their names, and which journey says it, are of the plan and belong to its mark.
+  const saidOf = (id) => ({ ...screenOf(plan, id, readOf).summary, journey: undefined });
+  const others = journey ? rolesOf(plan, journey).adds.map((id) => [id, saidOf(id)]) : [];
   return Object.fromEntries([
     ...inputsOfRequirements(requirements),
     ['users', markOfNames(vision.users)],
     ...(journey ? [['plan', planMark(plan, journey.id)]] : [['features', markOfNames(vision.features)]]),
-    ...(!journey && planText !== null ? [['plan', hashOf(planText)]] : []),
-    ...(others === NONE ? [] : [['summary', hashOf(others)]]),
+    ...(others.length === 0 ? [] : [['summary', hashOf(JSON.stringify(others.sort(byId)))]]),
     ...(answers.length > 0 ? [['answers', hashOf(JSON.stringify(answers))]] : []),
   ]);
 }
@@ -120,10 +122,10 @@ const isRequirement = (id) => /^(?:NT|T)-/.test(id);
  * What changed since a prompt was made and is only a warning, because the design marks the text with "Needs regeneration" for it
  * (RULE-DIS-41 to 43), in words that begin a sentence. ids: of changedIn.
  */
-export const warningsOfChange = (ids, isPlan) =>
+export const warningsOfChange = (ids) =>
   [
     ids.some(isRequirement) && 'The confirmed requirements',
     ids.includes('users') && 'The users of the vision',
     ids.includes('features') && 'The features of the vision',
-    ids.includes('plan') && (isPlan ? 'The saved plan' : 'The plan of this journey'),
+    ids.includes('plan') && 'The plan of this journey',
   ].filter(Boolean);

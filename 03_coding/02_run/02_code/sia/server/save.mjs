@@ -339,6 +339,17 @@ export function saving({ database, now, activity, access, projects, files }) {
     },
 
     /**
+     * Ends the change when this person made exactly this save before, as the last one, and only the answer was lost (S03-4). For a stage
+     * that checks a text against something that can change meanwhile: first it asks this. given: as for saveChunk.
+     */
+    endRepeat(transaction, person, code, { run: shown, document, chunk, text, as, seen, built_with }) {
+      const { id } = requireActive(code, shown);
+      const row = documentStore.findChunk(transaction, { run: id, document, chunk });
+      const save = { text: readText(text), as, seen, builtWith: readMarks(code, built_with) };
+      if (row && isLastSave(row, save, person)) throw new SavedAlready(stateOf(row));
+    },
+
+    /**
      * Saves the text of one chunk, inside "change", and gives its new state as readChunk does. person: { id, name, role:
      * the one that allows it, which the stage has looked up in the same change }. given: { run: the one that the page
      * shows, document, chunk: codes, text, as: update or revision, seen: { revision, version } or null when there was no

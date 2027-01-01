@@ -110,10 +110,24 @@ test('RULE-DIS-13: after a change of the pasted answer nothing can be saved unti
 
 test('RULE-DIS-05: a new prompt keeps the text, and the next answer belongs to it', () => {
   const draft = { text: 'Mine', base: '', seen: null, made_from: {} };
-  const open = [{ question: 'Who?', what: 'open' }];
-  const state = { copied: { inputs: {} }, pasted: '', draft, questions: open, checks: [], isBlocked: true, version: 2 };
+  // Typed answers were not sent yet, whatever was decided about them.
+  const open = [
+    { question: 'Who?', what: 'open' },
+    { question: 'When?', what: 'use', answer: 'A long answer' },
+  ];
+  const state = {
+    copied: { inputs: {} },
+    pasted: 'x',
+    isRead: true,
+    draft,
+    questions: open,
+    checks: [],
+    isBlocked: true,
+    version: 2,
+  };
   const next = withNewPrompt({ ...state, changes: { of: 'Mine', list: [] } });
   assert.deepEqual([next.draft, next.questions, next.version], [draft, open, 2]);
+  assert.deepEqual([next.pasted, next.isRead, next.made_from], ['', false, undefined]);
   assert.deepEqual([next.copied, next.checks, next.isBlocked, next.changes], [undefined, undefined, false, undefined]);
 });
 

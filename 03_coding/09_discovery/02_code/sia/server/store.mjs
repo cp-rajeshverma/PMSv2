@@ -272,11 +272,14 @@ export const addDraft = (transaction, { org, project, run, chunk, at, by }) =>
     [{ org, project, run, chunk, at, by }],
   );
 
-/** marks: JSON. of: whose template it was. The answers and their version stay. */
+/**
+ * marks: JSON. of: whose template it was. The answers and their version stay. Once there are answers, who changed the row and when is about
+ * them: who saved the text is known by the run module.
+ */
 export const setDraft = (transaction, { run, chunk, marks, template, of, at, by }) =>
   transaction.run(
-    `UPDATE discovery_draft SET input_marks = :marks, template_revision = :template, template_of = :of, changed_at = :at,
-       changed_by = :by
+    `UPDATE discovery_draft SET input_marks = :marks, template_revision = :template, template_of = :of,
+       changed_at = iif(version = 0, :at, changed_at), changed_by = iif(version = 0, :by, changed_by)
      WHERE run_id = :run AND chunk = :chunk`,
     [{ run, chunk, marks, template, of, at, by }],
   );

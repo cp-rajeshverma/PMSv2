@@ -31,6 +31,7 @@ const continued = new Set();
  * - version(loaded): of the saved answers to questions. newSending(): what belongs to one sending of them
  * - title(data), intro(data), label(data): of the text. saved: what was saved, for a message. noRule: when no pack has a rule
  * - saveAddress, checkAddress: of the API. answerTo: what startReading needs. readPrompt(): the prompt again
+ * - pairNote: one more sentence of the save pair while the text is not locked, or nothing.
  * - isWrongText(error): the server found a problem in the text that a check can show. after(saved): the next address
  * - notices(loaded, problem, mayAskAgain), before(data): [title, text] about the chunk before, instead(loaded, refused)
  * - look(askAgain): what the server has now, as { answer, ... }. isOther(now, loaded): whether something beside the chunk has

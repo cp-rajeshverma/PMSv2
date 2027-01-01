@@ -77,11 +77,12 @@ export const whyNotRead = ({ pasted, isRead, isBlocked }) =>
     ? 'The pasted answer was not read yet. Read it first, or empty its field.'
     : undefined;
 /**
- * After something changed that the prompt was made from: the text stays, and the next answer belongs to the new prompt. state:
- * without the pasted answer.
+ * After something changed that the prompt was made from: the text stays, and the next answer belongs to the new prompt. The questions
+ * of the earlier answer stay too, with everything that was typed into them, because nothing of it was sent yet.
  */
 export const withNewPrompt = (state) => ({
   ...state,
+  ...{ pasted: '', made_from: undefined, isRead: false, call: undefined, from: undefined },
   ...{ copied: undefined, checks: undefined, isBlocked: false, changes: undefined },
 });
 

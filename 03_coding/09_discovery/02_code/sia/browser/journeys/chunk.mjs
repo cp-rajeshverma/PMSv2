@@ -6,7 +6,7 @@ import { html } from '../../../../../00_foundation/02_code/packages/browser/html
 import { say } from '../../../../../00_foundation/02_code/packages/browser/message.mjs';
 import { readPromptWithWays } from '../../../../../00_foundation/02_code/packages/browser/prompt.mjs';
 import { textOf } from '../../../../../00_foundation/02_code/packages/browser/unsaved.mjs';
-import { afterAdding, chunkPage } from '../../../../../02_run/02_code/sia/browser/later.mjs';
+import { chunkPage } from '../../../../../02_run/02_code/sia/browser/later.mjs';
 import { noticesAbove, runsAddress } from '../../../../../02_run/02_code/sia/browser/pages.mjs';
 import { crumbsOf, JOURNEYS, journeyAddress, journeysAddress } from '../places.mjs';
 import { addAnswersTo, answeredCard, failedToAdd, newSending, startAnswered } from './answers.mjs';
@@ -50,8 +50,10 @@ export function journeyPage(code, run, chunk) {
     checkAddress: `${api}/check`,
     answerTo: { address: api, more: { kind: 'answer' } },
     readPrompt,
-    // RULE-DIS-38: whatever the server found in the text, the check shows it with its place.
-    isWrongText: (error) => error.status === 422,
+    // What the server found in the text, the check shows with its place. Every other refusal says itself what is wrong.
+    isWrongText: (error) => error.code === 'RULE-DIS-38',
+    // RULE-DIS-26: only the check knows it, because it depends on the list of journeys in the new text.
+    pairNote: isPlan && 'When the check says that a new revision starts, both buttons start it.',
     after: ({ next }) => (next ? journeyAddress(code, run, next) : journeysAddress(code, run)),
     notices: (loaded, problem, mayAskAgain) => noticesOfChunk(code, loaded, problem, mayAskAgain),
     before: () => [
@@ -90,7 +92,7 @@ async function askAgain(work) {
   await work.forgetCall(); // its answer belongs to the earlier prompt
   if (!work.isShown()) return;
   say('The prompt is new.');
-  work.reload(undefined, withNewPrompt(afterAdding(work.state)));
+  work.reload(undefined, withNewPrompt(work.state));
 }
 
 /* ---- Above the steps ---- */

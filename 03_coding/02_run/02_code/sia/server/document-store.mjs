@@ -128,12 +128,14 @@ export const hasLocked = (database, document) =>
     [document],
   ) !== undefined;
 
-/** Only where it stands. Its version stays, so nobody who works on it is disturbed. */
-export const placeChunk = (transaction, { id, title, position, at, by }) =>
-  transaction.run(
-    `UPDATE document_chunk SET title = :title, position = :position, changed_at = :at, changed_by = :by WHERE id = :id`,
-    [{ id, title, position, at, by }],
-  );
+/**
+ * Only where it stands. Its version and who changed it last stay, so nobody who works on it is disturbed, and a repeat is still known.
+ * Who changed the list is in document_outline.
+ */
+export const placeChunk = (transaction, { id, title, position }) =>
+  transaction.run('UPDATE document_chunk SET title = :title, position = :position WHERE id = :id', [
+    { id, title, position },
+  ]);
 
 /** isActive: 0 when it leaves the document, 1 when it comes back. */
 export const switchChunk = (transaction, { id, title, position, isActive, at, by }) =>

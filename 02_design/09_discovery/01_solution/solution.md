@@ -297,6 +297,7 @@ One function for a pasted answer, a corrected text and the save, as in the visio
 | | A screen of the plan is used by no step | Warning |
 | | Section 4 has a screen that the plan does not give to this journey, or says "In addition" for one that is described here | Blocking: nobody would find it later |
 | | A user is named that the vision does not have | Blocking |
+| | A row stands apart from its table in section 4, an action has no name, or a step says nothing | Blocking: otherwise it would get lost |
 | Both | Answers about this part, or what an earlier journey says about one of its screens, changed since the prompt | Blocking, see [other words](#other-words-since-the-prompt) |
 | Mockup | See [mockups](#mockups) | |
 
@@ -307,12 +308,16 @@ RULE-DIS-05, as Rajesh Verma decided it on 2 January 2027 for translations: an a
 | Changed since the prompt | Plan and journeys | Why |
 |---|---|---|
 | The answers about this part | Refused, with who changed them | They are words of people, and this design said nothing else |
-| What an earlier journey says about a screen of this one | Refused | The same. [Needs regeneration](#needs-regeneration) names only the mockup for it |
+| What an earlier journey says about a screen of this one | Refused | The same. [Needs regeneration](#needs-regeneration) names only the mockup for it. Another name of the screen is a change of the plan |
 | A requirement is confirmed, replaced or ended | Warning | [Needs regeneration](#needs-regeneration) wins. The other checks still refuse a text that names a lost requirement, or a plan without a new one |
 | Id or name of a user or feature | Warning | The same, RULE-DIS-43 |
 | What the plan says about the journey | Warning | The same, RULE-DIS-42. A person, requirement or screen that does not fit any more is refused by its own check |
 | The template is the other one, of the platform or the project | Warning | As in the vision (RULE-CFG-52) |
 | A saved text is corrected by hand | Warning, whatever changed | RULE-DIS-39: it keeps what it was made with. `made_from` of a saved text has no `at`, and that of a prompt has one, so the two cannot be mixed up |
+
+- **The saved plan is no input of its own prompt.** Saving it would make it look outdated at once. Who was faster is seen by its version.
+- **A repeat is looked for first** (`endRepeat` of the run service, S03-4), because what a text is checked against can change after it was saved.
+- **`changed_by` of `discovery_draft`** is about the answers once there are any, so a conflict names the right person. Who saved the text is in the run module.
 
 ### Mockups
 
@@ -464,6 +469,7 @@ Nothing that exists changes its meaning.
 | `08_configuration` | The form of the library, `stages` also gives the three prompts of this module. In its contract `api-library.yaml`: `missing` of `TemplateContent` can be null, for reading and for saving, and `chunks` can be empty, with an example `readTemplate-expectations`. Story 52 begins with it, because the code next to a contract has to change together with it | 52, 54, 56 |
 | `02_run`, its pages | The page behind an entry of the menu for the active run, from `05_vision`. It asks for runs, so it cannot be in the foundation (S01-4) | 52 |
 | Foundation, `packages/browser/` | The way from a prompt to its answer, from `05_vision`, without another behaviour | 52 |
+| `02_run`, its pages | The page of a chunk, from `05_vision`, without another behaviour. It needs parts of `02_run`, so it cannot be in the foundation (S01-4) | 55 |
 | `04_user-access` | `namesWith(feature, project)`: whom somebody can ask who may not decide | 52 |
 | `08_configuration` | "next" as the name of a prompt that is tried. Approved by Rajesh Verma on 1 January 2027 | 52 |
 | `01_project` | Nothing | – |
@@ -507,7 +513,7 @@ Two things need attention:
 - **A publish with 100 mockups** has 6 MB more. Freezing 9 MB took about 0.3 seconds. Story 56 measures it, and also how long RAM needs to take it over.
 - **Saving the plan** can mark 50 journeys and 100 mockups, each with an entry.
 
-**Measured with story 54 on 2 January 2027,** with 50 journeys of 55,000 characters and 100 screens, through the API: reading all journeys 55 ms, saving a plan that marks all 50 journeys 31 ms, confirming a change that marks them 36 ms, and the expectations with their affected journeys 7 ms.
+**Measured with story 54 on 2 January 2027,** with 50 journeys of 55,000 characters and 100 screens, through the API: reading all journeys 55 ms, saving a plan that marks all 50 journeys 31 ms, confirming a change that marks them 36 ms, and the expectations with one change that waits 7 ms. Each text is searched once for the requirements that it names, however many changes wait.
 
 ## Order of building
 

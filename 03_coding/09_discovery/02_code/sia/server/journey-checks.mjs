@@ -109,6 +109,7 @@ export function checksOfPlan({
   const twice = twiceIn(apart);
   const noReason = left.filter(({ why }) => !saysSomething(why)).map(({ requirement }) => requirement);
   const nobody = journeys.filter(({ who }) => !who.startsWith('PER-')).map(({ id }) => id);
+  const several = journeys.filter(({ people }) => people > 1).map(({ id }) => id);
   const noRequirement = journeys.filter((one) => one.requirements.length === 0).map(({ id }) => id);
   const noScreen = journeys.filter((one) => one.screens.length === 0).map(({ id }) => id);
   const unknown = without(used, there);
@@ -140,6 +141,8 @@ export function checksOfPlan({
             `${codesWith(ofTechnology, 'is', 'are')} technical. Journeys show only business requirements, so take ${itOr(ofTechnology)} out.`,
           strange.length > 0 && `${saying(strange, 'is no id', 'are no ids')} of a requirement.`,
           nobody.length > 0 && `${saying(nobody, 'names', 'name')} no user of the vision in the column "Who".`,
+          several.length > 0 &&
+            `${saying(several, 'names', 'name')} more than one user. Write the one who goes through it in the column "Who".`,
           noRequirement.length > 0 && `${saying(noRequirement, 'names', 'name')} no requirement.`,
           noScreen.length > 0 && `${saying(noScreen, 'names', 'name')} no screen.`,
           ...covering,
@@ -232,7 +235,14 @@ export function checksOfJourney({
   );
   const again = screens.filter((one) => adds.includes(one.id) && !one.isAddition).map(({ id }) => id);
   const unused = journey.screens.filter((id) => !steps.some(({ screen }) => screen === id));
+  const nameless = mine
+    .filter(({ actions }) => actions.some(({ action }) => !saysSomething(action)))
+    .map(({ id }) => id);
+  const silent = steps.flatMap(({ person, application }, index) =>
+    saysSomething(`${person}${application}`) ? [] : [`Step ${index + 1} does not say what happens.`],
+  );
   const ofSteps = [
+    ...silent,
     missing.length > 0 &&
       `${codesWith(missing, 'is', 'are')} in no step. Name ${missing.length === 1 ? 'it' : 'each'} in the step that serves it.`,
     strange.length > 0 &&
@@ -250,6 +260,7 @@ export function checksOfJourney({
       `${codesWith(noPurpose, 'does', 'do')} not say what ${noPurpose.length === 1 ? 'it is' : 'they are'} for. Write one sentence under its heading.`,
     noAction.length > 0 &&
       `${codesWith(noAction, 'has', 'have')} no action. Write what a person can do there, and where it leads.`,
+    nameless.length > 0 && `${codesWith(nameless, 'has', 'have')} an action without a name.`,
     ...nowhere,
   ].filter(Boolean);
 

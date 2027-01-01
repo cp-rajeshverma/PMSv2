@@ -268,6 +268,43 @@ test('RULE-DIS-28: with a requirement or a user that is gone the plan comes firs
   );
 });
 
+test('RULE-DIS-32: no row of a screen gets lost, and an action has a name', () => {
+  const second = (given) => ofJourney(journeyText({ screens: [screenText('SCR-01'), screenText('SCR-02', given)] }));
+  const apart = (row) => journeyText().replace('| Close | PER-01 | Stays |\n', (found) => `${found}\n${row}\n`);
+  only(ofJourney(apart('| Open | PER-01 | SCR-77 |')), /^SCR-01 has a row apart from its table \(\| Open \|/);
+  only(second({ actions: [['–', 'PER-01', 'Stays']] }), /^SCR-02 has an action without a name\.$/);
+  const silent = [
+    ['1', '', '', 'SCR-01', 'NT-0001'],
+    ['2', 'x', '', 'SCR-02', ''],
+  ];
+  only(ofJourney(journeyText({ steps: silent })), /^Step 1 does not say what happens\.$/);
+});
+
+test('RULE-DIS-28: only one user goes through a journey', () => {
+  only(plan({ journeys: withCell(0, 2, 'PER-01, PER-02') }), /^UJ-01 names more than one user\./);
+});
+
+test('RULE-DIS-32: a purpose may begin like a label, and a label is never taken for a purpose', () => {
+  const first = (given, change = (text) => text) => {
+    const text = change(screenText('SCR-01', given));
+    return [readJourney(journeyText({ screens: [text, screenText('SCR-02')] })).screens[0], text];
+  };
+  for (const purpose of [
+    'Actions that wait are listed here.',
+    'States how many days are left.',
+    'Fields for a request.',
+  ])
+    assert.equal(first({ purpose })[0].purpose, purpose);
+  const [none, text] = first({ purpose: '' }, (all) => all.replace('**Fields**', '#### Fields'));
+  assert.equal(none.purpose, '');
+  only(ofJourney(journeyText({ screens: [text, screenText('SCR-02')] })), /^SCR-01 does not say what it is for/);
+  const states = '**States:** Loading\n';
+  const [moved] = first({}, (all) => all.replace(states, '').replace('**Fields**', `${states}\n**Fields**`));
+  assert.deepEqual([moved.states, moved.fields.length, moved.actions.length], ['Loading', 1, 1]);
+  for (const line of ['States: Loading', '**States** Loading', '#### States\nLoading'])
+    assert.equal(first({}, (all) => all.replace('**States:** Loading', line))[0].states, 'Loading', line);
+});
+
 test('what is written around the tables of a screen is read as people and models write it', () => {
   const text = journeyText({ screens: [screenText('SCR-01'), screenText('SCR-02')] })
     .replaceAll('**States:** Loading', '**States**: Nothing there yet,\nloading')

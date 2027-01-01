@@ -21,7 +21,7 @@ import {
 } from '../../../../00_foundation/02_code/packages/prompt.mjs';
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
 import { cleanLine, cleanText, saysSomething } from '../../../../00_foundation/02_code/packages/text.mjs';
-import { revisionNumber, revisionText } from '../../../../00_foundation/02_code/packages/words.mjs';
+import { revisionNumber } from '../../../../00_foundation/02_code/packages/words.mjs';
 import { refuse, STAGE, wrongInput } from './begin.mjs';
 import { JOURNEY_FEATURE } from './features.mjs';
 import { checksOfJourney, checksOfPlan } from './journey-checks.mjs';
@@ -59,9 +59,6 @@ const aboutOf = (template, name, isTried) => ({
     ? { subtype: 'Tried a template', text: `${template.name}, chunk ${name}: tried a draft of the template` }
     : { subtype: `Chunk ${name}`, text: `${template.name} chunk ${name} drafted` }),
 });
-
-/** The same prompt made both, whatever the order of its inputs. */
-const isSamePrompt = (one, other) => basisOf(one) === basisOf(other);
 
 /** base: of beginning. read: of journeyReading. marks: of marking. The others: see service.mjs. */
 export function journeys(given) {
@@ -114,23 +111,14 @@ export function journeys(given) {
     return { ...found, text, characters: charactersOf(text), packs, made_from };
   };
 
-  /** What the saved text of a part was made from, as made_from, or undefined. */
-  const savedFrom = ({ state, part }, configuration) => {
-    const row = state.drafts.get(part.name);
-    if (!row?.input_marks || !state.hasText(part.name)) return undefined;
-    const template = revisionText(row.template_revision);
-    return { inputs: JSON.parse(row.input_marks), template, template_of: row.template_of, configuration };
-  };
   /**
    * RULE-DIS-05: what makes this the answer to other words: answers of people about this part, or what an earlier journey says about a screen.
-   * A correction by hand of the saved text keeps what it was made with (RULE-DIS-39), so nothing does. Only a prompt that was made now has
-   * a time, so its answer is never taken for such a correction. kind: answer, text or undefined.
+   * A correction by hand of a text that was saved keeps what it was made with (RULE-DIS-39), so nothing does. Its made_from has no time, and
+   * that of a prompt has one. kind: answer, text or undefined.
    */
-  const outdatedWords = (found, { made_from, kind }) => {
-    const saved = savedFrom(found, made_from.configuration);
-    const isByHand = kind !== 'answer' && made_from.at === undefined;
-    if (isByHand && saved && isSamePrompt(saved, made_from)) return { answers: false, summary: false };
-    const ids = changedSince(found.state, found.part, made_from);
+  const outdatedWords = ({ state, part }, { made_from, kind }) => {
+    if (kind !== 'answer' && made_from.at === undefined) return { answers: false, summary: false };
+    const ids = changedSince(state, part, made_from);
     return { answers: ids.includes('answers'), summary: ids.includes('summary') };
   };
   const otherText = ({ answers, summary }, name) =>
@@ -163,7 +151,7 @@ export function journeys(given) {
       summary: ids.includes('summary') && !other.summary,
     };
     const changes = [
-      ...warningsOfChange(ids, part.isPlan),
+      ...warningsOfChange(ids),
       ...(isWarned.answers ? [`The answers about ${part.name}`] : []),
       ...(isWarned.summary ? ['What an earlier journey says about a screen'] : []),
       ...changedTemplate(made_from, template),
@@ -176,8 +164,7 @@ export function journeys(given) {
     const startsRevision = (plan) => {
       const starts = followed(found, plan).some((one) => one.startsRevision);
       return (
-        starts &&
-        'Something is validated, so saving this plan starts a new revision. The validated one stays as it is.'
+        starts && 'Something is validated, so saving this plan starts a new revision. The validated one stays as it is.'
       );
     };
     return checksOfPlan({ ...common, saved: state.plan, startsRevision });
@@ -289,6 +276,10 @@ export function journeys(given) {
       const text = cleanDraft(typed);
       runs.change((transaction) => {
         const work = begin(transaction, person, code, run, JOURNEY_FEATURE);
+        const where = { run, document: journeysDocument(code), chunk: name };
+        // First, because what the text is checked against can be another one since it was saved.
+        const sent = { ...where, text, as, seen, built_with: made_from.configuration };
+        runs.endRepeat(transaction, work.person, code, sent);
         const found = withPlace(needed(code, run, name, { source: transaction }), code, run);
         const { state, part, template, chunk } = found;
         checkMadeFrom(made_from, work);
@@ -304,9 +295,9 @@ export function journeys(given) {
         const before = { plan: state.plan, readOf: state.readOf };
         for (const { id } of state.mockups.size > 0 ? state.plan.journeys : []) state.readOf(id);
         const places = part.isPlan ? placesOf(found, plan) : undefined;
-        const where = { run, document: journeysDocument(code), chunk: name };
         runs.saveChunk(transaction, work.person, code, {
-          ...{ ...where, text, as, seen, built_with: made_from.configuration, definition: definitionOf(template) },
+          ...sent,
+          definition: definitionOf(template),
           ...(places ? { chunks: places.journeys[1] } : {}),
         });
         // A repeat has ended the change here, so nothing below is written a second time.

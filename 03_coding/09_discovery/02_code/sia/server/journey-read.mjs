@@ -106,7 +106,7 @@ export function journeyReading({ database, runs, library, reading }) {
   const noticesOfText = (state, part, madeFrom, status, template) => {
     if (madeFrom === null || status === OUTDATED) return [];
     const ids = changedSince(state, part, madeFrom);
-    const warnings = [...warningsOfChange(ids, part.isPlan), ...changedTemplate(madeFrom, template)];
+    const warnings = [...warningsOfChange(ids), ...changedTemplate(madeFrom, template)];
     const isAnswered = ids.includes('answers');
     return [
       ...warnings.map((what) => `${what} changed since the prompt of this text was made.`),

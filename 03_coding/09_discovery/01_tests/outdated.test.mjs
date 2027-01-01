@@ -6,7 +6,6 @@ import { definitionOf as stageDefinition } from '../../02_run/01_tests/stage.mjs
 import { business, elena, rajesh, technical, tom, VISION } from './place.mjs';
 import {
   AUDIT,
-  asked,
   DECIDE,
   JOURNEYS,
   journeyText,
@@ -358,7 +357,6 @@ test('the design wins over RULE-DIS-05: another requirement, vision or plan sinc
   assert.deepEqual(await place.found('PLAN', planText(), 'blocking', { made_from: ofPlan }), [
     'NT-0003 is in no journey. Add it to one, or to section 3 with a reason.',
   ]);
-  assert.ok(asked());
 });
 
 test('BR-DIS-07: a later stage hears inside the change which requirements are new, replaced or ended, and can stop it', async (t) => {
@@ -386,4 +384,80 @@ test('BR-DIS-07: a later stage hears inside the change which requirements are ne
   const before = place.everything();
   assert.equal((await place.confirm(last.id, place.shownIn(last))).status, 500);
   assert.deepEqual(place.everything(), before);
+});
+
+test('RULE-DIS-39: a plan that was just saved is not outdated, and a correction of it has no warning', async (t) => {
+  const place = await planningOf(t);
+  for (const purpose of ['See what was asked for', 'See all requests']) {
+    await place.plan({ screens: [['SCR-01', 'My requests', purpose], ...SCREENS.slice(1)] });
+    const { text, made_from, notices } = await place.one('PLAN');
+    assert.deepEqual(notices, []);
+    const { data } = await place.good(place.check('PLAN', { kind: 'text', content: text, made_from }));
+    assert.deepEqual(
+      data.checks.filter(({ result }) => result !== 'passed'),
+      [],
+    );
+  }
+});
+
+test('S03-4: the repeat of a journey is known after another summary, other answers and another place in the plan', async (t) => {
+  const changes = {
+    summary: (place) =>
+      place.keep('UJ-01', journeyText({ screens: [screenText('SCR-01', { purpose: 'All.' }), screenText('SCR-02')] }), {
+        by: rajesh,
+      }),
+    answers: (place) => place.answers('UJ-02', [{ question: 'Who?', answer: 'We' }], { by: rajesh }),
+    place: async (place) => {
+      const third = ['UJ-03', 'Look', 'PER-01', 'NT-0001', 'SCR-01'];
+      await place.plan({ journeys: [JOURNEYS[0], third, JOURNEYS[1]] }, { by: rajesh });
+    },
+  };
+  for (const [name, change] of Object.entries(changes)) {
+    const place = await planningOf(t);
+    await place.plan();
+    await place.keep('UJ-01', journeyText());
+    const body = await place.bodyFor('UJ-02', SECOND);
+    await place.good(place.put('UJ-02', body));
+    await change(place);
+    const before = place.everything();
+    assert.equal((await place.put('UJ-02', body)).status, 200, name);
+    assert.deepEqual(place.everything(), before, name);
+  }
+});
+
+test('RULE-DIS-42: another name of a screen that an earlier journey describes is a change of the plan, and only a warning', async (t) => {
+  const place = await planningOf(t);
+  await place.written();
+  const made_from = await place.madeBy('UJ-02');
+  await place.plan({ screens: [['SCR-01', 'All requests', 'x'], ...SCREENS.slice(1)] });
+  assert.deepEqual(await place.found('UJ-02', SECOND, 'blocking', { made_from }), []);
+  assert.deepEqual(await place.found('UJ-02', SECOND, 'warning', { made_from }), [
+    'The plan of this journey changed since the prompt of this text was made.',
+  ]);
+});
+
+test('RULE-DIS-05, S03-4: who changed the answers stays known when somebody else saves the text', async (t) => {
+  const place = await planningOf(t);
+  await place.plan();
+  const made_from = await place.madeBy('UJ-01');
+  const old = await place.bodyFor('UJ-01', journeyText({ wrong: [['x', 'y']] }), { made_from });
+  const body = { version: 0, answers: [{ question: 'Who?', answer: 'We' }] };
+  await place.good(place.putAnswers('UJ-01', body)); // Tom
+  await place.keep('UJ-01', journeyText(), { by: rajesh });
+  await place.good(place.putAnswers('UJ-01', body)); // the repeat
+  const [status, , message] = await place.refused(() => place.put('UJ-01', old, { by: rajesh }));
+  assert.equal(status, 409);
+  assert.match(message, /^Tom .* changed the answers about UJ-01/);
+});
+
+test('RULE-DIS-39: "Keep my text" can be saved after a colleague drafted again with other answers', async (t) => {
+  const place = await planningOf(t);
+  await place.written();
+  const { made_from } = await place.one('UJ-01');
+  await place.answers('UJ-01', [{ question: 'Who?', answer: 'We' }], { by: rajesh });
+  await place.keep('UJ-01', journeyText({ wrong: [['Of Rajesh', 'x']] }), { by: rajesh });
+  const { seen } = await place.one('UJ-01'); // the person saw both texts
+  const text = journeyText({ wrong: [['Of Tom', 'x']] });
+  const { data } = await place.good(place.put('UJ-01', { as: 'update', seen, text, made_from, open_questions: [] }));
+  assert.equal(data.text, text);
 });

@@ -34,7 +34,9 @@ const savePair = (of, state, data, can) => {
   const button = (as, words, look) =>
     html`<button class="${look}" data-save="${as}" aria-describedby="why"${why && html` disabled`}>${words}</button>`;
   return html`${can.save.ok && of.note?.(state, data)}<div class="save" role="group" aria-label="Save"><div class="why" id="why" role="status">${
-    why ? html`${why}${!can.save.ok && state.draft && ` ${STAYS}`}` : whatHappens(data)
+    why
+      ? html`${why}${!can.save.ok && state.draft && ` ${STAYS}`}`
+      : html`${whatHappens(data)}${data.seen !== null && !data.saves.locked && of.pairNote && ` ${of.pairNote}`}`
   }</div>${button('update', 'Save', 'primary')}${data.seen !== null && button('revision', 'Save as revision', '')}</div>`;
 };
 const STAYS = 'What you typed stays in this browser for 7 days, and can be saved once saving is possible again.';

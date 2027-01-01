@@ -36,11 +36,17 @@ export function textsOf(runs, code, run) {
     if (!texts.has(chunk)) texts.set(chunk, runs.readChunk(code, run, document, chunk).text);
     return texts.get(chunk);
   };
+  const named = new Map();
   const planText = textOf(PLAN);
   return {
     ...{ code, run, states, textOf, planText, plan: readPlan(planText) },
     mockups: statesOf(runs, code, run, mockupsDocument(code)),
     hasText: (chunk) => withText(states, chunk),
+    /** Whether its text names this requirement. A text is searched once, however many requirements are asked for. */
+    names(chunk, requirement) {
+      if (!named.has(chunk)) named.set(chunk, new Set(textOf(chunk)?.match(/NT-\d{4}/g)));
+      return named.get(chunk).has(requirement);
+    },
     readOf(journey) {
       if (!journeys.has(journey)) journeys.set(journey, readJourney(textOf(journey)));
       return journeys.get(journey);
@@ -52,10 +58,10 @@ export function textsOf(runs, code, run) {
  * RULE-DIS-19, RULE-DIS-41: the chunks that a change of a business requirement makes outdated, in the order of the plan: the plan, and each
  * journey that names the earlier one. requirement: its code, or undefined for a new one.
  */
-export function chunksWith({ plan, hasText, textOf }, requirement) {
+export function chunksWith({ plan, hasText, names }, requirement) {
   if (!hasText(PLAN)) return [];
-  const names = ({ id }) => requirement !== undefined && hasText(id) && textOf(id).includes(requirement);
-  return [PLAN, ...plan.journeys.filter(names).map(({ id }) => id)];
+  const mine = plan.journeys.filter(({ id }) => requirement !== undefined && names(id, requirement));
+  return [PLAN, ...mine.map(({ id }) => id)];
 }
 
 /** What the run module has to know about the two documents (RULE-DIS-26). */
