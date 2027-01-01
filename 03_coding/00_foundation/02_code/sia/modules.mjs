@@ -50,6 +50,7 @@ export function modulesOf({
       projectWithId: (id) => projects.projectWithId(id),
       projectsWithPacks: () => projects.projectsWithPacks(),
       overviewOf: (ids) => projects.overviewOf(ids),
+      describe: (code) => projects.describe(code),
     },
     stages: () => [vision.prompts],
   });

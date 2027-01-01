@@ -40,7 +40,7 @@ This capability holds what all projects build on, in three parts:
 |---|---|---|
 | **Library** | Domains, regions, kinds of sensitive data and compliance packs, how they get into SIA, and what a new version means for projects | Built, stories 20 and 21 |
 | **Models** | Which model is used for what, so that SIA can send a prompt itself. Keys stay secret, every call is measured, and no project spends more than its limit | Built, stories 45 and 46 |
-| **Packs and templates** | Reading and changing them on pages, for the platform and for one project | For the platform built, stories 47 and 48. For one project to be built, story 49 |
+| **Packs and templates** | Reading and changing them on pages, for the platform and for one project | Built, stories 47 to 49 |
 
 What people see is in the [configuration UX](../01_ux/EXPERIENCE.md). How it is built is in the designs of the [library](../../../02_design/08_configuration/01_solution/solution.md), the [models](../../../02_design/08_configuration/01_solution/models.md), and the [packs and templates](../../../02_design/08_configuration/01_solution/packs-and-templates.md).
 
@@ -233,8 +233,8 @@ Owner: the compliance owner for rules 03 to 07, 46 and 48, the project admin for
 
 **Of one project**
 
-- **RULE-CFG-51 — Own pack:** its id is not one of the platform. Only this project sees it and can choose it. It is a starter until somebody confirms it.
-- **RULE-CFG-52 — Own template:** a project can change the texts of a template for itself, with the limits of rule 47. It counts instead of that of the platform until the project ends it.
+- **RULE-CFG-51 — Own pack:** its id is not one of the platform. Only this project sees it and can choose it. SIA never suggests it. It is a starter until somebody confirms it.
+- **RULE-CFG-52 — Own template:** a project can change the texts of a template for itself, with the limits of rule 47. It begins as a draft with the text of the platform. Once it is in use, it counts instead of that of the platform until the project ends it. Its revisions stay, and a later own one goes on counting them.
 - **RULE-CFG-53 — Newer platform template:** the page says when the platform has a later revision than the one that the own template began with. Nothing is mixed by itself.
 - **RULE-CFG-54 — Belongs to the project:** own packs and templates, limit and excluded models stay with the project, also when it gets another customer. No other project is changed by them.
 
@@ -337,9 +337,9 @@ No cost has been estimated. The expected benefit is that compliance rules are co
 | BR-CFG-03 | 08, 13, 14 | CFG-03 | [Import](../../../02_design/08_configuration/01_solution/solution.md#importing-a-new-version) | [start](../../../03_coding/08_configuration/01_tests/start.test.mjs), [import](../../../03_coding/08_configuration/01_tests/import.test.mjs), [preview](../../../03_coding/08_configuration/01_tests/preview.test.mjs) | Story 20 |
 | BR-CFG-04 | 12 | CFG-03 | [Data](../../../02_design/08_configuration/01_solution/solution.md#data) | [import](../../../03_coding/08_configuration/01_tests/import.test.mjs) | Story 20 |
 | BR-CFG-05 | 11, 15, 16, 17 | PRJ-05 | [Projects](../../../02_design/08_configuration/01_solution/solution.md#what-a-change-means-for-projects) | [import](../../../03_coding/08_configuration/01_tests/import.test.mjs), [projects](../../../03_coding/08_configuration/01_tests/projects.test.mjs), [choices](../../../03_coding/01_project/01_tests/choices.test.mjs) | Stories 20, 21 |
-| BR-CFG-06 | 02, 03, 05, 06, 07 | CFG-03 | [First content](../../../02_design/08_configuration/01_solution/solution.md#the-first-content) | [check](../../../03_coding/08_configuration/01_tests/check.test.mjs), [library-file](../../../03_coding/08_configuration/01_tests/library-file.test.mjs). For projects: [suggest](../../../03_coding/01_project/01_tests/suggest.test.mjs). Rules 02 and 06: the reviewer of a change | Stories 20, 21 |
+| BR-CFG-06 | 02, 03, 05, 06, 07 | CFG-03 | [First content](../../../02_design/08_configuration/01_solution/solution.md#the-first-content) | [check](../../../03_coding/08_configuration/01_tests/check.test.mjs), [library-file](../../../03_coding/08_configuration/01_tests/library-file.test.mjs). For projects: [suggest](../../../03_coding/01_project/01_tests/suggest.test.mjs). Rules 02 and 06: a test for what code can see, and the reviewer of a change | Stories 20, 21 |
 | BR-CFG-07 | 14 | ACT-01 | [Import](../../../02_design/08_configuration/01_solution/solution.md#importing-a-new-version) | [import](../../../03_coding/08_configuration/01_tests/import.test.mjs) | Story 20 |
-| BR-CFG-08 | 01, 12 | CFG-01, CFG-07, CFG-11 | [Later parts](../../../02_design/08_configuration/01_solution/solution.md#room-for-the-later-parts) | Review of the design | Story 20 |
+| BR-CFG-08 | 01, 12 | CFG-01, CFG-07, CFG-11 | [Later parts](../../../02_design/08_configuration/01_solution/solution.md#room-for-the-later-parts) | [stages](../../../03_coding/08_configuration/01_tests/stages.test.mjs), review of the design | Story 20 |
 | BR-CFG-09 | 18, 19, 24 | CFG-07 | [Models and rules](../../../02_design/08_configuration/01_solution/models.md#models-and-rules) | [configuration](../../../03_coding/08_configuration/01_tests/configuration.test.mjs), [routing](../../../03_coding/08_configuration/01_tests/routing.test.mjs), [models-pages](../../../03_coding/08_configuration/01_tests/models-pages.mjs) | Stories 45, 46 |
 | BR-CFG-10 | 20 to 23 | CFG-08, GEN-08 | [Choosing](../../../02_design/08_configuration/01_solution/models.md#choosing-a-model) | [choose](../../../03_coding/08_configuration/01_tests/choose.test.mjs), [calls](../../../03_coding/08_configuration/01_tests/calls.test.mjs) | Stories 45, 46 |
 | BR-CFG-11 | 20, 21 | CFG-09 | [Choosing](../../../02_design/08_configuration/01_solution/models.md#choosing-a-model) | [configuration](../../../03_coding/08_configuration/01_tests/configuration.test.mjs), [models-pages](../../../03_coding/08_configuration/01_tests/models-pages.mjs) | Stories 45, 46 |
@@ -354,9 +354,9 @@ No cost has been estimated. The expected benefit is that compliance rules are co
 | BR-CFG-20 | 47, 50 | CFG-01 | [Templates](../../../02_design/08_configuration/01_solution/packs-and-templates.md#templates) | [templates](../../../03_coding/08_configuration/01_tests/templates.test.mjs), [templates-pages](../../../03_coding/08_configuration/01_tests/templates-pages.mjs) | Stories 47, 48 |
 | BR-CFG-21 | 44, 45, 50 | CFG-01, CFG-03 | [Drafts](../../../02_design/08_configuration/01_solution/packs-and-templates.md#drafts-and-putting-into-use) | [packs](../../../03_coding/08_configuration/01_tests/packs.test.mjs), [templates](../../../03_coding/08_configuration/01_tests/templates.test.mjs), [packs-pages](../../../03_coding/08_configuration/01_tests/packs-pages.mjs), [templates-pages](../../../03_coding/08_configuration/01_tests/templates-pages.mjs) | Stories 47, 48 |
 | BR-CFG-22 | 49 | CFG-01, CFG-03 | [Import](../../../02_design/08_configuration/01_solution/packs-and-templates.md#an-import-after-a-change-on-a-page) | [import-pages](../../../03_coding/08_configuration/01_tests/import-pages.test.mjs) | Story 47 |
-| BR-CFG-23 | 51 to 54 | CFG-02, CFG-05 | [Own items](../../../02_design/08_configuration/01_solution/packs-and-templates.md#packs-and-templates-of-one-project) | – | Story 49 |
+| BR-CFG-23 | 51 to 54 | CFG-02, CFG-05 | [Own items](../../../02_design/08_configuration/01_solution/packs-and-templates.md#packs-and-templates-of-one-project) | [own-packs](../../../03_coding/08_configuration/01_tests/own-packs.test.mjs), [own-templates](../../../03_coding/08_configuration/01_tests/own-templates.test.mjs), [own-pages](../../../03_coding/08_configuration/01_tests/own-pages.mjs) | Story 49 |
 
-The coding lane fills in the test column. The key flow over all of them comes with story 50.
+The coding lane fills in the test column. Over all of them: the [key flow](../../../03_coding/08_configuration/01_tests/key-flow.mjs) from a limit to a saved draft of a model, and from a changed prompt to the next draft, story 50.
 
 ## Open questions
 

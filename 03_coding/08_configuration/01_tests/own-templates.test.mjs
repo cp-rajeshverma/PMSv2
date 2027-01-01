@@ -125,8 +125,9 @@ test('RULE-CFG-52: the own template ends, and a later one goes on with the next 
   await good(own.begin());
   const { data } = await own.changeTemplate(edit());
   await own.draftTemplate(edit('Waits.'));
-  assert.equal((await refused(() => own.end(data.version + 7)))[0], 409);
-  const ended = await good(own.end(data.version));
+  const { draft } = (await good(own.template())).data;
+  assert.equal((await refused(() => own.end(data.version + 7, { draft: draft.version })))[0], 409);
+  const ended = await good(own.end(data.version, { draft: draft.version }));
   assert.deepEqual([ended.data.is_own, ended.data.revision, ended.data.draft], [false, 'r0.1', null]);
   assert.equal((await made()).text, before.text);
   assert.equal(rows('library_draft').length, 0);
@@ -227,6 +228,30 @@ test('RULE-CFG-50, RULE-CFG-54: an own template is tried only with the answers o
   assert.ok(noOne[0] === 403 || noOne[0] === 404);
   const ofPlatform = await refused(() => start('vision/A-trial', { by: rajesh, trial: 1 }));
   assert.ok([403, 422].includes(ofPlatform[0]));
+});
+
+test('RULE-CFG-44, AD-9: nobody ends an own template with a draft of a colleague that the page did not show', async (t) => {
+  const { ofProject, good, refused, entriesOf } = await libraryPagesOf(t);
+  const own = ofProject();
+  await good(own.begin());
+  const { data } = await own.changeTemplate(edit());
+  const { data: changed } = await own.draftTemplate(edit('Of Tom.'), { by: tom });
+  const [status, , message] = await refused(() => own.end(data.version));
+  assert.deepEqual([status, message.startsWith('Tom Berg changed this')], [409, true]);
+  await good(own.end(data.version, { draft: changed.draft.version }));
+  assert.equal(entriesOf('library_project_template_end')[0].text, 'ended the own template Vision, with its draft');
+});
+
+test('AD-9, RULE-CFG-53: a page with a draft that a colleague has put into use hears of the change, whatever revision the platform has', async (t) => {
+  const { ofProject, good, refused, changeTemplate } = await libraryPagesOf(t);
+  const own = ofProject();
+  await changeTemplate(edit('Of the platform.'));
+  const { data } = await good(own.begin()); // it begins with r0.2 of the platform
+  const body = { seen: data.draft.version, begun_from: 'r0.2', content: data.draft.content };
+  await own.draftTemplate(edit('Of Tom.'), { by: tom });
+  const { draft } = (await good(own.template())).data;
+  await good(own.useTemplate({ version: draft.version, reason: REASON }, { by: tom }));
+  assert.deepEqual((await refused(() => own.putTemplate(body))).slice(0, 2), [409, 'changed']);
 });
 
 test('RULE-CFG-44, AD-9: the draft of an own template is one for its admins, and an old page changes nothing', async (t) => {

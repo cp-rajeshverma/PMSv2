@@ -144,6 +144,13 @@ test('RULE-CFG-51, RULE-CFG-45: a mistake in one own pack does not stop another 
   delivered((library) => {
     library.packs[0].rules.push(newRule('HOST-01'));
   }).importLibrary({ reason: REASON });
+  // The one in use says it too, because both rules get into a prompt now. The other one has nothing to say.
+  const clashesOf = async (id) => (await good(own.read(id))).data.clashes;
+  assert.deepEqual(await clashesOf('second'), []);
+  assert.deepEqual(
+    (await clashesOf('first')).map(({ place }) => place),
+    ['Rule HOST-01'],
+  );
   const second = await own.draft(
     (content) => {
       content.scope = 'Another';
@@ -189,11 +196,13 @@ test('RULE-CFG-46, RULE-CFG-48, RULE-CFG-16: an own pack is confirmed, gets its 
 });
 
 test('RULE-PRJ-20, RULE-ACC-10: nothing changes in an archived project, and a role that was taken away counts at once', async (t) => {
-  const { ofProject, good, refused, setProject, database, projectId } = await libraryPagesOf(t);
+  const { ofProject, choosePacks, good, refused, setProject, database, projectId } = await libraryPagesOf(t);
   const own = ofProject();
   await own.pack('house-rules');
+  choosePacks('house-rules');
   setProject('is_active = 0');
-  const { can } = await good(own.read('house-rules'));
+  const { data, can } = await good(own.read('house-rules'));
+  assert.deepEqual(data.projects, ['Software Development Center']); // it still has its pack
   assert.deepEqual([can.change.ok, can.change.why], [false, 'The project is archived. Restore it first.']);
   for (const act of [
     () => own.add({ id: 'next', short_name: 'Next' }),
@@ -272,7 +281,10 @@ const TRIES = {
     return own.drop(data.draft.version, AT);
   },
   library_project_template_begin: ({ own }) => own.begin(),
-  library_project_template_end: async ({ own, good }) => own.end((await good(own.template())).data.version),
+  library_project_template_end: async ({ own, good }) => {
+    const { version, draft } = (await good(own.template())).data;
+    return own.end(version, { draft: draft.version });
+  },
 };
 test('BR-ACT-01, BR-ACT-08: each change of what belongs to a project has an entry in the log of that project, and never goes to RAM', async (t) => {
   const place = await libraryPagesOf(t);

@@ -1061,11 +1061,11 @@ export const projectPageTests = (siteOf) => {
         await size(1280);
         await read("document.querySelector('h1').focus()");
         const order = [];
-        for (let i = 0; i < 32; i += 1) {
+        for (let i = 0; i < 33; i += 1) {
           await press('Tab');
           order.push(
             await read(
-              '{ const { name, dataset } = document.activeElement; name || dataset.save || (dataset.choose ? "choose" : Object.keys(dataset)[0]); }',
+              '{ const { name, dataset, id } = document.activeElement; name || dataset.save || (dataset.choose ? "choose" : Object.keys(dataset)[0]) || id; }',
             ),
           );
           assert.notEqual(await read('getComputedStyle(document.activeElement).outlineStyle'), 'none');
@@ -1076,6 +1076,7 @@ export const projectPageTests = (siteOf) => {
           ...[
             ...Array(7).fill('regions'),
             ...Array(6).fill('data_types'),
+            'own-packs', // the link to the packs that only this project has
             ...Array(3).fill('packs'),
             'compliance_owner',
           ],

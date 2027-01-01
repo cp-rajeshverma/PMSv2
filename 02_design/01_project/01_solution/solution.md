@@ -48,7 +48,7 @@ flowchart LR
 | `outputFolder(code)` | The checked path | Every stage that writes documents |
 | `describe(code)` | Title, description, customer, the names of domains, regions and data types, and id, short name and name of each pack. A domain has its sub-domains behind it: "Retail (Online store)". "Other" is replaced by its description, and other sub-domains stand at the end. Also what is no longer offered | `05_vision`, for suggested answers and prompts |
 | `onArchive(fn)` | Calls `fn(transaction, { project: { id, org_id, code }, person })` inside the archiving transaction, for each archiving once. If it throws, nothing is archived. It cannot wait for anything, because a change cannot | `02_run`, to deactivate the active run |
-| `onCustomerChange(fn)` | Calls `fn(transaction, { project: { id, org_id, code } })` inside the transaction that gives a project another customer. `org_id` is the new one. It cannot wait for anything either | `02_run`, to change `org_id` in its rows. The project service calls `customerChanged` of `03_activity-log` itself, because that module is built before |
+| `onCustomerChange(fn)` | Calls `fn(transaction, { project: { id, org_id, code } })` inside the transaction that gives a project another customer. `org_id` is the new one. It cannot wait for anything either | `02_run`, to change `org_id` in its rows. The project service calls `customerChanged` of `03_activity-log` itself, because that module is built before. `changeCustomer` of the library is handed to it at the start, because the library is made before the projects |
 | `findProject(code)` | Its id, and the id of the customer as `org_id` | `04_user-access`, handed over at start |
 | `projectWithId(id)` | Code and title | `04_user-access`, for the own account, handed over at start |
 | `projectsOfCustomer(organization)` | The ids of its projects | `04_user-access`, for the projects of an initiator, handed over at start |
@@ -138,6 +138,7 @@ First letters of the words, then the next consonants of the last word, up to thr
 - **Pack:** a domain or a data type matches, and the region matches when the pack names regions. Without a region the pack is suggested with "check the region".
 - **Words** are returned as they are in the text: "patients". A letter with an apostrophe is a word of its own, so "bank's" has the word "bank".
 - **Tick:** a suggested pack is ticked unless its id is in `packs_removed`. A saved pack that no longer matches stays ticked in the group "chosen earlier". Which packs are saved is read by the server, and only for somebody who may open the project. A pack that SIA ticked and nobody saved disappears when it no longer matches.
+- **Packs of this project** ([RULE-CFG-51](../../../01_mockup/08_configuration/02_brd/BRD.md#business-rules)) are in the group `only_project`, never suggested and never ticked by SIA. The lists and the suggestions have them only with the code of a saved project, and only for somebody who may open it.
 - **No longer offered:** such domains and notices are left out. Such a pack is there only for a project that has it, always under "chosen earlier".
 - **A pack in both lists,** chosen and removed, counts as chosen.
 - The page asks 300 ms after the last key. A late answer to an older request is ignored.
@@ -149,7 +150,7 @@ First letters of the words, then the next consonants of the last word, up to thr
 - A pack that is no longer offered can still be named as removed, because that is a decision against it. So a page from before an import can always be saved.
 - "Other" needs a description, as primary and as secondary domain, before the project can be sent. Without "Other" its description is not kept, because nobody sees the field then.
 - The entry of a save has the names of the choices before and after, a sub-domain with its domain.
-- Every night the service looks for ids of the library that exist nowhere, in domains and in ticks that count.
+- Every night the service looks for ids of the library that exist nowhere, in domains and in ticks that count. A pack of one project exists only for that one.
 
 ### Choices on the page
 

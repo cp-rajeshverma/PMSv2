@@ -249,19 +249,25 @@ export function templates({ database, now, access, parts, projects, stages }) {
       });
     },
 
-    /** version: of the own template. Its revisions stay, and a draft of it goes. The next prompt is made with that of the platform. */
-    endOwnTemplate(person, id, version) {
+    /**
+     * version: of the own template. draft: version of its draft that the page saw, or undefined. Its revisions stay, and the draft
+     * goes, so nobody may end it without having seen that one (AD-9). The next prompt is made with that of the platform.
+     */
+    endOwnTemplate(person, id, { version, draft: seen = null }) {
       change((transaction) => {
         const { by, stamp } = withRole(person);
         ofPlatform(transaction, id);
         const rows = rowsOf(transaction, id, own);
         if (!rows) throw notThere('This project has no template of its own.');
         parts.refuseOtherItem(rows.template, version, person);
+        const waiting = draftsIn(transaction, rows);
+        parts.refuseOtherDraft(waiting?.draft, seen, person);
         const { name } =
-          draftsIn(transaction, rows)?.content.template ??
-          read(pages.findRevision(transaction, rows.template.id, rows.template.revision));
+          waiting?.content.template ?? read(pages.findRevision(transaction, rows.template.id, rows.template.revision));
         removeBoth(transaction, rows, { stamp, endsToo: true });
-        write(transaction, by, 'template_end', { text: `ended the own template ${name}` });
+        write(transaction, by, 'template_end', {
+          text: `ended the own template ${name}${waiting ? ', with its draft' : ''}`,
+        });
       });
       return answer(person, id);
     },
@@ -273,6 +279,9 @@ export function templates({ database, now, access, parts, projects, stages }) {
         const rows = needed(transaction, id);
         const earlier = draftsIn(transaction, rows);
         const draft = earlier?.draft;
+        // Only the answer to the first request was lost (S03-4). Everybody else has to see what is there first.
+        const isMine = draft?.changed_by === person.id && (seen === null || draft.version === seen + 1);
+        if (!isMine) parts.refuseOtherDraft(draft, seen, person);
         // The first draft of an own template stays with the one of the platform (RULE-CFG-53).
         const first = counts(rows)
           ? { revision: parts.beginning(transaction, rows.template, draft, begun), rows }
@@ -283,8 +292,6 @@ export function templates({ database, now, access, parts, projects, stages }) {
         if (!hasSameParts(given, base.content))
           refuse('RULE-CFG-47', 'Questions and chunks of a template stay as they are. Only their texts can change.');
         const content = templateFrom(given, base.content);
-        // Only the answer to the first request was lost (S03-4).
-        const isMine = draft?.changed_by === person.id && (seen === null || draft.version === seen + 1);
         if (isMine && isSame(content, earlier.content) && draft.begun_from === revision.id) throw NOTHING_TO_SAVE;
         parts.refuseOtherDraft(draft, seen, person);
         const version = rows.template.draft_version + 1;

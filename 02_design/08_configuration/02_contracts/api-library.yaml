@@ -436,10 +436,11 @@ paths:
         '422': { $ref: '#/components/responses/Error' }
     delete:
       operationId: endOwnTemplate
-      summary: Use the template of the platform again
+      summary: Use the template of the platform again. A draft goes too
       x-feature: library.update_project
       parameters:
         - { $ref: '#/components/parameters/Seen' }
+        - { name: draft, in: query, description: 'Version of the draft that the page saw, so nobody discards one unseen. Left out: it saw none', schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' } }
       responses:
         '200': { $ref: '#/components/responses/Template' }
         '400': { $ref: '#/components/responses/Error' }
@@ -627,6 +628,7 @@ components:
             projects: { type: array, items: { type: string }, description: 'Titles, of those that this person may see' }
             revisions: { type: array, items: { type: object, additionalProperties: false, required: [revision, saved, has_file], properties: { revision: { $ref: '#/components/schemas/RevisionText' }, saved: { $ref: '#/components/schemas/Saved' }, has_file: { type: boolean } } } }
             choices: { type: object, additionalProperties: false, required: [domains, data_types, regions], properties: { domains: { $ref: '#/components/schemas/Choices' }, data_types: { $ref: '#/components/schemas/Choices' }, regions: { $ref: '#/components/schemas/Choices' } }, description: 'What can suggest a pack, with the names that people read' }
+            clashes: { type: array, items: { $ref: '#/components/schemas/Mistake' }, description: 'Only of a pack of one project: what is wrong with its text in use, because the platform has brought the same id of a rule later' }
             draft: { anyOf: [{ $ref: '#/components/schemas/PackDraft' }, { type: 'null' }], description: 'Null: there is none, or this person may not change the pack' }
         can: { $ref: '#/components/schemas/CanChange' }
     Choices: { type: array, items: { type: object, additionalProperties: false, required: [id, name], properties: { id: { $ref: '#/components/schemas/Id' }, name: { type: string } } } }

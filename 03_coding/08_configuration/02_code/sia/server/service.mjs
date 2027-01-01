@@ -47,7 +47,7 @@ const LONGEST_REASON = 1000;
 /**
  * access: the service of 04_user-access. log: only loadFirst writes to it, so a command needs none.
  * library: the content of library.json. A test gives its own. projects: { findProject, projectWithId, projectsWithPacks,
- * overviewOf } of 01_project. stages(): what the stages give for their prompts, see 05_vision. Both are asked only after the start.
+ * overviewOf, describe } of 01_project. stages(): what the stages give for their prompts, see 05_vision. Both are asked only after the start.
  */
 export function libraryService({
   database,
@@ -133,7 +133,12 @@ export function libraryService({
     const ofPages = { database, now, access, parts };
     return {
       // listPacks, addPack, readPack, savePackDraft, discardPackDraft, usePack, confirmPack, setPackOffered, attachPdf, readPdf
-      ...packsOnPages({ ...ofPages, current: service.current, projectsWithPacks: () => projects.projectsWithPacks() }),
+      ...packsOnPages({
+        ...ofPages,
+        current: service.current,
+        projectsWithPacks: () => projects.projectsWithPacks(),
+        ownProject: () => projects.describe(project.code),
+      }),
       // listTemplates, readTemplate, beginOwnTemplate, endOwnTemplate, saveTemplateDraft, discardTemplateDraft, useTemplate,
       // tryTemplate, checkTrial, draftOf, mayTry
       ...templatesOnPages({ ...ofPages, projects, stages }),

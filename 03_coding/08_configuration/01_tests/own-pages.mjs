@@ -127,6 +127,8 @@ const tests = [
       await takeOver();
       await heard('The file was added.');
       assert.match(await text('[data-card=file]'), /rules\.pdf/);
+      await press('[data-load]');
+      await heard('The file is saved in your downloads.');
       for (const [title, name, words] of [
         ['No longer offer House rules?', 'No longer offer', 'no longer offered'],
         ['Offer House rules again?', 'Offer again', 'offered again'],
@@ -239,6 +241,12 @@ const tests = [
       await until("document.querySelector('[data-own]') !== null");
       await press('[data-own]');
       await until("document.querySelector('[data-use]') !== null");
+      // The revision from before is not in use, and the page says so.
+      await read("document.querySelector('[data-card=revisions] details').open = true");
+      await press('[data-revision="r0.1"]');
+      await until("document.querySelector('[data-earlier]') !== null");
+      await press('[data-current]');
+      await until("document.querySelector('[data-earlier]') === null && document.querySelector('[data-use]') !== null");
       await change(place, 'Once more.');
       await use(place, 'Put Vision r0.2 into use?'); // the history goes on
       await heard('Vision r0.2 is in use.');
@@ -347,6 +355,66 @@ const tests = [
       await noDialog();
       assert.match((await texts('[data-card=chunks]'))[0], /By Tom.*Mine/);
       assert.equal(problems.filter((one) => !one.includes('409')).length, 0);
+    },
+  ],
+  [
+    'RULE-CFG-44, RULE-CFG-45: rules of an own pack are changed and removed, typed text is taken back, and the draft is discarded',
+    async (t) => {
+      const place = await site(t, {
+        part: `${OWN_PACKS}/house-rules/edit`,
+        title: 'Change House rules',
+        before: ({ ownPack }) => ownPack('house-rules'),
+      });
+      const { press, inDialog, type, takeOver, lines, reload, has, forget, said: heard, call, titled, ready } = place;
+      const { problems, mistakes, until } = place;
+      await press('[data-rule="0"]');
+      await inDialog('Change HOST-01');
+      await type('rule-title', 'Country of the data');
+      await takeOver();
+      assert.match((await lines('rules'))[0], /Country of the data/);
+      await reload('Change House rules');
+      await press('[data-undo]');
+      assert.equal(await has('[data-back]'), false);
+      assert.doesNotMatch((await lines('rules'))[0], /Country of the data/);
+      await press('[data-remove-rule="0"]');
+      assert.deepEqual(await lines('rules'), []);
+      await forget();
+      await press('[data-save]');
+      await heard('Draft saved.');
+      await until("document.querySelector('[data-card=mistakes]') !== null");
+      assert.deepEqual(await mistakes(), ['Rules: A pack needs at least one rule.']);
+      await press('[data-discard]');
+      await inDialog('House rules r0.1 stays as it is.');
+      await takeOver();
+      await titled('Hosting rules');
+      await ready();
+      assert.equal((await call('GET', '/projects/SDC/packs/house-rules')).data.draft, null);
+      assert.deepEqual(problems, []);
+    },
+  ],
+  [
+    'BR-CFG-23, RULE-PRJ-20: in an archived project what belongs to it is only read',
+    async (t) => {
+      const place = await site(t, {
+        part: `${OWN_PACKS}/house-rules`,
+        title: 'Hosting rules',
+        async before({ ownPack, ownTemplate, step }) {
+          await ownPack('house-rules');
+          await ownTemplate(brief('Of the project.'));
+          step('archive');
+        },
+      });
+      const { has, goOn, text, problems } = place;
+      for (const one of ['[data-confirm]', '[data-offer]', '#pdf', '[href$="/edit"]'])
+        assert.equal(await has(one), false, one);
+      await goOn(`${OWN_PACKS}/house-rules/edit`, 'Change House rules');
+      assert.match(await text('.state'), /The project is archived\. Restore it first\./);
+      await goOn(OWN_VISION, VISION_TITLE);
+      for (const one of ['[data-end]', '[data-use]', '[data-card=trial]']) assert.equal(await has(one), false, one);
+      assert.match(await text('[data-part="chunk B"]'), /^Read/);
+      await goOn(OWN_PACKS, PACKS_TITLE);
+      assert.equal(await has('[data-add]'), false);
+      assert.deepEqual(problems, []);
     },
   ],
   [

@@ -97,8 +97,11 @@ export const ruleCell = ({ title, text }) =>
 const ruleRow = (rule) =>
   html`<tr><td class="mono oneline">${rule.id}</td>${ruleCell(rule)}<td>${stagesText(rule)}</td><td>${artifactsText(rule)}</td></tr>`;
 
-const notices = ({ revision, offered, draft, only_project: isOwn }) =>
+const notices = ({ revision, offered, draft, only_project: isOwn, clashes = [] }) =>
   html`${
+    clashes.length > 0 &&
+    html`<div class="note warn" data-clashes><div><b>The platform has a rule with the same id now.</b> A prompt with both packs has two rules with one id. ${clashes.map(({ place, text }) => `${place}: ${text}`).join(' ')}</div></div>`
+  }${
     draft &&
     revision !== null &&
     html`<div class="note warn" data-waiting><div><b>A change is waiting.</b> ${draft.saved.by} saved it ${timeOf(draft.saved.at)}. ${isOwn ? 'The project uses' : 'Projects use'} the text below until it is put into use.</div></div>`

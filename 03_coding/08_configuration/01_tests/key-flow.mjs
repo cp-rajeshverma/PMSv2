@@ -108,23 +108,9 @@ async function keyFlow(t, { browser, folder, look }) {
   await rajesh.look('the answer, checked');
 
   // 4: a word is corrected, and the text saved. A model saves nothing by itself.
-  const inDatabase = (work) => {
-    const database = new Database(env.DATABASE_FILE, { readOnly: true });
-    try {
-      return work((sql) =>
-        database
-          .prepare(sql)
-          .all()
-          .map((row) => ({ ...row })),
-      );
-    } finally {
-      database.close();
-    }
-  };
-  assert.deepEqual(
-    inDatabase((all) => all('SELECT * FROM vision_draft')),
-    [],
-  );
+  const saved =
+    "fetch('/api/v1/projects/SDC/runs/RUN-001/vision/chunks/B').then((one) => one.json()).then(({ data }) => data.text)";
+  assert.equal(await read(saved), null);
   const corrected = (await written()).replace(TARGET[0], TARGET[1]);
   assert.ok(corrected.includes(TARGET[1]));
   await fill('text', corrected);
@@ -199,19 +185,25 @@ async function keyFlow(t, { browser, folder, look }) {
   await said('Chunk B saved in r0.1.');
   assert.deepEqual([...meera.problems, ...rajesh.problems], []);
   await stop(sia);
-  left(inDatabase, { link, lines: sia.lines });
+  left(env, { link, lines: sia.lines });
 }
 
 /** What is left behind: whose template each draft was made with, what was counted, who did what, and nothing secret in the log. */
-function left(inDatabase, { link, lines }) {
-  const [drafts, usage, entries, calls] = inDatabase((all) => [
+function left(env, { link, lines }) {
+  const database = new Database(env.DATABASE_FILE, { readOnly: true });
+  const all = (sql) => {
+    const rows = database.prepare(sql).all();
+    return rows.map((row) => ({ ...row }));
+  };
+  const [drafts, usage, entries, calls] = [
     all('SELECT chunk, template_revision, template_of FROM vision_draft'),
     all('SELECT activity_subtype, model_version, source, cost, is_call FROM usage ORDER BY id'),
     all(
       'SELECT action, user_name, project_id IS NOT NULL AS in_project FROM activity WHERE user_name IS NOT NULL ORDER BY id',
     ),
     all('SELECT status, answer FROM model_call WHERE is_active = 1'),
-  ]);
+  ];
+  database.close();
   assert.deepEqual(drafts, [{ chunk: 'B', template_revision: 1, template_of: 'project' }]);
   // 3,480 and 6,250 tokens, with $4 and $20 for Opus 5.6, and $2 and $10 for Sonnet 5.6. Every attempt that failed is free.
   const counted = { source: 'measured', is_call: 1 };

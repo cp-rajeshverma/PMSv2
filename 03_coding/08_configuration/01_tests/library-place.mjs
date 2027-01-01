@@ -99,8 +99,11 @@ export async function libraryPagesOf(t, { onlyInOther = false, ...given } = {}) 
       call('checked', 200)(go('POST', `${T}/trial/check`, { by, body: { ...where, ...body }, ...more }));
     /** Only of a project. */
     const begin = (more = {}) => call('template', 201)(go('POST', `${T}/own`, { by, ...more }));
-    const end = (version, more = {}) =>
-      call('template', 200)(go('DELETE', `${T}/own?version=${version}`, { by, ...more }));
+    const end = (version, { draft, ...more } = {}) =>
+      call(
+        'template',
+        200,
+      )(go('DELETE', `${T}/own?version=${version}${draft ? `&draft=${draft}` : ''}`, { by, ...more }));
 
     const bodyOf = ({ draft, revision, content: inUse }, edit) => {
       const content = structuredClone(draft?.content ?? inUse);

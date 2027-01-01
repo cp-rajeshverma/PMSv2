@@ -115,6 +115,7 @@ export const answerPageTests = ({ siteOf }) => {
         await byModel();
         await press('[data-send]');
         await writing.asked;
+        await until("document.querySelector('[data-stop]') !== null"); // the model can be asked before the page has its answer
         assert.match(await text(PLACE), /What the model has written until then can cost something\./);
         await press('[data-stop]');
         await heard('Stopped. Nothing was saved.');

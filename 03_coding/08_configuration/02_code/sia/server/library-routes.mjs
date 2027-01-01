@@ -47,7 +47,7 @@ export const libraryApi = (library) => ({
     beginOwnTemplate: ({ person, path, change }) =>
       library.ofProject(path.code).beginOwnTemplate(person, path.template, change),
     endOwnTemplate: ({ person, path, query }) =>
-      library.ofProject(path.code).endOwnTemplate(person, path.template, query.version),
+      library.ofProject(path.code).endOwnTemplate(person, path.template, query),
     saveProjectTemplateDraft: ({ person, path, body }) =>
       library.ofProject(path.code).saveTemplateDraft(person, path.template, body),
     discardProjectTemplateDraft: ({ person, path, query }) =>

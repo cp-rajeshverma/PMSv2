@@ -56,9 +56,9 @@ const yesOrNo = (value) => (value ? 'Yes' : 'No');
 /**
  * parts: of drafting, which knows whether everything here belongs to the platform or to one project. current(): the lists of the
  * library, for the names of domains, data and regions. projectsWithPacks(): of 01_project, [{ id, title, packs: ids }]. Asked
- * only after the start.
+ * only after the start, and so is ownProject(): what "describe" of 01_project gives for the one to which everything belongs.
  */
-export function packs({ database, access, parts, current, projectsWithPacks }) {
+export function packs({ database, access, parts, current, projectsWithPacks, ownProject }) {
   const { own, mayChange, whyClosed, created, lastSaved, withRole, change, write } = parts;
   const isOwn = own !== null;
   const notAllowed = isOwn ? NO_CHANGE_OF_OWN : NO_CHANGE;
@@ -70,10 +70,13 @@ export function packs({ database, access, parts, current, projectsWithPacks }) {
   });
   /** Titles of the projects that have a pack, of those that this person may see: a function of its id. */
   const usersFor = (person) => {
+    // Another project can have another pack with the same id. An archived one still has its packs.
+    if (isOwn) {
+      const { title, packs: chosen } = ownProject();
+      return (id) => (chosen.some((one) => one.id === id) ? [title] : []);
+    }
     const seen = access.projectsOf(person.id, 'project.list');
-    const projects = projectsWithPacks()
-      .filter(({ id }) => seen === 'all' || seen.includes(id))
-      .filter(({ id }) => !isOwn || id === own); // another project can have another pack with the same id
+    const projects = projectsWithPacks().filter(({ id }) => seen === 'all' || seen.includes(id));
     return (id) => projects.filter((project) => project.packs.includes(id)).map(({ title }) => title);
   };
   const mayRead = (person, row) => row !== undefined && (row.revision > 0 || mayChange(person));
@@ -143,6 +146,8 @@ export function packs({ database, access, parts, current, projectsWithPacks }) {
           .revisionsOf(source, row.id)
           .map((one) => ({ revision: revisionText(one.number), saved: created(one), has_file: one.file !== null })),
         ...{ choices: choicesNow(), draft: draft.shown },
+        // RULE-CFG-01: an import never waits for a project, so the project has to read it here.
+        ...(isOwn && content && !isEarlier ? { clashes: mistakesIn(source, id, content) } : {}),
       },
       can: { change: allowed(closed ?? (isEarlier ? EARLIER : undefined)), use: allowed(closed ?? draft.why) },
     };

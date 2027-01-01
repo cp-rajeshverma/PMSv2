@@ -52,7 +52,7 @@ export const templatePage = (id, code) =>
     },
   });
 
-/** page: { answer, code, problem, isEarlier: whether it shows a revision that is not in use any more }. */
+/** page: { answer, code, problem, isEarlier: whether it shows a revision that is not in use, and then inUse: the one that is }. */
 function shownPage(page) {
   const { code } = page;
   const { data, can } = page.answer;
@@ -301,6 +301,7 @@ function startTemplate(view, showPage, page) {
   const { answer, code, text, kept } = page;
   const { data } = answer;
   const { draft } = data;
+  const inUse = page.isEarlier ? page.inUse : data.revision; // null: an own one that waits for its first use, or for the next one
   const api = `${apiAt(code)}/templates/${data.id}`;
   const mark = view.firstElementChild; // of this page: the next one replaces it
   const isShown = () => mark.isConnected;
@@ -337,8 +338,8 @@ function startTemplate(view, showPage, page) {
     one.onclick = async () => {
       try {
         const earlier = await ask(`${api}?revision=${one.dataset.revision}`);
-        const isEarlier = earlier.data.revision !== data.revisions[0].revision;
-        if (isShown()) showNext({ answer: earlier, isEarlier }, 'h1');
+        const isEarlier = earlier.data.revision !== inUse;
+        if (isShown()) showNext({ answer: earlier, isEarlier, inUse }, 'h1');
       } catch ({ message }) {
         say(message);
       }
@@ -361,7 +362,7 @@ function startTemplate(view, showPage, page) {
           draft && html`<b>The change that waits is discarded.</b>`
         }</p>`,
       },
-      () => ask(`${api}/own?version=${data.version}`, undefined, 'DELETE'),
+      () => ask(`${api}/own?version=${data.version}${draft ? `&draft=${draft.version}` : ''}`, undefined, 'DELETE'),
     );
     if (!done || !isShown()) return;
     if (done.problem) return readAgain(done.problem);
