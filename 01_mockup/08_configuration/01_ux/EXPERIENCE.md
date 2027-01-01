@@ -92,7 +92,7 @@ The mockup has shorter addresses, and one page for the platform and the project.
 - **Confirming** asks for the position of the expert and the date, never for a name.
 - **Certified PDF:** one file for a revision. It is saved on the computer and not opened inside SIA. When the pack has a later revision, the line says to which one the file belongs.
 - Who may not change a pack sees no buttons for it.
-- **Of one project:** "Packs of this project" in Project setup leads to them, also before the project is approved. Nobody is asked for whom such a pack is, because it is never suggested. Its reason stands beside it in Project setup, where it is chosen.
+- **Of one project:** "Packs of this project" in Project setup leads to them, also before the project is approved. Nobody is asked for whom such a pack is, because it is never suggested. Its reason stands beside it in Project setup, where it is chosen. When the platform has brought a rule with the same id, the page says so.
 - **Not drawn in the mockup:** adding a PDF asks first, because it cannot be exchanged. The id of a rule is fixed once it is in use. "For any project" takes the place of domains, data and regions. An earlier revision can be opened and read.
 
 ## Templates

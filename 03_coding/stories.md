@@ -134,8 +134,8 @@ The rest of `08_configuration`, for SIA. It follows the designs of the [models](
 | 46 | "SIA asks a model" and the suggested model on the pages of the vision, calls by SIA, all projects, models and routing. First the scripts in parts, because 192,781 of 200,000 bytes are used (S07-5) | The same, for the pages | Done, `766f2f5`, after the review `34b5d0a` |
 | 47 | Drafts, putting into use, confirming, certified PDF, larger requests, templates and trying them, import after a change on a page. Server | CFG-01, CFG-03, CFG-04, CFG-06, BR-CFG-18 to 22, RULE-CFG-44 to 50 | Done, `1615290`, after the review `a1fe85e` |
 | 48 | Pages of packs and templates | The same, for the pages | Done, `fa692e2`, after the review `a1fe85e` |
-| 49 | Packs and templates of one project, server and pages. In `01_project`: own packs in Project setup, first in its mockup | CFG-02, CFG-05, BR-CFG-23, RULE-CFG-51 to 54 | – |
-| 50 | Key flow from a limit to a saved draft of a model, and from a changed prompt to the next draft. Every requirement and rule with its test. `08_configuration` joins the complete capabilities in `00_foundation/02_code/check/requirements.mjs`. Full check | S09-2, S09-3, S10-2 | – |
+| 49 | Packs and templates of one project, server and pages. In `01_project`: own packs in Project setup, first in its mockup | CFG-02, CFG-05, BR-CFG-23, RULE-CFG-51 to 54 | Done, `3cd9e81`, after the review `7d3f0d4` |
+| 50 | Key flow from a limit to a saved draft of a model, and from a changed prompt to the next draft. Every requirement and rule with its test. `08_configuration` joins the complete capabilities in `00_foundation/02_code/check/requirements.mjs`. Full check | S09-2, S09-3, S10-2 | Done, `3cd9e81`, after the review `7d3f0d4` |
 
 **Order**, decided by Rajesh Verma on 31 December 2026:
 
@@ -524,6 +524,22 @@ Decided while stories 47 and 48 were built, on 1 January 2027, and reported to R
 | 48 | The dialog of a rule only asks for its id. Everything else that is missing is listed after saving |
 | 48 | A text that was typed in a dialog of a template comes back after a reload, with what a colleague has saved there meanwhile |
 | 48 | "Templates" is in the menu for platform admins and project admins, "Compliance packs" for everybody with a role in a project |
+
+Decided while stories 49 and 50 were built, on 1 January 2027, and reported to Rajesh Verma with them. Details are in the [design](../02_design/08_configuration/01_solution/packs-and-templates.md#packs-and-templates-of-one-project).
+
+| Story | Decided |
+|---|---|
+| 49 | The packs and templates of a project are kept also before it is approved, because packs are chosen then. Nothing of an archived project changes |
+| 49 | An own template counts only after its first use. A newer one of the platform is named, and stops nothing |
+| 49 | The first use writes the questions too, so a later question of the platform never gets between them and the chunks |
+| 49 | Ending an own template discards its draft. The review found that this could be the unseen draft of a colleague, so the page says which draft it saw |
+| 49 | An own template is tried only with the answers of its own project, also of a customer's one |
+| 49 | When an import brings a rule with an id that an own pack has, the import goes on and the page of the own pack says it. Otherwise one project could stop the updates of all. The id of a whole pack does stop it, because a ticked pack is known only by its id |
+| 49 | A text whose prompt was made with the other template gets a warning and can be saved. A name of a template that the project never had is refused |
+| 49 | Entries about own packs and templates stand under "Project setup" in the log of the project |
+| 49 | "This project" and "All projects" lead from one list to the other, as on "Calls by SIA". The menu leads to those of all projects, as before |
+| 50 | In the key flow the prompt is changed by a project admin in an own template. A server of the test stands at the address of the provider |
+| 50 | Rules 02 and 06 have a test for what code can see: known names, addresses, quotations, length. The rest stays with the reviewer |
 
 ## Open points
 
