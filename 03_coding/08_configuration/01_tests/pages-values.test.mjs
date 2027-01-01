@@ -194,6 +194,20 @@ test('RULE-CFG-47, RULE-CFG-49: a draft goes on from a newer template with the q
   assert.deepEqual(next, { ...now, draft: 'Mine' });
 });
 
+test('RULE-CFG-47, DIS-02: a template without chunks, questions and a prompt for what is missing keeps it that way', () => {
+  const list = { questions: [], chunks: [], missing: null, draft: 'Translate' };
+  const mine = withPart(list, 'prompt draft', { prompt: 'Translate all' });
+  assert.deepEqual(mine, { ...list, draft: 'Translate all' });
+  assert.deepEqual(
+    [partOf(list, 'prompt missing'), partOf(list, 'prompt draft').value.prompt],
+    [undefined, 'Translate'],
+  );
+  assert.deepEqual(templateDifferences({ mine, now: list }), [
+    { label: 'Prompt for a draft', mine: 'Translate all', now: 'Translate' },
+  ]);
+  assert.deepEqual(mergedTemplate({ base: list, mine, now: { ...list, draft: 'Imported' } }), mine);
+});
+
 test('S11-2: revisions go up by one, and a table shows the first words', () => {
   assert.deepEqual([revisionAfter(null), revisionAfter('r0.1'), revisionAfter('r0.19')], ['r0.1', 'r0.2', 'r0.20']);
   assert.deepEqual([shortText('a\n b'), shortText('abcdef', 3)], ['a b', 'abc…']);

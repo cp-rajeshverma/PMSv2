@@ -396,6 +396,63 @@ const tests = [
     },
   ],
   [
+    'RULE-CFG-47, RULE-CFG-50, DIS-02: a template whose answer is a list shows only what it has, and its one prompt is changed and tried',
+    async (t) => {
+      const place = await site(t, {
+        part: `${TEMPLATES}/expectations`,
+        title: 'Template: Expectations',
+        async before({ answerOcp, expectInOcp }) {
+          await answerOcp();
+          await expectInOcp();
+        },
+      });
+      const { texts, text, has, lookAt, select, until, choose, read, type, press, inDialog, confirm, problems } = place;
+      const { change, why } = changing(place);
+      for (const card of ['chunks', 'questions']) assert.equal(await has(`[data-card=${card}]`), false, card);
+      assert.deepEqual(await texts('[data-card=prompts] tbody td:first-child'), ['For a draft']);
+      await lookAt('a template without chunks');
+      const before = await read("fetch('/api/v1/templates/expectations').then((one) => one.json())");
+      const { draft } = before.data.content;
+      await change('prompt draft', 'Prompt for a draft', 'prompt', draft.replace('{{VISION}}', 'The vision'));
+      assert.match((await place.mistakes()).join('\n'), /Prompt for a draft: \{\{VISION\}\} is missing\./);
+      await change(
+        'prompt draft',
+        'Prompt for a draft',
+        'prompt',
+        draft.replace('Invent nothing.', 'Never invent anything.'),
+      );
+      await select('trial-project', 'OCP');
+      await until("document.querySelector('#trial-run option[value=RUN-001]') !== null");
+      await select('trial-run', 'RUN-001');
+      assert.deepEqual(await texts('#trial-prompt option'), ['Choose a prompt', 'What is translated next']);
+      await select('trial-prompt', 'next');
+      await choose('Make the prompt');
+      await until("document.querySelector('[data-trial] h3') === document.activeElement");
+      assert.match(
+        await read("document.querySelector('#trial-text').value"),
+        /Never invent anything\..*A wish of OCP/s,
+      );
+      await type('pasted', 'Half an answer');
+      await choose('Check the answer');
+      await isChecked(place);
+      assert.match((await texts('[data-checked] li'))[0], /Blocking/);
+      const items = [
+        { expectation: 'EXP-001', understood: 'x', requirements: [{ action: 'new', kind: 'technical', text: 'x' }] },
+      ];
+      await type('pasted', `=== SIA ITEMS ===\n${JSON.stringify(items)}\n=== SIA QUESTIONS ===\n[]\n=== SIA END ===`);
+      await choose('Check the answer');
+      await until("document.querySelector('[data-checked]').textContent.includes('Passed')");
+      assert.equal(await why(), 'The draft was tried. Nobody uses it yet.');
+      await press('[data-use]');
+      await inDialog('Put Expectations r0.2 into use?');
+      await type('reason', 'Shorter');
+      await confirm();
+      await until("document.querySelector('.head .mono').textContent === 'r0.2'");
+      assert.equal(await text('#why'), 'Nothing has changed.');
+      assert.deepEqual(problems, []);
+    },
+  ],
+  [
     'RULE-CFG-50, RULE-CFG-44: when a colleague changes the draft during a trial, the page is read again and says so',
     async (t) => {
       const place = await site(t, {

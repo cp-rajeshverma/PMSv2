@@ -1,4 +1,5 @@
-// The texts of a template as plain values (RULE-CFG-47): questions, chunks and the two prompts. Nothing here knows the page.
+// The texts of a template as plain values (RULE-CFG-47): questions, chunks and the prompts. Nothing here knows the page. A stage that
+// never asks what is missing has null there.
 // content: TemplateContent of the contract. A part is one text that a person changes in one dialog, for example "chunk B".
 import { differentParts, mergedParts } from './parts.mjs';
 
@@ -10,9 +11,9 @@ const LABELS = {
 /** [{ key, label, value: { name of a field: its text } }], in the order of the page. */
 const partsOf = ({ questions, chunks, ...prompts }) => [
   ...chunks.map(({ code, ...value }) => ({ key: `chunk ${code}`, label: `Chunk ${code}`, value })),
-  ...Object.entries(PROMPTS).map(([name, label]) => ({
-    ...{ key: `prompt ${name}`, label, value: { prompt: prompts[name] } },
-  })),
+  ...Object.entries(PROMPTS)
+    .filter(([name]) => prompts[name] !== null)
+    .map(([name, label]) => ({ key: `prompt ${name}`, label, value: { prompt: prompts[name] } })),
   ...questions.map(({ id, ...value }) => ({ key: `question ${id}`, label: `Question ${id}`, value })),
 ];
 function fromParts(parts) {
@@ -21,6 +22,7 @@ function fromParts(parts) {
   return {
     questions: named('question').map(([id, value]) => ({ id, ...value })),
     chunks: named('chunk').map(([code, value]) => ({ code, ...value })),
+    missing: null,
     ...Object.fromEntries(named('prompt').map(([name, { prompt }]) => [name, prompt])),
   };
 }
