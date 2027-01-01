@@ -38,6 +38,7 @@ import {
   PACKS,
   TEMPLATES,
 } from '../../../../08_configuration/02_code/sia/browser/pages.mjs';
+import { expectationsHome, isExpectations } from '../../../../09_discovery/02_code/sia/browser/pages.mjs';
 import { goHome, openFrame, refreshNavigation } from '../../packages/browser/frame.mjs';
 import { html } from '../../packages/browser/html.mjs';
 import { laterPage } from '../../packages/browser/load.mjs';
@@ -50,6 +51,15 @@ const visionPages = (title, pageOf) =>
   laterPage(
     { title, crumbs: [title] },
     () => import('../../../../05_vision/02_code/sia/browser/later.mjs'),
+    (all) => {
+      all.useAnswerWays(answerWays);
+      return pageOf(all);
+    },
+  );
+const discoveryPages = (title, pageOf) =>
+  laterPage(
+    { title, crumbs: [title] },
+    () => import('../../../../09_discovery/02_code/sia/browser/later.mjs'),
     (all) => {
       all.useAnswerWays(answerWays);
       return pageOf(all);
@@ -130,7 +140,15 @@ async function open(account) {
   const work = () => (runsHome() ? [{ label: 'Work', items: [{ href: runsHome(), label: 'Runs' }, ...usage()] }] : []);
   const stages = () =>
     visionHome()
-      ? [{ label: 'Stages', items: [{ href: visionHome(), label: 'Vision canvas', isHere: isVision }] }]
+      ? [
+          {
+            label: 'Stages',
+            items: [
+              { href: visionHome(), label: 'Vision canvas', isHere: isVision },
+              { href: expectationsHome(), label: 'Expectations', isHere: isExpectations },
+            ],
+          },
+        ]
       : [];
   openFrame({
     ...SIA,
@@ -172,6 +190,19 @@ async function open(account) {
       [
         /^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/vision\/context$/,
         (...found) => visionPages('For the next stage', (all) => all.contextPage(...found)),
+      ],
+      [
+        /^\/projects\/([A-Z]{3,6})\/expectations$/,
+        (code) => discoveryPages('Expectations', (all) => all.activeExpectationsPage(code, data.name)),
+      ],
+      [
+        /^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/expectations$/,
+        (...found) => discoveryPages('Expectations', (all) => all.expectationsPage(...found, { name: data.name })),
+      ],
+      // "next" is how a call names the prompt, so the link to a call that still runs leads here too.
+      [
+        /^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/expectations\/(?:translate|next)$/,
+        (...found) => discoveryPages('Translate expectations', (all) => all.translatePage(...found)),
       ],
       [
         /^\/projects\/([A-Z]{3,6})\/usage(?:\/(.*))?$/,
