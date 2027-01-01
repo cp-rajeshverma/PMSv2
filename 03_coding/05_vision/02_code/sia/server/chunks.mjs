@@ -1,5 +1,6 @@
 // One chunk of the draft: its page (AD-3), and saving its text (BR-VIS-06, RULE-VIS-19, RULE-VIS-20).
 import { cleanDraft } from '../../../../00_foundation/02_code/packages/answer.mjs';
+import { savesOf, sectionsIn } from '../../../../00_foundation/02_code/packages/chunk-text.mjs';
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
 import { revisionNumber, revisionText } from '../../../../00_foundation/02_code/packages/words.mjs';
 import { beginning as beginningOf } from './begin.mjs';
@@ -15,7 +16,6 @@ import {
 } from './draft.mjs';
 import { chunkOf } from './named.mjs';
 import { markOutdated, outdatedByText } from './outdated.mjs';
-import { sectionsIn } from './prompts.mjs';
 import { allowed, contentIn, NOT_LOADED, NOT_LOADED_NOTICE } from './read.mjs';
 import * as store from './store.mjs';
 
@@ -27,13 +27,6 @@ const notThere = () => new Refusal(404, 'not_found', 'This chunk does not exist,
 const refuse = (code, message) => {
   throw new Refusal(422, code, message);
 };
-
-/** Which revision each button writes. A locked text never changes, so both start the next one. state: of readChunk, or null. */
-function savesOf(state) {
-  if (!state) return { update: revisionText(1), revision: revisionText(1), locked: false };
-  const next = revisionText(revisionNumber(state.revision) + 1);
-  return { update: state.locked ? next : state.revision, revision: next, locked: state.locked };
-}
 
 /** As in the contract, or null. row: of vision_draft. */
 const madeFrom = (row, { built_with }) =>

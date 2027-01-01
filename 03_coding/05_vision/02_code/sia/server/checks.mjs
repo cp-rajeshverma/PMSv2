@@ -1,7 +1,16 @@
 // The checks of a draft (BR-VIS-07, RULE-VIS-15 to 18). One function for a pasted answer, a corrected text and the save, so
 // saving never accepts what the page refused. Pure functions, which go through the text a few times and never nested.
-import { toolsIn } from '../../../../00_foundation/02_code/packages/ai-tools.mjs';
-import { dividingLineIn, hasPlainHeadings, NO_MARKS } from '../../../../00_foundation/02_code/packages/answer.mjs';
+import {
+  asChecks,
+  beforeSections,
+  blockingIn,
+  isOrAre,
+  once,
+  quoted,
+  sectionsIn,
+  twiceIn,
+  warningsIn,
+} from '../../../../00_foundation/02_code/packages/chunk-text.mjs';
 import {
   hasColumns,
   headingsOf,
@@ -11,76 +20,15 @@ import {
   short,
   tablesIn,
 } from '../../../../00_foundation/02_code/packages/tables.mjs';
-import { cleanLine, keyOf, saysSomething } from '../../../../00_foundation/02_code/packages/text.mjs';
+import { cleanLine } from '../../../../00_foundation/02_code/packages/text.mjs';
 import { someOf } from '../../../../00_foundation/02_code/packages/words.mjs';
 import { FEATURES, GOALS, tablesOf, USERS } from './named.mjs';
-import { hasVolumes, sectionsIn } from './prompts.mjs';
+import { hasVolumes } from './prompts.mjs';
 import { firstYear, NO_FIGURES, yearsOf } from './volumes.mjs';
 
-const LONGEST = 60_000; // as in the contract
 const MOST_DIFFERENCES = 12;
 const FIRST_YEAR = '10.1';
 const FIVE_YEARS = '10.2';
-
-const quoted = (name) => `"${short(name)}"`;
-const once = (list) => [...new Set(list)];
-/** Every value that is there more than once. */
-function twiceIn(list) {
-  const seen = new Set();
-  return once(
-    list.filter((one) => {
-      if (seen.has(one)) return true;
-      seen.add(one);
-      return false;
-    }),
-  );
-}
-const isOrAre = (list) => (list.length === 1 ? 'is' : 'are');
-const sectionsText = (numbers) => `${numbers.length === 1 ? 'Section' : 'Sections'} ${someOf(numbers)}`;
-
-/** RULE-VIS-15: exactly the sections of this chunk, each once and in order. */
-function wrongSections(parts, sections, template) {
-  const own = sections.map(({ number }) => number);
-  const top = parts.headings.filter(({ level }) => level <= 2);
-  const mine = top.filter(({ number }) => own.includes(number));
-  const found = mine.map(({ number }) => number);
-  const missing = own.filter((number) => !found.includes(number));
-  if (missing.length > 0 && hasPlainHeadings(parts.lines, sections))
-    return [`${NO_MARKS} Copy it again with the copy button of the code block.`];
-  const twice = twiceIn(found);
-  const inOrder = own.filter((number) => found.includes(number));
-  const chunkOf = new Map(template.chunks.flatMap(({ code, ...one }) => sectionsIn(one).map((s) => [s.number, code])));
-  const others = top.filter(({ number }) => !own.includes(number));
-  const elsewhere = Map.groupBy(
-    others.filter(({ number }) => chunkOf.has(number)),
-    ({ number }) => chunkOf.get(number),
-  );
-  const unknown = once(others.filter(({ number }) => !chunkOf.has(number)).map(({ name }) => quoted(name)));
-  const titles = new Map(sections.map(({ number, title }) => [number, title]));
-  return [
-    missing.length > 0 && `${sectionsText(missing)} ${isOrAre(missing)} missing. Add the heading and its text.`,
-    twice.length > 0 && `${sectionsText(twice)} ${isOrAre(twice)} there twice. Keep only one.`,
-    ...[...elsewhere].map(([code, list]) => {
-      const numbers = once(list.map(({ number }) => number));
-      return `${sectionsText(numbers)} ${numbers.length === 1 ? 'belongs' : 'belong'} to chunk ${code}. Take it out here.`;
-    }),
-    unknown.length > 0 &&
-      `${someOf(unknown)} ${isOrAre(unknown)} no section of the vision. A part of a section has three "#".`,
-    twice.length === 0 &&
-      found.join() !== inOrder.join() &&
-      `The sections are in another order. They have to be ${someOf(own)}.`,
-    ...mine
-      .filter(
-        ({ number, title }, index) => found.indexOf(number) === index && keyOf(title) !== keyOf(titles.get(number)),
-      )
-      .map(
-        ({ number, title }) => `Section ${number} is called ${quoted(title)}. It has to be "${titles.get(number)}".`,
-      ),
-    mine.some(({ level }) => level === 1) && 'The heading of a section has one "#". It needs two.',
-  ].filter(Boolean);
-}
-
-const isEmpty = (lines) => !lines.some((line) => !/^\s*#/.test(line) && saysSomething(line));
 
 /** The ids of one table, as they stand in its rows. */
 function wrongIds({ rows, id, one, section }) {
@@ -232,19 +180,6 @@ function volumeChecks(parts, { volumes, growth }) {
 const ownWords = ({ answers, later }) =>
   [...Object.values(answers).map((one) => one.text), ...later.map(({ answer }) => answer)].join('\n');
 
-function leftFromTemplate(text, chunk) {
-  const left = once(chunk.text.match(/<[^<>\n]+>/g) ?? []).filter((place) => text.includes(place));
-  return left.length === 0 ? [] : [`Something from the template was not replaced: ${someOf(left.map(short))}.`];
-}
-
-function assumedIn(text) {
-  const count = [...text.matchAll(/\(assumed\)/gi)].length;
-  if (count === 0) return [];
-  return [
-    `${count === 1 ? 'One thing is' : `${count} things are`} marked with "(assumed)". Read ${count === 1 ? 'it' : 'them'} with care.`,
-  ];
-}
-
 /**
  * Everything that is wrong or right with the text of a chunk: [{ result: blocking, warning or passed, text }], blocking first.
  * given: { text: of cleanDraft, template, chunk: of it, content: the saved answers, earlier: { goals: { rows, ... } } of the
@@ -253,9 +188,9 @@ function assumedIn(text) {
 export function checksOf({ text, template, chunk, content, earlier, changes = [], warnings = [] }) {
   const parts = partsIn(text);
   const sections = sectionsIn(chunk);
-  const wrong = wrongSections(parts, sections, template);
+  const chunkOf = new Map(template.chunks.flatMap(({ code, ...one }) => sectionsIn(one).map((s) => [s.number, code])));
+  const { blocking: ofText, wrong } = blockingIn({ text, parts, sections, what: 'the vision', chunkOf }); // RULE-VIS-15
   const there = sections.map(({ number }) => headingsOf(parts, number)[0]);
-  const empty = sections.filter((_, index) => there[index] && isEmpty(linesUnder(parts, there[index])));
   const isThere = ({ section }) => there[sections.findIndex(({ number }) => number === section.split('.')[0])];
 
   // A table whose whole section is missing is named once.
@@ -267,18 +202,9 @@ export function checksOf({ text, template, chunk, content, earlier, changes = []
   const known = [...Object.values(earlier), ...own];
   const names = Object.keys(earlier).length > 0 ? unknownIds(text, known, chunk) : [];
   const volumes = hasVolumes(chunk) && there[0] ? volumeChecks(parts, content) : { blocking: [], passed: [] };
-  const length = [...text.trimEnd()].length; // the line break at the end is of SIA
-  const dividing = dividingLineIn(text.split('\n'));
-  const before = parts.headings.find(({ level }) => level <= 2)?.index;
 
   const blocking = [
-    dividing && `The line "${dividing}" does not belong into the text. Take it out.`,
-    parts.isOpen &&
-      'A code block has no end. Close it with a line of its own that has ```, or take its first line out.',
-    ...wrong,
-    empty.length > 0 &&
-      `${sectionsText(empty.map(({ number }) => number))} ${empty.length === 1 ? 'has' : 'have'} no text. Write it, or "Not applicable:" with the reason.`,
-    length > LONGEST && `The text has ${length.toLocaleString('en-US')} characters. It can have up to 60,000.`,
+    ...ofText,
     ...read.map(({ problem }) => problem),
     ...ids.flatMap((table) => table.wrong),
     ...names,
@@ -287,14 +213,10 @@ export function checksOf({ text, template, chunk, content, earlier, changes = []
   const warning = [
     ...changes,
     ...warnings,
-    before > 0 &&
-      parts.lines.slice(0, before).some(saysSomething) &&
-      'There is text before the first section. Take it out if it does not belong to the document.',
+    ...beforeSections(parts),
     ...looseFeatures(Object.fromEntries(known.map((table) => [table.part, table]))),
-    ...leftFromTemplate(text, chunk),
-    ...toolsIn(text, ownWords(content)),
-    ...assumedIn(text),
-  ].filter(Boolean);
+    ...warningsIn({ text, template: chunk.text, own: ownWords(content) }),
+  ];
   const [first] = sections;
   const passed = [
     wrong.length === 0 &&
@@ -307,6 +229,5 @@ export function checksOf({ text, template, chunk, content, earlier, changes = []
     names.length === 0 && Object.keys(earlier).length > 0 && 'Everything that is named by its id exists.',
     ...volumes.passed,
   ].filter(Boolean);
-  const all = { blocking, warning, passed };
-  return Object.entries(all).flatMap(([result, texts]) => texts.map((one) => ({ result, text: one })));
+  return asChecks({ blocking, warning, passed });
 }

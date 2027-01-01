@@ -1,9 +1,10 @@
 // "Needs regeneration" (BR-VIS-09, RULE-VIS-21 to 23): which chunks used something that changed, and why. The text stays.
+import { sectionsIn } from '../../../../00_foundation/02_code/packages/chunk-text.mjs';
 import { changedIn } from '../../../../00_foundation/02_code/packages/prompt.mjs';
 import { together } from '../../../../00_foundation/02_code/packages/words.mjs';
 import { questionsOf } from './answers.mjs';
 import { rowsOf, tablesOf } from './named.mjs';
-import { hasVolumes, inputsOfMissing, markOfNames, sectionsIn } from './prompts.mjs';
+import { hasVolumes, inputsOfMissing, markOfNames } from './prompts.mjs';
 
 const VOLUMES = 'volumes';
 const isQuestion = (id) => id.startsWith('Q');
