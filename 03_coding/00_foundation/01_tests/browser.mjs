@@ -4,6 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, test } from 'node:test';
+import { builtPages } from '../02_code/check/built-pages.mjs';
 import { BROWSERS } from '../02_code/check/installed.mjs';
 import { readPages } from '../02_code/packages/pages.mjs';
 import { buildPages } from '../02_code/pages.mjs';
@@ -289,6 +290,17 @@ export const CONTRAST = `(() => {
 /** Nothing is wider than the window. */
 export const FITS = 'document.documentElement.scrollWidth <= innerWidth';
 
+/** As this check has built them, or built by this file. */
+function pagesOf(app) {
+  const built = builtPages(app);
+  if (built) return readPages(built);
+  const folder = mkdtempSync(join(tmpdir(), 'sdlcpipe-test-'));
+  buildPages({ coding: resolve(import.meta.dirname, '../..'), app, target: join(folder, 'pages') });
+  const pages = readPages(join(folder, 'pages'));
+  rmSync(folder, { recursive: true });
+  return pages;
+}
+
 /**
  * Runs tests of the pages of SIA, as built, in one browser. name: Edge or Chrome. tests: [[title, run]].
  * use({ browser, pages }): what the tests need. app: ram for the pages of RAM.
@@ -299,10 +311,7 @@ export async function browserTests(name, tests, use, { app = 'sia' } = {}) {
     test(name, { skip: `${name} is not installed` }, () => {});
     return;
   }
-  const folder = mkdtempSync(join(tmpdir(), 'sdlcpipe-test-'));
-  buildPages({ coding: resolve(import.meta.dirname, '../..'), app, target: join(folder, 'pages') });
-  const pages = readPages(join(folder, 'pages'));
-  rmSync(folder, { recursive: true });
+  const pages = pagesOf(app);
   const browser = await startBrowser(file);
   after(browser.close, TO_TIDY_UP);
   use({ browser, pages });

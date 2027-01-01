@@ -176,9 +176,20 @@ No feature. Agreed by Rajesh Verma on 1 January 2027, to be done before the next
 
 | No. | Story | Needed for | State |
 |---|---|---|---|
-| 51 | The pages are built once for each check, fresh at its start and never kept for the next one. Then three browser files at a time instead of two. Each step is measured alone, and stays only when it helps and several full checks in a row are green. One shared browser for all files only if these two are not enough | S10-2, S10-3 | – |
+| 51 | The pages are built once for each check, fresh at its start and never kept for the next one. Then three browser files at a time instead of two. Each step is measured alone, and stays only when it helps and several full checks in a row are green. One shared browser for all files only if these two are not enough | S10-2, S10-3 | Built, on trial with `--faster`. Not accepted: the proof is open |
 
 **Proof before it is accepted:** the old and the new check run the same tests by number and name, in both browsers. Mistakes that are put in on purpose, one of them in a page, are found by both. The earlier way stays available, and is used before a release until Rajesh Verma trusts the new one.
+
+**Decided by Rajesh Verma on 1 January 2027:** no series of full checks only for this story. The earlier way stays the one without a switch. The proof comes from checks that `09_discovery` needs in any case. Still open:
+
+- the time of a full check in both ways, and of each step alone. `--faster` switches on both steps, so measuring one alone needs a temporary change in `run.mjs`
+- the names and the number of the tests, compared in both ways and both browsers
+- mistakes put in on purpose, one of them in a page, found by both ways
+- several full checks in a row with `--faster` that are green
+
+**First trial, 1 January 2027:** `check:changed -- --faster` failed after 19 minutes, 14.5 of them for 22 browser test files. Four tests in Edge waited too long for a page, three of `01_project` and one of `05_vision`. Two tests without a browser failed too, before the first browser started, and passed when their files were repeated. So the computer was probably slow during the run. Whether three files at a time add to it is not known.
+
+**The same check without `--faster`, the same day:** 17 minutes, and the same 22 browser test files passed. One test without a browser, which kills SIA during a publish, ran into its limit of 150 seconds. Repeated alone, all 1,682 tests without a browser passed, and it needed 23 seconds. Rajesh Verma agreed to push with this result. So `--faster` has shown no gain yet, and stays a trial.
 
 ## After the foundation
 
