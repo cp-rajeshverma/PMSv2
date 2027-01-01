@@ -12,7 +12,17 @@ import { notFound } from '../../../../02_run/02_code/sia/browser/pages.mjs';
 import { startCards, waitingPart } from './cards.mjs';
 import { takeOver } from './dialogs.mjs';
 import { firstView, listCard, startList } from './list.mjs';
-import { allOf, crumbsOf, noticesOf, readAll, TITLE, translateAddress, visionAddress } from './places.mjs';
+import {
+  allOf,
+  crumbsOf,
+  noticesOf,
+  PACKS,
+  packsAddress,
+  readAll,
+  TITLE,
+  translateAddress,
+  visionAddress,
+} from './places.mjs';
 import { conflictCard, savePair, sendExpectations, showSavePair, startConflict, wrongFields } from './save.mjs';
 import { hasChanges, isTyped, isUnsaved, namesOf, nothingTyped, ontoSaved } from './typed.mjs';
 import { isWaiting } from './words.mjs';
@@ -52,12 +62,13 @@ function openedPage(given) {
     intro: html`What people want, in their own words, and what SIA understood. <span class="mono">${run}</span>${
       data.revision && html` <span class="tag">${data.revision}</span>`
     }`,
+    actions: html`<a class="btn" href="${packsAddress(code, run)}">${PACKS}</a>`,
     content: html`<div data-above role="status">${noticesOf(code, data, page.problem)}</div>${offerNote(page)}${
       page.isFixed ? conflictCard(page) : backNote(page)
     }${
       isEmpty
         ? emptyState(answer)
-        : html`${!page.isFixed && translateNote(page)}${!page.isFixed && waitingPart(answer)}<form novalidate>${listCard(page)}
+        : html`${!page.isFixed && translateNote(page)}${!page.isFixed && waitingPart(page)}<form novalidate>${listCard(page)}
           ${noticePlace}<div data-save-pair>${savePair(page)}</div></form>`
     }`,
     after(view, showPage) {

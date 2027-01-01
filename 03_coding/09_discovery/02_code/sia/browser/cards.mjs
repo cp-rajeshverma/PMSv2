@@ -5,28 +5,40 @@ import { html } from '../../../../00_foundation/02_code/packages/browser/html.mj
 import { badge } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
 import { changeWording, confirmAll, confirmFeature, declineFeature, explainAgain } from './dialogs.mjs';
-import { affectedText, becameText, isNewFeature, isWaiting, KIND, placeOf, STATUS, toConfirm } from './words.mjs';
+import { journeyAddress } from './places.mjs';
+import {
+  affectedPieces,
+  becameText,
+  earlierOf,
+  isNewFeature,
+  isWaiting,
+  KIND,
+  placeOf,
+  STATUS,
+  toConfirm,
+} from './words.mjs';
 
 const waitingIn = ({ data }) => data.expectations.filter(isWaiting);
 
 /** The heading and the cards, in the order of the server: what this person can answer comes first. */
-export function waitingPart(answer) {
+export function waitingPart({ answer, code, run }) {
+  const addressOf = (chunk) => journeyAddress(code, run, chunk);
   const waiting = waitingIn(answer);
   return (
     waiting.length > 0 &&
-    html`<h2 class="above" id="waiting" tabindex="-1">Answers needed: ${waiting.length}</h2>${waiting.map((one) => cardOf(one, answer.can.save.ok))}`
+    html`<h2 class="above" id="waiting" tabindex="-1">Answers needed: ${waiting.length}</h2>${waiting.map((one) => cardOf(one, answer.can.save.ok, addressOf))}`
   );
 }
 
 /** mayWrite: otherwise a notice on top of the page says why nothing can be done, and the card does not repeat it. */
-const cardOf = (entry, mayWrite) => {
+const cardOf = (entry, mayWrite, addressOf) => {
   const { id, text, raised_by: raised, understood, requirements, can } = entry;
   const canConfirm = can.confirm.ok && toConfirm(entry).length > 0;
   const hasOnlyFeatures = toConfirm(entry).length === 0;
   return html`<section class="card" data-waiting="${id}" aria-labelledby="card-${id}"><h2 id="card-${id}" tabindex="-1">${id}: is this what you meant? ${badge(...STATUS.to_confirm)}</h2>
     <p class="muted"><span data-text>${raised}</span> said:</p><p data-text data-said>${text}</p>
     <p class="under"><b>SIA understood:</b> <span data-understood data-text>${understood}</span></p>
-    ${requirements.map((link) => linkPart(link, entry, mayWrite))}
+    ${requirements.map((link) => linkPart(link, entry, { mayWrite, addressOf }))}
     <div class="row under">${canConfirm && html`<button type="button" class="primary" data-yes="${id}">Yes, confirm<span class="sr"> ${id}</span></button>`}${
       can.explain.ok &&
       html`<button type="button" data-explain="${id}">No, explain it again<span class="sr">: ${id}</span></button>`
@@ -49,7 +61,7 @@ const tagsOf = ({ id, kind, user, feature_is_gone: isGone, ...requirement }, isN
   }`;
 
 /** What is decided already stays on the card with one line, so nobody asks where it is. */
-function linkPart(link, entry, mayWrite) {
+function linkPart(link, entry, { mayWrite, addressOf }) {
   const { relation, waits, requirement, today, affects, blocked, can } = link;
   if (!waits)
     return html`<p class="under small muted" data-decided="${requirement.id}">${becameText(link)}: <span data-text>${requirement.text}</span>${requirement.reason && html` <b data-text>${requirement.reason}</b>`}</p>`;
@@ -63,7 +75,12 @@ function linkPart(link, entry, mayWrite) {
       : relation === 'ends' || today
         ? change(link, isNew)
         : html`<p>${tagsOf(requirement, isNew)}</p><p data-text>${requirement.text}</p>`
-  }${affects.length > 0 && html`<p class="small under" data-affects>${affectedText(affects)}</p>`}${blocked && blockedNote(blocked, entry)}${
+  }${
+    affects.length > 0 &&
+    html`<p class="small under" data-affects>${affectedPieces(affects, earlierOf(link)).map((one) =>
+      one.chunk ? html`<a href="${addressOf(one.chunk)}">${one.text}</a>` : one,
+    )}</p>`
+  }${blocked && blockedNote(blocked, entry)}${
     isNew && featureNote(link, mayWrite)
   }${word && html`<div class="row">${word}</div>`}</div>`;
 }
