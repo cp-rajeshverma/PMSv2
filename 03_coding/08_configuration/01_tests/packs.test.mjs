@@ -103,6 +103,58 @@ test('RULE-CFG-44, AD-9: a draft that somebody else saved, used or discarded is 
   assert.equal((await refused(() => drop(2)))[0], 404);
 });
 
+test('RULE-CFG-44, AD-9: a page with an earlier draft never uses, saves or discards the next one of a colleague', async (t) => {
+  const { draft, use, put, drop, good, refused, read, add, rows } = await libraryPagesOf(t);
+  const scope = (text) => (content) => {
+    content.scope = text;
+  };
+  const { data } = await draft(scope('Of Meera'));
+  const seen = data.draft.version;
+  const acts = [
+    () => use({ version: seen, reason: REASON }),
+    () => put({ seen, begun_from: 'r0.1', content: data.draft.content }),
+    () => drop(seen),
+  ];
+  // Once after it was put into use, and once after it was discarded.
+  await good(use({ version: seen, reason: REASON }));
+  const second = await draft(scope('Of Tom'), { by: tom });
+  for (const act of acts) assert.deepEqual((await refused(act)).slice(0, 2), [409, 'changed']);
+  await good(drop(second.data.draft.version));
+  await draft(scope('Of Tom again'), { by: tom });
+  for (const act of acts) assert.deepEqual((await refused(act)).slice(0, 2), [409, 'changed']);
+  assert.equal((await good(read())).data.draft.content.scope, 'Of Tom again');
+  // Also when the whole pack was discarded, and somebody begins one with the same id.
+  const house = { id: 'house', short_name: 'House' };
+  const first = (await good(add(house))).data.draft.version;
+  await good(drop(first, { id: 'house' }));
+  const again = (await good(add(house, { by: tom }))).data.draft.version;
+  assert.ok(again > first);
+  assert.equal((await refused(() => drop(first, { id: 'house' })))[0], 409);
+  assert.equal(rows('library_item').filter(({ code }) => code === 'house').length, 1);
+});
+
+test('BR-CFG-18, S05-2: the titles of projects are only for those who may see them', async (t) => {
+  const { read, list, good, choosePacks } = await libraryPagesOf(t);
+  choosePacks('dpdp'); // SDC
+  const usedBy = async (by) => [
+    (await good(read('dpdp', '', { by }))).data.projects.length,
+    (await good(list({ by }))).data.find(({ id }) => id === 'dpdp').projects,
+  ];
+  assert.deepEqual(
+    [await usedBy(meera), await usedBy(rajesh)],
+    [
+      [1, 1],
+      [1, 1],
+    ],
+  );
+  // Somebody with a role only in another project.
+  const other = await libraryPagesOf(t, { onlyInOther: true });
+  other.choosePacks('dpdp');
+  const seen = await other.good(other.read('dpdp', '', { by: paul }));
+  assert.deepEqual(seen.data.projects, []);
+  assert.equal((await other.good(other.list({ by: paul }))).data.find(({ id }) => id === 'dpdp').projects, 0);
+});
+
 test('RULE-CFG-45, BR-CFG-18: putting into use needs a reason and a difference, and counts at once as the next revision', async (t) => {
   const { draft, use, good, refused, library, entriesOf, rows, choosePacks } = await libraryPagesOf(t);
   choosePacks('dpdp');
@@ -204,7 +256,9 @@ test('BR-CFG-18, RULE-CFG-51: a new pack is a draft that nobody can choose, and 
   assert.equal((await refused(() => read('eu-ai-act', '', { by: paul })))[0], 404);
   assert.ok(!(await good(list({ by: paul }))).data.some(({ id }) => id === 'eu-ai-act'));
   assert.deepEqual((await good(drop(1, { id: 'eu-ai-act' }))).data, { id: 'eu-ai-act', item_is_gone: true });
-  assert.ok(!rows('library_item').some(({ code }) => code === 'eu-ai-act'));
+  assert.equal(rows('library_item').find(({ code }) => code === 'eu-ai-act').is_active, 0);
+  assert.ok(!(await good(list())).data.some(({ id }) => id === 'eu-ai-act'));
+  assert.deepEqual(library.lostRows(), []);
 
   await good(add(body));
   await draft(
@@ -220,7 +274,7 @@ test('BR-CFG-18, RULE-CFG-51: a new pack is a draft that nobody can choose, and 
     },
     { id: 'eu-ai-act' },
   );
-  const used = await good(use({ version: 2, reason: REASON }, { id: 'eu-ai-act' }));
+  const used = await good(use({ version: 3, reason: REASON }, { id: 'eu-ai-act' }));
   assert.equal(used.data.revision, 'r0.1');
   assert.deepEqual(ids(), [...before, 'eu-ai-act']);
 });
@@ -256,7 +310,7 @@ test('RULE-CFG-46, RULE-CFG-05: a confirmation names a position and a date, and 
     content.rules[0].text = 'Another text.';
   });
   assert.equal(waiting.data.draft.ends_confirmation, true);
-  const { data: after } = await good(use({ version: 1, reason: REASON }));
+  const { data: after } = await good(use({ version: waiting.data.draft.version, reason: REASON }));
   assert.equal(after.confirmed, null);
   // The date of the earlier text cannot belong to this one.
   assert.match((await refused(() => confirm({ ...body, version: after.version })))[3].on, /needs a later date/);
@@ -337,8 +391,8 @@ const TRIES = {
   library_draft_save: ({ draft }) => draft(other),
   library_draft_discard: ({ drop }) => drop(1),
   library_use: async ({ draft, use }) => {
-    await draft(other);
-    return use({ version: 1, reason: REASON });
+    const { data } = await draft(other);
+    return use({ version: data.draft.version, reason: REASON });
   },
   library_confirm: ({ confirm, now }) => confirm({ version: 2, by: 'Officer', on: dayOf(now) }),
   library_offer: ({ offer }) => offer({ version: 3, offered: false, reason: REASON }),

@@ -8,6 +8,7 @@ ALTER TABLE library_item ADD COLUMN version INTEGER NOT NULL DEFAULT 1;       --
 ALTER TABLE library_item ADD COLUMN file_hash TEXT;                           -- content of the last import. Null: never came from a file
 ALTER TABLE library_item ADD COLUMN file_is_offered INTEGER CHECK (file_is_offered IN (0, 1));
 ALTER TABLE library_item ADD COLUMN begun_from INTEGER;                       -- library_item_revision of the platform with which an own template began
+ALTER TABLE library_item ADD COLUMN draft_version INTEGER NOT NULL DEFAULT 0; -- of its last draft. It never repeats, so an old page never changes a later draft
 -- Everything that is there came from a file, and nobody has changed it on a page
 UPDATE library_item SET file_is_offered = is_offered, file_hash = (
   SELECT content_hash FROM library_item_revision r WHERE r.item_id = library_item.id AND r.number = library_item.revision);

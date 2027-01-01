@@ -76,122 +76,102 @@
         {
           "id": "Q01",
           "text": "In one or two sentences, what do you want to build?",
-          "example": "An app in which our employees record attendance, apply for leave and get their payslips.",
-          "hint": ""
+          "example": "An app in which our employees record attendance, apply for leave and get their payslips."
         },
         {
           "id": "Q02",
           "text": "How is this work done today, and what goes wrong?",
-          "example": "HR keeps attendance in a spreadsheet. Every month-end some salaries are wrong.",
-          "hint": ""
+          "example": "HR keeps attendance in a spreadsheet. Every month-end some salaries are wrong."
         },
         {
           "id": "Q03",
           "text": "Why do you want it now?",
-          "example": "We grow from 300 to 500 employees this year.",
-          "hint": ""
+          "example": "We grow from 300 to 500 employees this year."
         },
         {
           "id": "Q04",
           "text": "What kind of business or area is this for?",
-          "example": "Human resources and payroll of an IT services company.",
-          "hint": ""
+          "example": "Human resources and payroll of an IT services company."
         },
         {
           "id": "Q05",
           "text": "Which countries or regions will it serve?",
-          "example": "India, with offices in Noida and Pune.",
-          "hint": ""
+          "example": "India, with offices in Noida and Pune."
         },
         {
           "id": "Q06",
           "text": "Which laws or rules must it follow? Describe them in your own words.",
-          "example": "Labour law for leave, tax on salaries, and employee data must stay private.",
-          "hint": ""
+          "example": "Labour law for leave, tax on salaries, and employee data must stay private."
         },
         {
           "id": "Q07",
           "text": "Which products or services do you offer through this application?",
-          "example": "None. It is for internal use only.",
-          "hint": ""
+          "example": "None. It is for internal use only."
         },
         {
           "id": "Q08",
           "text": "Who are your customers or your market, and who else offers something similar?",
-          "example": "Small clinics in two cities. Two other companies offer online booking.",
-          "hint": ""
+          "example": "Small clinics in two cities. Two other companies offer online booking."
         },
         {
           "id": "Q09",
           "text": "What should be better once this is live? Give up to five goals, with a number if you can.",
-          "example": "Salaries are ready in 1 day instead of 4. No paper registers for leave.",
-          "hint": ""
+          "example": "Salaries are ready in 1 day instead of 4. No paper registers for leave."
         },
         {
           "id": "Q10",
           "text": "Who will use the application, and what does each kind of user mainly do?",
-          "example": "Employee: marks attendance, applies for leave. Manager: approves leave. HR admin: runs payroll.",
-          "hint": ""
+          "example": "Employee: marks attendance, applies for leave. Manager: approves leave. HR admin: runs payroll."
         },
         {
           "id": "Q11",
           "text": "How comfortable is each kind of user with technology, and which device do they use?",
-          "example": "Employees: medium, mostly a phone. HR admin: high, a laptop.",
-          "hint": ""
+          "example": "Employees: medium, mostly a phone. HR admin: high, a laptop."
         },
         {
           "id": "Q12",
           "text": "What are the main things it must do? Mark those that you cannot live without.",
-          "example": "Apply for leave (must). Approve leave on a phone (must). Report of leave balances (nice to have).",
-          "hint": ""
+          "example": "Apply for leave (must). Approve leave on a phone (must). Report of leave balances (nice to have)."
         },
         {
           "id": "Q13",
           "text": "How many people will use it in the first year, by kind of user?",
-          "example": "300 employees, 30 managers and 3 HR admins.",
-          "hint": ""
+          "example": "300 employees, 30 managers and 3 HR admins."
         },
         {
           "id": "Q14",
           "text": "How many people will use it at the same time at the busiest moment, and when is that?",
-          "example": "About 200, between 9 and 10 on the last working day of the month.",
-          "hint": ""
+          "example": "About 200, between 9 and 10 on the last working day of the month."
         },
         {
           "id": "Q15",
           "text": "How many customers does the business serve, and how many products or services does it offer?",
-          "example": "1,200 clinics, 3 services.",
-          "hint": ""
+          "example": "1,200 clinics, 3 services."
         },
         {
           "id": "Q16",
           "text": "Roughly how many actions happen in a day, a week and a month, normally and at the busiest time?",
-          "example": "300 attendance entries a day, 60 leave requests a week, 300 payslips a month, all on the last day.",
-          "hint": ""
+          "example": "300 attendance entries a day, 60 leave requests a week, 300 payslips a month, all on the last day."
         },
         {
           "id": "Q17",
           "text": "Do you expect other growth than 15% a year, or a sudden jump?",
-          "example": "A new office with 100 people in the second year.",
-          "hint": ""
+          "example": "A new office with 100 people in the second year."
         },
         {
           "id": "Q18",
           "text": "Which limits are there for budget, deadline or organization?",
-          "example": "First version by March, no new hardware.",
-          "hint": ""
+          "example": "First version by March, no new hardware."
         },
         {
           "id": "Q19",
           "text": "Which technology must or must not be used? Skip this if you do not know.",
-          "example": "It must use the sign-in of our company.",
-          "hint": ""
+          "example": "It must use the sign-in of our company."
         },
         {
           "id": "Q20",
           "text": "What is clearly not part of the first version?",
-          "example": "Performance reviews and travel claims.",
-          "hint": ""
+          "example": "Performance reviews and travel claims."
         }
       ],
       "chunks": [
@@ -237,122 +217,102 @@
           {
             "id": "Q01",
             "text": "In one or two sentences, what do you want to build?",
-            "example": "An app in which our employees record attendance, apply for leave and get their payslips.",
-            "hint": ""
+            "example": "An app in which our employees record attendance, apply for leave and get their payslips."
           },
           {
             "id": "Q02",
             "text": "How is this work done today, and what goes wrong?",
-            "example": "HR keeps attendance in a spreadsheet. Every month-end some salaries are wrong.",
-            "hint": ""
+            "example": "HR keeps attendance in a spreadsheet. Every month-end some salaries are wrong."
           },
           {
             "id": "Q03",
             "text": "Why do you want it now?",
-            "example": "We grow from 300 to 500 employees this year.",
-            "hint": ""
+            "example": "We grow from 300 to 500 employees this year."
           },
           {
             "id": "Q04",
             "text": "What kind of business or area is this for?",
-            "example": "Human resources and payroll of an IT services company.",
-            "hint": ""
+            "example": "Human resources and payroll of an IT services company."
           },
           {
             "id": "Q05",
             "text": "Which countries or regions will it serve?",
-            "example": "India, with offices in Noida and Pune.",
-            "hint": ""
+            "example": "India, with offices in Noida and Pune."
           },
           {
             "id": "Q06",
             "text": "Which laws or rules must it follow? Describe them in your own words.",
-            "example": "Labour law for leave, tax on salaries, and employee data must stay private.",
-            "hint": ""
+            "example": "Labour law for leave, tax on salaries, and employee data must stay private."
           },
           {
             "id": "Q07",
             "text": "Which products or services do you offer through this application?",
-            "example": "None. It is for internal use only.",
-            "hint": ""
+            "example": "None. It is for internal use only."
           },
           {
             "id": "Q08",
             "text": "Who are your customers or your market, and who else offers something similar?",
-            "example": "Small clinics in two cities. Two other companies offer online booking.",
-            "hint": ""
+            "example": "Small clinics in two cities. Two other companies offer online booking."
           },
           {
             "id": "Q09",
             "text": "What should be better once this is live? Give up to five goals, with a number if you can.",
-            "example": "Salaries are ready in 1 day instead of 4. No paper registers for leave.",
-            "hint": ""
+            "example": "Salaries are ready in 1 day instead of 4. No paper registers for leave."
           },
           {
             "id": "Q10",
             "text": "Who will use the application, and what does each kind of user mainly do?",
-            "example": "Employee: marks attendance, applies for leave. Manager: approves leave. HR admin: runs payroll.",
-            "hint": ""
+            "example": "Employee: marks attendance, applies for leave. Manager: approves leave. HR admin: runs payroll."
           },
           {
             "id": "Q11",
             "text": "How comfortable is each kind of user with technology, and which device do they use?",
-            "example": "Employees: medium, mostly a phone. HR admin: high, a laptop.",
-            "hint": ""
+            "example": "Employees: medium, mostly a phone. HR admin: high, a laptop."
           },
           {
             "id": "Q12",
             "text": "What are the main things it must do? Mark those that you cannot live without.",
-            "example": "Apply for leave (must). Approve leave on a phone (must). Report of leave balances (nice to have).",
-            "hint": ""
+            "example": "Apply for leave (must). Approve leave on a phone (must). Report of leave balances (nice to have)."
           },
           {
             "id": "Q13",
             "text": "How many people will use it in the first year, by kind of user?",
-            "example": "300 employees, 30 managers and 3 HR admins.",
-            "hint": ""
+            "example": "300 employees, 30 managers and 3 HR admins."
           },
           {
             "id": "Q14",
             "text": "How many people will use it at the same time at the busiest moment, and when is that?",
-            "example": "About 200, between 9 and 10 on the last working day of the month.",
-            "hint": ""
+            "example": "About 200, between 9 and 10 on the last working day of the month."
           },
           {
             "id": "Q15",
             "text": "How many customers does the business serve, and how many products or services does it offer?",
-            "example": "1,200 clinics, 3 services.",
-            "hint": ""
+            "example": "1,200 clinics, 3 services."
           },
           {
             "id": "Q16",
             "text": "Roughly how many actions happen in a day, a week and a month, normally and at the busiest time?",
-            "example": "300 attendance entries a day, 60 leave requests a week, 300 payslips a month, all on the last day.",
-            "hint": ""
+            "example": "300 attendance entries a day, 60 leave requests a week, 300 payslips a month, all on the last day."
           },
           {
             "id": "Q17",
             "text": "Do you expect other growth than 15% a year, or a sudden jump?",
-            "example": "A new office with 100 people in the second year.",
-            "hint": ""
+            "example": "A new office with 100 people in the second year."
           },
           {
             "id": "Q18",
             "text": "Which limits are there for budget, deadline or organization?",
-            "example": "First version by March, no new hardware.",
-            "hint": ""
+            "example": "First version by March, no new hardware."
           },
           {
             "id": "Q19",
             "text": "Which technology must or must not be used? Skip this if you do not know.",
-            "example": "It must use the sign-in of our company.",
-            "hint": ""
+            "example": "It must use the sign-in of our company."
           },
           {
             "id": "Q20",
             "text": "What is clearly not part of the first version?",
-            "example": "Performance reviews and travel claims.",
-            "hint": ""
+            "example": "Performance reviews and travel claims."
           }
         ],
         "chunks": [

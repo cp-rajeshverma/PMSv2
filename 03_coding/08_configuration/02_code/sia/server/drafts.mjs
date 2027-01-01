@@ -78,8 +78,9 @@ export function drafting({ database, now, access, itemOf }) {
      * who saw both texts. row: of the item.
      */
     beginning(source, row, draft, given) {
+      // It began with nothing, also when an import has brought something meanwhile. Putting it into use says so.
+      if (given === null && (row.revision === 0 || draft?.begun_from === null)) return null;
       if (row.revision === 0) {
-        if (given === null) return null;
         refuse('RULE-CFG-44', 'This was never in use, so its draft begins with nothing.');
       }
       const revision = given === null ? undefined : pages.findRevision(source, row.id, numberOf(given));

@@ -203,6 +203,57 @@ test('RULE-CFG-49, BR-CFG-20: questions and their template are decided together,
   assert.equal(rows('library_item').find(({ kind }) => kind === 'question_set').revision, 4);
 });
 
+test('RULE-CFG-49: a decision about the questions counts for the template too, also when only the file changed that', async (t) => {
+  const { changeTemplate, delivered, template, good } = await libraryPagesOf(t);
+  await changeTemplate((content) => {
+    content.questions[0].text = 'From a page?';
+  });
+  const before = (await good(template())).data.content;
+  const service = delivered((library) => {
+    library.question_sets[0].steps[0].questions[0].text = 'From the file?';
+    library.templates[0].chunks[0].instructions = 'From the file.';
+  });
+  service.importLibrary({ reason: REASON, keep: ['template/vision'] });
+  assert.deepEqual((await good(template())).data.content, before);
+});
+
+test('RULE-CFG-49, RULE-CFG-44: a pack that is only a draft is asked for once, can still be saved, and comes from the file when it is discarded', async (t) => {
+  const { add, good, delivered, read, put, drop } = await libraryPagesOf(t);
+  await good(add({ id: 'house', short_name: 'House' }));
+  const same = (one) =>
+    one.packs.push({
+      ...structuredClone(pack(one, 'togaf')),
+      ...{ id: 'house', short_name: 'H2', rules: [newRule('HTWO-01')] },
+    });
+  const where = { id: 'house' };
+  delivered(same).importLibrary({ reason: REASON, keep: ['pack/house'] });
+  assert.deepEqual(delivered(same).importLibrary({ reason: REASON }).toDecide, []);
+  assert.equal((await good(read('house'))).data.revision, null);
+  const other = (one) => {
+    same(one);
+    pack(one, 'house').name = 'Another';
+  };
+  delivered(other).importLibrary({ reason: REASON, take: ['pack/house'] });
+  const { data } = await good(read('house'));
+  assert.equal(data.revision, 'r0.1');
+  const saved = await good(put({ seen: 1, begun_from: null, content: data.draft.content }, where));
+  assert.deepEqual([saved.data.draft.begun_from, saved.can.use.ok], [null, false]);
+  await good(drop(2, where));
+  // One that was discarded is no question: nobody wants it any more.
+  await good(add({ id: 'yard', short_name: 'Yard' }));
+  await good(drop(1, { id: 'yard' }));
+  delivered((one) => {
+    other(one);
+    one.packs.push({
+      ...structuredClone(pack(one, 'togaf')),
+      id: 'yard',
+      short_name: 'Y',
+      rules: [newRule('YARD-01')],
+    });
+  }).importLibrary({ reason: REASON });
+  assert.equal((await good(read('yard'))).data.revision, 'r0.1');
+});
+
 test('S04-2: a draft, a file or an item that points to nothing is found in the night', async (t) => {
   const { draft, attach, good, library, database, add } = await libraryPagesOf(t);
   await draft(scope('Another'));

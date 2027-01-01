@@ -2,7 +2,10 @@
 
 /** One item of the platform, also one that was never in use. Its revision is 0 then. */
 export const findItem = (database, kind, code) =>
-  database.get('SELECT * FROM library_item WHERE kind = ? AND code = ? AND project_id IS NULL', [kind, code]);
+  database.get('SELECT * FROM library_item WHERE kind = ? AND code = ? AND project_id IS NULL AND is_active = 1', [
+    kind,
+    code,
+  ]);
 
 /** Every item of a kind, with what it says now and with its draft. What was never in use has no content. */
 export const itemsWithDrafts = (database, kind) =>
@@ -10,13 +13,14 @@ export const itemsWithDrafts = (database, kind) =>
     `SELECT i.*, r.content, d.content AS draft FROM library_item i
      LEFT JOIN library_item_revision r ON r.item_id = i.id AND r.number = i.revision
      LEFT JOIN library_draft d ON d.item_id = i.id
-     WHERE i.kind = ? AND i.project_id IS NULL ORDER BY i.sort_order, i.id`,
+     WHERE i.kind = ? AND i.project_id IS NULL AND i.is_active = 1 ORDER BY i.sort_order, i.id`,
     [kind],
   );
 
 /** Also an id of a pack that belongs to one project. */
 export const isCodeTaken = (database, kind, code) =>
-  database.get('SELECT 1 AS found FROM library_item WHERE kind = ? AND code = ?', [kind, code]) !== undefined;
+  database.get('SELECT 1 AS found FROM library_item WHERE kind = ? AND code = ? AND is_active = 1', [kind, code]) !==
+  undefined;
 
 /** A new item without a revision, after all others of its kind. */
 export const addNewItem = (transaction, { org, kind, code, at, by }) =>
@@ -27,7 +31,23 @@ export const addNewItem = (transaction, { org, kind, code, at, by }) =>
       [{ org, kind, code, at, by }],
     ).lastInsertRowid,
   );
-export const removeItem = (transaction, id) => transaction.run('DELETE FROM library_item WHERE id = ?', [id]);
+/**
+ * Something that was never in use and whose draft was discarded. The row stays for the version of its drafts, and comes back
+ * when somebody uses the same id again.
+ */
+export const removeItem = (transaction, { id, at, by }) =>
+  transaction.run('UPDATE library_item SET is_active = 0, changed_at = ?, changed_by = ? WHERE id = ?', [at, by, id]);
+/** Gives its row, or undefined when there was none. */
+export function reviveItem(transaction, { kind, code, at, by }) {
+  transaction.run(
+    `UPDATE library_item SET is_active = 1, is_offered = 1, version = version + 1, file_hash = NULL, file_is_offered = NULL,
+       sort_order = (SELECT max(sort_order) + 1 FROM library_item WHERE kind = :kind),
+       created_at = :at, created_by = :by, changed_at = :at, changed_by = :by
+     WHERE kind = :kind AND code = :code AND project_id IS NULL AND is_active = 0`,
+    [{ kind, code, at, by }],
+  );
+  return findItem(transaction, kind, code);
+}
 
 /** Every change on a page: the version goes up. revision, offered: as they are from now on. */
 export const changeItem = (transaction, { id, revision, offered, at, by }) =>
@@ -65,8 +85,9 @@ export const addRevision = (transaction, { org, item, number, content, hash, at,
 
 /* ---- Drafts ---- */
 export const findDraft = (database, item) => database.get('SELECT * FROM library_draft WHERE item_id = ?', [item]);
-/** A save empties tried_at, because nobody has tried this content. version: of the draft from now on. */
-export const saveDraft = (transaction, { org, item, begunFrom, content, version, at, by }) =>
+/** A save empties tried_at, because nobody has tried this content. version: of the draft from now on, higher than all before. */
+export const saveDraft = (transaction, { org, item, begunFrom, content, version, at, by }) => {
+  transaction.run('UPDATE library_item SET draft_version = ? WHERE id = ?', [version, item]);
   transaction.run(
     `INSERT INTO library_draft (
        org_id, item_id, begun_from, content, version, created_at, created_by, changed_at, changed_by
@@ -75,6 +96,7 @@ export const saveDraft = (transaction, { org, item, begunFrom, content, version,
        changed_at = :at, changed_by = :by`,
     [{ org, item, begunFrom, content, version, at, by }],
   );
+};
 export const removeDraft = (transaction, item) =>
   transaction.run('DELETE FROM library_draft WHERE item_id = ?', [item]);
 /** Only while it has the content that was tried. */

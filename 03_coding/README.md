@@ -105,6 +105,14 @@ npm run library                                             the same two in a bu
 
 A platform admin decides, and the reason should say who it was. It is in the activity log, with every changed item. To take an import back, deliver the earlier content with a higher version, with three differences: what the import added stays, with `offered: false`, a rule that it removed comes back with a new id, and a pack whose text it changed needs a new confirmation or `confirmed: null`.
 
+**After a change on a page:** what only a page changed stays. When a page and the file changed the same item, the preview names it under "To decide", and the import stops until each has a decision ([design](../02_design/08_configuration/01_solution/packs-and-templates.md#an-import-after-a-change-on-a-page)):
+
+```text
+npm run sia:library -- --import --reason "..." --keep pack/dpdp --take template/vision
+```
+
+`--keep` leaves the text of the page, `--take` starts the next revision from the file. The questions of a stage are decided with their template. The same change of the file is asked for only once. The preview takes both too, to see the result before.
+
 | Line in the server log | Meaning |
 |---|---|
 | `library_waiting` | The build has a newer version. Import it, or leave it on purpose |

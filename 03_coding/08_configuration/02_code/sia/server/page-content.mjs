@@ -66,7 +66,7 @@ export const withConfirmation = (content, before) => ({
 export const questionsIn = (set) => (set ? set.steps.flatMap(({ questions }) => questions) : []);
 
 export const shownTemplate = ({ set, template }) => ({
-  questions: questionsIn(set).map(({ id, text, example }) => ({ id, text, example, hint: '' })),
+  questions: questionsIn(set).map(({ id, text, example }) => ({ id, text, example })),
   chunks: template.chunks.map(({ code, instructions, text }) => ({ code, instructions, text })),
   ...{ missing: template.missing, draft: template.draft },
 });

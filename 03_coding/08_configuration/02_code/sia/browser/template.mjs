@@ -167,6 +167,7 @@ function keptIn(text, data) {
   const isKnown =
     typeof kept?.value?.key === 'string' &&
     typeof kept.value.values === 'object' &&
+    typeof kept.value.base === 'object' &&
     partOf(textIn(data), kept.value.key);
   return isKnown ? kept : undefined;
 }
@@ -187,7 +188,8 @@ async function readPart(data, key) {
 }
 
 /**
- * Changes one text and saves the draft of the whole template. typed: what was typed before, or undefined. Gives the answer, or
+ * Changes one text and saves the draft of the whole template. typed: { values, base: what the person had seen } from before a
+ * reload, or undefined. A colleague can have changed the same text since then, so it is shown at once. Gives the answer, or
  * undefined when it was closed. After a conflict the dialog stays, and the next save goes on from what is saved then (AD-9).
  */
 async function changePart(first, key, text, typed) {
@@ -196,20 +198,38 @@ async function changePart(first, key, text, typed) {
   const { label, value } = partOf(textIn(first.data), key);
   const names = fieldsOf(key).map(({ name }) => name);
   const address = location.hash;
-  let base = value; // what the person has seen
+  let base = typed?.base ?? value; // what the person has seen
   let isSaved = false;
   let place;
+  /** What is saved now, beside each text that somebody else has changed. Gives whether there is one. */
+  const showNow = (now, own) => {
+    const differs = names.filter((name) => now[name] !== own[name] && now[name] !== base[name]);
+    show(
+      place,
+      html`${differs.map((name) => {
+        const { label: title } = fieldsOf(key).find((one) => one.name === name);
+        return field({
+          ...{ name: `now-${name}`, label: `${title}, saved now`, type: 'lines', value: now[name] },
+          ...{ isFixed: true, autocomplete: 'off', hint: 'Your text above replaces it when you save.' },
+        });
+      })}`,
+    );
+    giveRoom(place, key);
+    base = now;
+    return differs.length > 0;
+  };
   await openDialog({
     title: label,
     confirm: 'Save draft',
-    content: html`${fieldsOf(key).map((one) => linesField(one, typed?.[one.name] ?? value[one.name]))}<div data-now></div>`,
+    content: html`${fieldsOf(key).map((one) => linesField(one, typed?.values[one.name] ?? value[one.name]))}<div data-now></div>`,
     start(dialog) {
       place = dialog.querySelector('[data-now]');
       giveRoom(dialog, key);
+      if (typed) showNow(value, typed.values);
       text.open({ isUnsaved: false });
       dialog.addEventListener('input', () => {
         const values = Object.fromEntries(names.map((name) => [name, dialog.querySelector(`[name="${name}"]`).value]));
-        text.keep(`Template ${first.data.name}, ${label}`, { key, values });
+        text.keep(`Template ${first.data.name}, ${label}`, { key, values, base });
         text.mayWait = true; // it is kept, so nobody has to decide about it
       });
     },
@@ -230,20 +250,9 @@ async function changePart(first, key, text, typed) {
         const now = partOf(textIn(read.data), key);
         if (!now)
           throw new Error('This text does not exist any more. Copy yours to another place if you still need it.');
-        const differs = names.filter((name) => now.value[name] !== own[name] && now.value[name] !== base[name]);
-        show(
-          place,
-          html`${differs.map((name) => {
-            const { label: title } = fieldsOf(key).find((one) => one.name === name);
-            return field({
-              ...{ name: `now-${name}`, label: `${title}, saved now`, type: 'lines', value: now.value[name] },
-              ...{ isFixed: true, autocomplete: 'off', hint: 'Your text above replaces it when you save again.' },
-            });
-          })}`,
-        );
-        giveRoom(place, key);
-        base = now.value;
-        const what = differs.length > 0 ? 'This text is different now, see below.' : 'This text is still the same.';
+        const what = showNow(now.value, own)
+          ? 'This text is different now, see below.'
+          : 'This text is still the same.';
         throw new Error(`${error.message} ${what} Yours is still here. Save again to go on from there.`);
       }
     },
@@ -283,7 +292,7 @@ function startTemplate(view, showPage, page) {
   };
   for (const one of view.querySelectorAll('[data-part]'))
     one.onclick = () => (text ? change(one.dataset.part) : readPart(data, one.dataset.part));
-  on('[data-go-on]', () => change(kept.value.key, kept.value.values));
+  on('[data-go-on]', () => change(kept.value.key, kept.value));
   on('[data-undo]', async () => {
     text.drop();
     showNext({ answer }, 'h1');

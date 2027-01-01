@@ -701,8 +701,7 @@
                   "required": [
                     "id",
                     "text",
-                    "example",
-                    "hint"
+                    "example"
                   ],
                   "properties": {
                     "id": {
@@ -714,10 +713,6 @@
                       "maxLength": 500
                     },
                     "example": {
-                      "type": "string",
-                      "maxLength": 500
-                    },
-                    "hint": {
                       "type": "string",
                       "maxLength": 500
                     }
@@ -1843,8 +1838,7 @@
                   "required": [
                     "id",
                     "text",
-                    "example",
-                    "hint"
+                    "example"
                   ],
                   "properties": {
                     "id": {
@@ -1856,10 +1850,6 @@
                       "maxLength": 500
                     },
                     "example": {
-                      "type": "string",
-                      "maxLength": 500
-                    },
-                    "hint": {
                       "type": "string",
                       "maxLength": 500
                     }

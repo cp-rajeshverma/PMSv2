@@ -242,6 +242,30 @@ const tests = [
     },
   ],
   [
+    'RULE-CFG-44, AD-9: a text that comes back after a reload shows what a colleague has saved there meanwhile',
+    async (t) => {
+      const place = await site(t);
+      const { press, inDialog, type, reload, read, has, confirm, said: heard, noDialog, text, saveTemplate } = place;
+      await press('[data-part="chunk B"]');
+      await inDialog('Chunk B');
+      await type('instructions', 'Typed for an hour');
+      await saveTemplate((content) => {
+        instructionsOf(content, 'B').instructions = 'Of the colleague';
+      });
+      await reload(VISION_TITLE);
+      await press('[data-go-on]');
+      await inDialog('Chunk B');
+      assert.equal(await read("document.querySelector('[name=instructions]').value"), 'Typed for an hour');
+      assert.equal(await read("document.querySelector('[name=now-instructions]').value"), 'Of the colleague');
+      assert.equal(await has('[name=now-text]'), false); // only what differs
+      await confirm();
+      await heard('Draft saved.');
+      await noDialog();
+      assert.match(await text('[data-card=chunks]'), /Typed for an hour/);
+      assert.deepEqual(place.problems, []);
+    },
+  ],
+  [
     'RULE-CFG-44: a draft is discarded, and the template stays as it is',
     async (t) => {
       const place = await site(t, { before: ({ saveTemplate }) => saveTemplate(drafted) });

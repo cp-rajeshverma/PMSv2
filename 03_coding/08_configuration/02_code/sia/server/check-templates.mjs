@@ -7,6 +7,7 @@ const PLACEHOLDERS = {
   missing: [...IN_BOTH, 'SECTION_LIST', 'VOLUMES'],
   draft: [...[...IN_BOTH, 'SECTIONS', 'INSTRUCTIONS', 'EARLIER', 'OPEN_QUESTIONS', 'PACK_RULES', 'TEMPLATE']],
   text: ['VOLUMES_FIRST_YEAR', 'VOLUMES_FIVE_YEARS'],
+  instructions: [], // they are filled in themselves, and nothing is looked for in them
 };
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -60,6 +61,7 @@ function wrongTemplate(template) {
           .filter((code) => !codes.slice(0, index).includes(code))
           .map((code) => `${here}, earlier: "${code}" is no chunk before this one`),
         ...unknownPlaceholders(chunk.text, 'text', `${here}, text`),
+        ...unknownPlaceholders(chunk.instructions, 'instructions', `${here}, instructions`),
         ...wrongHeadings(chunk, here),
       ];
     }),

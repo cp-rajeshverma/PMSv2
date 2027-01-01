@@ -59,6 +59,7 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
     delete:
       operationId: discardPackDraft
       summary: Discard the draft. A pack that was never in use goes with it
@@ -185,6 +186,7 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
     delete:
       operationId: discardTemplateDraft
       summary: Discard the draft
@@ -227,6 +229,7 @@ paths:
         '400': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
   /templates/{template}/trial/check:
     parameters:
@@ -294,6 +297,7 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
     delete:
       operationId: discardProjectPackDraft
       summary: Discard the draft. A pack that was never in use goes with it
@@ -456,6 +460,7 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
     delete:
       operationId: discardProjectTemplateDraft
       summary: Discard the draft
@@ -500,6 +505,7 @@ paths:
         '400': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
   /projects/{code}/templates/{template}/trial/check:
     parameters:
@@ -661,7 +667,7 @@ components:
       description: 'Only the texts. Everything else of a template belongs to the code of its stage (RULE-CFG-47)'
       required: [questions, chunks, missing, draft]
       properties:
-        questions: { type: array, maxItems: 100, items: { type: object, additionalProperties: false, required: [id, text, example, hint], properties: { id: { type: string, pattern: '^Q[0-9]{2}$' }, text: { $ref: '#/components/schemas/Text' }, example: { $ref: '#/components/schemas/Text' }, hint: { $ref: '#/components/schemas/Text' } } } }
+        questions: { type: array, maxItems: 100, items: { type: object, additionalProperties: false, required: [id, text, example], properties: { id: { type: string, pattern: '^Q[0-9]{2}$' }, text: { $ref: '#/components/schemas/Text' }, example: { $ref: '#/components/schemas/Text' } } } }
         chunks: { type: array, maxItems: 30, items: { type: object, additionalProperties: false, required: [code, instructions, text], properties: { code: { type: string, pattern: '^[A-Z0-9-]{1,20}$' }, instructions: { type: string, maxLength: 5000 }, text: { $ref: '#/components/schemas/LongText' } } } }
         missing: { $ref: '#/components/schemas/LongText' }
         draft: { $ref: '#/components/schemas/LongText' }

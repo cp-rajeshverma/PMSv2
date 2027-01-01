@@ -21,9 +21,12 @@ export const currentItem = (database, kind, code) =>
     [kind, code],
   );
 
-/** Items that were made on a page and were never in use: [{ kind, code, id }]. */
+/** Items that were made on a page and were never in use, also discarded ones: [{ kind, code, id, file_hash, is_active }]. */
 export const unusedItems = (database) =>
-  database.all('SELECT id, kind, code FROM library_item WHERE revision = 0 AND project_id IS NULL ORDER BY id');
+  database.all(
+    `SELECT id, kind, code, file_hash, is_active FROM library_item WHERE revision = 0 AND project_id IS NULL
+     ORDER BY id`,
+  );
 
 /** What the items of one kind said in all their revisions. */
 export const allRevisions = (database, kind) =>
@@ -57,7 +60,7 @@ export const addItem = (transaction, { org, kind, code, order, offered, hash, at
 export const updateItem = (transaction, { id, revision, order, offered, fileHash, fileOffered, at }) =>
   transaction.run(
     `UPDATE library_item SET revision = :revision, sort_order = :order, is_offered = :offered, file_hash = :fileHash,
-       file_is_offered = :fileOffered, version = version + 1, changed_at = :at, changed_by = NULL
+       file_is_offered = :fileOffered, is_active = 1, version = version + 1, changed_at = :at, changed_by = NULL
      WHERE id = :id`,
     [{ id, revision, order, offered: +offered, fileHash, fileOffered: +fileOffered, at }],
   );

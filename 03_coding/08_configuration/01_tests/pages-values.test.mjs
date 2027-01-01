@@ -158,8 +158,8 @@ test('RULE-CFG-03: who gets a pack suggested, in words', () => {
 
 const TEMPLATE = {
   questions: [
-    { id: 'Q01', text: 'What?', example: 'A shop', hint: '' },
-    { id: 'Q02', text: 'Why?', example: 'Less paper', hint: 'kept' },
+    { id: 'Q01', text: 'What?', example: 'A shop' },
+    { id: 'Q02', text: 'Why?', example: 'Less paper' },
   ],
   chunks: [{ code: 'A', instructions: 'Be brief.', text: '## 1. Purpose' }],
   ...{ missing: 'Ask', draft: 'Write' },
@@ -169,7 +169,7 @@ test('RULE-CFG-47, BR-CFG-20: one text of a template changes, and everything els
   const next = withPart(TEMPLATE, 'question Q02', { text: 'Why now?' });
   assert.deepEqual(next, {
     ...TEMPLATE,
-    questions: [TEMPLATE.questions[0], { id: 'Q02', text: 'Why now?', example: 'Less paper', hint: 'kept' }],
+    questions: [TEMPLATE.questions[0], { id: 'Q02', text: 'Why now?', example: 'Less paper' }],
   });
   assert.equal(withPart(TEMPLATE, 'prompt draft', { prompt: 'New' }).draft, 'New');
   assert.equal(withPart(TEMPLATE, 'chunk A', { instructions: 'Long.' }).chunks[0].text, '## 1. Purpose');
@@ -187,7 +187,7 @@ test('RULE-CFG-47, RULE-CFG-49: a draft goes on from a newer template with the q
   const mine = withPart(TEMPLATE, 'prompt draft', { prompt: 'Mine' });
   const now = {
     ...withPart(TEMPLATE, 'chunk A', { instructions: 'Imported.' }),
-    questions: [TEMPLATE.questions[0], { id: 'Q03', text: 'Who?', example: 'All', hint: '' }],
+    questions: [TEMPLATE.questions[0], { id: 'Q03', text: 'Who?', example: 'All' }],
   };
   const changed = withPart(mine, 'question Q02', { text: 'Gone by now' });
   const next = mergedTemplate({ base: TEMPLATE, mine: changed, now });

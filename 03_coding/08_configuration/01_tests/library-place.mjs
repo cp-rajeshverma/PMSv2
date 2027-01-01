@@ -36,14 +36,20 @@ export const REASON = 'Decided by the platform admin';
 export const PDF = Buffer.from('%PDF-1.7\nAn invented file');
 export { example };
 
-/** Meera and Tom are platform admins. OCP belongs to the own company and has an active run with its answers, SDC to a customer. */
-export async function libraryPagesOf(t, given = {}) {
+/** onlyInOther: Paul has a role in OCP and none in SDC. Meera and Tom are platform admins. OCP belongs to the own company and has an active run with its answers, SDC to a customer. */
+export async function libraryPagesOf(t, { onlyInOther = false, ...given } = {}) {
   const place = await modelsOf(t, given);
   const { go, database, access, now } = place;
   place.giveRole(tom, 'platform_admin');
   place.create({ code: 'OCP', title: 'Own company project' });
   place.approve('OCP');
   await place.started('Try it', null, { by: meera, code: 'OCP' });
+  if (onlyInOther) {
+    place.database.housekeeping((transaction) =>
+      transaction.run('UPDATE user_role_map SET is_active = 0 WHERE user_id = ?', [paul]),
+    );
+    place.giveRole(paul, 'architect', place.projectId('OCP'));
+  }
   const answered = await place.put(STAFFDESK, { code: 'OCP' });
   assert.equal(answered.status, 200, JSON.stringify(answered.body));
   const call = (kind, wanted) => async (answer) => {

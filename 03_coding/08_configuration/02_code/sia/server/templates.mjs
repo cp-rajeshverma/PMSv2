@@ -174,10 +174,10 @@ export function templates({ database, now, activity, access, parts, projects, st
           refuse('RULE-CFG-47', 'Questions and chunks of a template stay as they are. Only their texts can change.');
         const content = templateFrom(given, base.content);
         // Only the answer to the first request was lost (S03-4).
-        const isMine = draft?.changed_by === person.id && draft.version === (seen ?? 0) + 1;
+        const isMine = draft?.changed_by === person.id && (seen === null || draft.version === seen + 1);
         if (isMine && isSame(content, earlier.content) && draft.begun_from === revision.id) throw NOTHING_TO_SAVE;
         parts.refuseOtherDraft(draft, seen, person);
-        const version = (draft?.version ?? 0) + 1;
+        const version = rows.template.draft_version + 1;
         for (const [name, row] of Object.entries(rows).filter(([, one]) => one))
           pages.saveDraft(transaction, {
             ...{ ...stamp, org: row.org_id, item: row.id, version },

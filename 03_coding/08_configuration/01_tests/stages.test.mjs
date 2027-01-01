@@ -153,6 +153,13 @@ const WRONG = [
     ['Template vision, draft: {{PACK_RULES}} is missing'],
   ],
   [
+    'a placeholder in what is asked in particular',
+    (l) => {
+      template(l).chunks[0].instructions = 'Use {{ANSWERS}}.';
+    },
+    ['Template vision, chunk A, instructions: SIA does not fill in "{{ANSWERS}}" here'],
+  ],
+  [
     'information outside the mark',
     (l) => {
       template(l).draft = `{{ANSWERS}}\n${template(l).draft}`;

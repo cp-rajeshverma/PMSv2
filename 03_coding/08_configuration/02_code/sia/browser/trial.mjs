@@ -111,13 +111,13 @@ export function startTrial(view, data, page) {
 }
 
 /* ---- Its prompt and its answer ---- */
-const answerPart = ({ text, characters }, ways) => html`<h3 tabindex="-1">1. Prompt</h3>
+const answerPart = ({ text, characters }, ways) => html`<h3 tabindex="-1" class="under above">1. Prompt</h3>
   <div class="row above"><span class="tag num">${numbers.format(characters)} characters</span>${ways.suggested()}</div>
   <div class="row"><button type="button" class="${ways.isByHand() && 'primary'}" data-copy>Copy prompt</button><span class="small muted" role="status" data-copied></span></div>
   <p class="small muted under">What you copy leaves SIA, so use only an assistant that your company allows.</p>
   <details class="under"><summary>Read the prompt</summary><textarea id="trial-text" class="tall under" readonly aria-label="Prompt">\n${text}</textarea></details>
-  <h3>2. Answer</h3><div data-card="answer">${ways.card(html`<div data-pasting></div>`)}</div>
-  <div data-checked hidden><h3 tabindex="-1" id="trial-check">3. Check</h3><ul class="checks"></ul></div>`;
+  <h3 class="under above">2. Answer</h3><div data-card="answer">${ways.card(html`<div data-pasting></div>`)}</div>
+  <div data-checked hidden><h3 tabindex="-1" id="trial-check" class="under above">3. Check</h3><ul class="checks"></ul></div>`;
 
 const pasteForm = (pasted) =>
   html`${noticePlace}<form novalidate>${field({

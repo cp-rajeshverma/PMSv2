@@ -27,7 +27,7 @@ function fromParts(parts) {
 
 /** One part, or undefined when a later template does not have it any more. */
 export const partOf = (content, key) => partsOf(content).find((part) => part.key === key);
-/** value: only what was typed. What nobody can change, as the hint of a question, stays. */
+/** value: what was typed. Everything else of the part stays. */
 export const withPart = (content, key, value) =>
   fromParts(
     partsOf(content).map((part) => (part.key === key ? { ...part, value: { ...part.value, ...value } } : part)),

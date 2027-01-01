@@ -141,6 +141,66 @@ test('RULE-CFG-44, AD-9: the draft of a template is one for everybody, and is di
   assert.deepEqual(rows('library_draft'), []);
 });
 
+test('RULE-CFG-47: headings and tables in another order, and new ones, are a mistake', async (t) => {
+  const { draftTemplate } = await libraryPagesOf(t);
+  const ORDER = 'Chunk D: Headings and tables have to stay as they are, in the same order and without new ones.';
+  const saved = await draftTemplate((content) => {
+    chunk(content, 'D').text += '\n\n### 10.9 More';
+  });
+  assert.deepEqual(mistakesOf(saved), [ORDER]);
+  const turned = await draftTemplate((content) => {
+    const { text } = chunk(content, 'D');
+    const [first, second] = ['{{VOLUMES_FIRST_YEAR}}', '{{VOLUMES_FIVE_YEARS}}'];
+    chunk(content, 'D').text = text
+      .replace('\n\n### 10.9 More', '')
+      .replace(first, 'x')
+      .replace(second, first)
+      .replace('x', second);
+  });
+  assert.deepEqual(mistakesOf(turned), [ORDER]);
+});
+
+test('RULE-CFG-49, RULE-CFG-45: a template that is newer than its draft is said with an answer after which the page reads again', async (t) => {
+  const { draftTemplate, delivered, useTemplate, refused } = await libraryPagesOf(t);
+  await draftTemplate(brief);
+  delivered((library) => {
+    library.templates[0].draft += '\nOf the file.';
+  }).importLibrary({ reason: REASON });
+  assert.deepEqual((await refused(() => useTemplate({ version: 1, reason: REASON }))).slice(0, 2), [
+    409,
+    'newer_revision',
+  ]);
+});
+
+test('RULE-CFG-50, AD-9: an answer to a discarded draft does not count for the next one, and a page with it changes nothing', async (t) => {
+  const { draftTemplate, tryIt, checkIt, dropTemplate, useTemplate, good, refused, template } = await libraryPagesOf(t);
+  await draftTemplate(brief);
+  const { made_from } = (await good(tryIt())).data;
+  await good(dropTemplate(1));
+  const { data } = await draftTemplate(
+    (content) => {
+      chunk(content).instructions = 'Of Tom.';
+    },
+    { by: tom },
+  );
+  assert.equal((await refused(() => checkIt({ content: answerOf('## 1. X'), made_from })))[0], 409);
+  assert.equal((await refused(() => useTemplate({ version: 1, reason: REASON })))[0], 409);
+  assert.deepEqual([data.draft.version, (await good(template())).data.draft.tried], [2, null]);
+});
+
+test('RULE-CFG-50: whoever cannot read the runs of a project does not get its answers in a prompt', async (t) => {
+  const { draftTemplate, tryIt, refused, database } = await libraryPagesOf(t);
+  await draftTemplate(brief);
+  database.housekeeping((transaction) =>
+    transaction.run(
+      `UPDATE role_feature_map SET is_active = 0 WHERE feature_id = (SELECT id FROM feature WHERE code = 'run.read')
+         AND role_id = (SELECT id FROM role WHERE code = 'platform_admin')`,
+    ),
+  );
+  // Meera made the project, so she is its project admin too.
+  assert.equal((await refused(() => tryIt({}, { by: tom })))[0], 404);
+});
+
 test('RULE-CFG-50, BR-CFG-21: the prompt of a draft is made with the answers of a run, and its answer checked, without saving anything there', async (t) => {
   const { draftTemplate, tryIt, checkIt, good, refused, template, rows, visionRows, usageRows, useTemplate } =
     await libraryPagesOf(t);

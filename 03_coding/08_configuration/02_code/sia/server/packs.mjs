@@ -186,9 +186,11 @@ export function packs({ database, activity, access, parts, current, projectsWith
         if (pages.isCodeTaken(transaction, PACK, id))
           refuse('RULE-CFG-51', 'This id is not free. Take another one.', 'id');
         const org = access.ownOrganization();
-        const item = pages.addNewItem(transaction, { ...stamp, org, kind: PACK, code: id });
+        const earlier = pages.reviveItem(transaction, { ...stamp, kind: PACK, code: id });
+        const item = earlier?.id ?? pages.addNewItem(transaction, { ...stamp, org, kind: PACK, code: id });
+        const version = (earlier?.draft_version ?? 0) + 1;
         const content = JSON.stringify({ short_name: shortName, ...EMPTY_PACK });
-        pages.saveDraft(transaction, { ...stamp, org, item, begunFrom: null, content, version: 1 });
+        pages.saveDraft(transaction, { ...stamp, org, item, begunFrom: null, content, version });
         write(transaction, by, { action: DRAFT_SAVE, text: `started the pack ${shortName} as a draft` });
         return answer(person, id, undefined, transaction);
       });
@@ -205,13 +207,13 @@ export function packs({ database, activity, access, parts, current, projectsWith
         const content = packFrom(given, contentOf(transaction, row).content);
         const text = JSON.stringify(content);
         // Only the answer to the first request was lost (S03-4).
-        const isMine = draft?.changed_by === person.id && draft.version === (seen ?? 0) + 1;
+        const isMine = draft?.changed_by === person.id && (seen === null || draft.version === seen + 1);
         if (isMine && draft.content === text) throw NOTHING_TO_SAVE;
         parts.refuseOtherDraft(draft, seen, person);
         const revision = parts.beginning(transaction, row, draft, begun);
         pages.saveDraft(transaction, {
           ...{ ...stamp, org: row.org_id, item: row.id, begunFrom: revision?.id ?? null, content: text },
-          version: (draft?.version ?? 0) + 1,
+          version: row.draft_version + 1,
         });
         write(transaction, by, { action: DRAFT_SAVE, text: `saved a draft of ${titleOf(content)}` });
       });
@@ -222,14 +224,14 @@ export function packs({ database, activity, access, parts, current, projectsWith
     discardPackDraft(person, id, version) {
       let isGone;
       change((transaction) => {
-        const { by } = withRole(person);
+        const { by, stamp } = withRole(person);
         const row = needed(transaction, id);
         const draft = pages.findDraft(transaction, row.id);
         if (!draft) throw notThere('There is no draft of this pack.');
         parts.refuseOtherDraft(draft, version, person);
         isGone = row.revision === 0;
         pages.removeDraft(transaction, row.id);
-        if (isGone) pages.removeItem(transaction, row.id);
+        if (isGone) pages.removeItem(transaction, { ...stamp, id: row.id });
         const text = `discarded ${isGone ? 'the pack' : 'the draft of the pack'} ${JSON.parse(draft.content).short_name}`;
         write(transaction, by, { action: DRAFT_DISCARD, text: isGone ? `${text}, which was never in use` : text });
       });
