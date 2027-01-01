@@ -8,7 +8,7 @@ import { SAVE_FEATURE } from './features.mjs';
 import { chunkOf } from './named.mjs';
 import { changesSince } from './outdated.mjs';
 import { chunkPrompt, inputsOfMissing, missingPrompt, sectionsIn, sectionsOf } from './prompts.mjs';
-import { contentIn, NOT_LOADED, neededToAsk } from './read.mjs';
+import { contentIn, NOT_LOADED, neededToAsk, VISION } from './read.mjs';
 import { cleanDraft, readDraft, readMissing } from './read-answer.mjs';
 import * as store from './store.mjs';
 import { answerFirst } from './words.mjs';
@@ -16,6 +16,10 @@ import { answerFirst } from './words.mjs';
 const MISSING = 'missing';
 const NO_WRITER = 'You cannot write here, so SIA cannot ask a model for you. Ask a project admin.';
 const CORRECT = 'Correct the blocking problem first.';
+/** How the prompt is called that is made with a draft of the template (RULE-CFG-50): B-trial. */
+const TRIAL = '-trial';
+const isTrial = (prompt) => prompt.endsWith(TRIAL);
+const withoutTrial = (prompt) => (isTrial(prompt) ? prompt.slice(0, -TRIAL.length) : prompt);
 
 /** What makes it another prompt: other answers, texts, template or project, but not the time. As a text, in one order. */
 const basisOf = ({ inputs, template, configuration }) =>
@@ -40,12 +44,22 @@ const aboutOf = (template, chunk) => {
   };
 };
 
-/** newMark(): 16 random characters. reading: of read.mjs. library: with rulesFor. usage, isAnswerOf: see service.mjs. */
+/** The same for a prompt that only tries a draft of the template. */
+const aboutTrial = (template, chunk) => {
+  const { title } = definitionOf(template);
+  const what = chunk ? `chunk ${chunk}` : 'what is missing';
+  return {
+    ...aboutOf(template, chunk),
+    subtype: 'Tried a template',
+    text: `${title}, ${what}: tried a draft of the template`,
+  };
+};
+
+/** newMark(): 16 random characters. reading: of read.mjs. library: with rulesFor, draftOf, mayTry. usage, isAnswerOf: see service.mjs. */
 export function asking({ database, now, access, projects, runs, library, usage, isAnswerOf, reading, newMark }) {
-  /** { set, template, place, row, content, chunk: of the template, or undefined for "missing" }. */
-  const begin = (code, run, prompt) => {
+  /** { set, template, place, row, content, chunk: of the template, or undefined for "missing" }. parts: a draft of the library. */
+  const begin = (code, run, prompt, parts = reading.loaded()) => {
     const place = runs.placeOf(code, run);
-    const parts = reading.loaded();
     if (!parts) refuse('not_loaded', NOT_LOADED);
     const chunk = chunkOf(parts.template, prompt);
     if (!chunk && prompt !== MISSING) throw new Refusal(404, 'not_found', 'This prompt does not exist.');
@@ -128,10 +142,13 @@ export function asking({ database, now, access, projects, runs, library, usage, 
     });
   };
 
-  /** Made from what is saved now, each time again: { state, text, characters, packs, made_from }. */
-  const make = (code, run, prompt) => {
-    const state = begin(code, run, prompt);
-    if (state.place.why) refuse('RULE-RUN-07', state.place.why);
+  /**
+   * Made from what is saved now, each time again: { state, text, characters, packs, made_from }. parts: see begin. anyRun: also
+   * with the answers of a run in which nobody can work any more, because nothing is saved there.
+   */
+  const make = (code, run, prompt, { parts, anyRun = false } = {}) => {
+    const state = begin(code, run, prompt, parts);
+    if (state.place.why && !anyRun) refuse('RULE-RUN-07', state.place.why);
     const asked = canAsk(state);
     if (!state.chunk && !asked.ok) refuse('RULE-VIS-01', answerFirst([asked.first]));
     const { text, inputs, packs } = state.chunk
@@ -157,15 +174,37 @@ export function asking({ database, now, access, projects, runs, library, usage, 
      * refusals, and first whether this person may write here now (RULE-CFG-29, RULE-CFG-30). Also inside a change.
      */
     prompts: {
-      ...{ name: 'vision', stage: 0 },
+      ...{ name: VISION, stage: 0 },
       /** The codes of the chunks that have a prompt. Empty while the library is not loaded. */
       chunks: () => reading.loaded()?.template.chunks.map(({ code }) => code) ?? [],
       /** What a person reads about a prompt: "One of your calls is still running, for chunk B of the vision." */
-      titleOf: (prompt) => (prompt === MISSING ? 'what is missing in the vision' : `chunk ${prompt} of the vision`),
-      mayWrite: (person, code) => access.mayUse(person.id, SAVE_FEATURE, projects.findProject(code)),
-      /** { kind: questions or draft, chunk: its code or null, text, characters, made_from, about: for the usage }. */
-      promptFor(person, { code, run, prompt }) {
+      titleOf(prompt) {
+        const name = withoutTrial(prompt);
+        const title = name === MISSING ? 'what is missing in the vision' : `chunk ${name} of the vision`;
+        return isTrial(prompt) ? `${title}, with a draft of its template` : title;
+      },
+      /** Whoever changes a template tries it, without writing anything in the run. */
+      mayWrite: (person, code, prompt) =>
+        isTrial(prompt)
+          ? library.mayTry(person, code)
+          : access.mayUse(person.id, SAVE_FEATURE, projects.findProject(code)),
+      isTrial,
+      /**
+       * { kind: questions or draft, chunk: its code or null, text, characters, made_from, about: for the usage }. trial: of a
+       * prompt like B-trial, the version of the draft that the page showed, or null for the draft of now.
+       */
+      promptFor(person, { code, run, prompt, trial = null }) {
         runs.placeOf(code, run); // a run that is not there is said before a role that is missing
+        if (isTrial(prompt)) {
+          const parts = library.draftOf(person, VISION, { code, version: trial ?? undefined });
+          const { state, text, characters, made_from: from } = make(code, run, withoutTrial(prompt), { parts });
+          const made_from = { ...from, draft: parts.version };
+          const chunk = state.chunk?.code;
+          return {
+            ...{ kind: chunk ? 'draft' : 'questions', chunk: chunk ?? null, text, characters, made_from },
+            about: aboutTrial(state.template, chunk),
+          };
+        }
         if (!access.mayUse(person.id, SAVE_FEATURE, projects.findProject(code)))
           throw new Refusal(403, 'not_allowed', NO_WRITER);
         const { state, text, characters, made_from } = make(code, run, prompt);
@@ -174,6 +213,26 @@ export function asking({ database, now, access, projects, runs, library, usage, 
           ...{ kind: chunk ? 'draft' : 'questions', chunk: chunk ?? null, text, characters, made_from },
           about: aboutOf(state.template, chunk),
         };
+      },
+
+      /** For a page that tries a draft by copying: { prompt: its name for a call, text, characters, made_from }. Any run. */
+      tryPrompt(person, { code, run, prompt, version }) {
+        const parts = library.draftOf(person, VISION, { code, version });
+        const { text, characters, made_from } = make(code, run, prompt, { parts, anyRun: true });
+        return {
+          ...{ prompt: `${VISION}/${prompt}${TRIAL}`, text, characters },
+          made_from: { ...made_from, draft: parts.version }, // so an answer never counts for a later draft
+        };
+      },
+      /** The checks of an answer to it: { isRead, checks }. Saves nothing, and counts nothing: a call was counted already. */
+      checkTrial(person, { code, run, prompt, version, content, made_from }) {
+        const parts = library.draftOf(person, VISION, { code, version });
+        const state = begin(code, run, prompt, parts);
+        const given = { kind: 'answer', content, made_from };
+        const { isRead, checks } = state.chunk
+          ? checkChunk(draftOf(state, code, run), state.chunk, given)
+          : checkMissing(state, given);
+        return { isRead, checks };
       },
     },
 

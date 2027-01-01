@@ -121,6 +121,14 @@ for (const [name, [from, to], expected] of refused) {
   });
 }
 
+test('only an operation that says so takes more than 1 MB', (t) => {
+  const withBytes = (value) =>
+    good[API].replace('x-feature: run.start', `x-feature: run.start\n      x-most-bytes: ${value}`);
+  const { listRuns, startRun } = convert(t, 'sia', withBytes(14_000_000)).operations;
+  assert.equal(startRun.mostBytes, 14_000_000);
+  assert.ok(!('mostBytes' in listRuns));
+  for (const wrong of ['0', '1.5', 'many']) assert.throws(() => convert(t, 'sia', withBytes(wrong)), /x-most-bytes/);
+});
 test('every approved contract can be used by a server', () => {
   const documents = readContracts(ROOT);
   const apis = [...documents].filter(([, document]) => document.openapi);

@@ -63,6 +63,11 @@ const CONTRACTS = [
     target: '08_configuration/02_code/sia/server/models-contract.json',
   },
   {
+    source: '02_design/08_configuration/02_contracts/api-library.yaml',
+    app: 'sia',
+    target: '08_configuration/02_code/sia/server/library-contract.json',
+  },
+  {
     source: '02_design/06_usage/02_contracts/api-sia.yaml',
     app: 'sia',
     target: '06_usage/02_code/sia/server/contract.json',
@@ -129,6 +134,7 @@ export function serverContract(documents, source, app) {
             status: goodStatus(operation),
             ...inputOf(path, parameters),
             ...browserOf(operation, parameters),
+            ...mostBytesOf(operation),
             ...(method === 'get' ? {} : { body: bodyOf(whole(operation.requestBody)) }),
           },
         ];
@@ -183,6 +189,14 @@ function browserOf({ 'x-browser': browser }, parameters) {
   if (parameters.some((one) => one.name === 'Request-Key'))
     throw new Error('"x-browser" is not possible with a request key');
   return { browser };
+}
+
+/** How large a request may be, where the 1 MB of all others is not enough. */
+function mostBytesOf({ 'x-most-bytes': mostBytes }) {
+  if (mostBytes === undefined) return {};
+  if (!Number.isInteger(mostBytes) || mostBytes < 1)
+    throw new Error('"x-most-bytes" has to be a whole number of bytes');
+  return { mostBytes };
 }
 
 const closed = (parameters) => ({

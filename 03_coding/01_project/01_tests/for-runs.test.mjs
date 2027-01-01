@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { activityService } from '../../03_activity-log/02_code/sia/server/service.mjs';
 import deliveredLibrary from '../../08_configuration/02_code/sia/server/library.json' with { type: 'json' };
 import { libraryService } from '../../08_configuration/02_code/sia/server/service.mjs';
-import { PEOPLE, refusal, siaOf } from './place.mjs';
+import { PEOPLE, refusal, siaOf, withFeatures } from './place.mjs';
 
 const { meera } = PEOPLE;
 const FULL = { description: 'Teams order.', customer: 'AISMITH', packs: ['dpdp'], regions: ['in'] };
@@ -175,7 +175,9 @@ test('RULE-PRJ-04, RULE-CFG-16: a stage gets the project in words, with the name
   Object.assign(dpdp, { offered: false, name: 'New name' });
   library.regions.find(({ id }) => id === 'in').offered = false;
   const activity = activityService({ now });
-  libraryService({ database, now, activity, access, library }).importLibrary({ reason: 'Decided' });
+  libraryService({ database, now, activity, access: withFeatures(access), library }).importLibrary({
+    reason: 'Decided',
+  });
   const { packs, ...words } = projects.describe('SDC');
   const { sub_domains: stores } = library.domains.find(({ id }) => id === 'retail');
   const nameOf = (id) => stores.find((one) => one.id === id).name;

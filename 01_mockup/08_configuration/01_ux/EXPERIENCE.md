@@ -3,7 +3,7 @@ title: "Configuration UX"
 capability: 08_configuration
 status: final
 created: 2026-12-31
-updated: 2026-12-31
+updated: 2027-01-01
 sources:
   - ../../00_foundation/EXPERIENCE.md
   - ../../00_foundation/DESIGN.md
@@ -92,6 +92,7 @@ The mockup has shorter addresses, and one page for the platform and the project.
 - **Confirming** asks for the position of the expert and the date, never for a name.
 - **Certified PDF:** one file for a revision. It is saved on the computer and not opened inside SIA. When the pack has a later revision, the line says to which one the file belongs.
 - Who may not change a pack sees no buttons for it.
+- **Not drawn in the mockup:** adding a PDF asks first, because it cannot be exchanged. The id of a rule is fixed once it is in use. "For any project" takes the place of domains, data and regions. An earlier revision can be opened and read.
 
 ## Templates
 
@@ -99,6 +100,8 @@ The mockup has shorter addresses, and one page for the platform and the project.
 - Everything that is saved goes into one draft of the whole template, because its parts have to fit together.
 - **Try the draft** makes the prompt with the saved answers of a run, sends it or lets people copy it, and shows the checks. Nothing is saved in that run.
 - "Put into use" says when the draft was not tried.
+- **Not drawn in the mockup:** a text that was typed in a dialog comes back after a reload, until it is saved or cancelled. When a colleague saved the draft meanwhile, the dialog stays open, and shows the text of the colleague where it is the same one.
+- Only projects of the own company can be chosen for a trial. The page says so, and the server refuses others.
 - **Own template of a project:** "Make an own one" copies nothing visible at first. From then on its texts can be changed. The page always says from which revision of the platform it began, and which one the platform has now. "Use that of the platform again" ends it.
 
 ## States

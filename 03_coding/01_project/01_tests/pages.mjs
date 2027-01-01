@@ -88,6 +88,8 @@ const tests = [
         SETUP,
         'Calls by SIA',
         'Model prices',
+        'Templates',
+        'Compliance packs',
         'Models and routing',
         'Your account',
       ]);
@@ -117,7 +119,7 @@ const tests = [
       const { signedIn, codes, text, menu, read, giveRole, projectId } = await siteOf(t);
       giveRole(elena, 'project_admin', projectId('SDC'));
       await signedIn(elena);
-      assert.deepEqual(await menu(), [SETUP, 'Your account']);
+      assert.deepEqual(await menu(), [SETUP, 'Templates', 'Compliance packs', 'Your account']);
       assert.deepEqual(await codes(), ['SDC']);
       assert.equal(await text('[data-count]'), '1 project');
       assert.equal(await text('[data-waiting]'), '');
@@ -152,6 +154,7 @@ const tests = [
         'Vision canvas',
         'Calls by SIA',
         'Model prices',
+        'Compliance packs',
         'Your account',
       ]);
       await goTo('#/setup');
@@ -363,7 +366,7 @@ const tests = [
       assert.equal(await text('table'), undefined);
       await read("document.querySelector('.state button').click()");
       await titled('No approved project'); // still a team member in SDC
-      assert.deepEqual(await menu(), ['Model prices', 'Your account']);
+      assert.deepEqual(await menu(), ['Model prices', 'Compliance packs', 'Your account']);
     },
   ],
   [

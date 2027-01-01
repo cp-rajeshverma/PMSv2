@@ -504,7 +504,7 @@ test('a higher version without a changed item is recorded, so the line in the lo
   assert.deepEqual(lines, []);
 });
 
-test('BR-ACT-01: the module declares two actions, and each gives one entry', async (t) => {
+test('BR-ACT-01: loading and importing are two declared actions, and each gives one entry', async (t) => {
   const { serviceWith, entries } = await libraryOf(t);
   const declared = [];
   serviceWith(small(), { activity: { declare: (list) => declared.push(...list.map(({ action }) => action)) } });
@@ -512,7 +512,7 @@ test('BR-ACT-01: the module declares two actions, and each gives one entry', asy
   serviceWith(next()).importLibrary({ reason: REASON });
   assert.deepEqual(
     entries().map(({ action }) => action),
-    declared,
+    declared.slice(0, 2), // the others are changes on a page, see packs.test.mjs
   );
 });
 

@@ -49,8 +49,8 @@ const asRow = (call) => ({
 });
 
 /**
- * stages(): what each stage gives, [{ name: vision, stage: 0, chunks(): codes, titleOf(prompt), mayWrite(person, code),
- * promptFor(person, { code, run, prompt }) }], see 05_vision. configuration, limits: of the files with these names. sender: of
+ * stages(): what each stage gives, [{ name: vision, stage: 0, chunks(): codes, titleOf(prompt), isTrial(prompt),
+ * mayWrite(person, code, prompt), promptFor(person, { code, run, prompt, trial }) }], see 05_vision. configuration, limits: of the files with these names. sender: of
  * send.mjs, or stored answers in a test. notAccepted: the names of keys that the provider refused. jobs: only the server has
  * them. pause(ms): waits.
  */
@@ -149,13 +149,13 @@ export function calls(given) {
 
   /** RULE-CFG-29 again, because everything can have changed while the call waited. Undefined: it may go on. */
   const whyClosed = (call, code) => {
-    const { stage } = placeOf(call.prompt_name);
+    const { stage, prompt } = placeOf(call.prompt_name);
     try {
       const project = projects.requireApproved(code);
       const { id } = runs.requireActive(code);
       if (id !== call.run_id) return 'The run is not active any more.';
       const person = { id: call.created_by };
-      const may = access.mayUse(person.id, CALL_FEATURE, project) && stage.mayWrite(person, code);
+      const may = access.mayUse(person.id, CALL_FEATURE, project) && stage.mayWrite(person, code, prompt);
       return may ? undefined : 'You cannot let SIA ask a model here any more.';
     } catch (error) {
       if (!(error instanceof Refusal)) throw error;
@@ -415,7 +415,7 @@ export function calls(given) {
 
     /**
      * Sends one prompt that SIA makes from what is saved now. given: { prompt: vision/B, model: the code that the page named,
-     * trial }. change: the one of the request key.
+     * trial: null, or the version of the draft of a template that is tried (RULE-CFG-50) }. change: the one of the request key.
      */
     startCall(person, code, run, { prompt: name, model: named, trial }, change_) {
       const { stage, prompt, title } = placeOf(name);
@@ -428,10 +428,12 @@ export function calls(given) {
         const { id: runId, number: runNumber } = runs.requireActive(code, run);
         const role = access.roleWith(person.id, CALL_FEATURE, project);
         if (!role) throw new Refusal(403, 'not_allowed', NO_ROLE);
-        if (trial !== null) refuse('RULE-CFG-50', 'A draft of a template cannot be tried yet.');
+        // Otherwise a prompt would be made with another draft than the one that the page showed.
+        if (stage.isTrial(prompt) !== (trial !== null))
+          refuse('RULE-CFG-50', 'Only a draft of a template can be tried, and its version has to be named.');
         const busy = busyWith(person, project.id, transaction);
         if (busy) refuse('RULE-CFG-31', busy.why);
-        const made = stage.promptFor(person, { code, run, prompt });
+        const made = stage.promptFor(person, { code, run, prompt, trial });
         const { order, at, why } = receiverOf(project, stage, made, transaction);
         if (why) refuse(why[0], `${why[1]} ${COPY}`);
         const first = order[at];

@@ -228,13 +228,18 @@ function wrongConditions(library) {
 
 /** RULE-CFG-05: the date on which an expert confirmed a pack. */
 function wrongDates(library, now) {
-  const latest = new Date(now.getTime() + FURTHEST_CLOCK).toISOString().slice(0, 10);
   return objectsIn(library.packs).flatMap(({ id, confirmed }) => {
     const on = confirmed?.on;
     if (typeof on !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(on)) return []; // the schema says it
-    const place = `Pack ${id}, confirmed`;
-    const day = new Date(`${on}T00:00:00Z`);
-    if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== on) return [`${place}: ${on} is no date`];
-    return on > latest ? [`${place}: ${on} is in the future`] : [];
+    const problem = mistakeOfDate(on, now);
+    return problem ? [`Pack ${id}, confirmed: ${problem}`] : [];
   });
+}
+
+/** on: in the form 2026-12-31. Gives what is wrong, or undefined. Also for a confirmation on a page. */
+export function mistakeOfDate(on, now) {
+  const latest = new Date(now.getTime() + FURTHEST_CLOCK).toISOString().slice(0, 10);
+  const day = new Date(`${on}T00:00:00Z`);
+  if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== on) return `${on} is no date`;
+  return on > latest ? `${on} is in the future` : undefined;
 }

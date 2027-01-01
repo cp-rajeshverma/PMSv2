@@ -67,6 +67,28 @@ function itemsOf(library) {
   });
 }
 
+/**
+ * The other way round: items of a database as one library, so that what a page changed gets the same checks as a file.
+ * items: of readItem in the service.
+ */
+export function libraryFrom(items) {
+  const kinds = Map.groupBy(items, ({ kind }) => kind);
+  const listOf = (kind) =>
+    (kinds.get(kind) ?? [])
+      .toSorted((a, b) => a.order - b.order)
+      .map(({ code, offered, content }) => ({ id: code, ...(offered ? {} : { offered }), ...content }));
+  const subDomains = Map.groupBy(listOf('sub_domain'), ({ domain }) => domain);
+  const withSubDomains = (one) => ({
+    ...one,
+    sub_domains: (subDomains.get(one.id) ?? []).map(({ domain: _domain, ...sub }) => sub),
+  });
+  const lists = KINDS.filter(({ kind }) => kind !== 'sub_domain').map(({ kind, list }) => [
+    list,
+    kind === 'domain' ? listOf(kind).map(withSubDomains) : listOf(kind),
+  ]);
+  return { format: 1, version: 1, ...Object.fromEntries(lists) };
+}
+
 /** A library that has been checked: { version, hash, items: by their key }. The hash includes the order. */
 export function stateOf(library) {
   const items = itemsOf(library);

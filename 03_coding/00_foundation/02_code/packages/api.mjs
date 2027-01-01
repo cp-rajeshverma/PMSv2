@@ -78,9 +78,10 @@ function refuseOpenRoute({ method, url, config, schema }) {
 }
 
 /** An operation of a contract.json as Fastify wants it, without the handler. */
-export const routeOf = ({ method, address, feature, path, query, body, requestKey }) => ({
+export const routeOf = ({ method, address, feature, path, query, body, requestKey, mostBytes }) => ({
   method,
   url: address,
+  ...(mostBytes ? { bodyLimit: mostBytes } : {}), // all others have 1 MB, as Fastify does it
   config: { feature },
   schema: {
     params: path,

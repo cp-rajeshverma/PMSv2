@@ -73,6 +73,19 @@ export function small(edit = () => {}) {
   return library;
 }
 
+/** The prompts of a stage with everything that SIA fills in and reads, as short as possible. */
+const information = (...names) => names.flatMap((name) => [`{{MARK}} ${name}`, `{{${name}}}`]).concat('{{MARK}} END');
+const MISSING = [
+  'What is missing in {{SECTION_LIST}}?',
+  ...information('PROJECT', 'ANSWERS', 'VOLUMES', 'CLARIFICATIONS'),
+  ...['=== SIA QUESTIONS ===', '[]', '=== SIA END ==='],
+];
+const DRAFT = [
+  'Write {{SECTIONS}}. {{INSTRUCTIONS}}',
+  ...information('PROJECT', 'ANSWERS', 'CLARIFICATIONS', 'EARLIER', 'OPEN_QUESTIONS', 'PACK_RULES', 'TEMPLATE'),
+  ...['=== SIA TEXT ===', 'The sections', '=== SIA QUESTIONS ===', '[]', '=== SIA END ==='],
+];
+
 /** For small(): adds the questions and the template of a stage. */
 export function withStage(library) {
   const question = (id, more) => ({ id, text: `Text of ${id}`, example: `Example of ${id}`, used_by: ['A'], ...more });
@@ -89,8 +102,7 @@ export function withStage(library) {
   });
   library.templates.push({
     ...{ id: 'vision', name: 'Vision', stage: 0, artifact: 'vision' },
-    missing: '{{MARK}} ANSWERS\n{{ANSWERS}}\n\nEND',
-    draft: '{{SECTIONS}}\n{{MARK}} TEMPLATE\n{{TEMPLATE}}',
+    ...{ missing: MISSING.join('\n'), draft: DRAFT.join('\n') },
     chunks: [
       {
         ...{ code: 'A', title: '§1–§2', sections: ['Purpose', 'Goals'], instructions: 'Be brief.' },

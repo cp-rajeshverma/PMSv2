@@ -32,7 +32,11 @@ import {
   answerWays,
   callsHome,
   isCalls,
+  isPacks,
+  isTemplates,
   MODELS,
+  PACKS,
+  TEMPLATES,
 } from '../../../../08_configuration/02_code/sia/browser/pages.mjs';
 import { goHome, openFrame, refreshNavigation } from '../../packages/browser/frame.mjs';
 import { html } from '../../packages/browser/html.mjs';
@@ -57,9 +61,17 @@ const modelPages = (title, pageOf) =>
     () => import('../../../../08_configuration/02_code/sia/browser/later.mjs'),
     pageOf,
   );
+/** Packs and templates. */
+const libraryPages = (title, pageOf) =>
+  laterPage(
+    { title, crumbs: [title] },
+    () => import('../../../../08_configuration/02_code/sia/browser/library/later.mjs'),
+    pageOf,
+  );
 
 const SIA = { name: 'SIA', longName: 'SDLC In Action' };
 const NO_PROJECT = '#/no-project';
+const PROJECT_ADMIN = 'project_admin';
 
 const hasRole = ({ platform_admin, initiator, projects }) => platform_admin || initiator || projects.length > 0;
 /** Runs, once a project is approved. Before that whoever can prepare one does so, and the others read what is missing. */
@@ -89,6 +101,9 @@ async function open(account) {
   const setup = { href: '#/setup', label: 'Project setup' };
   const prices = { href: PRICES, label: 'Model prices' };
   const models = { href: MODELS, label: 'Models and routing' };
+  const packs = { href: PACKS, label: 'Compliance packs', isHere: isPacks };
+  const templates = { href: TEMPLATES, label: 'Templates', isHere: isTemplates };
+  const isProjectAdmin = data.projects.some(({ roles }) => roles.some(({ role }) => role === PROJECT_ADMIN));
   /** Which models a project allows is for everybody in it (BR-CFG-17). A platform admin sees all projects. */
   const calls = () => {
     const href = callsHome() ?? (data.platform_admin ? ALL_CALLS : undefined);
@@ -98,6 +113,8 @@ async function open(account) {
     ...(can.setup.ok ? [setup] : []),
     ...calls(),
     ...(can.cost.ok ? [prices] : []),
+    ...(data.platform_admin || isProjectAdmin ? [templates] : []), // they hold the prompts
+    ...(data.platform_admin || data.projects.length > 0 ? [packs] : []),
     ...(data.platform_admin ? [models] : []),
   ];
   const home = () => homeOf(account);
@@ -165,6 +182,11 @@ async function open(account) {
       [/^\/projects\/([A-Z]{3,6})\/calls$/, (code) => modelPages('Calls by SIA', (all) => all.callsPage(code))],
       [/^\/calls$/, () => modelPages('Calls of all projects', (all) => all.allCallsPage())],
       [/^\/models$/, () => modelPages('Models and routing', (all) => all.modelsPage())],
+      [/^\/packs$/, () => libraryPages('Compliance packs', (all) => all.packsPage())],
+      [/^\/packs\/([a-z0-9-]{1,40})$/, (id) => libraryPages('Compliance pack', (all) => all.packPage(id))],
+      [/^\/packs\/([a-z0-9-]{1,40})\/edit$/, (id) => libraryPages('Change a pack', (all) => all.packEditPage(id))],
+      [/^\/templates$/, () => libraryPages('Templates', (all) => all.templatesPage())],
+      [/^\/templates\/([a-z0-9-]{1,40})$/, (id) => libraryPages('Template', (all) => all.templatePage(id))],
       [/^\/setup(?:\/status=(\w*))?$/, projectListPage],
       [/^\/setup\/new$/, newProjectPage],
       [/^\/setup\/([A-Z]{3,6})$/, projectPage],

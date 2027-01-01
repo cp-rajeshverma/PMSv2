@@ -8,7 +8,7 @@ import { fiveYears } from './volumes.mjs';
 import { answerFirst, revisionText, runCode } from './words.mjs';
 
 /** The id of the questions and of the template in the library. */
-const VISION = 'vision';
+export const VISION = 'vision';
 export const NOT_LOADED = 'The questions of the vision are not loaded yet.';
 export const NOT_LOADED_NOTICE = {
   ...{ kind: 'warn', text: `${NOT_LOADED} A platform admin imports the library first.` },

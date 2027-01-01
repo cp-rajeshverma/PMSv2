@@ -7,6 +7,7 @@ const PLACEHOLDERS = {
   missing: [...IN_BOTH, 'SECTION_LIST', 'VOLUMES'],
   draft: [...[...IN_BOTH, 'SECTIONS', 'INSTRUCTIONS', 'EARLIER', 'OPEN_QUESTIONS', 'PACK_RULES', 'TEMPLATE']],
   text: ['VOLUMES_FIRST_YEAR', 'VOLUMES_FIVE_YEARS'],
+  instructions: [], // they are filled in themselves, and nothing is looked for in them
 };
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -52,7 +53,7 @@ function wrongTemplate(template) {
   const codes = chunks.map(({ code }) => code);
   return [
     ...twice(codes).map((code) => `${place}, chunk ${code}: the code is there twice`),
-    ...['missing', 'draft'].flatMap((field) => unknownPlaceholders(template[field], field, `${place}, ${field}`)),
+    ...['missing', 'draft'].flatMap((field) => wrongPrompt(template[field], field, `${place}, ${field}`)),
     ...chunks.flatMap((chunk, index) => {
       const here = `${place}, chunk ${chunk.code}`;
       return [
@@ -60,9 +61,49 @@ function wrongTemplate(template) {
           .filter((code) => !codes.slice(0, index).includes(code))
           .map((code) => `${here}, earlier: "${code}" is no chunk before this one`),
         ...unknownPlaceholders(chunk.text, 'text', `${here}, text`),
+        ...unknownPlaceholders(chunk.instructions, 'instructions', `${here}, instructions`),
         ...wrongHeadings(chunk, here),
       ];
     }),
+  ];
+}
+
+/** How an answer is divided. The stages read it, for example read-answer.mjs of 05_vision. */
+const DIVIDING = {
+  missing: ['=== SIA QUESTIONS ===', '=== SIA END ==='],
+  draft: ['=== SIA TEXT ===', '=== SIA QUESTIONS ===', '=== SIA END ==='],
+};
+/** What comes from the library and not from people. Everything else that is filled in is information about a project. */
+const OWN_TEXTS = ['MARK', 'SECTIONS', 'INSTRUCTIONS', 'SECTION_LIST'];
+const MARK_LINE = '{{MARK}}';
+
+/**
+ * Without a placeholder a model would miss something, and nobody would see it. Without the dividing lines no answer could be
+ * read. Without the mark around the information a text from people could look like an instruction (S05-9).
+ */
+function wrongPrompt(text, field, place) {
+  const unknown = unknownPlaceholders(text, field, place);
+  if (typeof text !== 'string' || text === '') return unknown;
+  const lines = text.split('\n').map((line) => line.trim());
+  const wanted = PLACEHOLDERS[field];
+  const missing = wanted.filter((name) => !text.includes(`{{${name}}}`));
+  const marks = lines.flatMap((line, index) => (line.startsWith(MARK_LINE) ? [index] : []));
+  const isOutside = (name) =>
+    lines.some((line, index) => line.includes(`{{${name}}}`) && !(marks[0] < index && index < marks.at(-1)));
+  const outside = wanted.filter((name) => !OWN_TEXTS.includes(name) && !missing.includes(name) && isOutside(name));
+  const dividing = lines.filter((line) => DIVIDING.draft.includes(line));
+  return [
+    ...unknown,
+    ...missing.map((name) => `${place}: {{${name}}} is missing`),
+    ...outside.map(
+      (name) =>
+        `${place}: {{${name}}} has to stand between two lines that begin with ${MARK_LINE}, because it is information`,
+    ),
+    ...(dividing.join() === DIVIDING[field].join()
+      ? []
+      : [
+          `${place}: "${DIVIDING[field].join('", "')}" have to be there once, each in a line of its own and in this order`,
+        ]),
   ];
 }
 

@@ -6,6 +6,7 @@ import { noticeOf } from '../../../../00_foundation/02_code/packages/browser/for
 import { html, show } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
 import { keepSetting, setting } from '../../../../00_foundation/02_code/packages/browser/keep.mjs';
 import { say } from '../../../../00_foundation/02_code/packages/browser/message.mjs';
+import { templateAddress } from './places.mjs';
 
 const WAY = 'answer_way'; // the setting with the last choice, for all pages with a prompt
 const [BY_HAND, BY_MODEL] = ['manual', 'model'];
@@ -16,8 +17,11 @@ const taken = new Set();
 
 const isOpen = (call) => call !== null && ['waiting', 'running'].includes(call.status);
 
-/** For the page of one prompt. prompt: vision/B. Gives what readPromptWithWays of a stage hands to its cards. */
-export async function answerWays({ code, run, prompt }) {
+/**
+ * For the page of one prompt. prompt: vision/B. trial: the version of the draft of a template that is tried, and then prompt is
+ * vision/B-trial (RULE-CFG-50). Gives what readPromptWithWays of a stage hands to its cards.
+ */
+export async function answerWays({ code, run, prompt, trial = null }) {
   const calls = `/projects/${code}/calls`;
   const read = () =>
     ask(`/projects/${code}/runs/${run}/calls?prompt=${encodeURIComponent(prompt)}`).catch(({ message }) => ({
@@ -130,7 +134,7 @@ export async function answerWays({ code, run, prompt }) {
         button.setAttribute('aria-disabled', 'true');
         key ??= crypto.randomUUID();
         problem = undefined;
-        const body = { prompt, model: choice.data.receiver.model, trial: null };
+        const body = { prompt, model: choice.data.receiver.model, trial };
         try {
           const { data } = await ask(`/projects/${code}/runs/${run}/calls`, body, 'POST', { 'request-key': key });
           key = undefined;
@@ -251,9 +255,11 @@ const lastAnswer = ({ models }, isAsItWas) => {
     <button type="button" class="quiet" data-discard-call>Discard</button>`;
 };
 
+/** A trial belongs to its template, and everything else to the page of its prompt. */
+const placeOf = ({ run, prompt }, code) =>
+  prompt.endsWith('-trial') ? templateAddress(prompt.split('/')[0]) : `#/projects/${code}/runs/${run}/${prompt}`;
 const cannot = ({ other_call: other }, why, code) => {
-  const link =
-    other && html`<a class="btn" href="#/projects/${code}/runs/${other.run}/${other.prompt}">Go to this call</a>`;
+  const link = other && html`<a class="btn" href="${placeOf(other, code)}">Go to this call</a>`;
   return html`<div class="note info" data-cannot><div><b>SIA cannot send this prompt now.</b> ${why}</div>${link}${MANUAL}</div>`;
 };
 

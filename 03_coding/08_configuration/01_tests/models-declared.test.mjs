@@ -104,7 +104,7 @@ test('RULE-CFG-34, S04-9: after a call no table has the prompt, and after it was
 test('S04-6, S08-3, BR-CFG-09: an installation that runs already gets the tables after a backup, and the first models with its start', async (t) => {
   const at = installation(t);
   const scripts = findScripts({ root: resolve(import.meta.dirname, '../..'), app: 'sia' });
-  const isNew = ({ module, number }) => number === 2 && ['06_usage', '08_configuration'].includes(module);
+  const isNew = ({ module, number }) => number >= 2 && ['06_usage', '08_configuration'].includes(module);
   const before = await at.open({ scripts: scripts.filter((one) => !isNew(one)) });
   const AT = { created_at: '2026-12-27T09:00:00Z', changed_at: '2026-12-27T09:00:00Z' };
   before.housekeeping((transaction) => {

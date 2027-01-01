@@ -108,7 +108,7 @@ The same function checks in the tool, in `npm run check`, at the first loading a
 | The date of a confirmation is a real one and not in the future | `2027-02-30` |
 | Texts have no hidden characters and no spaces at the ends. Only the prompts and the text of a chunk have several lines | A soft hyphen from a copied text |
 | Questions, steps, prepared rows and chunks have each id once. A question names chunks of the template with the same id, and a prepared row that exists. `earlier` names only chunks before it | `used_by: [F]` |
-| The text of a chunk has exactly its sections as headings, and every placeholder is one that SIA fills in there | `{{ANSWER}}` instead of `{{ANSWERS}}` |
+| The text of a chunk has exactly its sections as headings, and every placeholder is one that SIA fills in there. Each prompt has all of its placeholders, information only between lines with `{{MARK}}`, and the dividing lines of the answer | `{{ANSWER}}` instead of `{{ANSWERS}}` |
 | The name of the file is the id of its pack, the name of a folder in `templates/` is the id in its files, every file and folder has a name that is known, and a file is saved as UTF-8. Only in the tool | `DPDP.yaml` with the id `dpdp`, `region.yaml` |
 
 Compared with an earlier version. `library-file` and `npm run check` compare with `library.json` on the branch `main`, so a mistake is found before anything is delivered. A branch that has not changed the library may be behind `main`. On `main` itself its last change is compared with what was there before, because two branches can bring the same version without a conflict in Git. The import compares again, with what is loaded:

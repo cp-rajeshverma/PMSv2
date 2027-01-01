@@ -4,7 +4,7 @@ import { execFile } from 'node:child_process';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { settings, start } from '../../00_foundation/01_tests/process.mjs';
-import { PEOPLE } from '../../01_project/01_tests/place.mjs';
+import { PEOPLE, withFeatures } from '../../01_project/01_tests/place.mjs';
 import { runsOf } from '../../02_run/01_tests/place.mjs';
 import { activityService } from '../../03_activity-log/02_code/sia/server/service.mjs';
 import { mistakesIn } from '../02_code/sia/server/check.mjs';
@@ -117,7 +117,7 @@ const WRONG = [
   [
     'a placeholder with a typing mistake',
     (l) => {
-      template(l).missing = '{{ANSWER}} {{mark}}';
+      template(l).missing += '\n{{ANSWER}} {{mark}}';
     },
     [
       'Template vision, missing: SIA does not fill in "{{ANSWER}}" here',
@@ -127,7 +127,7 @@ const WRONG = [
   [
     'a placeholder of the other prompt',
     (l) => {
-      template(l).draft += '{{SECTION_LIST}}';
+      template(l).draft += '\n{{SECTION_LIST}}';
     },
     ['Template vision, draft: SIA does not fill in "{{SECTION_LIST}}" here'],
   ],
@@ -141,9 +141,41 @@ const WRONG = [
   [
     'a hidden character in a prompt',
     (l) => {
-      template(l).missing = 'One\nTw\u00ado';
+      template(l).missing += '\nTw\u00ado';
     },
-    ['Template vision, missing, line 2: has characters that nobody can see'],
+    ['Template vision, missing, line 14: has characters that nobody can see'],
+  ],
+  [
+    'a prompt without something that SIA fills in',
+    (l) => {
+      template(l).draft = template(l).draft.replace('{{PACK_RULES}}', 'None');
+    },
+    ['Template vision, draft: {{PACK_RULES}} is missing'],
+  ],
+  [
+    'a placeholder in what is asked in particular',
+    (l) => {
+      template(l).chunks[0].instructions = 'Use {{ANSWERS}}.';
+    },
+    ['Template vision, chunk A, instructions: SIA does not fill in "{{ANSWERS}}" here'],
+  ],
+  [
+    'information outside the mark',
+    (l) => {
+      template(l).draft = `{{ANSWERS}}\n${template(l).draft}`;
+    },
+    [
+      'Template vision, draft: {{ANSWERS}} has to stand between two lines that begin with {{MARK}}, because it is information',
+    ],
+  ],
+  [
+    'a dividing line of the answer that is gone',
+    (l) => {
+      template(l).missing = template(l).missing.replace('\n=== SIA END ===', '');
+    },
+    [
+      'Template vision, missing: "=== SIA QUESTIONS ===", "=== SIA END ===" have to be there once, each in a line of its own and in this order',
+    ],
   ],
   [
     'an empty line at the end of a text',
@@ -392,7 +424,7 @@ test('RULE-CFG-17, RULE-RUN-11: after the import of version 2 projects keep thei
   assert.deepEqual([empty.data.steps, empty.data.notices.length, empty.can.save.ok], [[], 1, false]);
 
   const activity = activityService({ now });
-  libraryService({ database, now, activity, access }).importLibrary({ reason: REASON });
+  libraryService({ database, now, activity, access: withFeatures(access) }).importLibrary({ reason: REASON });
 
   const { data } = vision.readVision(rajesh, 'SDC', 'RUN-001');
   assert.deepEqual([data.progress.questions, data.notices], [20, []]);
@@ -420,7 +452,10 @@ test('RULE-CFG-13, RULE-CFG-14: the command brings version 2 into an installatio
   const scripts = findScripts({ root: resolve(import.meta.dirname, '../..'), app: 'sia' });
   const open = () =>
     openDatabase({ app: 'sia', file: env.DATABASE_FILE, backupFolder: env.BACKUP_DIR, scripts, now: () => NOW, log });
-  const access = { ownOrganization: () => 1, nameOfOrganization: () => 'SOFTSMITH' };
+  const access = {
+    ...{ ownOrganization: () => 1, nameOfOrganization: () => 'SOFTSMITH' },
+    ...{ rolesInProject: [], declareFeatures() {} },
+  };
   const serviceOn = (database, library) =>
     libraryService({ database, now: () => NOW, activity: activityService({ now: () => NOW }), access, log, library });
   const first = await open();

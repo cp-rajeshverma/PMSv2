@@ -1,0 +1,2136 @@
+{
+  "source": "02_design/08_configuration/02_contracts/api-library.yaml",
+  "operations": {
+    "listPacks": {
+      "method": "GET",
+      "address": "/api/v1/packs",
+      "feature": "library.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "addPack": {
+      "method": "POST",
+      "address": "/api/v1/packs",
+      "feature": "library.update",
+      "status": 201,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "requestKey": {
+        "type": "string",
+        "minLength": 16,
+        "maxLength": 64
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "short_name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          },
+          "short_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20,
+            "x-text": "Enter a short name with up to 20 characters."
+          }
+        }
+      }
+    },
+    "readPack": {
+      "method": "GET",
+      "address": "/api/v1/packs/:pack",
+      "feature": "library.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pack"
+        ],
+        "properties": {
+          "pack": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "revision": {
+            "type": "string",
+            "pattern": "^r0\\.[1-9][0-9]*$"
+          }
+        }
+      }
+    },
+    "savePackDraft": {
+      "method": "PUT",
+      "address": "/api/v1/packs/:pack/draft",
+      "feature": "library.update",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pack"
+        ],
+        "properties": {
+          "pack": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "seen",
+          "begun_from",
+          "content"
+        ],
+        "properties": {
+          "seen": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The version the page saw (AD-9)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Version of the draft. Null: the page saw none"
+          },
+          "begun_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^r0\\.[1-9][0-9]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The revision that the person compared with. A later one only after seeing both texts. Null: never in use"
+          },
+          "content": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "What can be changed. The confirmation is not in it: it ends with a changed text, and confirmPack gives a new one",
+            "required": [
+              "short_name",
+              "name",
+              "standard",
+              "scope",
+              "reason",
+              "for_any_project",
+              "domains",
+              "data_types",
+              "regions",
+              "rules"
+            ],
+            "properties": {
+              "short_name": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "standard": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "scope": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "reason": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "for_any_project": {
+                "type": "boolean",
+                "description": "Never suggested. Always true for a pack of one project"
+              },
+              "domains": {
+                "type": "array",
+                "maxItems": 100,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+                  "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+                }
+              },
+              "data_types": {
+                "type": "array",
+                "maxItems": 100,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+                  "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+                }
+              },
+              "regions": {
+                "type": "array",
+                "maxItems": 100,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+                  "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+                }
+              },
+              "rules": {
+                "type": "array",
+                "maxItems": 50,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "title",
+                    "text",
+                    "stages",
+                    "artifacts"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Z0-9][A-Z0-9-]{0,29}$",
+                      "x-text": "Enter an id like DPDP-07."
+                    },
+                    "title": {
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "text": {
+                      "type": "string",
+                      "maxLength": 500
+                    },
+                    "stages": {
+                      "type": "array",
+                      "maxItems": 9,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 8
+                      }
+                    },
+                    "artifacts": {
+                      "type": "array",
+                      "maxItems": 5,
+                      "uniqueItems": true,
+                      "items": {
+                        "enum": [
+                          "vision",
+                          "ux",
+                          "brd",
+                          "design",
+                          "stories"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "discardPackDraft": {
+      "method": "DELETE",
+      "address": "/api/v1/packs/:pack/draft",
+      "feature": "library.update",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pack"
+        ],
+        "properties": {
+          "pack": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          }
+        }
+      },
+      "body": {
+        "type": "null"
+      }
+    },
+    "usePack": {
+      "method": "POST",
+      "address": "/api/v1/packs/:pack/use",
+      "feature": "library.update",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pack"
+        ],
+        "properties": {
+          "pack": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "requestKey": {
+        "type": "string",
+        "minLength": 16,
+        "maxLength": 64
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "reason"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Of the draft"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "x-text": "Enter a reason."
+          }
+        }
+      }
+    },
+    "confirmPack": {
+      "method": "POST",
+      "address": "/api/v1/packs/:pack/confirm",
+      "feature": "library.update",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pack"
+        ],
+        "properties": {
+          "pack": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "requestKey": {
+        "type": "string",
+        "minLength": 16,
+        "maxLength": 64
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "by",
+          "on"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          },
+          "by": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "x-text": "Enter the position of the expert, not a name."
+          },
+          "on": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d\\d-\\d\\d$",
+            "x-text": "Enter a date."
+          }
+        }
+      }
+    },
+    "setPackOffered": {
+      "method": "PUT",
+      "address": "/api/v1/packs/:pack/offered",
+      "feature": "library.update",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pack"
+        ],
+        "properties": {
+          "pack": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "offered",
+          "reason"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          },
+          "offered": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "x-text": "Enter a reason."
+          }
+        }
+      }
+    },
+    "attachPdf": {
+      "method": "POST",
+      "address": "/api/v1/packs/:pack/pdf",
+      "feature": "library.update",
+      "status": 201,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pack"
+        ],
+        "properties": {
+          "pack": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "requestKey": {
+        "type": "string",
+        "minLength": 16,
+        "maxLength": 64
+      },
+      "mostBytes": 14000000,
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "name",
+          "content"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "content": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 13333336,
+            "pattern": "^[A-Za-z0-9+/]+={0,2}$",
+            "description": "Base64 of at most 10,000,000 bytes",
+            "x-text": "Choose a PDF of at most 10 MB."
+          }
+        }
+      }
+    },
+    "readPdf": {
+      "method": "GET",
+      "address": "/api/v1/packs/:pack/pdf/:revision",
+      "feature": "library.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pack",
+          "revision"
+        ],
+        "properties": {
+          "pack": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^r0\\.[1-9][0-9]*$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "listTemplates": {
+      "method": "GET",
+      "address": "/api/v1/templates",
+      "feature": "template.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "readTemplate": {
+      "method": "GET",
+      "address": "/api/v1/templates/:template",
+      "feature": "template.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "template"
+        ],
+        "properties": {
+          "template": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "revision": {
+            "type": "string",
+            "pattern": "^r0\\.[1-9][0-9]*$"
+          }
+        }
+      }
+    },
+    "saveTemplateDraft": {
+      "method": "PUT",
+      "address": "/api/v1/templates/:template/draft",
+      "feature": "library.update",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "template"
+        ],
+        "properties": {
+          "template": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "seen",
+          "begun_from",
+          "content"
+        ],
+        "properties": {
+          "seen": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The version the page saw (AD-9)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Version of the draft. Null: the page saw none"
+          },
+          "begun_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^r0\\.[1-9][0-9]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The revision that the person compared with. A later one only after seeing both texts. Null: never in use"
+          },
+          "content": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Only the texts. Everything else of a template belongs to the code of its stage (RULE-CFG-47)",
+            "required": [
+              "questions",
+              "chunks",
+              "missing",
+              "draft"
+            ],
+            "properties": {
+              "questions": {
+                "type": "array",
+                "maxItems": 100,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "text",
+                    "example"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^Q[0-9]{2}$"
+                    },
+                    "text": {
+                      "type": "string",
+                      "maxLength": 500
+                    },
+                    "example": {
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  }
+                }
+              },
+              "chunks": {
+                "type": "array",
+                "maxItems": 30,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "instructions",
+                    "text"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "pattern": "^[A-Z0-9-]{1,20}$"
+                    },
+                    "instructions": {
+                      "type": "string",
+                      "maxLength": 5000
+                    },
+                    "text": {
+                      "type": "string",
+                      "maxLength": 20000
+                    }
+                  }
+                }
+              },
+              "missing": {
+                "type": "string",
+                "maxLength": 20000
+              },
+              "draft": {
+                "type": "string",
+                "maxLength": 20000
+              }
+            }
+          }
+        }
+      }
+    },
+    "discardTemplateDraft": {
+      "method": "DELETE",
+      "address": "/api/v1/templates/:template/draft",
+      "feature": "library.update",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "template"
+        ],
+        "properties": {
+          "template": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          }
+        }
+      },
+      "body": {
+        "type": "null"
+      }
+    },
+    "useTemplate": {
+      "method": "POST",
+      "address": "/api/v1/templates/:template/use",
+      "feature": "library.update",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "template"
+        ],
+        "properties": {
+          "template": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "requestKey": {
+        "type": "string",
+        "minLength": 16,
+        "maxLength": 64
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "reason"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Of the draft"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "x-text": "Enter a reason."
+          }
+        }
+      }
+    },
+    "tryTemplate": {
+      "method": "POST",
+      "address": "/api/v1/templates/:template/trial",
+      "feature": "library.update",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "template"
+        ],
+        "properties": {
+          "template": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "project",
+          "run",
+          "prompt"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Of the draft"
+          },
+          "project": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "prompt": {
+            "type": "string",
+            "pattern": "^([A-Z]|missing)$"
+          }
+        }
+      }
+    },
+    "checkTrial": {
+      "method": "POST",
+      "address": "/api/v1/templates/:template/trial/check",
+      "feature": "library.update",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "template"
+        ],
+        "properties": {
+          "template": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "project",
+          "run",
+          "prompt",
+          "content",
+          "made_from"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          },
+          "project": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "prompt": {
+            "type": "string",
+            "pattern": "^([A-Z]|missing)$"
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200000,
+            "x-text": "Paste the answer first."
+          },
+          "made_from": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "listProjectPacks": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/packs",
+      "feature": "library.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "addProjectPack": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/packs",
+      "feature": "library.update_project",
+      "status": 201,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "requestKey": {
+        "type": "string",
+        "minLength": 16,
+        "maxLength": 64
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "short_name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          },
+          "short_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20,
+            "x-text": "Enter a short name with up to 20 characters."
+          }
+        }
+      }
+    },
+    "readProjectPack": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/packs/:pack",
+      "feature": "library.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "pack"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "pack": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "revision": {
+            "type": "string",
+            "pattern": "^r0\\.[1-9][0-9]*$"
+          }
+        }
+      }
+    },
+    "saveProjectPackDraft": {
+      "method": "PUT",
+      "address": "/api/v1/projects/:code/packs/:pack/draft",
+      "feature": "library.update_project",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "pack"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "pack": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "seen",
+          "begun_from",
+          "content"
+        ],
+        "properties": {
+          "seen": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The version the page saw (AD-9)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Version of the draft. Null: the page saw none"
+          },
+          "begun_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^r0\\.[1-9][0-9]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The revision that the person compared with. A later one only after seeing both texts. Null: never in use"
+          },
+          "content": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "What can be changed. The confirmation is not in it: it ends with a changed text, and confirmPack gives a new one",
+            "required": [
+              "short_name",
+              "name",
+              "standard",
+              "scope",
+              "reason",
+              "for_any_project",
+              "domains",
+              "data_types",
+              "regions",
+              "rules"
+            ],
+            "properties": {
+              "short_name": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "standard": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "scope": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "reason": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "for_any_project": {
+                "type": "boolean",
+                "description": "Never suggested. Always true for a pack of one project"
+              },
+              "domains": {
+                "type": "array",
+                "maxItems": 100,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+                  "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+                }
+              },
+              "data_types": {
+                "type": "array",
+                "maxItems": 100,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+                  "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+                }
+              },
+              "regions": {
+                "type": "array",
+                "maxItems": 100,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+                  "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+                }
+              },
+              "rules": {
+                "type": "array",
+                "maxItems": 50,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "title",
+                    "text",
+                    "stages",
+                    "artifacts"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Z0-9][A-Z0-9-]{0,29}$",
+                      "x-text": "Enter an id like DPDP-07."
+                    },
+                    "title": {
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "text": {
+                      "type": "string",
+                      "maxLength": 500
+                    },
+                    "stages": {
+                      "type": "array",
+                      "maxItems": 9,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 8
+                      }
+                    },
+                    "artifacts": {
+                      "type": "array",
+                      "maxItems": 5,
+                      "uniqueItems": true,
+                      "items": {
+                        "enum": [
+                          "vision",
+                          "ux",
+                          "brd",
+                          "design",
+                          "stories"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "discardProjectPackDraft": {
+      "method": "DELETE",
+      "address": "/api/v1/projects/:code/packs/:pack/draft",
+      "feature": "library.update_project",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "pack"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "pack": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          }
+        }
+      },
+      "body": {
+        "type": "null"
+      }
+    },
+    "useProjectPack": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/packs/:pack/use",
+      "feature": "library.update_project",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "pack"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "pack": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "requestKey": {
+        "type": "string",
+        "minLength": 16,
+        "maxLength": 64
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "reason"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Of the draft"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "x-text": "Enter a reason."
+          }
+        }
+      }
+    },
+    "confirmProjectPack": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/packs/:pack/confirm",
+      "feature": "library.update_project",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "pack"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "pack": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "requestKey": {
+        "type": "string",
+        "minLength": 16,
+        "maxLength": 64
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "by",
+          "on"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          },
+          "by": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "x-text": "Enter the position of the expert, not a name."
+          },
+          "on": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d\\d-\\d\\d$",
+            "x-text": "Enter a date."
+          }
+        }
+      }
+    },
+    "setProjectPackOffered": {
+      "method": "PUT",
+      "address": "/api/v1/projects/:code/packs/:pack/offered",
+      "feature": "library.update_project",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "pack"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "pack": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "offered",
+          "reason"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          },
+          "offered": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "x-text": "Enter a reason."
+          }
+        }
+      }
+    },
+    "attachProjectPdf": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/packs/:pack/pdf",
+      "feature": "library.update_project",
+      "status": 201,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "pack"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "pack": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "requestKey": {
+        "type": "string",
+        "minLength": 16,
+        "maxLength": 64
+      },
+      "mostBytes": 14000000,
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "name",
+          "content"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "content": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 13333336,
+            "pattern": "^[A-Za-z0-9+/]+={0,2}$",
+            "description": "Base64 of at most 10,000,000 bytes",
+            "x-text": "Choose a PDF of at most 10 MB."
+          }
+        }
+      }
+    },
+    "readProjectPdf": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/packs/:pack/pdf/:revision",
+      "feature": "library.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "pack",
+          "revision"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "pack": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^r0\\.[1-9][0-9]*$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "listProjectTemplates": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/templates",
+      "feature": "template.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "readProjectTemplate": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/templates/:template",
+      "feature": "template.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "template"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "template": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "revision": {
+            "type": "string",
+            "pattern": "^r0\\.[1-9][0-9]*$"
+          }
+        }
+      }
+    },
+    "beginOwnTemplate": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/templates/:template/own",
+      "feature": "library.update_project",
+      "status": 201,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "template"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "template": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "requestKey": {
+        "type": "string",
+        "minLength": 16,
+        "maxLength": 64
+      },
+      "body": {
+        "type": "null"
+      }
+    },
+    "endOwnTemplate": {
+      "method": "DELETE",
+      "address": "/api/v1/projects/:code/templates/:template/own",
+      "feature": "library.update_project",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "template"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "template": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          }
+        }
+      },
+      "body": {
+        "type": "null"
+      }
+    },
+    "saveProjectTemplateDraft": {
+      "method": "PUT",
+      "address": "/api/v1/projects/:code/templates/:template/draft",
+      "feature": "library.update_project",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "template"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "template": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "seen",
+          "begun_from",
+          "content"
+        ],
+        "properties": {
+          "seen": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The version the page saw (AD-9)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Version of the draft. Null: the page saw none"
+          },
+          "begun_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^r0\\.[1-9][0-9]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The revision that the person compared with. A later one only after seeing both texts. Null: never in use"
+          },
+          "content": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Only the texts. Everything else of a template belongs to the code of its stage (RULE-CFG-47)",
+            "required": [
+              "questions",
+              "chunks",
+              "missing",
+              "draft"
+            ],
+            "properties": {
+              "questions": {
+                "type": "array",
+                "maxItems": 100,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "text",
+                    "example"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^Q[0-9]{2}$"
+                    },
+                    "text": {
+                      "type": "string",
+                      "maxLength": 500
+                    },
+                    "example": {
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  }
+                }
+              },
+              "chunks": {
+                "type": "array",
+                "maxItems": 30,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "instructions",
+                    "text"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "pattern": "^[A-Z0-9-]{1,20}$"
+                    },
+                    "instructions": {
+                      "type": "string",
+                      "maxLength": 5000
+                    },
+                    "text": {
+                      "type": "string",
+                      "maxLength": 20000
+                    }
+                  }
+                }
+              },
+              "missing": {
+                "type": "string",
+                "maxLength": 20000
+              },
+              "draft": {
+                "type": "string",
+                "maxLength": 20000
+              }
+            }
+          }
+        }
+      }
+    },
+    "discardProjectTemplateDraft": {
+      "method": "DELETE",
+      "address": "/api/v1/projects/:code/templates/:template/draft",
+      "feature": "library.update_project",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "template"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "template": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          }
+        }
+      },
+      "body": {
+        "type": "null"
+      }
+    },
+    "useProjectTemplate": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/templates/:template/use",
+      "feature": "library.update_project",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "template"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "template": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "requestKey": {
+        "type": "string",
+        "minLength": 16,
+        "maxLength": 64
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "reason"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Of the draft"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "x-text": "Enter a reason."
+          }
+        }
+      }
+    },
+    "tryProjectTemplate": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/templates/:template/trial",
+      "feature": "library.update_project",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "template"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "template": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "project",
+          "run",
+          "prompt"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Of the draft"
+          },
+          "project": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "prompt": {
+            "type": "string",
+            "pattern": "^([A-Z]|missing)$"
+          }
+        }
+      }
+    },
+    "checkProjectTrial": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/templates/:template/trial/check",
+      "feature": "library.update_project",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "template"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "template": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "x-text": "Enter small letters, digits and hyphens, for example eu-ai-act."
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "project",
+          "run",
+          "prompt",
+          "content",
+          "made_from"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          },
+          "project": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "prompt": {
+            "type": "string",
+            "pattern": "^([A-Z]|missing)$"
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200000,
+            "x-text": "Paste the answer first."
+          },
+          "made_from": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

@@ -7,15 +7,20 @@ const SECOND = 26;
 const NAMES = ['name', 'short_name'];
 
 /** preview: what previewLibrary or importLibrary gave. */
-export function previewText({ loaded, delivered, isSame, changes }) {
+export function previewText({ loaded, delivered, isSame, changes, toDecide, stays }) {
   if (isSame) return `Nothing to import. Version ${loaded} is loaded already.`;
   const { added, changed, withdrawn, offeredAgain, unchanged, reordered } = changes;
   const orders = KINDS.filter(({ kind }) => reordered.includes(kind)).map(({ many }) => many);
   const groups = [
+    [
+      'To decide',
+      toDecide.map((name) => columns(name, `a page and the file changed it: --keep ${name} or --take ${name}`)),
+    ],
     ['Changed', changed.flatMap(linesOfChange)],
     ['New', added.map(({ item }) => (item.offered ? titleOf(item) : columns(titleOf(item), 'not offered')))],
     ['No longer offered', withdrawn.map(({ item }) => columns(titleOf(item), 'projects that have it keep it'))],
     ['Offered again', offeredAgain.map(({ item }) => titleOf(item))],
+    ['Changed on a page', stays.map((item) => columns(titleOf(item), 'stays, the file did not change it'))],
     ['Other order', orders.length > 0 ? [orders.join(', ')] : []],
     ['Unchanged', loaded === null ? [] : [`${unchanged} ${unchanged === 1 ? 'item' : 'items'}`]],
   ];
@@ -32,7 +37,11 @@ function linesOfChange({ item, before }) {
   const fields = [...new Set([before, item].flatMap(({ content }) => Object.keys(content)))];
   const texts = fields.map((field) => fieldText(field, { item, before })).filter(Boolean);
   const revisions = `${revisionText(before.revision)} -> ${revisionText(before.revision + 1)}`;
-  return [columns(titleOf(item), revisions), ...texts.map((text) => `  ${text}`)];
+  // A template without a change of its own has other questions.
+  return [
+    columns(titleOf(item), revisions),
+    ...(texts.length > 0 ? texts : ['with its questions']).map((text) => `  ${text}`),
+  ];
 }
 
 /** What changed in one field, or undefined. */

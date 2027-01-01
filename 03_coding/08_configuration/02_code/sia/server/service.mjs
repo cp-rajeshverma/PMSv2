@@ -3,9 +3,14 @@ import { timeText } from '../../../../00_foundation/02_code/packages/database.mj
 import { problemOf } from '../../../../00_foundation/02_code/packages/text.mjs';
 import { mistakesIn } from './check.mjs';
 import { changesBetween, changesOfRules, mistakeOfVersion, mistakesAgainst } from './compare.mjs';
-import { KINDS, keyOf, markOf, revisionText, stateOf, titleOf } from './items.mjs';
+import { drafting } from './drafts.mjs';
+import { planOf } from './import-plan.mjs';
+import { KINDS, keyOf, libraryFrom, markOf, revisionText, stateOf, titleOf } from './items.mjs';
 import deliveredLibrary from './library.json' with { type: 'json' };
+import { libraryFeatures } from './library-features.mjs';
+import { PACK_ACTIONS, packs as packsOnPages } from './packs.mjs';
 import * as store from './store.mjs';
+import { templates as templatesOnPages } from './templates.mjs';
 
 const LOAD = 'library_load';
 const IMPORT = 'library_import';
@@ -15,6 +20,8 @@ const CHANGED = 'Changed';
 const WITHDRAWN = 'No longer offered';
 const OFFERED_AGAIN = 'Offered again';
 const ORDER = 'Other order';
+const KEPT = 'Kept from a page';
+const TAKEN = 'Taken from the file';
 const NEW_RULES = 'New rules';
 const CHANGED_RULES = 'Changed rules';
 const REMOVED_RULES = 'Removed rules';
@@ -26,7 +33,7 @@ const ACTIONS = [
     needsReason: true,
     fields: [
       ...[VERSION, CHANGED, ADDED, WITHDRAWN, OFFERED_AGAIN, ORDER],
-      ...[NEW_RULES, CHANGED_RULES, REMOVED_RULES],
+      ...[NEW_RULES, CHANGED_RULES, REMOVED_RULES, KEPT, TAKEN],
     ],
   },
 ];
@@ -38,10 +45,21 @@ const LONGEST_REASON = 1000;
 
 /**
  * access: the service of 04_user-access. log: only loadFirst writes to it, so a command needs none.
- * library: the content of library.json. A test gives its own.
+ * library: the content of library.json. A test gives its own. projects: { findProject, projectWithId, projectsWithPacks } of
+ * 01_project. stages(): what the stages give for their prompts, see 05_vision. Both are asked only after the start.
  */
-export function libraryService({ database, now, activity, access, log, library = deliveredLibrary }) {
-  activity.declare(ACTIONS);
+export function libraryService({
+  database,
+  now,
+  activity,
+  access,
+  log,
+  library = deliveredLibrary,
+  projects = { findProject: () => undefined, projectWithId: () => undefined, projectsWithPacks: () => [] },
+  stages = () => [],
+}) {
+  activity.declare([...ACTIONS, ...PACK_ACTIONS]);
+  access.declareFeatures(libraryFeatures(access.rolesInProject));
 
   /** What is loaded, as stateOf gives it for a file, with id and revision of each item. Undefined: nothing yet. */
   const loadedState = () => {
@@ -57,37 +75,53 @@ export function libraryService({ database, now, activity, access, log, library =
     return row ? { id, revision: revisionText(row.revision), ...JSON.parse(row.content) } : null;
   };
 
-  /** What an import would do, or an error with everything that speaks against it (RULE-CFG-09). */
-  const compared = () => {
+  /**
+   * What an import would do, or an error with everything that speaks against it (RULE-CFG-09). keep, take: names like
+   * pack/dpdp, the decisions about what a page and the file changed (RULE-CFG-49).
+   */
+  const compared = ({ keep, take } = {}) => {
     refuse(mistakesIn(library, now()));
     const owner = access.ownOrganization();
     if (owner === undefined) throw new Error('First make the first person. Before that nothing can be loaded');
     const earlier = loadedState();
     const delivered = stateOf(library);
     const versions = { loaded: earlier?.version ?? null, delivered: delivered.version };
+    const unused = new Map(store.unusedItems(database).map((item) => [keyOf(item), item]));
+    const plan = planOf({ earlier, delivered, unused, keep, take });
+    const { result, shown, toDecide, needless, stays, moved } = plan;
     if (earlier) {
       const wrongVersion = mistakeOfVersion(earlier, delivered, 'loaded');
       // Compared with a later version, everything that came with it would look like a mistake.
       if (wrongVersion && delivered.version < earlier.version) refuse([wrongVersion]);
       const packs = store.allRevisions(database, 'pack').map(readContent);
-      refuse([...(wrongVersion ? [wrongVersion] : []), ...mistakesAgainst(earlier, delivered, packs)]);
+      // What stays from a page and what comes from the file have to fit together.
+      const wrongTogether = [
+        ...mistakesIn(libraryFrom(result.values()), now()),
+        ...mistakesAgainst(earlier, { items: result }, packs),
+      ];
+      refuse([...(wrongVersion ? [wrongVersion] : []), ...wrongTogether]);
     }
+    refuse(needless.map((name) => `${name}: there is nothing to decide about it. Leave it out, or write it only once`));
     const isSame = earlier?.version === delivered.version;
-    return { owner, earlier, delivered, answer: { ...versions, isSame, changes: changesBetween(earlier, delivered) } };
+    const changes = changesBetween(earlier, { items: shown }, moved);
+    return { owner, earlier, delivered, plan, answer: { ...versions, isSame, changes, toDecide, stays } };
   };
 
   /** All in one transaction, with its entry (RULE-CFG-09). */
-  const save = ({ owner, earlier, delivered, answer }, reason) =>
+  const save = ({ owner, earlier, delivered, plan, answer }, reason, decisions) =>
     database.change((transaction) => {
       const stamp = { org: owner, at: timeText(now()) };
       const brought = store.addImport(transaction, { ...stamp, version: delivered.version, hash: delivered.hash });
-      for (const item of delivered.items.values()) {
-        saveItem(transaction, { item, before: earlier?.items.get(keyOf(item)) }, { ...stamp, brought });
-      }
-      activity.write(transaction, { person: null, reason, ...(earlier ? importEntry(answer) : loadEntry(delivered)) });
+      for (const step of plan.steps) saveItem(transaction, step, { ...stamp, brought });
+      const entry = earlier ? importEntry(answer, decisions) : loadEntry(delivered);
+      activity.write(transaction, { person: null, reason, ...entry });
     });
 
-  return {
+  // The checks of a page compare with everything that is loaded, as those of an import do.
+  const parts = drafting({ database, now, access, itemOf: readItem });
+  const ofPages = { database, now, activity, access, parts };
+
+  const service = {
     /**
      * At each start, before the server accepts requests (RULE-CFG-08). Loads only when nothing is loaded yet.
      * Another library in this build changes nothing: the log says so, and a person decides (AD-14).
@@ -114,15 +148,24 @@ export function libraryService({ database, now, activity, access, log, library =
 
     /**
      * What an import would change, without changing anything (RULE-CFG-13):
-     * { loaded: version or null, delivered: version, isSame, changes: see changesBetween }.
+     * { loaded: version or null, delivered: version, isSame, changes: see changesBetween, toDecide: names of the items that a
+     * page and the file changed, stays: items that only a page changed }. decisions: { keep, take }, see importLibrary.
      */
-    previewLibrary: () => compared().answer,
+    previewLibrary: (decisions) => compared(decisions).answer,
 
-    /** Imports the delivered version, and gives the same as the preview. A person decided it before (RULE-CFG-14). */
-    importLibrary({ reason }) {
+    /**
+     * Imports the delivered version, and gives the same as the preview. A person decided it before (RULE-CFG-14). keep, take:
+     * names of items that a page and the file changed, for example pack/dpdp (RULE-CFG-49).
+     */
+    importLibrary({ reason, keep = [], take = [] }) {
       const given = readReason(reason);
-      const comparison = compared();
-      if (!comparison.answer.isSame) save(comparison, given);
+      const comparison = compared({ keep, take });
+      const { isSame, toDecide } = comparison.answer;
+      if (isSame) return comparison.answer;
+      refuse(
+        toDecide.map((name) => `${name}: a page and the file changed it. Decide with --keep ${name} or --take ${name}`),
+      );
+      save(comparison, given, { keep, take });
       return comparison.answer;
     },
 
@@ -185,18 +228,45 @@ export function libraryService({ database, now, activity, access, log, library =
     /** Every night: rows in use that point to nothing (S04-2). Gives [{ table, column, rows }]. */
     lostRows() {
       const lost = store.organizations(database).filter(({ id }) => access.nameOfOrganization(id) === undefined);
+      const isThere = ({ column, id }) =>
+        column === 'project_id' ? projects.projectWithId(id) !== undefined : access.nameOfUser(id) !== undefined;
+      const others = store.idsOfOthers(database).filter((one) => !isThere(one));
+      const places = [...Map.groupBy(others, ({ table, column }) => `${table} ${column}`).values()];
       return [
         ...lost.map(({ table, rows }) => ({ table, column: 'org_id', rows })),
+        ...places.map((list) => ({
+          ...{ table: list[0].table, column: list[0].column },
+          rows: list.reduce((sum, { rows }) => sum + rows, 0),
+        })),
         ...store.lostRows(database).map((row) => ({ ...row })),
       ];
     },
+  };
+  return {
+    ...service,
+    // listPacks, addPack, readPack, savePackDraft, discardPackDraft, usePack, confirmPack, setPackOffered, attachPdf, readPdf
+    ...packsOnPages({ ...ofPages, current: service.current, projectsWithPacks: () => projects.projectsWithPacks() }),
+    // listTemplates, readTemplate, saveTemplateDraft, discardTemplateDraft, useTemplate, tryTemplate, checkTrial. For a stage: draftOf, mayTry
+    ...templatesOnPages({ ...ofPages, projects, stages }),
   };
 }
 
 const conditionsOf = ({ domains = [], data_types = [], regions = [] }) => ({ domains, data_types, regions });
 const readContent = ({ code, content }) => ({ code, content: JSON.parse(content) });
-const readItem = ({ id, kind, revision, sort_order, is_offered, content_hash, ...row }) => ({
+/** fileHash, fileOffered: what the last file said about it. Null for an item that was made on a page. */
+const readItem = ({
+  id,
+  kind,
+  revision,
+  sort_order,
+  is_offered,
+  content_hash,
+  file_hash,
+  file_is_offered,
+  ...row
+}) => ({
   ...{ id, kind, revision, order: sort_order, offered: is_offered === 1, hash: content_hash },
+  ...{ fileHash: file_hash, fileOffered: file_is_offered === null ? null : file_is_offered === 1 },
   ...readContent(row),
 });
 
@@ -204,16 +274,24 @@ function refuse(problems) {
   if (problems.length > 0) throw new Error(`This library cannot be imported:\n${problems.join('\n')}`);
 }
 
-/** RULE-CFG-12: a changed item gets its next revision. What did not change keeps its own. */
-function saveItem(transaction, { item, before }, { org, at, brought }) {
-  const { order, offered, content, hash } = item;
-  const isChanged = before?.hash !== hash;
-  const number = (before?.revision ?? 0) + (isChanged ? 1 : 0);
-  const id = before?.id ?? store.addItem(transaction, { ...item, org, at });
-  if (before && (isChanged || before.order !== order || before.offered !== offered)) {
-    store.updateItem(transaction, { id, revision: number, order, offered, at });
+/** RULE-CFG-12: a changed item gets its next revision. What did not change keeps its own. step: of planOf. */
+function saveItem(transaction, step, { org, at, brought }) {
+  const { item, before, content, hash, offered } = step;
+  const { order } = item;
+  const isNext = step.isChanged || step.isMoved;
+  const number = (before?.revision ?? 0) + (isNext ? 1 : 0);
+  const id = step.id ?? store.addItem(transaction, { ...item, org, at });
+  const isOther =
+    !before ||
+    before.order !== order ||
+    before.offered !== offered ||
+    before.fileHash !== item.hash ||
+    before.fileOffered !== item.offered;
+  if (step.id !== undefined && (isNext || isOther)) {
+    const ofFile = { fileHash: item.hash, fileOffered: item.offered };
+    store.updateItem(transaction, { id, revision: number, order, offered, ...ofFile, at });
   }
-  if (isChanged) {
+  if (isNext) {
     store.addRevision(transaction, { org, item: id, brought, number, content: JSON.stringify(content), hash, at });
   }
 }
@@ -232,7 +310,7 @@ function loadEntry({ version, items }) {
 }
 
 /** Every item that changed, with both revisions, and the ids of the rules (BR-CFG-07). */
-function importEntry({ loaded, delivered, changes }) {
+function importEntry({ loaded, delivered, changes }, { keep, take }) {
   const { added, changed, withdrawn, offeredAgain, reordered } = changes;
   const withRevision = (item, number) => `${titleOf(item)} ${revisionText(number)}`;
   const line = (field) => (pair) => {
@@ -252,6 +330,8 @@ function importEntry({ loaded, delivered, changes }) {
     { field: NEW_RULES, before: '', after: idsOf('added') },
     { field: CHANGED_RULES, before: '', after: idsOf('changed') },
     { field: REMOVED_RULES, before: idsOf('removed'), after: '' },
+    { field: KEPT, before: '', after: keep.join(', ') },
+    { field: TAKEN, before: '', after: take.join(', ') },
   ];
   return {
     action: IMPORT,
@@ -279,6 +359,7 @@ export function readReason(reason = '') {
 /** For the command, before it opens the database: names every mistake in the library of this build. */
 export const checkDelivered = (now) => refuse(mistakesIn(deliveredLibrary, now));
 
+export { libraryApi } from './library-routes.mjs';
 /** Models, keys, calls and limits. Another service of this capability: the library is needed by projects, long before. */
 export { modelApi, modelService } from './models.mjs';
 export { previewText } from './preview-text.mjs';

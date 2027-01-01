@@ -2,7 +2,7 @@
 title: "Stories of the coding lane"
 status: final
 created: 2026-12-27
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # Stories of the coding lane
@@ -132,8 +132,8 @@ The rest of `08_configuration`, for SIA. It follows the designs of the [models](
 |---|---|---|---|
 | 45 | Models with their use, rules, first content, choosing, trying a prompt. Keys from the environment and the test that looks for one everywhere. Calls as jobs, five at once, with every failure against a server of the test. Limit, excluded models, measured entries, answers for 7 days. Two test cases that the review of the design found: a broken connection before the next model, and a project that is archived while a model writes. In the foundation: `atOnce`, reading keys. In `05_vision`: `promptFor`, `call`. In `06_usage`: `addMeasured`, `spentIn`, `is_call`. In `02_run`: models in the configuration of a run. Server | CFG-07 to CFG-10, GEN-03, GEN-08, BR-CFG-09 to 17, RULE-CFG-18 to 43, 54 | Done, `f038d96`, after the review `34b5d0a` |
 | 46 | "SIA asks a model" and the suggested model on the pages of the vision, calls by SIA, all projects, models and routing. First the scripts in parts, because 192,781 of 200,000 bytes are used (S07-5) | The same, for the pages | Done, `766f2f5`, after the review `34b5d0a` |
-| 47 | Drafts, putting into use, confirming, certified PDF, larger requests, templates and trying them, import after a change on a page. Server | CFG-01, CFG-03, CFG-04, CFG-06, BR-CFG-18 to 22, RULE-CFG-44 to 50 | – |
-| 48 | Pages of packs and templates | The same, for the pages | – |
+| 47 | Drafts, putting into use, confirming, certified PDF, larger requests, templates and trying them, import after a change on a page. Server | CFG-01, CFG-03, CFG-04, CFG-06, BR-CFG-18 to 22, RULE-CFG-44 to 50 | Done, `1615290`, after the review `a1fe85e` |
+| 48 | Pages of packs and templates | The same, for the pages | Done, `fa692e2`, after the review `a1fe85e` |
 | 49 | Packs and templates of one project, server and pages. In `01_project`: own packs in Project setup, first in its mockup | CFG-02, CFG-05, BR-CFG-23, RULE-CFG-51 to 54 | – |
 | 50 | Key flow from a limit to a saved draft of a model, and from a changed prompt to the next draft. Every requirement and rule with its test. `08_configuration` joins the complete capabilities in `00_foundation/02_code/check/requirements.mjs`. Full check | S09-2, S09-3, S10-2 | – |
 
@@ -504,6 +504,26 @@ Decided while stories 45 and 46 were built, on 31 December 2026 and 1 January 20
 | 46 | "Calls by SIA" is in the menu for everybody with an approved project. People of a customer see there which models are allowed, and no amount |
 | 46 | An entry of the usage says whether SIA asked the model itself (`is_call`), because an estimate after a broken connection is calculated in another way |
 | 46 | "Try again" for a part that could not be loaded loads the whole page. Typed text comes back |
+
+Decided while stories 47 and 48 were built, on 1 January 2027, and reported to Rajesh Verma with them. Details are in the [design](../02_design/08_configuration/01_solution/packs-and-templates.md).
+
+| Story | Decided |
+|---|---|
+| 47 | A template gets the next revision also when only its questions changed, on a page and with an import. People see one number for both, and a prompt says that it was made with other questions |
+| 47 | The version of a draft goes on counting after it was used or discarded. The review found that an old page could otherwise use the next draft of a colleague |
+| 47 | Both prompts need everything that SIA fills in, and information only between the lines with the mark. This counts for files too |
+| 47 | Only a page is checked for headings below the sections, tables and places for figures. A file can come together with other code |
+| 47 | An answer to a trial belongs to one version of the draft. Copying works with any run of the own company, a call only with the active one |
+| 47 | A pasted answer to a trial is not counted in the usage. A call is |
+| 47 | The name of a certified file has to end with `.pdf`, so nobody saves a program under a harmless look |
+| 47 | "Used by" names only projects that are not archived, and only those that the person may see |
+| 47 | The contract gives a pack the names of domains, data and regions (`choices`), and has no `hint` of a question any more, because no stage uses it |
+| 47 | The entries of the activity log name the pack or template in their text. Its items are only projects and documents |
+| 48 | The pages of packs and templates are a part of their own, `browser/library/later.mjs`. With those of the models together they would have come close to the 200,000 bytes |
+| 48 | Adding a PDF asks first, because it cannot be exchanged. A page waits longer for a large file, one second for each 50,000 characters |
+| 48 | The dialog of a rule only asks for its id. Everything else that is missing is listed after saving |
+| 48 | A text that was typed in a dialog of a template comes back after a reload, with what a colleague has saved there meanwhile |
+| 48 | "Templates" is in the menu for platform admins and project admins, "Compliance packs" for everybody with a role in a project |
 
 ## Open points
 

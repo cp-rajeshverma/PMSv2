@@ -14,6 +14,74 @@
     "file": null,
     "projects": [],
     "revisions": [],
+    "choices": {
+      "domains": [
+        {
+          "id": "healthcare",
+          "name": "Healthcare"
+        },
+        {
+          "id": "education",
+          "name": "Education"
+        },
+        {
+          "id": "retail",
+          "name": "Retail and e-commerce"
+        }
+      ],
+      "data_types": [
+        {
+          "id": "personal",
+          "name": "Personal data of people"
+        },
+        {
+          "id": "health",
+          "name": "Health data"
+        },
+        {
+          "id": "cards",
+          "name": "Payment card data"
+        },
+        {
+          "id": "children",
+          "name": "Data of children"
+        },
+        {
+          "id": "financial",
+          "name": "Financial records or transactions"
+        }
+      ],
+      "regions": [
+        {
+          "id": "in",
+          "name": "India"
+        },
+        {
+          "id": "eu",
+          "name": "European Union and EEA"
+        },
+        {
+          "id": "uk",
+          "name": "United Kingdom"
+        },
+        {
+          "id": "us",
+          "name": "United States"
+        },
+        {
+          "id": "me",
+          "name": "Middle East"
+        },
+        {
+          "id": "apac",
+          "name": "Other Asia-Pacific"
+        },
+        {
+          "id": "other",
+          "name": "Other regions"
+        }
+      ]
+    },
     "draft": {
       "version": 1,
       "begun_from": null,
@@ -39,8 +107,24 @@
           "text": "Enter a name."
         },
         {
+          "place": "Standard",
+          "text": "Enter what the pack is about, with its edition or year."
+        },
+        {
+          "place": "For whom",
+          "text": "Enter for whom the pack is."
+        },
+        {
+          "place": "Reason of a suggestion",
+          "text": "Enter why the pack is suggested."
+        },
+        {
           "place": "Rules",
           "text": "A pack needs at least one rule."
+        },
+        {
+          "place": "Suggested for",
+          "text": "Choose domains or kinds of data, or \"For any project\"."
         }
       ],
       "ends_confirmation": false
@@ -52,7 +136,7 @@
     },
     "use": {
       "ok": false,
-      "why": "Correct 2 mistakes first."
+      "why": "Correct 6 mistakes first."
     }
   }
 }

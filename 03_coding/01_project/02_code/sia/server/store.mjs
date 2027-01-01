@@ -121,6 +121,15 @@ export const approvedProjects = (database) =>
      WHERE p.status = 'approved' ORDER BY p.id`,
   );
 
+/** The packs that each project has now, without archived projects: [{ id, title, pack }], a row for each pack. */
+export const packsInUse = (database) =>
+  database.all(
+    `SELECT p.id, r.title, c.value AS pack
+     FROM project p JOIN project_revision r ON r.project_id = p.id AND r.number = p.revision
+     JOIN project_choice c ON c.revision_id = r.id AND c.kind = 'pack' AND c.is_active = 1
+     WHERE p.is_active = 1 ORDER BY p.id`,
+  );
+
 /** Nobody entered anything, so changed_at and changed_by stay. Who approved it is in the step. */
 export const approveRevision = (transaction, { revision, at }) =>
   transaction.run('UPDATE project_revision SET approved_at = ? WHERE id = ?', [at, revision]);

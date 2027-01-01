@@ -4,7 +4,7 @@ template: brd
 capability: 08_configuration
 status: final
 created: 2026-12-29
-updated: 2026-12-31
+updated: 2027-01-01
 sources:
   - ../01_ux/EXPERIENCE.md
   - ../../05_vision/02_brd/BRD.md
@@ -40,7 +40,7 @@ This capability holds what all projects build on, in three parts:
 |---|---|---|
 | **Library** | Domains, regions, kinds of sensitive data and compliance packs, how they get into SIA, and what a new version means for projects | Built, stories 20 and 21 |
 | **Models** | Which model is used for what, so that SIA can send a prompt itself. Keys stay secret, every call is measured, and no project spends more than its limit | Built, stories 45 and 46 |
-| **Packs and templates** | Reading and changing them on pages, for the platform and for one project | To be built |
+| **Packs and templates** | Reading and changing them on pages, for the platform and for one project | For the platform built, stories 47 and 48. For one project to be built, story 49 |
 
 What people see is in the [configuration UX](../01_ux/EXPERIENCE.md). How it is built is in the designs of the [library](../../../02_design/08_configuration/01_solution/solution.md), the [models](../../../02_design/08_configuration/01_solution/models.md), and the [packs and templates](../../../02_design/08_configuration/01_solution/packs-and-templates.md).
 
@@ -349,11 +349,11 @@ No cost has been estimated. The expected benefit is that compliance rules are co
 | BR-CFG-15 | 36 to 42 | USE-02 | [Counting](../../../02_design/08_configuration/01_solution/models.md#counting-and-limit) | [limits](../../../03_coding/08_configuration/01_tests/limits.test.mjs), [calls](../../../03_coding/08_configuration/01_tests/calls.test.mjs), [models-pages](../../../03_coding/08_configuration/01_tests/models-pages.mjs) | Stories 45, 46 |
 | BR-CFG-16 | 22, 32, 33 | CFG-08, GEN-02 | [Failures](../../../02_design/08_configuration/01_solution/models.md#failures) | [calls](../../../03_coding/08_configuration/01_tests/calls.test.mjs), [send](../../../03_coding/08_configuration/01_tests/send.test.mjs), [answer-pages](../../../03_coding/08_configuration/01_tests/answer-pages.mjs) | Stories 45, 46 |
 | BR-CFG-17 | 21, 43, 54 | CFG-10 | [Projects](../../../02_design/08_configuration/01_solution/models.md#limit-and-models-of-a-project) | [limits](../../../03_coding/08_configuration/01_tests/limits.test.mjs), [calls](../../../03_coding/08_configuration/01_tests/calls.test.mjs), [answer-pages](../../../03_coding/08_configuration/01_tests/answer-pages.mjs) | Stories 45, 46 |
-| BR-CFG-18 | 44 to 47 | CFG-03, CFG-06 | [Drafts](../../../02_design/08_configuration/01_solution/packs-and-templates.md#drafts-and-putting-into-use) | – | Stories 47, 48 |
-| BR-CFG-19 | 48 | CFG-04 | [PDF](../../../02_design/08_configuration/01_solution/packs-and-templates.md#certified-pdf) | – | Stories 47, 48 |
-| BR-CFG-20 | 47, 50 | CFG-01 | [Templates](../../../02_design/08_configuration/01_solution/packs-and-templates.md#templates) | – | Stories 47, 48 |
-| BR-CFG-21 | 44, 45, 50 | CFG-01, CFG-03 | [Drafts](../../../02_design/08_configuration/01_solution/packs-and-templates.md#drafts-and-putting-into-use) | – | Stories 47, 48 |
-| BR-CFG-22 | 49 | CFG-01, CFG-03 | [Import](../../../02_design/08_configuration/01_solution/packs-and-templates.md#an-import-after-a-change-on-a-page) | – | Story 47 |
+| BR-CFG-18 | 44 to 47 | CFG-03, CFG-06 | [Drafts](../../../02_design/08_configuration/01_solution/packs-and-templates.md#drafts-and-putting-into-use) | [packs](../../../03_coding/08_configuration/01_tests/packs.test.mjs), [packs-pages](../../../03_coding/08_configuration/01_tests/packs-pages.mjs) | Stories 47, 48 |
+| BR-CFG-19 | 48 | CFG-04 | [PDF](../../../02_design/08_configuration/01_solution/packs-and-templates.md#certified-pdf) | [packs](../../../03_coding/08_configuration/01_tests/packs.test.mjs), [packs-pages](../../../03_coding/08_configuration/01_tests/packs-pages.mjs) | Stories 47, 48 |
+| BR-CFG-20 | 47, 50 | CFG-01 | [Templates](../../../02_design/08_configuration/01_solution/packs-and-templates.md#templates) | [templates](../../../03_coding/08_configuration/01_tests/templates.test.mjs), [templates-pages](../../../03_coding/08_configuration/01_tests/templates-pages.mjs) | Stories 47, 48 |
+| BR-CFG-21 | 44, 45, 50 | CFG-01, CFG-03 | [Drafts](../../../02_design/08_configuration/01_solution/packs-and-templates.md#drafts-and-putting-into-use) | [packs](../../../03_coding/08_configuration/01_tests/packs.test.mjs), [templates](../../../03_coding/08_configuration/01_tests/templates.test.mjs), [packs-pages](../../../03_coding/08_configuration/01_tests/packs-pages.mjs), [templates-pages](../../../03_coding/08_configuration/01_tests/templates-pages.mjs) | Stories 47, 48 |
+| BR-CFG-22 | 49 | CFG-01, CFG-03 | [Import](../../../02_design/08_configuration/01_solution/packs-and-templates.md#an-import-after-a-change-on-a-page) | [import-pages](../../../03_coding/08_configuration/01_tests/import-pages.test.mjs) | Story 47 |
 | BR-CFG-23 | 51 to 54 | CFG-02, CFG-05 | [Own items](../../../02_design/08_configuration/01_solution/packs-and-templates.md#packs-and-templates-of-one-project) | – | Story 49 |
 
 The coding lane fills in the test column. The key flow over all of them comes with story 50.
