@@ -153,9 +153,16 @@ No feature. Agreed by Rajesh Verma on 1 January 2027, to be done before the next
 
 | No. | Story | Needed for | State |
 |---|---|---|---|
-| 51 | The pages are built once for each check, fresh at its start and never kept for the next one. Then three browser files at a time instead of two. Each step is measured alone, and stays only when it helps and several full checks in a row are green. One shared browser for all files only if these two are not enough | S10-2, S10-3 | – |
+| 51 | The pages are built once for each check, fresh at its start and never kept for the next one. Then three browser files at a time instead of two. Each step is measured alone, and stays only when it helps and several full checks in a row are green. One shared browser for all files only if these two are not enough | S10-2, S10-3 | Built, on trial with `--faster`. Not accepted: the proof is open |
 
 **Proof before it is accepted:** the old and the new check run the same tests by number and name, in both browsers. Mistakes that are put in on purpose, one of them in a page, are found by both. The earlier way stays available, and is used before a release until Rajesh Verma trusts the new one.
+
+**Decided by Rajesh Verma on 1 January 2027:** no series of full checks only for this story. The earlier way stays the one without a switch. The proof comes from checks that `09_discovery` needs in any case. Still open:
+
+- the time of a full check in both ways, and of each step alone. `--faster` switches on both steps, so measuring one alone needs a temporary change in `run.mjs`
+- the names and the number of the tests, compared in both ways and both browsers
+- mistakes put in on purpose, one of them in a page, found by both ways
+- several full checks in a row with `--faster` that are green
 
 ## After the foundation
 

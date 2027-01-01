@@ -10,14 +10,20 @@ const endAll = (child) => {
 
 /**
  * Runs Node.js with these arguments in a folder. Gives its problems: none, its output when it fails, or that it took longer
- * than minutes. Then it is ended, and nobody waits for that. end(child): a test gives its own.
+ * than minutes. Then it is ended, and nobody waits for that. env: what it gets beside the environment. end(child): a test
+ * gives its own.
  */
-export function program(args, { cwd, minutes, end = endAll }) {
+export function program(args, { cwd, minutes, env = {}, end = endAll }) {
   return new Promise((done) => {
-    const child = execFile(process.execPath, args, { cwd, maxBuffer: 100_000_000 }, (error, out, err) => {
-      clearTimeout(limit);
-      done(error ? [`${out}${err}`.trim() || error.message] : []);
-    });
+    const child = execFile(
+      process.execPath,
+      args,
+      { cwd, env: { ...process.env, ...env }, maxBuffer: 100_000_000 },
+      (error, out, err) => {
+        clearTimeout(limit);
+        done(error ? [`${out}${err}`.trim() || error.message] : []);
+      },
+    );
     const limit = setTimeout(() => {
       done([`It was ended after ${minutes} minutes without a result, so nobody knows whether it is right`]);
       end(child);

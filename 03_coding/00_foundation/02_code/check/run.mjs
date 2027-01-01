@@ -1,5 +1,6 @@
 // npm run check: everything, when a capability is complete and before a release (S10-2). The slow parts run side by side (S10-3).
 // npm run check:changed: the same before every push, with only the browser tests that the change needs. See changed.mjs.
+// Both with "-- --faster": the browser tests get pages that are built once, and three files run at a time (story 51, on trial).
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -7,6 +8,7 @@ import { outdatedContracts } from '../contract-files.mjs';
 import { outdatedTheme } from '../theme-files.mjs';
 import { borders, buildOrder } from './borders.mjs';
 import { browserCode } from './browser.mjs';
+import { OWN_PAGES, pagesOfThisCheck } from './built-pages.mjs';
 import { changedFiles, chosenTests } from './changed.mjs';
 import { contracts } from './contracts.mjs';
 import { earlierApplications, links } from './documents.mjs';
@@ -33,6 +35,10 @@ const read = (file) => readFileSync(join(root, file), 'utf8');
 const MINUTES = 15;
 const MINUTES_IN_BROWSERS = 60;
 const run = (...args) => program(args, { cwd: coding, minutes: MINUTES });
+
+const isFaster = process.argv.includes('--faster');
+/** How many browser test files run at a time. */
+const FILES = isFaster ? 3 : 2;
 
 const BROWSER_PART = 'Tests in Edge and Chrome';
 const isInstalled = ([, file]) => file !== undefined;
@@ -61,13 +67,19 @@ const parts = {
   Tests: () => tests,
   // After the others: a browser that gets little of the computer is too slow for what a page has to do in time.
   [BROWSER_PART]: async () => {
-    await tests;
     if (chosen.run.length === 0) return []; // without a name the runner would look for tests by itself
     if (installed.length === 0) return ['Neither Edge nor Chrome is installed, so no page was tested'];
-    return program(['--test', '--test-timeout=300000', '--test-concurrency=2', ...chosen.run], {
-      cwd: coding,
-      minutes: MINUTES_IN_BROWSERS,
-    });
+    const pages = isFaster ? pagesOfThisCheck(coding) : { env: OWN_PAGES, remove() {} };
+    try {
+      await tests;
+      return await program(['--test', '--test-timeout=300000', `--test-concurrency=${FILES}`, ...chosen.run], {
+        cwd: coding,
+        minutes: MINUTES_IN_BROWSERS,
+        env: pages.env,
+      });
+    } finally {
+      pages.remove();
+    }
   },
   'Contracts and examples': () => {
     const problems = contracts({ root, files });

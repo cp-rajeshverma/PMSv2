@@ -9,6 +9,7 @@ import { Database } from 'node:sqlite';
 import { after } from 'node:test';
 import { browserTests, CONTRAST, FITS } from '../../00_foundation/01_tests/browser.mjs';
 import { settings, start } from '../../00_foundation/01_tests/process.mjs';
+import { builtPages } from '../../00_foundation/02_code/check/built-pages.mjs';
 import { buildPages } from '../../00_foundation/02_code/pages.mjs';
 import { freePort } from '../../04_user-access/01_tests/pages.mjs';
 import { cheapHash, PASSWORD } from '../../04_user-access/01_tests/site.mjs';
@@ -33,7 +34,10 @@ function delivered(app) {
       const filter = (file) => ![join(from, 'browser'), join(from, 'pages')].includes(file);
       if (existsSync(from)) cpSync(from, join(target, capability, '02_code', part), { recursive: true, filter });
     }
-  buildPages({ coding: CODING, app, target: join(target, CODE(app), 'pages') });
+  const pages = join(target, CODE(app), 'pages');
+  const built = builtPages(app);
+  if (built) cpSync(built, pages, { recursive: true });
+  else buildPages({ coding: CODING, app, target: pages });
   return target;
 }
 function remove(target) {
