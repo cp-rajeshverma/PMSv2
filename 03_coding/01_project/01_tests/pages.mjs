@@ -88,6 +88,8 @@ const tests = [
         SETUP,
         'Calls by SIA',
         'Model prices',
+        'Templates',
+        'Compliance packs',
         'Models and routing',
         'Your account',
       ]);
@@ -152,6 +154,7 @@ const tests = [
         'Vision canvas',
         'Calls by SIA',
         'Model prices',
+        'Compliance packs',
         'Your account',
       ]);
       await goTo('#/setup');
@@ -363,7 +366,7 @@ const tests = [
       assert.equal(await text('table'), undefined);
       await read("document.querySelector('.state button').click()");
       await titled('No approved project'); // still a team member in SDC
-      assert.deepEqual(await menu(), ['Model prices', 'Your account']);
+      assert.deepEqual(await menu(), ['Model prices', 'Compliance packs', 'Your account']);
     },
   ],
   [

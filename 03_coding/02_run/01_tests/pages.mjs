@@ -163,6 +163,8 @@ const tests = [
         'Project setup',
         'Calls by SIA',
         'Model prices',
+        'Templates',
+        'Compliance packs',
         'Your account',
       ]);
       assert.equal(await text('.side [aria-current] .t'), 'Runs');
@@ -492,6 +494,7 @@ const tests = [
         'Vision canvas',
         'Calls by SIA',
         'Model prices',
+        'Compliance packs',
         'Your account',
       ]);
       assert.deepEqual(await texts('th'), ['Select to compare', ...COLUMNS]);
@@ -717,12 +720,18 @@ const tests = [
       assert.equal(await read('location.hash'), '#/setup');
       const isOff = () => read("document.querySelector('#project').disabled");
       assert.deepEqual([await chosen(), await isOff()], ['No approved project', true]);
-      assert.deepEqual(await menu(), ['Project setup', 'Model prices', 'Your account']);
+      assert.deepEqual(await menu(), [
+        'Project setup',
+        'Model prices',
+        'Templates',
+        'Compliance packs',
+        'Your account',
+      ]);
       await read("fetch('/api/v1/session', { method: 'DELETE' })");
       await open(`${address}/`);
       await signIn(tom, 'No approved project');
       assert.equal(await text('.state h2'), 'No project is approved yet');
-      assert.deepEqual([await isOff(), await menu()], [true, ['Model prices', 'Your account']]);
+      assert.deepEqual([await isOff(), await menu()], [true, ['Model prices', 'Compliance packs', 'Your account']]);
       // As soon as one is approved, Runs is the first page, without a reload, in the same place of the history.
       const { place } = await read('history.state');
       setProject("status = 'approved'", 'SDC');

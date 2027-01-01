@@ -55,6 +55,8 @@ const tests = [
         'Project setup',
         'Calls by SIA',
         'Model prices',
+        'Templates',
+        'Compliance packs',
         'Your account',
       ]);
       assert.deepEqual(await texts('.side .grp'), ['Work', 'Stages', 'Configuration', 'You']);

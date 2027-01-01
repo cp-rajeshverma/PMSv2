@@ -1,5 +1,6 @@
 // Asks the API of this application.
 const LONGEST = 15_000; // milliseconds
+const SLOWEST = 50; // characters in a millisecond: a file of 10 MB gets more than 4 minutes, a form nothing that anybody notices
 
 let owner; // { code, other }: the person to whom this page belongs, and what to do when somebody else is signed in
 /** From now on every request names this person. The server refuses when somebody else has signed in in this browser. */
@@ -45,10 +46,10 @@ export async function ask(...given) {
  * Gives the answer. Without a body it reads, with one it sends, if no other method is given. headers: more of them, for
  * example the request key. An error always has a
  * message for the person, and if the server said no also { status, code, fields: { name: text } }, and after a conflict
- * changed: { at, by }.
+ * changed: { at, by }. expected: how many characters the answer can have, for a file.
  */
-export async function askOnce(address, body, method = body ? 'POST' : 'GET', headers = {}) {
-  const { ok, status, content } = await answerOf(address, { body, method, headers }).catch(() => {
+export async function askOnce(address, body, method = body ? 'POST' : 'GET', headers = {}, expected = 0) {
+  const { ok, status, content } = await answerOf(address, { body, method, headers, expected }).catch(() => {
     throw Object.assign(new Error('The server did not answer. Try again in a moment.'), { status: 0 });
   });
   if (ok) return content;
@@ -59,7 +60,8 @@ export async function askOnce(address, body, method = body ? 'POST' : 'GET', hea
   throw Object.assign(new Error(message), { status, code, fields, changed });
 }
 
-async function answerOf(address, { body, method, headers }) {
+async function answerOf(address, { body, method, headers, expected }) {
+  const sent = body ? JSON.stringify(body) : undefined;
   const answer = await fetch(`/api/v1${address}`, {
     method,
     headers: {
@@ -67,8 +69,8 @@ async function answerOf(address, { body, method, headers }) {
       ...(owner ? { 'page-person': owner.code } : {}),
       ...headers,
     },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-    signal: AbortSignal.timeout(LONGEST),
+    ...(body ? { body: sent } : {}),
+    signal: AbortSignal.timeout(LONGEST + ((sent?.length ?? 0) + expected) / SLOWEST),
   });
   const content = await answer.json();
   // A web server in front answers in its own way when SIA is not there. That counts as no answer.

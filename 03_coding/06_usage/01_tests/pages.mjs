@@ -42,6 +42,7 @@ const tests = [
         'Vision canvas',
         'Calls by SIA',
         'Model prices',
+        'Compliance packs',
         'Your account',
       ]);
       await read(`document.querySelector('${ENTRY}').focus()`);

@@ -412,7 +412,18 @@ const tests = [
       const admin = await onModels(t);
       await admin.size(1280);
       assert.deepEqual(await admin.texts('.side a .t'), [
-        ...['Runs', 'Usage', 'Vision canvas', 'Project setup', 'Calls by SIA', 'Model prices', TITLE, 'Your account'],
+        ...[
+          'Runs',
+          'Usage',
+          'Vision canvas',
+          'Project setup',
+          'Calls by SIA',
+          'Model prices',
+          'Templates',
+          'Compliance packs',
+          TITLE,
+          'Your account',
+        ],
       ]);
       assert.deepEqual([place.others(403), admin.problems], [[], []]);
     },
