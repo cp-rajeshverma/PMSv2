@@ -34,7 +34,9 @@ const cleaned = (value) => {
 function wrongForm(list) {
   const [, item, , requirement] = fits.errors[0].instancePath.split('/');
   if (item === undefined) return NO_LIST;
-  const name = typeof list[item]?.expectation === 'string' ? list[item].expectation : `Entry ${Number(item) + 1}`;
+  const given = list[item]?.expectation;
+  const isCode = typeof given === 'string' && /^EXP-\d{3,4}$/.test(given); // anything else can be very long
+  const name = isCode ? given : `Entry ${Number(item) + 1}`;
   const place = requirement === undefined ? name : `${name}, requirement ${Number(requirement) + 1}`;
   return `${place}: this does not have the form that the prompt asks for. Ask the assistant to repeat it.`;
 }

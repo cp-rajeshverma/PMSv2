@@ -134,7 +134,11 @@ function workOf(view, showPage, page) {
       if (!isShown()) return;
       if (!answer) return showPage(expectationsPage(page.code, page.run, { name: page.name, problem }));
       work.showAnswer(answer, {});
-      if (problem) show(view.querySelector('[data-above]'), noticesOf(page.code, answer.data, problem));
+      if (!problem) return;
+      show(view.querySelector('[data-above]'), noticesOf(page.code, answer.data, problem));
+      const said = view.querySelector('[data-problem]');
+      said.tabIndex = -1;
+      said.focus(); // what was pressed is gone with the page before
     },
   };
   return work;
@@ -188,6 +192,13 @@ const emptyState = ({ data: { take_over: earlier }, can }) => html`<div class="s
   }</div>`;
 
 /* ---- Coming back to the tab ---- */
+/** The same button or field on the next page, or undefined when the keyboard is somewhere else. */
+function selectorOf(view, element) {
+  if (!element || !view.contains(element)) return undefined;
+  if (element.id) return `#${CSS.escape(element.id)}`;
+  const data = [...element.attributes].find(({ name }) => name.startsWith('data-'));
+  return data ? `[${data.name}="${CSS.escape(data.value)}"]` : 'h1';
+}
 /**
  * RULE-RUN-08: the run can have been deactivated, or a colleague can have decided something. The page asks by itself, so it does
  * not keep the session alive. While somebody types or a dialog is open, only what can be done is brought up to date.
@@ -202,7 +213,8 @@ function whenLookedAt(view, work) {
     );
     if (!answer || !work.isShown() || view.querySelector('[aria-busy]')) return;
     if (JSON.stringify(answer) === JSON.stringify(page.answer)) return;
-    if (!isUnsaved(page.typed) && !document.querySelector('dialog')) return work.showAnswer(answer, {});
+    if (!isUnsaved(page.typed) && !document.querySelector('dialog'))
+      return work.showAnswer(answer, { focus: selectorOf(view, document.activeElement) });
     page.answer = { ...page.answer, can: answer.can };
     page.text.mayWait = mayWait(page);
     show(view.querySelector('[data-above]'), noticesOf(page.code, answer.data));

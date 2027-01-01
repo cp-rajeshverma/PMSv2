@@ -1,7 +1,7 @@
 // Translating expectations (DIS-02): the prompt goes to a model, its answer comes back, SIA checks it, and the person shows the
 // requirements for confirmation. Nothing counts before somebody confirmed it (RULE-DIS-14).
 import { ask } from '../../../../00_foundation/02_code/packages/browser/api.mjs';
-import { field, noticePlace, startForm } from '../../../../00_foundation/02_code/packages/browser/form.mjs';
+import { field, noticeOf, noticePlace, startForm } from '../../../../00_foundation/02_code/packages/browser/form.mjs';
 import { html, show } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
 import { loadPage } from '../../../../00_foundation/02_code/packages/browser/load.mjs';
 import { say } from '../../../../00_foundation/02_code/packages/browser/message.mjs';
@@ -32,8 +32,10 @@ import {
   emptyState,
   hasOtherAnswers,
   hasText,
+  isReadAsItIs,
   mayLose,
   problemOfAnswer,
+  saysOther,
   stateFrom,
   withFound,
   withoutFound,
@@ -107,7 +109,10 @@ function openedPage(code, run, loaded, problem) {
         isShown: () => card.isConnected,
         reload: (refused) => showPage(translatePage(code, run, refused)),
       };
-      work.keep = () => keep(work);
+      work.keep = () => {
+        keep(work);
+        showWhetherReady(work);
+      };
       startPrompt(work, prompt.data);
       startAnswer(work);
       if (state.found) showFound(work);
@@ -196,19 +201,30 @@ function restart(work) {
 function showFound(work) {
   const { view, state } = work;
   const place = view.querySelector('[data-found]');
-  const { data, can } = state.found;
+  const { data } = state.found;
   show(
     place,
     html`<section class="card" data-card="check"><h2 id="check" tabindex="-1">3. Check</h2>${checksList(data.checks)}${itemsPart(data.items)}</section>
       ${data.questions.length > 0 && questionsCard(state)}
-      <section class="card" data-card="show"><div role="alert" data-refused></div><div class="row"><button type="button" class="primary" data-show aria-describedby="show-why"${!can.save.ok && html` disabled`}>Show them for confirmation</button>
+      <section class="card" data-card="show"><div role="alert" data-refused></div><div class="row"><button type="button" class="primary" data-show aria-describedby="show-why"${!isReady(state) && html` disabled`}>Show them for confirmation</button>
         <span class="small" id="show-why" role="status">${whyShow(state)}</span></div></section>`,
   );
   place.querySelector('[data-show]').onclick = ({ currentTarget }) => takeOver(work, currentTarget);
   if (data.questions.length > 0) startQuestions(work, place);
 }
+const isReady = (state) => state.found.can.save.ok && isReadAsItIs(state);
+/** With every change of the pasted text or of an answer. */
+function showWhetherReady({ view, state }) {
+  const button = view.querySelector('[data-show]');
+  if (!button || !state.found) return;
+  button.disabled = !isReady(state);
+  const why = view.querySelector('#show-why');
+  const words = whyShow(state);
+  if (why.textContent !== words) why.textContent = words; // a screen reader reads every change
+}
 /** RULE-DIS-12: who goes on without an answer accepts what was recommended, because the requirements assume it. */
 function whyShow({ found: { data, can }, ...state }) {
+  if (!isReadAsItIs({ ...state, found: data })) return 'You changed the answer. Read it again first.';
   if (!can.save.ok) return can.save.why;
   if (hasOtherAnswers({ ...state, found: { data } }))
     return 'These requirements assume the recommended answers, and not yours. Add your answers and ask again first.';
@@ -254,9 +270,6 @@ function startQuestions(work, place) {
   card.oninput = ({ target }) => {
     state.answers[Number(target.name.slice(nameOf('').length))] = target.value;
     keepState();
-    const why = place.querySelector('#show-why');
-    const words = whyShow(state);
-    if (why.textContent !== words) why.textContent = words; // a screen reader reads every change
   };
   startForm(card, {
     check: () =>
@@ -299,21 +312,37 @@ async function sendAnswers(work, { id, answers }) {
 }
 
 /* ---- Taking the requirements over ---- */
+const refusedNote = ({ view }, message) => show(view.querySelector('[data-refused]'), noticeOf(message, 'warn'));
+
 async function takeOver(work, button) {
   if (button.getAttribute('aria-disabled')) return;
   button.setAttribute('aria-disabled', 'true');
-  const { code, run, state, view } = work;
-  const body = { content: state.pasted, made_from: state.made_from, ...(state.call ? { call: state.call } : {}) };
+  const { code, run, state } = work;
+  const body = { content: state.readFrom, made_from: state.made_from, ...(state.call ? { call: state.call } : {}) };
   try {
+    // A colleague can have changed an expectation since this answer was read, and the person has to see that first (RULE-DIS-05).
+    // Not after a send without an answer: it can have gone well, and the same request then gets its first answer (S03-5).
+    if (!state.isSent) {
+      const again = await ask(`${promptAddress(code, run)}/check`, body);
+      if (!button.isConnected) return;
+      if (again.can.save.ok && saysOther(state.found, again)) {
+        Object.assign(state, { found: again });
+        work.keep();
+        restart(work);
+        return refusedNote(
+          work,
+          'Something changed since you read this answer. Look at the check above, and decide again.',
+        );
+      }
+      state.isSent = true;
+      work.keep();
+    }
     await ask(`${apiOf(code, run)}/translation`, body, 'POST', { 'request-key': state.key });
   } catch (error) {
     if (!button.isConnected) return;
     if (error.status === 401 || error.code === 'other_person' || isUnclear(error)) {
       button.removeAttribute('aria-disabled');
-      return show(
-        view.querySelector('[data-refused]'),
-        html`<div class="note bad"><div><b>${error.message}</b> What you pasted is still here.</div></div>`,
-      );
+      return refusedNote(work, `${error.message} What you pasted is still here.`);
     }
     // Something is another one by now, so the same answer has to be read again. The pasted text stays.
     Object.assign(state, withoutFound(state));

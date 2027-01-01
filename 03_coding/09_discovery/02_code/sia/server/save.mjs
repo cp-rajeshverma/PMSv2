@@ -47,7 +47,9 @@ export function saving({ base, reading }) {
     const known = new Map(state.expectations.map((one) => [one.code, one.row]));
     const other = Object.entries(parts).flatMap(([part, list]) =>
       list.flatMap(({ id, version }, index) => {
-        const row = known.get(id) ?? store.findExpectation(transaction, run.id, numberOf(id));
+        const number = numberOf(id);
+        const isCode = expectationCode(number) === id; // the contract also lets EXP-0001 through
+        const row = known.get(id) ?? (isCode ? store.findExpectation(transaction, run.id, number) : undefined);
         if (!row) refuse('unknown_expectation', `${id} does not exist in this run. ${OLD_PAGE}`, part);
         if (row.is_active === 1 && row.version === version) return [];
         return [{ field: `${part}.${index}`, id, row, did: row.is_active === 1 ? 'changed' : 'removed' }];

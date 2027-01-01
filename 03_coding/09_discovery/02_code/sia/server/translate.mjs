@@ -211,7 +211,7 @@ export function translating(given) {
       const isShown = read && !isBlocked(checks);
       return {
         data: { checks, items: isShown ? shownItems(found) : [], questions: isShown ? read.questions : [] },
-        can: { save: allowed(whyBlocked(checks)) },
+        can: { save: allowed(found.parts.place.why ?? whyBlocked(checks)) },
       };
     },
 
@@ -252,7 +252,7 @@ export function translating(given) {
             ...(made.length > 0 ? [{ field: REQUIREMENT, before: '', after: made.join(', ') }] : []),
           ],
         });
-        work.count();
+        if (made.length > 0) work.count();
         return reading.readExpectations(person, code, run);
       }),
 

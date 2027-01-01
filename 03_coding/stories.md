@@ -609,7 +609,11 @@ Decided while stories 52 and 53 were built, on 1 January 2027, and reported to R
 | 52 | In the models part a translation counts as a draft without a chunk, so the rules for drafts choose its model |
 | 52 | Who explains an expectation again also closes its open question |
 | 52 | An expectation has at most 40 answers, so a prompt stays a prompt |
-| 52 | Deciding about a new feature, or another wording, does not disturb somebody who confirms the rest of the card. Only the changed requirement itself does |
+| 52 | Deciding about a new feature does not disturb somebody who confirms the rest of the card. Another wording does, because nobody explains away a wording that they did not see |
+| 52 | Two requirements with the same words are never in force. Found by the review: one answer could bring the same twice |
+| 52 | In the prompt every further line of a person begins with ">", so a wish of several lines cannot look like the next one. Found by the review |
+| 53 | The design makes a changed expectation a warning, and RULE-DIS-05 refuses a save on an outdated state. Both hold: the page checks the answer again before it is taken over, and shows a new warning first. The server alone takes it over with the warning. Open: whether it should refuse |
+| 53 | Only the text that was read can be taken over. After a change of the pasted answer the button is off until it is read again. Found by the review |
 | 52 | The entries of the log name expectations and requirements in their sentence. Its items are only projects and documents |
 | 52 | Which journeys a change affects is empty until story 54 brings them |
 | 53 | What stands in the fields when somebody saves is saved too, without "Add" |

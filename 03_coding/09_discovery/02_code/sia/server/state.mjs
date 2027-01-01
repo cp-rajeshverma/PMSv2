@@ -39,8 +39,8 @@ export const inForce = ({ requirements }) => requirements.filter(({ state }) => 
 export const openQuestion = ({ answers }) => answers.find(({ answer }) => answer === '');
 const isDeclined = ({ requirement }) => requirement.state === 'declined';
 /** Draft, to confirm, declined or confirmed, in this order. */
-export function statusOf({ row, links }) {
-  if (row.is_to_translate === 1 || links.length === 0) return 'draft';
+export function statusOf({ row, links, answers }) {
+  if (row.is_to_translate === 1 || links.length === 0 || openQuestion({ answers })) return 'draft';
   if (links.some(({ waits }) => waits)) return 'to_confirm';
   return links.every(isDeclined) ? 'declined' : 'confirmed';
 }

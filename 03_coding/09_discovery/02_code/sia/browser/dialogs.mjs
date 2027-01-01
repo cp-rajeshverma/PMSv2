@@ -5,7 +5,7 @@
 import { ask } from '../../../../00_foundation/02_code/packages/browser/api.mjs';
 import { openDialog } from '../../../../00_foundation/02_code/packages/browser/dialog.mjs';
 import { field } from '../../../../00_foundation/02_code/packages/browser/form.mjs';
-import { html } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
+import { html, show } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
 import { isUnclear, textOfRefusal } from '../../../../02_run/02_code/sia/browser/pages.mjs';
 import { apiOf, apiOfRun, readAll, whole } from './places.mjs';
 import { problemsOf, withDialog } from './typed.mjs';
@@ -23,8 +23,12 @@ const tooLong = (text, most) => [...text.replace(/\r\n?/g, '\n')].length > most;
  * send(values, answer, key): answer is what is known now, and key the one of this sending. kept: the name of the field whose text
  * is kept in the browser, and then the dialog never closes by itself. isOpen(answer): whether the same can still be done.
  * fields: how the server calls a field, { explanation: 'words' }.
+ * shown(answer): what the person looks at while deciding. After somebody else was faster the dialog shows that of now.
  */
-async function decide(work, { name, kept, fields = {}, isOpen = () => false, send, done, ...given }) {
+async function decide(
+  work,
+  { name, kept, fields = {}, isOpen = () => false, shown = () => '', send, done, content, ...given },
+) {
   const { code, run } = work.page;
   const address = location.hash;
   const refused = new AbortController();
@@ -37,10 +41,13 @@ async function decide(work, { name, kept, fields = {}, isOpen = () => false, sen
     work.page.typed = withDialog(work.page.typed, name, text);
     work.keep();
   };
+  let place; // of what is saved now
   const isDone = await openDialog({
     ...given,
+    content: html`${content}<div data-now></div>`,
     signal: refused.signal,
     start(dialog) {
+      place = dialog.querySelector('[data-now]');
       if (!kept) return;
       const input = dialog.querySelector(`[name="${kept}"]`);
       if (work.page.typed.dialogs[name]) input.value = work.page.typed.dialogs[name];
@@ -64,7 +71,12 @@ async function decide(work, { name, kept, fields = {}, isOpen = () => false, sen
           refused.abort();
           throw error;
         }
+        const before = shown(known);
         known = await readAll(code, run).catch(() => known);
+        const now = shown(known);
+        // Nobody decides about something that they did not see.
+        if (now && now !== before)
+          show(place, html`<div class="note warn"><div><b>Saved now:</b> <span data-text>${now}</span></div></div>`);
         error.message = `${problem} ${
           isOpen(known)
             ? 'Your text is still here. Send it again if it still fits.'
@@ -144,6 +156,7 @@ export function declineFeature(work, id) {
       why.trim() === '' || tooLong(why, 500) ? { why: 'Say why it is declined, in up to 500 characters.' } : {},
     ...{ name: `decline ${id}`, kept: 'why', fields: { reason: 'why' } },
     isOpen: (answer) => linkIn(answer, id)?.can.decide.ok === true,
+    shown: (answer) => linkIn(answer, id)?.requirement.text,
     send: ({ why }, answer) =>
       ask(`${apiOfRun(work.page.code, work.page.run)}/requirements/${id}/decide`, {
         ...{ version: linkIn(answer, id).requirement.version, decision: 'decline', reason: why.trim() },
@@ -165,6 +178,7 @@ export function changeWording(work, id) {
         : {},
     ...{ name: `wording ${id}`, kept: 'wording', fields: { text: 'wording' } },
     isOpen: (answer) => linkIn(answer, id)?.can.change.ok === true,
+    shown: (answer) => linkIn(answer, id)?.requirement.text,
     send: ({ wording }, answer) =>
       ask(
         `${apiOfRun(work.page.code, work.page.run)}/requirements/${id}`,
@@ -175,6 +189,12 @@ export function changeWording(work, id) {
   });
 }
 
+/** What an explanation drops. */
+const waitingText = (entry) =>
+  entry?.requirements
+    .filter((link) => link.waits)
+    .map(({ requirement }) => `${requirement.id} ${requirement.text}`)
+    .join('\n');
 /** RULE-DIS-17: in own words. What waits to be confirmed is dropped. */
 export function explainAgain(work, id) {
   const entry = entryIn(work.page.answer, id);
@@ -192,6 +212,7 @@ export function explainAgain(work, id) {
         : {},
     ...{ name: `explain ${id}`, kept: 'explanation' },
     isOpen: (answer) => entryIn(answer, id)?.can.explain.ok === true,
+    shown: (answer) => waitingText(entryIn(answer, id)),
     send: ({ explanation }, answer, key) =>
       ask(
         `${apiOf(work.page.code, work.page.run)}/${id}/answers`,

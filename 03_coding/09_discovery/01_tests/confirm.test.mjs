@@ -292,7 +292,7 @@ test('RULE-DIS-17: explaining again drops what waits, keeps what is confirmed or
   );
   assert.equal(ownEntries().at(-1).text, 'explained EXP-001 again');
   const { text } = (await good(readPrompt())).data;
-  assert.ok(text.includes('Explained again by the person: No swaps, please.\nOnly the phone.'));
+  assert.ok(text.includes('Explained again by the person: No swaps, please.\n> Only the phone.'));
   assert.ok(text.includes(`Decided already, do not bring it again: NT-0001, confirmed: ${LEAVE}`));
   // The model says again what is there already: that is connected only once.
   await translate([item('EXP-001', [{ action: 'same', of: 'NT-0001' }, technical('It runs on a phone.')])]);
@@ -361,7 +361,7 @@ test('RULE-DIS-05: nobody confirms or changes what they did not see, and the ans
     () => decide('NT-0002', { version: 1, decision: 'confirm' }, { by: elena }),
     'Meera Shah changed NT-0002',
   );
-  await good(answer('EXP-001', { version: 2, explanation: 'Otherwise' }, { by: rajesh }));
+  await good(answer('EXP-001', { version: 4, explanation: 'Otherwise' }, { by: rajesh })); // after two wordings
   await conflict(
     () => confirm('EXP-001', { ...seen, requirements: [{ id: 'NT-0001', version: 2 }] }),
     'Rajesh V changed EXP-001',

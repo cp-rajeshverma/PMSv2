@@ -28,13 +28,15 @@ const requirementsText = (requirements) =>
         rows: requirements.map((one) => [requirementCode(one), one.text, placeText(one), userText(one) || EVERYBODY]),
       });
 
+/** Every further line of a person begins with a sign, so none looks like the next expectation (S05-9). */
+const quoted = (text) => text.replaceAll('\n', '\n> ');
 const answerText = ({ question, answer }) =>
-  question ? `Question: ${question}\nAnswer: ${answer}` : `Explained again by the person: ${answer}`;
+  question ? `Question: ${question}\nAnswer: ${quoted(answer)}` : `Explained again by the person: ${quoted(answer)}`;
 /** So the model does not bring it twice. */
 const decidedText = (one) =>
   `Decided already, do not bring it again: ${requirementCode(one)}, ${one.state.replace('_', ' ')}: ${one.text}`;
 const expectationText = ({ code, text, raised_by, answers, decided }) =>
-  [`${code} raised by ${raised_by}`, text, ...answers.map(answerText), ...decided.map(decidedText)].join('\n');
+  [`${code} raised by ${raised_by}`, quoted(text), ...answers.map(answerText), ...decided.map(decidedText)].join('\n');
 
 /** mark: random characters, new for each prompt (S05-9). rules: of rulesFor of the library. */
 export const translationPrompt = ({ template, project, vision, requirements, expectations, rules, mark }) =>

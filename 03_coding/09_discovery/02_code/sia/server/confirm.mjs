@@ -72,6 +72,18 @@ export function confirming({ database, base, reading }) {
     const lost = links.map(lostTarget).find(Boolean);
     if (lost) refuse('RULE-DIS-20', reading.blockedText(state, lost));
   };
+  /** RULE-DIS-11: two people can have waited with the same words. links: that would be in force from now on. */
+  const refuseSame = (state, links) => {
+    const fresh = links.filter(({ map }) => map.relation === 'brings').map(({ requirement }) => requirement);
+    for (const { text } of fresh) {
+      const same = inForce(state).find((one) => keyOf(one.text) === keyOf(text));
+      const why = 'Explain this expectation again, so it is connected with that.';
+      if (same) refuse('RULE-DIS-11', `${requirementCode(same)} says the same, and it is confirmed. ${why}`);
+    }
+    const keys = fresh.map(({ text }) => keyOf(text));
+    if (new Set(keys).size < keys.length)
+      refuse('RULE-DIS-11', 'Two of these requirements say the same. Change the wording of one, or explain it again.');
+  };
   /** What a confirmation does. links: of one expectation, all of them in force or waiting. behalf: a name, or ''. */
   const carryOut = (transaction, { stamp, person }, links, behalf) => {
     const who = { ...stamp, role: person.role, behalf };
@@ -103,19 +115,24 @@ export function confirming({ database, base, reading }) {
         const work = begin(transaction, person, code, run, CONFIRM_FEATURE);
         const one = expectationIn(work, expectation);
         const shown = new Map(requirements.map(({ id, version: seen }) => [id, seen]));
-        const isDone = one.links.every((link) => !shown.has(codeOf(link)) || !link.waits);
+        // Another change of the same person, for example an explanation in another tab, is no repeat.
+        const isDone = [...shown.keys()].every((id) => one.links.some((link) => codeOf(link) === id && !link.waits));
         if (isDone && isMine(one.row, version, work.person)) throw DONE_ALREADY;
         const waiting = one.links.filter((link) => link.waits);
         if (waiting.some((link) => link.isNew && shown.has(codeOf(link))))
           refuse('RULE-DIS-16', 'A new feature is confirmed alone, by the product owner. Nothing was confirmed.');
         const own = waiting.filter((link) => !link.isNew);
-        // Nobody confirms a wording that they did not see (RULE-DIS-05).
-        if (one.row.version !== version) throw changedBy(one.row, work.person, `changed ${expectation}`);
         refuseLost(work.state, own); // also when the page saw an earlier state of it: this says more
-        const other = own.find((link) => shown.get(codeOf(link)) !== link.requirement.version);
+        // Nobody confirms a wording that they did not see (RULE-DIS-05). What changed is named as exactly as possible.
+        const other = own.find(
+          (link) => shown.has(codeOf(link)) && shown.get(codeOf(link)) !== link.requirement.version,
+        );
         if (other) throw changedBy(other.requirement, work.person, `changed ${codeOf(other)}`);
+        if (one.row.version !== version || own.some((link) => !shown.has(codeOf(link))))
+          throw changedBy(one.row, work.person, `changed ${expectation}`);
         if (own.length !== shown.size)
           throw new Refusal(409, 'changed', `${expectation} has changed by now, so nothing was confirmed.`);
+        refuseSame(work.state, own);
         carryOut(transaction, work, own, behalf);
         raise(transaction, work, one);
         touch(transaction, work);
@@ -127,7 +144,7 @@ export function confirming({ database, base, reading }) {
           changed: [{ field: REQUIREMENTS, before: '', after: ids.join(', ') }],
           ramText: `confirmed ${said}`, // names nobody on whose behalf it was
         });
-        work.count();
+        if (own.some(({ map }) => map.relation !== 'covers')) work.count();
       });
       return reading.readExpectations(person, code, run);
     },
@@ -149,6 +166,7 @@ export function confirming({ database, base, reading }) {
         if (isDeclined) store.setState(transaction, { ...work.stamp, id: row.id, state, reason });
         else {
           refuseLost(work.state, [link]);
+          refuseSame(work.state, [link]);
           carryOut(transaction, work, [link], '');
         }
         // Only when it was the last one: the others of the card do not wait for it, and nobody else has to look again.
@@ -173,7 +191,7 @@ export function confirming({ database, base, reading }) {
         wrongInput({ text: 'Write what is required, in up to 500 characters.' });
       change((transaction) => {
         const work = begin(transaction, person, code, run, SAVE_FEATURE);
-        const { requirement: row } = requirementIn(work, (one) => requirementCode(one) === requirement);
+        const { requirement: row, expectation } = requirementIn(work, (one) => requirementCode(one) === requirement);
         if (isMine(row, version, work.person) && row.text === text) throw DONE_ALREADY;
         if (row.version !== version) throw changedBy(row, work.person, `changed ${requirement}`);
         if (row.state !== 'to_confirm')
@@ -181,6 +199,7 @@ export function confirming({ database, base, reading }) {
         const same = inForce(work.state).find((one) => keyOf(one.text) === keyOf(text));
         if (same) refuse('RULE-DIS-11', `${requirementCode(same)} says this already, and it is confirmed.`, 'text');
         store.setWording(transaction, { ...work.stamp, id: row.id, text });
+        raise(transaction, work, expectation); // so nobody explains away a wording that they did not see
         touch(transaction, work);
         work.write({
           ...{ action: CHANGE, text: `changed the wording of ${requirement}` },
@@ -252,7 +271,7 @@ export function confirming({ database, base, reading }) {
               ? [{ field: REQUIREMENTS, before: dropped.map(codeOf).join(', '), after: 'No longer proposed' }]
               : [],
         });
-        if (dropped.length > 0) work.count();
+        if (dropped.some(({ map }) => map.relation === 'brings')) work.count();
         return reading.readExpectations(person, code, run);
       });
     },

@@ -1,6 +1,7 @@
 // The checks of a translation (BR-DIS-03, RULE-DIS-08 to 11). One function for the page and for taking it over, so nobody can add
 // a requirement that the page did not show. Pure functions.
 import { toolsIn } from '../../../../00_foundation/02_code/packages/ai-tools.mjs';
+import { short } from '../../../../00_foundation/02_code/packages/tables.mjs';
 import { keyOf, saysSomething } from '../../../../00_foundation/02_code/packages/text.mjs';
 import { together } from '../../../../00_foundation/02_code/packages/words.mjs';
 import { requirementCode } from './codes.mjs';
@@ -16,9 +17,9 @@ const twiceIn = (list) => [...new Set(list.filter((one, index) => list.indexOf(o
 function wrongExpectations(items, questions, asked) {
   const there = items.map(({ expectation }) => expectation);
   const missing = asked.filter((code) => !there.includes(code));
-  const twice = twiceIn(there);
+  const twice = twiceIn(there).map(short);
   const named = [...there, ...questions.map(({ expectation }) => expectation)];
-  const other = [...new Set(named.filter((code) => !asked.includes(code)))].map((code) => code || 'A question');
+  const other = [...new Set(named.filter((code) => !asked.includes(code)))].map((code) => short(code) || 'A question');
   const empty = items
     .filter(({ requirements }) => requirements.length === 0)
     .map(({ expectation }) => expectation)
@@ -74,6 +75,18 @@ function wrongTargets(items) {
   return [...twice.map((code) => `${code} is replaced or ended more than once in this answer. ${AGAIN}`), ...inOne];
 }
 
+/** RULE-DIS-11: two with the same words could both be confirmed. all: pairs of an expectation and a requirement of it. */
+function sameInside(all) {
+  const seen = new Set();
+  return all.flatMap(([expectation, { action, text }]) => {
+    if (!['new', 'replace'].includes(action)) return [];
+    const key = keyOf(text);
+    if (seen.has(key)) return [`${expectation} says the same as another requirement of this answer. ${AGAIN}`];
+    seen.add(key);
+    return [];
+  });
+}
+
 const allOf = (count, one, many) =>
   count === 1 ? `The expectation ${one}` : `${count === 2 ? 'Both' : `All ${count}`} expectations ${many}`;
 
@@ -96,6 +109,7 @@ export function checksOf({ items, questions, warnings }, { asked, vision, inForc
     ...wrongExpectations(items, questions, codes),
     ...all.flatMap(([expectation, one]) => wrongRequirement(expectation, one, about)),
     ...wrongTargets(items),
+    ...sameInside(all),
   ];
   const warning = [
     ...changes.map((what) => `${what} changed since this prompt was made.`),

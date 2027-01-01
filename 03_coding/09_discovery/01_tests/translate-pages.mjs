@@ -93,7 +93,7 @@ export const translatePageTests = ({ siteOf }) => {
       async (t) => {
         const place = await onPage(t);
         const { readAnswer, type, reload, text, typedIn, rule, press, says, sentTo, expectationsNow, titled } = place;
-        const { explainAs, expectAs, goOn, click, has, until, stored, choose, noRules } = place;
+        const { explainAs, expectAs, goOn, click, has, until, stored, choose, noRules, isOff } = place;
         await readAnswer(answerWith(two(), [HOW_LONG]));
         await type('answer-0', 'Three days');
         await reload(TRANSLATE);
@@ -116,6 +116,19 @@ export const translatePageTests = ({ siteOf }) => {
         await choose('Read the answer');
         await says('[data-card=check]', 'EXP-002');
         assert.match(await text('[data-card=check]'), /changed since/);
+
+        // Another text than the one that was read cannot be taken over (RULE-DIS-13).
+        await type('pasted', answerWith([two()[0], item('EXP-002', 'x', business('Never shown.'))]));
+        assert.equal(await isOff('[data-show]'), true);
+        assert.equal(await text('#show-why'), 'You changed the answer. Read it again first.');
+        await readAnswer(answerWith(two()));
+        assert.equal(await isOff('[data-show]'), false);
+        // Somebody changes one after it was read: the person sees that before anything is taken over.
+        await expectAs(rajesh, { changed: { 'EXP-001': ['Never on a phone.'] } });
+        await press('[data-show]');
+        await says('[data-refused]', 'Something changed since you read this answer.');
+        assert.match(await text('[data-card=check]'), /EXP-001 changed since/);
+        assert.ok((await expectationsNow()).data.expectations.every(({ requirements }) => requirements.length === 0));
 
         await rule('lose', 'POST', '/translation$');
         await press('[data-show]');

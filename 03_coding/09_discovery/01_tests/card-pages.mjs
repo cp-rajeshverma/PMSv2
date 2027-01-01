@@ -119,6 +119,7 @@ export const cardPageTests = ({ siteOf }) => [
       await confirm();
       await says('dialog [data-notice]', 'Your text is still here. Send it again if it still fits.');
       assert.match(await text('dialog [data-notice]'), /Rajesh V/);
+      assert.equal(await text('dialog [data-now]'), 'Saved now: Approve on every phone.'); // what the own text replaces
       await confirm();
       await said('NT-0001 changed. It still has to be confirmed.');
       await noDialog();

@@ -11,9 +11,9 @@ const NO_ANSWER = { pasted: '', made_from: undefined, call: undefined, from: und
 /**
  * { copied, pasted, made_from, call, from: see prompt.mjs of the foundation, found: of checkTranslation, answers: as they stand in
  * the fields, key: of taking the requirements over, sending: { 'EXP-003': key } of the answers, added: the expectations whose
- * answers are saved already }. copied stays: the prompt that was copied can still be answered.
+ * answers are saved already, isSent: taking over was sent, and no answer came }. copied stays: the prompt that was copied can still be answered.
  */
-export const emptyState = (copied) => ({ ...NO_ANSWER, copied, answers: [], sending: {}, added: [] });
+export const emptyState = (copied) => ({ ...NO_ANSWER, copied, answers: [], sending: {}, added: [], isSent: false });
 
 /** kept: what the browser has stored, which can be of another version of this page. */
 export function stateFrom(kept) {
@@ -35,10 +35,16 @@ export const hasText = ({ pasted, found }) => pasted.trim() !== '' || found !== 
 /** found: of checkTranslation. The recommended answers are filled in (RULE-DIS-12). */
 export const withFound = (state, found) => ({
   ...state,
-  ...{ found, readFrom: state.pasted, key: crypto.randomUUID(), sending: {}, added: [] },
+  ...{ found, readFrom: state.pasted, key: crypto.randomUUID(), sending: {}, added: [], isSent: false },
   answers: found.data.questions.map(({ recommended }) => recommended),
 });
-export const withoutFound = (state) => ({ ...state, found: undefined, answers: [], sending: {}, added: [] });
+export const withoutFound = (state) => ({
+  ...{ ...state, found: undefined, answers: [], sending: {}, added: [], isSent: false },
+});
+/** Whether the page still shows what was found in exactly this text. Otherwise nobody knows what would be taken over (RULE-DIS-13). */
+export const isReadAsItIs = ({ found, pasted, readFrom }) => found !== undefined && pasted === readFrom;
+/** Whether a later look at the same answer says something else, for example because a colleague changed an expectation. */
+export const saysOther = (found, again) => JSON.stringify(found.data.checks) !== JSON.stringify(again.data.checks);
 
 const isOther = ({ recommended }, answer) => lookOfText(recommended) !== lookOfText(answer);
 /** The requirements assume the recommended answers, so another one needs another translation. */

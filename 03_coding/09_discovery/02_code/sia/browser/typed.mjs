@@ -36,9 +36,11 @@ export const isTyped = (typed) =>
   (typed.sent === null || (Array.isArray(typed.sent?.keys) && Array.isArray(typed.sent.body?.added)));
 
 const hasNext = ({ next }) => next.text.trim() !== '';
+/** Changed words of an expectation that is removed are kept until the save: the person can still keep it. */
+const changedOf = ({ changed, removed }) => Object.entries(changed).filter(([id]) => !(id in removed));
 const counts = ({ added, changed, removed }) => [
   added.length,
-  Object.keys(changed).length,
+  changedOf({ changed, removed }).length,
   Object.keys(removed).length,
 ];
 /** Whether there is something to save. */
@@ -49,12 +51,13 @@ export function namesOf(typed) {
   const added = typed.added.length + (hasNext(typed) ? 1 : 0);
   return [
     ...(added > 0 ? [added === 1 ? 'one new expectation' : `${added} new expectations`] : []),
-    ...Object.keys(typed.changed),
+    ...changedOf(typed).map(([id]) => id),
     ...Object.keys(typed.removed),
   ];
 }
 /** The server takes at most 40 of each kind. kind: added, changed or removed. */
-export const isFull = (typed, kind) => Object.keys(typed[kind]).length >= MOST;
+export const isFull = (typed, kind) =>
+  (kind === 'changed' ? changedOf(typed) : Object.keys(typed[kind])).length >= MOST;
 
 /** { text: what is wrong, raised_by }, empty when nothing is. */
 export const problemsOf = (words) =>
@@ -87,10 +90,8 @@ export const withAdded = (typed, key, words) => ({
   added: typed.added.map((one) => (one.key === key ? { key, ...wordsOf(words) } : one)),
 });
 export const withoutAdded = (typed, key) => ({ ...typed, added: typed.added.filter((one) => one.key !== key) });
-/** Changed words of it are not needed any more. */
 export const withRemoved = (typed, { id, version }) => ({
   ...typed,
-  changed: without(typed.changed, id),
   removed: { ...typed.removed, [id]: { version } },
 });
 export const withoutRemoved = (typed, id) => ({ ...typed, removed: without(typed.removed, id) });
@@ -110,7 +111,7 @@ export function sendingOf(typed, data, as) {
   const body = {
     ...{ as, seen: data.version },
     added: typed.added.map(wordsOf),
-    changed: Object.entries(typed.changed).map(([id, one]) => ({ id, version: one.version, ...wordsOf(one) })),
+    changed: changedOf(typed).map(([id, one]) => ({ id, version: one.version, ...wordsOf(one) })),
     removed: Object.entries(typed.removed).map(([id, { version }]) => ({ id, version })),
   };
   const contentOf = ({ seen: _seen, ...content }) => JSON.stringify(content);
@@ -164,7 +165,7 @@ export function ontoSaved(data, before) {
   const savedOf = (id) => data.expectations.find((one) => one.id === id) ?? null;
   const isOpen = (saved) => saved !== null && saved.status === 'draft' && saved.requirements.length === 0;
   const differs = [];
-  for (const [id, { version, ...mine }] of Object.entries(typed.changed)) {
+  for (const [id, { version, ...mine }] of changedOf(typed)) {
     const saved = savedOf(id);
     if (saved?.version === version) continue;
     if (saved && isSame(saved, mine)) typed = { ...typed, changed: without(typed.changed, id) };

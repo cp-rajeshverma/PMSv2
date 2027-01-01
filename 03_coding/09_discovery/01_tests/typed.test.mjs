@@ -71,8 +71,10 @@ test('BR-DIS-02: changed, removed and new entries are one save, and the same wor
   );
   assert.deepEqual(withChange(typed, PHONE, words('I want to  approve on my phone. ', 'Meera Shah')).changed, {});
   assert.deepEqual(withoutRemoved(typed, 'EXP-002').removed, {});
-  // Changed first and then removed: only the removal counts.
-  assert.deepEqual(withRemoved(typed, PHONE).changed, {});
+  // Changed first and then removed: only the removal counts. Kept again, the typed words are there again.
+  const both = withRemoved(typed, PHONE);
+  assert.deepEqual([bodyOf(both).changed, namesOf(both)], [[], ['one new expectation', 'EXP-002', 'EXP-001']]);
+  assert.deepEqual(withoutRemoved(both, 'EXP-001').changed, typed.changed);
   const [{ key }] = typed.added;
   assert.equal(withAdded(typed, key, words('Another')).added[0].text, 'Another');
   assert.deepEqual(withoutAdded(typed, key).added, []);
