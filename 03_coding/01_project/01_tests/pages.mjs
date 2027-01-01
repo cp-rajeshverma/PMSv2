@@ -119,7 +119,7 @@ const tests = [
       const { signedIn, codes, text, menu, read, giveRole, projectId } = await siteOf(t);
       giveRole(elena, 'project_admin', projectId('SDC'));
       await signedIn(elena);
-      assert.deepEqual(await menu(), [SETUP, 'Your account']);
+      assert.deepEqual(await menu(), [SETUP, 'Templates', 'Compliance packs', 'Your account']);
       assert.deepEqual(await codes(), ['SDC']);
       assert.equal(await text('[data-count]'), '1 project');
       assert.equal(await text('[data-waiting]'), '');
