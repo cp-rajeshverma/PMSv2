@@ -53,7 +53,7 @@ export function modulesOf({
       overviewOf: (ids) => projects.overviewOf(ids),
       describe: (code) => projects.describe(code),
     },
-    stages: () => [vision.prompts, discovery.prompts],
+    stages: () => [vision.prompts, discovery.prompts, discovery.journeyPrompts],
   });
   projects = projectService({
     ...{ database, now, activity, access, folders, exchange, jobs },
@@ -80,14 +80,14 @@ export function modulesOf({
     ...{ database, now, activity, access, projects, runs, vision, newMark },
     usage: { countAnswer, modelChoices, requireOffered },
     library: {
-      ...{ template: library.template, hadTemplate: library.hadTemplate },
+      ...{ template: library.template, hadTemplate: library.hadTemplate, rulesFor: library.rulesFor },
       ...{ draftOf: library.draftOf, mayTry: library.mayTry },
     },
     isAnswerOf: (...given) => models.isAnswerOf(...given),
   });
   models = modelService({
     ...{ database, now, activity, access, projects, runs, usage, sender, jobs, log, pause },
-    stages: () => [vision.prompts, discovery.prompts],
+    stages: () => [vision.prompts, discovery.prompts, discovery.journeyPrompts],
   });
   return { access, projects, library, runs, usage, vision, discovery, models };
 }

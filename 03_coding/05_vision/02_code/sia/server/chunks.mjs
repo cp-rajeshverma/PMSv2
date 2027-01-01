@@ -1,6 +1,7 @@
 // One chunk of the draft: its page (AD-3), and saving its text (BR-VIS-06, RULE-VIS-19, RULE-VIS-20).
 import { cleanDraft } from '../../../../00_foundation/02_code/packages/answer.mjs';
 import { savesOf, sectionsIn } from '../../../../00_foundation/02_code/packages/chunk-text.mjs';
+import { markOutdated } from '../../../../00_foundation/02_code/packages/outdated.mjs';
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
 import { revisionNumber, revisionText } from '../../../../00_foundation/02_code/packages/words.mjs';
 import { beginning as beginningOf } from './begin.mjs';
@@ -15,7 +16,7 @@ import {
   whyNoDraft,
 } from './draft.mjs';
 import { chunkOf } from './named.mjs';
-import { markOutdated, outdatedByText } from './outdated.mjs';
+import { changedNames, outdatedByText } from './outdated.mjs';
 import { allowed, contentIn, NOT_LOADED, NOT_LOADED_NOTICE } from './read.mjs';
 import * as store from './store.mjs';
 
@@ -37,8 +38,11 @@ const madeFrom = (row, { built_with }) =>
       }
     : null;
 
-/** runs: the service of 02_run. library: { hadTemplate } of 08_configuration. reading: of read.mjs. */
-export function chunks({ database, now, access, projects, runs, library, reading }) {
+/**
+ * runs: the service of 02_run. library: { hadTemplate } of 08_configuration. reading: of read.mjs. namesChanged: called inside the
+ * change, see onNamesChange of service.mjs.
+ */
+export function chunks({ database, now, access, projects, runs, library, reading, namesChanged }) {
   const begin = beginningOf({ now, access, projects, runs, reading });
 
   /** What a prompt was made from comes back from the page. What SIA never had was not made by it. */
@@ -149,6 +153,8 @@ export function chunks({ database, now, access, projects, runs, library, reading
         keepDraft(transaction, state, name, made_from);
         const outdated = outdatedByText(template, chunk, before, text); // RULE-VIS-22
         markOutdated(transaction, runs, { ...where, code, states: draft.states, outdated });
+        const parts = changedNames(chunk, before, text);
+        if (parts.length > 0) namesChanged(transaction, { code, run, parts });
         return result;
       });
       return readVisionChunk(person, code, run, name);

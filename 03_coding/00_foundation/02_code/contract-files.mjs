@@ -96,6 +96,15 @@ const CONTRACTS = [
     target: '09_discovery/02_code/sia/server/contract.json',
   },
   {
+    source: '02_design/09_discovery/02_contracts/api-journeys.yaml',
+    app: 'sia',
+    target: '09_discovery/02_code/sia/server/journeys-contract.json',
+  },
+  {
+    source: '02_design/09_discovery/02_contracts/requirements.schema.json',
+    target: '09_discovery/02_code/sia/server/requirements.schema.json',
+  },
+  {
     source: '02_design/09_discovery/02_contracts/translation-answer.schema.json',
     target: '09_discovery/02_code/sia/server/translation-answer.schema.json',
   },

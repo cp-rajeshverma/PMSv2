@@ -170,7 +170,7 @@ This list grows with each capability. A capability is finished only when its act
 | | Publishing failed, set by SIA | – |
 | Stages | Save a chunk, save as revision | – |
 | | Vision: save answers, start a new revision of them, take over those of an earlier run, answer what was missing | – |
-| | Discovery: save expectations, start a new revision of them, take over those of an earlier run, translate, answer a question or explain again, change the wording of a requirement | – |
+| | Discovery: save expectations, start a new revision of them, take over those of an earlier run, translate, answer a question or explain again, change the wording of a requirement, answer a question about the plan, a journey or a mockup | – |
 | | Discovery: confirm requirements, confirm or decline a new feature | Decision |
 | | Ask a model for a draft or for what is missing | – |
 | | Raise or change an open question | – |

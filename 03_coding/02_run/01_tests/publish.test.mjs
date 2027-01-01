@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { PEOPLE } from '../../01_project/01_tests/place.mjs';
 import { treeOf } from './filing.mjs';
-import { publishesOf } from './publishing.mjs';
+import { OWN_PARTS, publishesOf } from './publishing.mjs';
 import { DOCUMENT, definitionOf } from './stage.mjs';
 
 const { meera, rajesh, elena, tom } = PEOPLE;
@@ -80,7 +80,7 @@ test('BR-RUN-09, RULE-RUN-13, RULE-RUN-16: publishing gives RAM the run as saved
         ],
       },
     ],
-    parts: { 'open-questions': { questions: [] }, usage: { entries: [], other_runs: null } },
+    parts: OWN_PARTS,
   });
   assert.deepEqual(await said(), {
     ...{

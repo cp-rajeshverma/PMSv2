@@ -2,7 +2,7 @@
 import { timeText } from '../../../../00_foundation/02_code/packages/database.mjs';
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
 import { expectationCode, HIGHEST } from './codes.mjs';
-import { CONFIRM_FEATURE, DECIDE_FEATURE, SAVE_FEATURE } from './features.mjs';
+import { CONFIRM_FEATURE, DECIDE_FEATURE, JOURNEY_FEATURE, SAVE_FEATURE } from './features.mjs';
 import { stateOf } from './state.mjs';
 import * as store from './store.mjs';
 
@@ -11,6 +11,7 @@ const LOST_ROLE = {
   [SAVE_FEATURE]: 'You cannot write expectations here any more. Ask a project admin.',
   [CONFIRM_FEATURE]: 'You cannot confirm requirements here any more. Ask a project admin.',
   [DECIDE_FEATURE]: 'Only a product owner can decide about a new feature.',
+  [JOURNEY_FEATURE]: 'You cannot draft journeys here any more. Ask a project admin.',
 };
 
 export const refuse = (code, message, field) => {

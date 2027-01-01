@@ -3,6 +3,7 @@ import { revisionText, runCode } from '../../../../00_foundation/02_code/package
 import { requirementCode } from './codes.mjs';
 import { differsFrom } from './differs.mjs';
 import { CONFIRM_FEATURE, DECIDE_FEATURE, SAVE_FEATURE } from './features.mjs';
+import { chunksWith, textsOf } from './journey-state.mjs';
 import { featureText, userText } from './prompts.mjs';
 import { hasLed, lostTarget, mayExplain, openQuestion, stateOf, statusOf, successorOf, toTranslate } from './state.mjs';
 import * as store from './store.mjs';
@@ -85,8 +86,15 @@ export function reading({ database, access, runs, vision, library }) {
     };
   };
 
+  /** RULE-DIS-19: what a confirmation would make outdated. texts(): of textsOf, read only when something waits. */
+  const affectedBy = ({ map, requirement, target, waits }, texts) => {
+    if (!waits || map.relation === 'covers' || requirement.kind !== 'business') return [];
+    const earlier = map.relation === 'ends' ? requirement : target;
+    return chunksWith(texts(), earlier && requirementCode(earlier));
+  };
+
   /** whys: why this person cannot save, confirm or decide at all, or undefined. */
-  const shownLink = (state, link, { seen, whys }) => {
+  const shownLink = (state, link, { seen, whys, texts }) => {
     const { map, requirement, target, waits, isNew } = link;
     const lost = lostTarget(link);
     const blocked = lost ? blockedText(state, lost) : '';
@@ -101,7 +109,7 @@ export function reading({ database, access, runs, vision, library }) {
               differs: differsFrom(target.text, requirement.text),
             }
           : null,
-      affects: [], // the journeys come with their own story
+      affects: affectedBy(link, texts),
       blocked,
       can: {
         confirm: allowed(over ?? (isNew ? (whys.decide ?? ALONE) : (whys.confirm ?? (blocked || undefined)))),
@@ -151,7 +159,7 @@ export function reading({ database, access, runs, vision, library }) {
   };
 
   return {
-    ...{ visionNow, templateOf, whyNothing, blockedText },
+    ...{ visionNow, templateOf, whyNot, whyNothing, blockedText, shownRequirement },
 
     /** The answer of readExpectations, also inside the change that saved something. */
     readExpectations(person, code, run, { limit = 500 } = {}) {
@@ -164,9 +172,14 @@ export function reading({ database, access, runs, vision, library }) {
         confirm: whyNot(person, place, CONFIRM_FEATURE),
         decide: whyNot(person, place, DECIDE_FEATURE, ownerText(place)),
       };
+      let found;
+      const texts = () => {
+        found ??= textsOf(runs, code, run);
+        return found;
+      };
       const all = inOrder(
         state.expectations.map((one) => {
-          const links = one.links.map((link) => shownLink(state, link, { seen, whys }));
+          const links = one.links.map((link) => shownLink(state, link, { seen, whys, texts }));
           const { text, raised_by, understood, version, number } = one.row;
           return {
             number,

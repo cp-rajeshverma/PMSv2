@@ -26,7 +26,7 @@ export function twiceIn(list) {
   );
 }
 export const isOrAre = (list) => (list.length === 1 ? 'is' : 'are');
-export const sectionsText = (numbers) => `${numbers.length === 1 ? 'Section' : 'Sections'} ${someOf(numbers)}`;
+const sectionsText = (numbers) => `${numbers.length === 1 ? 'Section' : 'Sections'} ${someOf(numbers)}`;
 
 /**
  * Exactly the sections of this chunk, each once and in order, in words. what: "the vision". chunkOf: a Map from the number of a section

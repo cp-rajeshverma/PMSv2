@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { settings, start } from '../../00_foundation/01_tests/process.mjs';
 import { findScripts, openDatabase } from '../../00_foundation/02_code/packages/database.mjs';
 
-test('S04-2, S05-1: SIA has the routes of the expectations, closed without a session, and looks every night at their rows', async (t) => {
+test('S04-2, S05-1: SIA has the routes of the expectations and journeys, closed without a session, and looks every night at their rows', async (t) => {
   const env = settings(t, 'sia');
   const log = { info() {}, warn() {}, error() {} };
   const scripts = findScripts({ root: resolve(import.meta.dirname, '../..'), app: 'sia' });
@@ -20,8 +20,8 @@ test('S04-2, S05-1: SIA has the routes of the expectations, closed without a ses
   const sia = start('sia', env);
   const { address } = await sia.line('started');
   const statusOf = async (path) => (await fetch(`${address}/api/v1/projects/SDC/runs/RUN-001${path}`)).status;
-  // The requirement packs come with their own story.
-  const paths = ['/expectations', '/expectations/prompt', '/requirements?kind=business'];
-  assert.deepEqual(await Promise.all(paths.map(statusOf)), [401, 401, 404]);
+  const paths = ['/expectations', '/expectations/prompt', '/requirements?kind=business', '/journeys', '/journeys/PLAN'];
+  // The mockups come with their own story.
+  assert.deepEqual(await Promise.all([...paths, '/mockups/SCR-01'].map(statusOf)), [401, 401, 401, 401, 401, 404]);
   assert.equal((await sia.line('rows_point_to_nothing', { table: 'expectation_list', column: 'run_id' })).rows, 1);
 });

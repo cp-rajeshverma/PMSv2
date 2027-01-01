@@ -20,7 +20,7 @@ export const featureText = ({ feature_code: code, feature_name: name }) => `${co
 export const userText = ({ user_code: code, user_name: name }) => `${code} ${name}`.trim();
 const placeText = (one) => (one.place === 'new_feature' ? NEW_FEATURE : featureText(one) || WHOLE);
 
-const requirementsText = (requirements) =>
+export const requirementsText = (requirements) =>
   requirements.length === 0
     ? NONE
     : tableText({
@@ -29,7 +29,7 @@ const requirementsText = (requirements) =>
       });
 
 /** Every further line of a person begins with a sign, so none looks like the next expectation (S05-9). */
-const quoted = (text) => text.replaceAll('\n', '\n> ');
+export const quoted = (text) => text.replaceAll('\n', '\n> ');
 const answerText = ({ question, answer }) =>
   question ? `Question: ${question}\nAnswer: ${quoted(answer)}` : `Explained again by the person: ${quoted(answer)}`;
 /** So the model does not bring it twice. */
@@ -51,6 +51,10 @@ export const translationPrompt = ({ template, project, vision, requirements, exp
     PACK_RULES: rulesText(rules),
   });
 
+/** One hash for each requirement that a prompt has. */
+export const inputsOfRequirements = (requirements) =>
+  requirements.map((one) => [requirementCode(one), hashOf(JSON.stringify([one.text, placeText(one), userText(one)]))]);
+
 const VISION = 'vision';
 /**
  * What the prompt is made from, as "inputs" in the contract: a hash for each expectation, each requirement and the vision. That of
@@ -60,10 +64,7 @@ export const inputsOf = ({ vision, requirements, expectations }) =>
   Object.fromEntries([
     ...expectations.map((one) => [one.code, hashOf(saidText(one))]),
     [VISION, hashOf(visionText(vision))],
-    ...requirements.map((one) => [
-      requirementCode(one),
-      hashOf(JSON.stringify([one.text, placeText(one), userText(one)])),
-    ]),
+    ...inputsOfRequirements(requirements),
   ]);
 
 export const isExpectation = (name) => name.startsWith('EXP-');

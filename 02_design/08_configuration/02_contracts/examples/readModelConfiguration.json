@@ -152,7 +152,10 @@
         {
           "stage": 1,
           "name": "Discovery & UX",
-          "chunks": []
+          "chunks": [
+            "PLAN",
+            "JOURNEY"
+          ]
         }
       ]
     }

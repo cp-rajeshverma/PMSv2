@@ -5,7 +5,7 @@ import { accessApi } from '../../../04_user-access/02_code/sia/server/service.mj
 import { visionApi } from '../../../05_vision/02_code/sia/server/service.mjs';
 import { usageApi } from '../../../06_usage/02_code/sia/server/service.mjs';
 import { libraryApi, modelApi } from '../../../08_configuration/02_code/sia/server/service.mjs';
-import { discoveryApi } from '../../../09_discovery/02_code/sia/server/service.mjs';
+import { discoveryApi, journeyApi } from '../../../09_discovery/02_code/sia/server/service.mjs';
 import { runApplication } from '../packages/application.mjs';
 import { modulesOf } from './modules.mjs';
 
@@ -15,7 +15,14 @@ await runApplication('sia', (parts) => {
   const pages = join(import.meta.dirname, 'pages');
   const apis = [
     ...[accessApi(access), projectApi(projects), runApi(runs), questionApi(runs)],
-    ...[visionApi(vision), discoveryApi(discovery), usageApi(usage), modelApi(models), libraryApi(library)],
+    ...[
+      visionApi(vision),
+      discoveryApi(discovery),
+      journeyApi(discovery),
+      usageApi(usage),
+      modelApi(models),
+      libraryApi(library),
+    ],
   ];
   const removeOld = (transaction) => {
     access.removeOld(transaction);

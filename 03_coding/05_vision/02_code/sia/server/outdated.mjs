@@ -57,29 +57,24 @@ export function outdatedByAnswers({ set, template }, before, after) {
   );
 }
 
-/** RULE-VIS-22: the later chunks that name something of this one, when an id or a name differs. The texts: null for none. */
-export function outdatedByText(template, chunk, before, after) {
-  const tables = tablesOf(chunk);
-  const isChanged = tables.some((table) => {
+/** RULE-VIS-22: the tables of this chunk in which an id or a name differs, ['users']. The texts: null for none, and then nothing used it. */
+export function changedNames(chunk, before, after) {
+  if (before === null) return [];
+  const isChanged = (table) => {
     const [then, now] = [before, after].map((text) => markOfNames(rowsOf(table, text)));
     return then === null || then !== now;
-  });
-  if (before === null || !isChanged) return {};
+  };
+  return tablesOf(chunk)
+    .filter(isChanged)
+    .map(({ part }) => part);
+}
+
+/** RULE-VIS-22: the later chunks that name something of this one, when an id or a name differs. The texts: null for none. */
+export function outdatedByText(template, chunk, before, after) {
+  if (changedNames(chunk, before, after).length === 0) return {};
+  const tables = tablesOf(chunk);
   const names = tables.map(({ title }) => title.toLowerCase()).join(' or ');
   const reason = reasonOf([`the ${names} in chunk ${chunk.code}`]);
   const later = template.chunks.filter(({ earlier = [] }) => earlier.includes(chunk.code));
   return Object.fromEntries(later.map(({ code }) => [code, reason]));
-}
-
-/**
- * Marks these chunks, inside the change that made them outdated. Only one with a text can be. One that is marked already keeps
- * its first reason, because its status cannot follow itself. states: of every chunk, as they were before the change.
- */
-export function markOutdated(transaction, runs, { code, run, document, states, outdated }) {
-  for (const [chunk, reason] of Object.entries(outdated)) {
-    const state = states.get(chunk);
-    if (!state || ['not_started', 'needs_regeneration'].includes(state.status)) continue;
-    const given = { run, document, chunk, status: 'needs_regeneration', reason, version: state.version };
-    runs.setStatus(transaction, null, code, given);
-  }
 }
