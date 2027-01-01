@@ -1,0 +1,60 @@
+{
+  "data": {
+    "run": "RUN-003",
+    "document": "SDC-UXJ-001",
+    "status": "draft",
+    "reason": "",
+    "answers": [
+      {
+        "question": "What happens when not enough days are left?",
+        "answer": "The request can be sent. The manager decides."
+      }
+    ],
+    "answers_version": 1,
+    "leads_to": [],
+    "notices": [
+      {
+        "kind": "info",
+        "text": "The next prompt has 1 answer more than the one this text was made with."
+      }
+    ],
+    "saves": {
+      "update": "r0.1",
+      "revision": "r0.2",
+      "locked": false
+    },
+    "chunk": "UJ-01",
+    "name": "Apply for leave",
+    "text": "## 1. The journey\n\n| Item | Value |\n| --- | --- |\n| Who | PER-01 |\n| Wants to | Get days off without paper |\n| Begins when | Somebody plans days off |\n| Ends when | The request waits for the manager |\n\n## 2. Steps\n\n| No. | The person | The application | Screen | Requirements |\n| --- | --- | --- | --- | --- |\n| 1 | Opens the list of own requests | Shows each with its state | SCR-01 | NT-0001 |\n| 2 | Chooses the first and the last day | Shows at once how many days are left | SCR-02 | NT-0001 |\n| 3 | Sends the request | Shows it in the list as waiting, and tells the manager | SCR-01 | NT-0001 |\n\n## 3. When something goes wrong\n\n| Situation | What the person sees |\n| --- | --- |\n| Not enough days are left | How many are missing. The request can still be sent |\n\n## 4. Screens\n\n### SCR-01 My requests\n\nSee what was asked for, and its state.\n\n**Fields**\n\n| Field | Control | Needed | Comes from |\n| --- | --- | --- | --- |\n| Show earlier years | Tick box | No | The person |\n\n**Actions**\n\n| Action | Who | Leads to |\n| --- | --- | --- |\n| New request | PER-01 | SCR-02 |\n| Open a request | PER-01, PER-02 | SCR-03 |\n\n**States:** No request yet, loading, load error\n\n### SCR-02 New request\n\nAsk for days off.\n\n**Fields**\n\n| Field | Control | Needed | Comes from |\n| --- | --- | --- | --- |\n| First day | Date | Yes | The person |\n| Last day | Date | Yes | The person |\n| Days left | Text | Shown | The application |\n\n**Actions**\n\n| Action | Who | Leads to |\n| --- | --- | --- |\n| Send | PER-01 | SCR-01 |\n| Cancel | PER-01 | SCR-01 |\n\n**States:** Not enough days left, sending failed\n",
+    "seen": {
+      "revision": "r0.1",
+      "version": 2
+    },
+    "made_from": {
+      "inputs": {
+        "NT-0001": "e3abeac9443c192d69cbd5e0dd7c5a9ceb9bffde1b18442371189bfdce31658e",
+        "plan": "d710a086a29f9b10f99e8d29f1be15a14f89f6e5b65a20ae5413ebdbe2c52c99",
+        "users": "7dfb4cf67742cb0660305e56ef816c53fcec892cae7f6ee39b75f34e659d672c"
+      },
+      "template": "r0.1",
+      "template_of": "platform",
+      "configuration": {
+        "profile": "f44c52dfd7b1933434ecf7ee8bf20e07d435179c09288a536d8397a94a595568",
+        "packs": "40c12bce2ab7f8e2d16195a98dd5fbc1c073d68281409173ce3e800f43102141"
+      }
+    },
+    "before": {
+      "chunk": "PLAN",
+      "status": "draft"
+    },
+    "next": "UJ-02"
+  },
+  "can": {
+    "prompt": {
+      "ok": true
+    },
+    "save": {
+      "ok": true
+    }
+  }
+}

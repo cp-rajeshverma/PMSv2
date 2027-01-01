@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "What a model answers when it translates expectations",
+  "description": "The JSON between the lines === SIA ITEMS === and === SIA QUESTIONS === of an answer. What a schema cannot say, such as whether a feature exists, is in the solution under Translating.",
+  "type": "array",
+  "minItems": 1,
+  "maxItems": 10,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["expectation", "understood", "requirements"],
+    "properties": {
+      "expectation": { "type": "string", "pattern": "^EXP-[0-9]{3,4}$" },
+      "understood": { "type": "string", "minLength": 1, "maxLength": 600, "description": "One or two plain sentences that are played back to the person" },
+      "requirements": {
+        "type": "array",
+        "maxItems": 20,
+        "description": "Empty only when there is a question about this expectation",
+        "items": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["action", "kind", "text", "belongs_to"],
+              "properties": {
+                "action": { "enum": ["new", "replace"] },
+                "of": { "$ref": "#/$defs/requirement", "description": "Needed for replace: the confirmed requirement that it replaces" },
+                "kind": { "const": "business" },
+                "text": { "$ref": "#/$defs/statement" },
+                "belongs_to": { "type": "string", "pattern": "^(FEAT-[0-9]{2,3}|application|new)$", "description": "A feature of the vision, the whole application, or a new feature" },
+                "user": { "type": "string", "pattern": "^PER-[0-9]{2,3}$", "description": "The user of the vision who needs it. Left out: everybody" }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["action", "kind", "text"],
+              "properties": {
+                "action": { "enum": ["new", "replace"] },
+                "of": { "$ref": "#/$defs/requirement" },
+                "kind": { "const": "technical" },
+                "text": { "$ref": "#/$defs/statement" }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["action", "of"],
+              "properties": {
+                "action": { "enum": ["same", "end"], "description": "same: a confirmed requirement covers it already. end: that requirement is no longer wanted" },
+                "of": { "$ref": "#/$defs/requirement" }
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "requirement": { "type": "string", "pattern": "^(NT|T)-[0-9]{4}$" },
+    "statement": { "type": "string", "minLength": 1, "maxLength": 500 }
+  }
+}

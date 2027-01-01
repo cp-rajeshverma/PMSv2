@@ -36,8 +36,8 @@ A step is one click. Where a stage in the menu is still closed, it takes one mor
 | Start | None. You are on **Runs** | "A run is one attempt at turning an idea into documents. RUN-003 is the active one, with 3 documents." |
 | 1 | Menu, stage 0: **Vision canvas** | "It starts with 20 questions in plain words. Nobody needs technical knowledge." |
 | 2 | Menu, stage 1: **Expectations** | "People say what they want in their own words, and SIA says what it understood. Only what a person confirms counts." |
-| 3 | **Next: Journeys and screens** | "Before anything is built, we see how people will work. Every screen says which wish it comes from." |
-| 4 | **Next: BRD** | "The document is written in small parts. SIA shows at once that 2 of the 10 confirmed requirements are not covered yet." |
+| 3 | Menu, stage 1: **Journeys and screens** | "Before anything is built, we see how people will work. Every screen says which wish it comes from." |
+| 4 | Menu, stage 2: **BRD** | "The document is written in small parts. SIA shows at once that 2 of the 10 confirmed requirements are not covered yet." |
 | 5 | **Go on with chunk B** | "Every document in SIA is made in the same five steps: prompt, answer, check, questions, save. A person stays in charge." |
 | 6 | Menu, Work: **Section review** | "Nothing counts before people have read it. Four decisions are waiting, and each one is kept with name, role and date." |
 | 7 | Menu, stage 3: **Solution design** | "Now we look ahead to 20 January. Each function names the requirements it fulfils, so a gap is visible before the first line of code." |

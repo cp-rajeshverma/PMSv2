@@ -65,7 +65,7 @@ The same event can be in both. "Validated journey UJ-02" is an entry in SIA at o
 | What changed | Status: In review → Validated | Opens under the sentence, only when a value changed |
 | Area | 1 Discovery & UX | A stage, Project setup, Runs, People and roles, or Templates, packs and models |
 | Run | RUN-003 | "None" when the action does not belong to a run |
-| Item | SIARAM-UXJ-PROJECT | Link to the document or the project |
+| Item | SIARAM-UXJ-001 | Link to the document or the project |
 
 - When SIA acts without a person, "Who" says "SIA, by itself". Example: the wait after five wrong passwords.
 - When a run is deleted, its entries stay. The run and its documents are then plain text with "deleted", not links.

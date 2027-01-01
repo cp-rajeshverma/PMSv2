@@ -1,0 +1,29 @@
+[
+  {
+    "expectation": "EXP-003",
+    "understood": "You approve requests on your phone. When you forget one, the application reminds you after two days.",
+    "requirements": [
+      {
+        "action": "replace",
+        "of": "NT-0002",
+        "kind": "business",
+        "text": "A manager approves or refuses a request on a phone too. The application reminds the manager after two days.",
+        "belongs_to": "FEAT-02",
+        "user": "PER-02"
+      }
+    ]
+  },
+  {
+    "expectation": "EXP-004",
+    "understood": "Two employees swap a day, and nobody has to approve it.",
+    "requirements": [
+      {
+        "action": "new",
+        "kind": "business",
+        "text": "An employee can swap a day with a colleague.",
+        "belongs_to": "new",
+        "user": "PER-01"
+      }
+    ]
+  }
+]

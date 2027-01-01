@@ -61,23 +61,23 @@
 
   /* ---- Stage 1: journeys and screens ---- */
   const SCREENS = [
-    ['SCR-PROJECT-01', 'List of projects', 'Project admin, platform admin', 'NT-0009, NT-0017', '#/setup'],
-    ['SCR-PROJECT-02', 'Setup of one project', 'Project admin', 'NT-0010 to NT-0015', '#/setup/SIARAM'],
-    ['SCR-PROJECT-03', 'Archive a project', 'Project admin', 'NT-0016', '#/setup/SIARAM']
+    ['SCR-01', 'List of projects', 'Project admin, platform admin', 'NT-0009, NT-0017', '#/setup'],
+    ['SCR-02', 'Setup of one project', 'Project admin', 'NT-0010 to NT-0015', '#/setup/SIARAM'],
+    ['SCR-03', 'Archive a project', 'Project admin', 'NT-0016', '#/setup/SIARAM']
   ];
   add('/journeys', sub => {
     if (sub) return null;
     const lost = confirmed().filter(n => !n.journey);
     return {
-      intro: '<span class="mono">SIARAM-UXJ-PROJECT</span> r0.2 · reviewed by the product owner',
+      intro: '<span class="mono">SIARAM-UXJ-001</span> r0.2 · reviewed by the product owner',
       html: `
         ${card('Journeys', `${table('Journeys', ['Id', 'Journey', 'Who', 'Steps', 'Screens', 'Covers', 'Status'], [
-          [id('UJ-01'), 'Set up a project', 'Project admin', '1. Enter the title.<br>2. Choose the domain and the packs.<br>3. Send it for approval.', ['mono', 'SCR-PROJECT-01<br>SCR-PROJECT-02'], ['num', `${confirmed().filter(n => n.journey === 'UJ-01').length} requirements`], badge('Validated')],
-          [id('UJ-02'), 'Archive a project', 'Project admin', '1. Select "Archive project".<br>2. Its run is deactivated.<br>3. Its records stay.', ['mono', 'SCR-PROJECT-01<br>SCR-PROJECT-03'], ['num', `${confirmed().filter(n => n.journey === 'UJ-02').length} requirements`], badge('Validated')]])}
+          [id('UJ-01'), 'Set up a project', 'Project admin', '1. Enter the title.<br>2. Choose the domain and the packs.<br>3. Send it for approval.', ['mono', 'SCR-01<br>SCR-02'], ['num', `${confirmed().filter(n => n.journey === 'UJ-01').length} requirements`], badge('Validated')],
+          [id('UJ-02'), 'Archive a project', 'Project admin', '1. Select "Archive project".<br>2. Its run is deactivated.<br>3. Its records stay.', ['mono', 'SCR-01<br>SCR-03'], ['num', `${confirmed().filter(n => n.journey === 'UJ-02').length} requirements`], badge('Validated')]])}
           ${small('Each journey is one chunk. Ravi Menon, product owner, validated both on 24 Dec 2026.')}`)}
         ${card('Screens', `${table('Screens', ['Id', 'Screen', 'For', 'Covers', 'Mockup'], SCREENS.map(([a, b, c, d, href]) => [id(a), b, c, d, `<a href="${href}">Open<span class="sr"> the mockup of ${b}</span></a>`]))}
           ${small('SIA drafts a clickable mockup for each screen. People try it before anything is built.')}`)}
-        <div class="two">${card('A first look: SCR-PROJECT-02', `<div inert aria-hidden="true"><div class="field"><span class="lbl">Title of the idea</span><input value="AI SDLC Pipe Platform" tabindex="-1"></div><div class="field"><span class="lbl">Code</span><input class="short" value="SIARAM" tabindex="-1"></div><div class="row"><span class="tag">Suggested: Information Technology</span><span class="btn">Use this</span></div></div>`)}
+        <div class="two">${card('A first look: SCR-02', `<div inert aria-hidden="true"><div class="field"><span class="lbl">Title of the idea</span><input value="AI SDLC Pipe Platform" tabindex="-1"></div><div class="field"><span class="lbl">Code</span><input class="short" value="SIARAM" tabindex="-1"></div><div class="row"><span class="tag">Suggested: Information Technology</span><span class="btn">Use this</span></div></div>`)}
         ${card('Checks', checks([['Passed', 'Every journey and every screen names a confirmed requirement.'], ['Passed', 'Every screen that a journey names is described.'], ...lost.map(n => ['Warning', `${n.id} is in no journey: "${n.text}" It happens in the background.`])]))}</div>`
     };
   });

@@ -1,0 +1,38 @@
+{
+  "data": {
+    "run": "RUN-003",
+    "document": "SDC-UXJ-001",
+    "status": "not_started",
+    "reason": "",
+    "answers": [],
+    "answers_version": 0,
+    "leads_to": [],
+    "notices": [],
+    "saves": {
+      "update": "r0.1",
+      "revision": "r0.2",
+      "locked": false
+    },
+    "chunk": "UJ-02",
+    "name": "Decide about a request",
+    "text": null,
+    "seen": {
+      "revision": "r0.1",
+      "version": 1
+    },
+    "made_from": null,
+    "before": {
+      "chunk": "PLAN",
+      "status": "draft"
+    },
+    "next": null
+  },
+  "can": {
+    "prompt": {
+      "ok": true
+    },
+    "save": {
+      "ok": true
+    }
+  }
+}

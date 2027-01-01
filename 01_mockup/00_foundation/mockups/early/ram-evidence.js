@@ -47,11 +47,11 @@
   /* ---- Repository ---- */
   /* folder, what it is for, files: [name, kind, changed on, by, artifact] */
   const FOLDERS = [
-    ['01_mockup', 'What it should do and look like', ['01', '02', '03'].map(n => [`project/SCR-PROJECT-${n}.html`, 'Mockup', '24 Dec 2026', 'Rajesh V', `SCR-PROJECT-${n}`])],
+    ['01_mockup', 'What it should do and look like', ['01', '02', '03'].map(n => [`project/SCR-${n}.html`, 'Mockup', '24 Dec 2026', 'Rajesh V', `SCR-${n}`])],
     ['02_design', 'How it will work', []],
     ['03_coding', 'Code and tests', [['project/project-code.mjs', 'Code', '24 Dec 2026', 'Tom Berg', ''], ['project/project-code.test.mjs', 'Test', '24 Dec 2026', 'Tom Berg', '']]],
     ['docs', 'What people should know', [['README.md', 'Text', '30 Nov 2026', 'Tom Berg', '']]],
-    ['sia', 'Copies of the documents, written by SIA', [['SIARAM-PROFILE.md', 'Document', '22 Dec 2026', 'SIA', 'SIARAM-PROFILE'], ['RUN-003/SIARAM-VISION-001.md', 'Document', '19 Dec 2026', 'SIA', 'SIARAM-VISION-001'], ['RUN-003/SIARAM-UXJ-PROJECT.md', 'Document', '24 Dec 2026', 'SIA', 'SIARAM-UXJ-PROJECT'], ['RUN-003/SIARAM-BRD-PROJECT.md', 'Document', '24 Dec 2026', 'SIA', 'SIARAM-BRD-PROJECT']]]
+    ['sia', 'Copies of the documents, written by SIA', [['SIARAM-PROFILE.md', 'Document', '22 Dec 2026', 'SIA', 'SIARAM-PROFILE'], ['RUN-003/SIARAM-VISION-001.md', 'Document', '19 Dec 2026', 'SIA', 'SIARAM-VISION-001'], ['RUN-003/SIARAM-UXJ-001.md', 'Document', '24 Dec 2026', 'SIA', 'SIARAM-UXJ-001'], ['RUN-003/SIARAM-BRD-PROJECT.md', 'Document', '24 Dec 2026', 'SIA', 'SIARAM-BRD-PROJECT']]]
   ];
   const files = FOLDERS.flatMap(x => x[2]), kinds = [...new Set(files.map(x => x[1]))], repo = { kind: '' };
   addRam('/repository', sub => sub ? null : {

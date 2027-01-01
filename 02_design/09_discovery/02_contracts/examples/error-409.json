@@ -1,0 +1,12 @@
+{
+  "code": "changed",
+  "message": "Meera Shah changed EXP-003 in the meantime, so nothing was saved.",
+  "fields": {
+    "changed.0": "EXP-003 was changed in the meantime."
+  },
+  "changed": {
+    "at": "2027-01-04T09:55:00Z",
+    "by": "Meera Shah"
+  },
+  "request": "req-5204"
+}

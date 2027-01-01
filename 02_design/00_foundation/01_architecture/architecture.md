@@ -98,7 +98,7 @@ A module may use a module with a lower or equal build order. It never uses one t
 
 - **A model only writes text.** It has no tools, no access to files or the database, and never decides a status. Code checks the answer, and a person saves it.
 - **One path for both modes.** Copy and paste and API key use the same chunk definition, prompt, reading of the answer and checks. Only the way the answer arrives differs.
-- **Answers are not trusted.** They are read strictly, shown as text and never run or inserted as HTML.
+- **Answers are not trusted.** They are read strictly, shown as text and never run or inserted as HTML. The one exception is a mockup of `09_discovery`: it is shown as a page of its own in a frame, in which nothing can run, be loaded or be sent, see [its design](../../09_discovery/01_solution/solution.md#showing-a-mockup-safely).
 - **When a call fails:** at most two more attempts, then the next model in the routing rules, then copy and paste. Work never depends on a provider being available.
 - **Limits:** every call has a time limit and a largest prompt size from the model profile. One person runs one call at a time.
 - **Keys** are read from the server's environment by name, in variables that begin with `SIA_KEY_`. They are never stored, logged or sent to the browser ([ADR-013](../04_adr/ADR-013-calls-with-the-official-package.md)).
@@ -330,6 +330,7 @@ Activity and usage keep the number of a run as text, so they stay when the run i
 | Open questions, a part of the published run | SIA | RAM | Approved | `02_design/02_run/02_contracts/` |
 | History of a project, a part of the published run | SIA | RAM | Approved | `02_design/03_activity-log/02_contracts/` |
 | Go or no-go decision | RAM | SIA | To be written | `02_design/15_quality/02_contracts/` |
+| Requirement packs of a project, a part of the published run | SIA | RAM | Approved with its pull request | `02_design/09_discovery/02_contracts/` |
 | Usage of a project, a part of the published run | SIA | RAM | Approved | `02_design/06_usage/02_contracts/` |
 | Library, delivered with SIA and not exchanged. So it has no sequence number and no project code | The platform | SIA | Approved | `02_design/08_configuration/02_contracts/` |
 | Parts shared by all APIs | – | All APIs | Approved | `02_design/00_foundation/05_contracts/common.yaml` |
@@ -386,6 +387,8 @@ Changed on 29 December 2026, as approved by Rajesh Verma with the design of `08_
 Changed on 30 December 2026, as approved by Rajesh Verma with the design of `05_vision`: who holds open questions (AD-13), questions of a stage in the library (AD-14), and the contract of open questions. With the design of `06_usage`: usage and the activity log (AD-8), the contract of usage, and spending limits.
 
 Changed on 31 December 2026, as decided by Rajesh Verma, with the design of the rest of `08_configuration`: keys and money in the boundaries for AI models, the package for calls, models no longer in AD-14, and what an import may overwrite.
+
+Changed on 1 January 2027 with the design of `09_discovery`, approved with its pull request: how a mockup is shown, and the contract of requirement packs.
 
 ## Approval
 

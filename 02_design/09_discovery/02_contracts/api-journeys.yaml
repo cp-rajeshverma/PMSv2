@@ -1,0 +1,341 @@
+openapi: 3.1.0
+x-only: sia
+info:
+  title: SIA, journeys and mockups
+  version: 0.1.0
+  description: >-
+    Second contract of the capability 09_discovery: the plan, one chunk for each journey, and one mockup for each screen.
+    The texts belong to the run module: reading a whole document is readDocument of 02_run, and open questions are in its
+    contract questions.yaml. Expectations and requirements are in api-expectations.yaml.
+servers:
+  - url: /api/v1
+security:
+  - session: []
+paths:
+  /projects/{code}/runs/{run}/journeys:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+      - { $ref: '#/components/parameters/Run' }
+    get:
+      operationId: readJourneys
+      summary: The plan, each journey with its steps, each screen with its UX summary, and what is not covered. Also of an inactive run
+      x-feature: run.read
+      responses:
+        '200': { description: The journeys as they are now, content: { application/json: { schema: { $ref: '#/components/schemas/JourneysAnswer' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /projects/{code}/runs/{run}/journeys/{chunk}:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+      - { $ref: '#/components/parameters/Run' }
+      - { $ref: '#/components/parameters/JourneyChunk' }
+    get:
+      operationId: readJourneyChunk
+      summary: The plan or one journey, with what can be done with it. Also of an inactive run
+      x-feature: run.read
+      responses:
+        '200': { $ref: '#/components/responses/Chunk' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      operationId: saveJourneyChunk
+      summary: Save the text, with the questions that stay open. Checks everything again. Saving the plan changes the list of chunks
+      x-feature: journey.save
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SaveChunk' } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Chunk' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /projects/{code}/runs/{run}/journeys/{chunk}/prompt:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+      - { $ref: '#/components/parameters/Run' }
+      - { $ref: '#/components/parameters/JourneyChunk' }
+    get:
+      operationId: readJourneyPrompt
+      summary: The prompt for the plan or one journey, from what is confirmed and saved now. It is not stored
+      x-feature: journey.save
+      responses:
+        '200': { $ref: '#/components/responses/Prompt' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /projects/{code}/runs/{run}/journeys/{chunk}/check:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+      - { $ref: '#/components/parameters/Run' }
+      - { $ref: '#/components/parameters/JourneyChunk' }
+    post:
+      operationId: checkJourneyAnswer
+      summary: Read and check an answer, or a text that was corrected by hand. Saves no text
+      x-feature: journey.save
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CheckAnswer' } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Checked' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /projects/{code}/runs/{run}/journeys/{chunk}/answers:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+      - { $ref: '#/components/parameters/Run' }
+      - { name: chunk, in: path, required: true, schema: { $ref: '#/components/schemas/ChunkCode' } }
+    put:
+      operationId: saveChunkAnswers
+      summary: Keep the answers to questions about the plan, a journey or a mockup, for its next prompt
+      x-feature: journey.save
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SaveAnswers' } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Chunk' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /projects/{code}/runs/{run}/mockups/{screen}:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+      - { $ref: '#/components/parameters/Run' }
+      - { $ref: '#/components/parameters/Screen' }
+    get:
+      operationId: readMockup
+      summary: One mockup with its text and what can be done with it. Also of an inactive run
+      x-feature: run.read
+      responses:
+        '200': { $ref: '#/components/responses/Chunk' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      operationId: saveMockup
+      summary: Save a mockup. Checks everything again
+      x-feature: journey.save
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SaveChunk' } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Chunk' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /projects/{code}/runs/{run}/mockups/{screen}/prompt:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+      - { $ref: '#/components/parameters/Run' }
+      - { $ref: '#/components/parameters/Screen' }
+    get:
+      operationId: readMockupPrompt
+      summary: The prompt for the mockup of one screen, from its saved UX summary. It is not stored
+      x-feature: journey.save
+      responses:
+        '200': { $ref: '#/components/responses/Prompt' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /projects/{code}/runs/{run}/mockups/{screen}/check:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+      - { $ref: '#/components/parameters/Run' }
+      - { $ref: '#/components/parameters/Screen' }
+    post:
+      operationId: checkMockupAnswer
+      summary: Read and check a mockup. Saves no text. One that only shows gets a key, with which its page can be looked at
+      x-feature: journey.save
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CheckAnswer' } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Checked' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /projects/{code}/runs/{run}/mockups/{screen}/page:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+      - { $ref: '#/components/parameters/Run' }
+      - { $ref: '#/components/parameters/Screen' }
+    get:
+      operationId: readMockupPage
+      summary: The mockup as a page, only for a frame. Nothing in it can run, be loaded or be sent (RULE-DIS-35)
+      x-feature: run.read
+      parameters:
+        - { name: preview, in: query, description: 'Key of a checked text that is not saved. Left out: the saved one', schema: { type: string, pattern: '^[A-Za-z0-9_-]{32}$' } }
+        - { name: theme, in: query, schema: { enum: [light, dark], default: light } }
+        - { name: palette, in: query, schema: { enum: [blue, teal, plum, slate], default: blue } }
+      responses:
+        '200':
+          description: >-
+            The only answer that is no JSON: text/html with the headers of the solution, "Showing a mockup safely". It has
+            no example here, because no schema can check it. Its tests compare the headers word by word.
+        '401': { description: 'Nobody is signed in. Every error of this route is a small page with the same headers, which says what is wrong' }
+        '404': { description: 'No mockup that this person may see, or a preview that is over. A page too' }
+        '422': { description: 'Not asked for by a frame. A page too' }
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: __Host-sia_session }
+  parameters:
+    Code: { name: code, in: path, required: true, schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' } }
+    Run: { name: run, in: path, required: true, schema: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/RunCode' } }
+    JourneyChunk: { name: chunk, in: path, required: true, schema: { type: string, pattern: '^(PLAN|UJ-[0-9]{2})$' } }
+    Screen: { name: screen, in: path, required: true, schema: { $ref: '#/components/schemas/ScreenCode' } }
+  responses:
+    Chunk: { description: The chunk as it is now, content: { application/json: { schema: { $ref: '#/components/schemas/ChunkAnswer' } } } }
+    Prompt: { description: The prompt, content: { application/json: { schema: { $ref: '#/components/schemas/PromptAnswer' } } } }
+    Checked: { description: What was found, content: { application/json: { schema: { $ref: '#/components/schemas/CheckedAnswer' } } } }
+    Error: { description: 'What is wrong, in plain words', content: { application/json: { schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Error' } } } }
+  schemas:
+    ChunkCode: { type: string, pattern: '^(PLAN|UJ-[0-9]{2}|SCR-[0-9]{2,3})$' }
+    JourneyCode: { type: string, pattern: '^UJ-[0-9]{2}$' }
+    ScreenCode: { type: string, pattern: '^SCR-[0-9]{2,3}$' }
+    Allowed: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
+    Status: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/ChunkStatus' }
+    Revision: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Revision' }
+    Requirements: { type: array, items: { $ref: 'api-expectations.yaml#/components/schemas/RequirementCode' } }
+    Notices: { $ref: '../../05_vision/02_contracts/api.yaml#/components/schemas/Notices' }
+    SeenOrNone: { anyOf: [{ type: 'null' }, { $ref: '../../05_vision/02_contracts/api.yaml#/components/schemas/Seen' }] }
+    MadeFrom: { $ref: 'api-expectations.yaml#/components/schemas/MadeFrom' }
+    Text: { type: string, minLength: 1, maxLength: 60000, x-text: 'Write a text of up to 60,000 characters.' }
+    Section: { type: string, maxLength: 40, description: 'Number of a section, or empty for a mockup' }
+    Answers: { type: array, maxItems: 10, items: { type: object, additionalProperties: false, required: [question, answer], properties: { question: { type: string, minLength: 1, maxLength: 500 }, answer: { type: string, minLength: 1, maxLength: 2000, x-text: 'Write an answer of up to 2,000 characters.' } } } }
+    SaveAnswers:
+      type: object
+      additionalProperties: false
+      required: [version, answers]
+      properties:
+        version: { type: integer, minimum: 0, description: 'Of the answers, as the page saw it. 0: there were none' }
+        answers: { $ref: '#/components/schemas/Answers', description: All of them. One that is left out is removed }
+    CheckAnswer:
+      type: object
+      additionalProperties: false
+      required: [kind, content, made_from]
+      properties:
+        kind: { enum: [answer, text], description: 'answer: with its beginning and end. text: corrected by hand' }
+        content: { $ref: 'api-expectations.yaml#/components/schemas/WholeAnswer' }
+        made_from: { $ref: '#/components/schemas/MadeFrom' }
+        model: { $ref: 'api-expectations.yaml#/components/schemas/ModelOrNone' }
+        call: { $ref: 'api-expectations.yaml#/components/schemas/CallOrNone' }
+    CheckedAnswer:
+      type: object
+      additionalProperties: false
+      required: [data, can]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [text, checks, questions, changes, preview]
+          properties:
+            text: { type: string, description: 'The text alone, as it would be saved' }
+            checks: { $ref: '../../05_vision/02_contracts/api.yaml#/components/schemas/Checks' }
+            questions: { type: array, maxItems: 4, items: { type: object, additionalProperties: false, required: [section, question, why, recommended], properties: { section: { $ref: '#/components/schemas/Section' }, question: { type: string }, why: { type: string }, recommended: { type: string } } } }
+            changes: { type: array, items: { type: object, additionalProperties: false, required: [chunk, change], properties: { chunk: { $ref: '#/components/schemas/ChunkCode' }, change: { enum: [new, leaves, comes_back, needs_regeneration] } } }, description: What saving this text would do to other chunks }
+            preview: { type: [string, 'null'], pattern: '^[A-Za-z0-9_-]{32}$', description: 'Key for readMockupPage, for one hour. Null: no mockup, or one that does more than show' }
+        can: { type: object, additionalProperties: false, required: [save], properties: { save: { $ref: '#/components/schemas/Allowed', description: Off with a blocking problem } } }
+    SaveChunk:
+      type: object
+      additionalProperties: false
+      required: [as, seen, text, made_from, open_questions]
+      properties:
+        as: { enum: [update, revision], description: 'The button: Save, or Save as revision' }
+        seen: { $ref: '#/components/schemas/SeenOrNone', description: 'Null: the run did not have this document yet' }
+        text: { $ref: '#/components/schemas/Text' }
+        made_from: { $ref: '#/components/schemas/MadeFrom' }
+        open_questions: { type: array, maxItems: 4, items: { type: object, additionalProperties: false, required: [section, question, answer], properties: { section: { $ref: '#/components/schemas/Section' }, question: { type: string, minLength: 1, maxLength: 500 }, answer: { type: string, maxLength: 1000, description: Used for now } } } }
+    PromptAnswer:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [chunk, text, characters, packs, models, made_from]
+          properties:
+            chunk: { $ref: '#/components/schemas/ChunkCode' }
+            text: { type: string }
+            characters: { type: integer, minimum: 1 }
+            packs: { type: array, items: { type: string }, description: Short names of the packs with a rule in this prompt }
+            models: { $ref: 'api-expectations.yaml#/components/schemas/Models' }
+            made_from: { $ref: '#/components/schemas/MadeFrom' }
+    ChunkAnswer:
+      type: object
+      additionalProperties: false
+      required: [data, can]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [run, document, chunk, name, status, reason, text, seen, made_from, saves, answers, answers_version, before, next, leads_to, notices]
+          properties:
+            run: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/RunCode' }
+            document: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/DocumentCode' }
+            chunk: { $ref: '#/components/schemas/ChunkCode' }
+            name: { type: string }
+            status: { $ref: '#/components/schemas/Status' }
+            reason: { type: string }
+            text: { type: [string, 'null'] }
+            seen: { $ref: '#/components/schemas/SeenOrNone', description: The page hands it back }
+            made_from: { anyOf: [{ type: 'null' }, { $ref: '#/components/schemas/MadeFrom' }], description: 'Of the saved text, for a correction by hand' }
+            saves: { type: object, additionalProperties: false, required: [update, revision, locked], properties: { update: { $ref: '#/components/schemas/Revision' }, revision: { $ref: '#/components/schemas/Revision' }, locked: { type: boolean } }, description: The revision that each button writes }
+            answers: { $ref: '#/components/schemas/Answers' }
+            answers_version: { type: integer, minimum: 0 }
+            before: { anyOf: [{ type: 'null' }, { type: object, additionalProperties: false, required: [chunk, status], properties: { chunk: { $ref: '#/components/schemas/ChunkCode' }, status: { $ref: '#/components/schemas/Status' } } }], description: 'What it is made from, when that is not validated (GEN-11): the plan for a journey, the describing journey for a mockup' }
+            next: { anyOf: [{ type: 'null' }, { $ref: '#/components/schemas/ChunkCode' }] }
+            leads_to: { type: array, items: { $ref: '#/components/schemas/Action' }, description: 'Only for a mockup: where its actions lead, from the UX summary' }
+            notices: { $ref: '#/components/schemas/Notices' }
+        can: { type: object, additionalProperties: false, required: [prompt, save], properties: { prompt: { $ref: '#/components/schemas/Allowed' }, save: { $ref: '#/components/schemas/Allowed' } } }
+    Action: { type: object, additionalProperties: false, required: [action, who, screen], properties: { action: { type: string }, who: { type: string }, screen: { anyOf: [{ $ref: '#/components/schemas/ScreenCode' }, { type: 'null' }], description: 'Null: it stays where it is' } } }
+    Field: { type: object, additionalProperties: false, required: [field, control, needed, comes_from], properties: { field: { type: string }, control: { type: string }, needed: { type: string }, comes_from: { type: string } } }
+    Summary:
+      type: object
+      additionalProperties: false
+      description: The UX summary of a screen, or what another journey needs there in addition
+      required: [journey, purpose, fields, actions, states]
+      properties:
+        journey: { $ref: '#/components/schemas/JourneyCode' }
+        purpose: { type: string }
+        fields: { type: array, items: { $ref: '#/components/schemas/Field' } }
+        actions: { type: array, items: { $ref: '#/components/schemas/Action' } }
+        states: { type: string }
+    JourneysAnswer:
+      type: object
+      additionalProperties: false
+      required: [data, can]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [run, documents, plan, journeys, screens, without_journey, not_planned, notices]
+          properties:
+            run: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/RunCode' }
+            documents: { type: object, additionalProperties: false, required: [journeys, mockups], properties: { journeys: { $ref: '#/components/schemas/Document' }, mockups: { $ref: '#/components/schemas/Document' } } }
+            plan: { type: object, additionalProperties: false, required: [status, reason], properties: { status: { $ref: '#/components/schemas/Status' }, reason: { type: string } } }
+            journeys:
+              type: array
+              maxItems: 50
+              items:
+                type: object
+                additionalProperties: false
+                required: [id, name, who, requirements, screens, status, reason, steps]
+                properties:
+                  id: { $ref: '#/components/schemas/JourneyCode' }
+                  name: { type: string }
+                  who: { type: string }
+                  requirements: { $ref: '#/components/schemas/Requirements' }
+                  screens: { type: array, items: { $ref: '#/components/schemas/ScreenCode' } }
+                  status: { $ref: '#/components/schemas/Status' }
+                  reason: { type: string }
+                  steps: { type: array, items: { type: object, additionalProperties: false, required: [person, application, screen, requirements], properties: { person: { type: string }, application: { type: string }, screen: { anyOf: [{ $ref: '#/components/schemas/ScreenCode' }, { type: 'null' }], description: 'Null: in the background' }, requirements: { $ref: '#/components/schemas/Requirements' } } }, description: 'Empty: the journey has no text yet' }
+            screens:
+              type: array
+              maxItems: 100
+              items:
+                type: object
+                additionalProperties: false
+                required: [id, name, described_in, summary, additions, mockup]
+                properties:
+                  id: { $ref: '#/components/schemas/ScreenCode' }
+                  name: { type: string }
+                  described_in: { $ref: '#/components/schemas/JourneyCode' }
+                  summary: { anyOf: [{ type: 'null' }, { $ref: '#/components/schemas/Summary' }], description: 'Null: the journey that describes it has no text yet' }
+                  additions: { type: array, items: { $ref: '#/components/schemas/Summary' } }
+                  mockup: { type: object, additionalProperties: false, required: [status, reason], properties: { status: { $ref: '#/components/schemas/Status' }, reason: { type: string } } }
+            without_journey: { type: array, items: { type: object, additionalProperties: false, required: [requirement, text, why], properties: { requirement: { $ref: 'api-expectations.yaml#/components/schemas/RequirementCode' }, text: { type: string }, why: { type: string } } } }
+            not_planned: { $ref: '#/components/schemas/Requirements', description: 'Business requirements in force that the saved plan does not have, because they were confirmed later' }
+            notices: { $ref: '#/components/schemas/Notices' }
+        can: { type: object, additionalProperties: false, required: [draft], properties: { draft: { $ref: '#/components/schemas/Allowed' } } }
+    Document: { type: object, additionalProperties: false, required: [code, revision], properties: { code: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/DocumentCode' }, revision: { $ref: '../../05_vision/02_contracts/api.yaml#/components/schemas/RevisionOrNone', description: 'Null: no chunk is saved yet' } } }

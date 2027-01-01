@@ -170,6 +170,8 @@ This list grows with each capability. A capability is finished only when its act
 | | Publishing failed, set by SIA | – |
 | Stages | Save a chunk, save as revision | – |
 | | Vision: save answers, start a new revision of them, take over those of an earlier run, answer what was missing | – |
+| | Discovery: save expectations, start a new revision of them, take over those of an earlier run, translate, answer a question or explain again, change the wording of a requirement | – |
+| | Discovery: confirm requirements, confirm or decline a new feature | Decision |
 | | Ask a model for a draft or for what is missing | – |
 | | Raise or change an open question | – |
 | | Answer an open question | Status change |
@@ -260,3 +262,4 @@ None.
 | Owner of the MVP scope | Rajesh Verma | Recorded actions: withdraw a project, become project admin by creating one | 28 Dec 2026 |
 | Owner of the MVP scope | Rajesh Verma | Recorded actions: load and import the library | 29 Dec 2026 |
 | Owner of the MVP scope | Rajesh Verma | Recorded actions of `06_usage`, approved with its pull request | 30 Dec 2026 |
+| Owner of the MVP scope | Rajesh Verma | Recorded actions of `09_discovery`, approved with its pull request | 1 Jan 2027 |

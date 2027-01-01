@@ -1,0 +1,49 @@
+{
+  "data": {
+    "run": "RUN-003",
+    "document": "SDC-UXJ-001",
+    "status": "needs_regeneration",
+    "reason": "NT-0004 replaced NT-0002 after this was drafted.",
+    "answers": [],
+    "answers_version": 0,
+    "leads_to": [],
+    "notices": [],
+    "saves": {
+      "update": "r0.1",
+      "revision": "r0.2",
+      "locked": false
+    },
+    "chunk": "PLAN",
+    "name": "Journeys and screens",
+    "text": "## 1. Journeys\n\n| Id | Journey | Who | Requirements | Screens |\n| --- | --- | --- | --- | --- |\n| UJ-01 | Apply for leave | PER-01 | NT-0001 | SCR-01, SCR-02 |\n| UJ-02 | Decide about a request | PER-02 | NT-0002 | SCR-01, SCR-03 |\n\n## 2. Screens\n\n| Id | Screen | What it is for |\n| --- | --- | --- |\n| SCR-01 | My requests | See what was asked for, and its state |\n| SCR-02 | New request | Ask for days off |\n| SCR-03 | One request | Decide about a request |\n\n## 3. Requirements without a journey\n\n| Requirement | Why |\n| --- | --- |\n| NT-0003 | Happens in the background, with every decision |\n",
+    "seen": {
+      "revision": "r0.1",
+      "version": 3
+    },
+    "made_from": {
+      "inputs": {
+        "NT-0001": "e3abeac9443c192d69cbd5e0dd7c5a9ceb9bffde1b18442371189bfdce31658e",
+        "NT-0002": "63ab6f5f575403f7cd1b804445539f8a330bced83a982fb82841dc5dca39cf9c",
+        "NT-0003": "d28fdaf0404bab1bc4e07579e322d28e54a29f67023ceca4c1ad8151497bc44c",
+        "users": "7dfb4cf67742cb0660305e56ef816c53fcec892cae7f6ee39b75f34e659d672c",
+        "features": "5b8a8b56dada6ce7567442b4935298df7de2badd7becdcf4915a59487338ca4b"
+      },
+      "template": "r0.1",
+      "template_of": "platform",
+      "configuration": {
+        "profile": "f44c52dfd7b1933434ecf7ee8bf20e07d435179c09288a536d8397a94a595568",
+        "packs": "40c12bce2ab7f8e2d16195a98dd5fbc1c073d68281409173ce3e800f43102141"
+      }
+    },
+    "before": null,
+    "next": "UJ-01"
+  },
+  "can": {
+    "prompt": {
+      "ok": true
+    },
+    "save": {
+      "ok": true
+    }
+  }
+}
