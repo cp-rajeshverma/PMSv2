@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { absolutePath, ipAddress, port, readSettings, shortName, webAddress } from '../02_code/packages/settings.mjs';
+import {
+  absolutePath,
+  ipAddress,
+  port,
+  readSettings,
+  shortName,
+  takeKeys,
+  webAddress,
+} from '../02_code/packages/settings.mjs';
 
 const text = (value) => value;
 const wanted = { PORT: { read: port }, HOST: { read: text, default: '127.0.0.1' }, OWN_COMPANY: { read: text } };
@@ -70,4 +78,37 @@ test('the name of an organization is one line with at most 80 characters', () =>
     assert.throws(() => readSettings({ OWN_COMPANY }, only), /./);
   assert.equal(readSettings({ OWN_COMPANY: '  SOFT  SMITH ' }, only).OWN_COMPANY, 'SOFT SMITH');
   assert.equal(readSettings({ OWN_COMPANY: 'Mu\u0308ller' }, only).OWN_COMPANY, 'M\u00fcller');
+});
+
+test('RULE-CFG-25, RULE-CFG-27: keys are taken out of the environment, with everything that a package would read by itself', () => {
+  const env = { SIA_KEY_ONE: 'first', SIA_KEY_TWO_2: 'second', SMTP_PASSWORD: 'x', ANTHROPIC_LOG: 'debug', PORT: '1' };
+  assert.deepEqual(
+    [...takeKeys(env)],
+    [
+      ['SIA_KEY_ONE', 'first'],
+      ['SIA_KEY_TWO_2', 'second'],
+    ],
+  );
+  assert.deepEqual(env, { SMTP_PASSWORD: 'x', PORT: '1' });
+  assert.deepEqual([...takeKeys({})], []);
+});
+
+test('S08-5, RULE-CFG-26: every wrong key is named by its variable and never repeated, and none stays in the environment', () => {
+  const env = {
+    SIA_KEY_A: '',
+    SIA_KEY_B: 'my value',
+    SIA_KEY_C: 'value\u200b',
+    sia_key_d: 'value',
+    SIA_KEY_E: 'välue',
+  };
+  assert.throws(
+    () => takeKeys(env),
+    ({ problems }) => {
+      const names = problems.map((one) => /SIA_KEY_[A-Z]?/.exec(one)[0]).sort();
+      assert.deepEqual(names, ['SIA_KEY_', 'SIA_KEY_A', 'SIA_KEY_B', 'SIA_KEY_C', 'SIA_KEY_E']);
+      assert.doesNotMatch(problems.join(), /value|välue|sia_key_d/);
+      return true;
+    },
+  );
+  assert.deepEqual(env, {});
 });

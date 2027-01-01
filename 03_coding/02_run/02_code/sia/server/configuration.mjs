@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 
 /** The parts that can be recorded, in the order in which people see them. */
-const NAMES = { profile: 'Project profile', packs: 'Compliance packs' };
+const NAMES = { profile: 'Project profile', packs: 'Compliance packs', models: 'Models and routing' };
 const day = new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
 
 /** 22 Dec 2026, on the clock of the server: this text is stored, so it cannot follow the browser of each reader. */
@@ -20,14 +20,19 @@ const markOfPacks = (packs) =>
     .update(JSON.stringify(packs.map(({ id, mark }) => [id, mark]).sort(([a], [b]) => (a < b ? -1 : 1))))
     .digest('hex');
 
-/** snapshot: of the project service. Gives [{ part, shown: what people read, mark }]. */
-export const partsOf = ({ revision, saved_at, mark, packs }) => [
+/**
+ * snapshot: of the project service. models: { revision, mark } of 08_configuration, or undefined when nothing is loaded there.
+ * Without them it is what a prompt is made from: another model changes no text (RULE-RUN-05).
+ * Gives [{ part, shown: what people read, mark }].
+ */
+export const partsOf = ({ revision, saved_at, mark, packs }, models) => [
   { part: 'profile', shown: `${revision}, saved ${dayOf(saved_at)}`, mark },
   {
     part: 'packs',
     shown: packs.map((pack) => `${pack.short_name} ${pack.revision}`).join(', ') || 'None',
     mark: markOfPacks(packs),
   },
+  ...(models ? [{ part: 'models', shown: models.revision, mark: models.mark }] : []),
 ];
 
 /** started: the rows of the run. now: partsOf the project as it is. */

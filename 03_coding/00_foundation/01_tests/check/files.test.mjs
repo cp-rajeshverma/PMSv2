@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fileAccess } from '../../02_code/check/files.mjs';
+import { fileAccess, networkAccess } from '../../02_code/check/files.mjs';
 import { folderWith } from '../folder.mjs';
 
 const run = (t, files) => fileAccess({ root: folderWith(t, files), files: Object.keys(files) });
@@ -66,4 +66,22 @@ test('S08-3: an import that hides what is used is reported, also in an allowed f
 test('AD-11: a capability may have a file with the same name', (t) => {
   const own = "import { a } from '../packages/files.mjs';";
   assert.deepEqual(run(t, { '03_coding/02_run/02_code/sia/service.mjs': own }), []);
+});
+
+test('ADR-013: only the model module asks another server or knows the package of a provider', (t) => {
+  const asks = (files) => networkAccess({ root: folderWith(t, files), files: Object.keys(files) });
+  const sender = '03_coding/08_configuration/02_code/sia/server/send.mjs';
+  const page = '03_coding/01_project/02_code/sia/browser/pages.mjs';
+  for (const line of [
+    "const answer = await fetch('/x');",
+    "import { request } from 'node:https';",
+    "const { get } = await import('http');",
+    "import Anthropic from '@anthropic-ai/sdk';",
+    "import { Agent } from 'undici';",
+    'new WebSocket(address);',
+  ]) {
+    assert.match(asks({ [STORE]: line }).join(), /ADR-013 .*store\.mjs/, line);
+    assert.deepEqual(asks({ [sender]: line, [page]: line }), []);
+  }
+  assert.deepEqual(asks({ [STORE]: "import { isIP } from 'node:net';\n// It would fetch the text." }), []);
 });

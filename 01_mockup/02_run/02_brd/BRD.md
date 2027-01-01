@@ -213,7 +213,7 @@ The design lane filled in the design column, and the coding lane tests and ticke
 
 | Part of a rule | Waits for |
 |---|---|
-| RULE-RUN-05, RULE-RUN-11: models and routing | `08_configuration` |
+| RULE-RUN-05, RULE-RUN-11: models and routing | Nothing any more. Tested with story 45, see [configuration](../../../03_coding/08_configuration/01_tests/configuration.test.mjs) |
 | RULE-RUN-07, RULE-RUN-19: reviews | `10_review` |
 | RULE-RUN-08: the page keeps typed text in the browser. That SIA refuses the save, loses nothing and takes the same text later is tested | Nothing any more. Tested with the first pages that save, story 37 of `05_vision` |
 | RULE-RUN-07: the buttons for saving are off without an active run, and say why. That SIA refuses the save is tested | Nothing any more. Tested with story 37 of `05_vision` |

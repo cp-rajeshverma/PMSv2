@@ -132,7 +132,7 @@ test('RULE-RUN-01, BR-PRJ-11: a run starts only in an approved project, whoever 
   await started('Now', null, { by: meera, code: 'NEW' });
 });
 
-test('RULE-RUN-05: profile and packs in force at the start are kept, and no later change touches them', async (t) => {
+test('RULE-RUN-05: profile, packs and models in force at the start are kept, and no later change touches them', async (t) => {
   const { save, started, rows, get, later, database } = await runsOf(t);
   const given = { description: 'x', customer: 'AISMITH', packs: ['iso-27001', 'dpdp'] };
   save(given);
@@ -141,6 +141,7 @@ test('RULE-RUN-05: profile and packs in force at the start are kept, and no late
   assert.deepEqual(names, [
     ['profile', 'Project profile', false],
     ['packs', 'Compliance packs', false],
+    ['models', 'Models and routing', false],
   ]);
   const [profile, packs] = data.configuration;
   assert.deepEqual([profile.at_start, profile.now], ['r0.2, saved 27 Dec 2026', 'r0.2, saved 27 Dec 2026']);
@@ -151,6 +152,7 @@ test('RULE-RUN-05: profile and packs in force at the start are kept, and no late
     [
       [1, 2, 'profile', rajesh],
       [1, 2, 'packs', rajesh],
+      [1, 2, 'models', rajesh],
     ],
   );
   later(1);
@@ -162,6 +164,7 @@ test('RULE-RUN-05: profile and packs in force at the start are kept, and no late
     [
       [profile.at_start, true],
       [packs.at_start, true],
+      ['r0.1', false],
     ],
   );
   assert.equal(now[0].now, 'r0.3, saved 27 Dec 2026');
@@ -173,15 +176,16 @@ test('RULE-RUN-05: profile and packs in force at the start are kept, and no late
     [
       ['r0.3, saved 27 Dec 2026', false],
       ['DPDP r0.1', false],
+      ['r0.1', false],
     ],
   );
   // And the earlier one still says what it started with, not what this one did.
   const ofFirst = (await get('/RUN-001')).body.data.configuration;
   assert.deepEqual(
     ofFirst.map(({ at_start }) => at_start),
-    [profile.at_start, packs.at_start],
+    [profile.at_start, packs.at_start, 'r0.1'],
   );
-  assert.equal(database.get('SELECT count(*) AS n FROM run_configuration').n, 4);
+  assert.equal(database.get('SELECT count(*) AS n FROM run_configuration').n, 6);
 });
 
 test('RULE-RUN-05: a project without a pack says so', async (t) => {

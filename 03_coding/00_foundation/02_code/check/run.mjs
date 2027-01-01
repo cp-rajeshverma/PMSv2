@@ -10,7 +10,7 @@ import { browserCode } from './browser.mjs';
 import { changedFiles, chosenTests } from './changed.mjs';
 import { contracts } from './contracts.mjs';
 import { earlierApplications, links } from './documents.mjs';
-import { fileAccess } from './files.mjs';
+import { fileAccess, networkAccess } from './files.mjs';
 import { BROWSERS } from './installed.mjs';
 import { program } from './program.mjs';
 import { requirements } from './requirements.mjs';
@@ -55,7 +55,7 @@ const parts = {
       order: buildOrder(read('docs/feature-list.md')),
       packages: JSON.parse(read('03_coding/package.json')),
     }),
-  'Access to files': () => fileAccess({ root, files }),
+  'Access to files and the network': () => [...fileAccess({ root, files }), ...networkAccess({ root, files })],
   'Tables and SQL': () => tables({ root, files }),
   'Browser code and theme': () => [...browserCode({ root, files }), ...outdatedTheme(root)],
   Tests: () => tests,

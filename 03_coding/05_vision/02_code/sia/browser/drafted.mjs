@@ -3,6 +3,8 @@
 //
 // state: {
 //   copied, pasted, made_from, isRead    see prompt.mjs. isRead: the pasted answer is in the text already
+//   call, from                           the call of SIA whose answer was read, see prompt.mjs
+//   isUntouched                          whether nobody changed anything since an answer was read
 //   checks, isBlocked                    of the last check, or checks is undefined
 //   questions: [{ section, question, why, answer, what }]    what: use, open or out (RULE-VIS-12)
 //   draft: { text, made_from, seen, base }                   the text that is not saved, or undefined. seen, base: revision
@@ -47,6 +49,9 @@ export function stateFrom(kept, version) {
   return { ...state, version: state.isSent ? state.version : version };
 }
 /** Whether the person would miss something of it. The marks of a copied prompt alone are nothing that somebody typed. */
+/** Whether an answer that comes by itself would replace something that the person wrote. One that was only read can go. */
+export const mayLose = ({ pasted, isRead, isUntouched, draft }) =>
+  (draft !== undefined && !isUntouched) || (pasted.trim() !== '' && !isRead);
 export const hasTyped = ({ pasted, draft, questions }) =>
   pasted.trim() !== '' || draft !== undefined || questions.length > 0;
 
@@ -91,12 +96,12 @@ export function withText(state, text, chunk, fallback) {
   const saved = chunk.made_from ?? fallback;
   const draft = state.draft ?? { made_from: saved, seen: chunk.seen, base: chunk.text ?? '' };
   const isAsSaved = text === chunk.text && marksOf(draft.made_from) === marksOf(saved) && !state.sent;
-  return { ...state, draft: isAsSaved ? undefined : { ...draft, text } };
+  return { ...state, isUntouched: false, draft: isAsSaved ? undefined : { ...draft, text } };
 }
 
 /** After "Read the answer". answer: of checkAnswer. An answer without a text changes no text. */
 export function withAnswer(state, { data, can }, { seen, text }) {
-  const read = { ...state, isRead: true, checks: data.checks, isBlocked: !can.save.ok };
+  const read = { ...state, isRead: true, isUntouched: true, checks: data.checks, isBlocked: !can.save.ok };
   if (data.text === '') return { ...read, isRead: false };
   // What stays open is not in SIA yet, so no prompt knows it. When it comes back, the decision of the person counts.
   const kept = state.questions.filter(({ what }) => what === 'open');
@@ -118,7 +123,7 @@ export const withCheck = (state, { data, can }) => ({ ...state, checks: data.che
 /** The answers were added, and the next prompt has them. What stays open waits for the save, or for a sending of its own. */
 export const afterAdding = (state) => ({
   ...state,
-  ...{ pasted: '', made_from: undefined, isRead: false },
+  ...{ pasted: '', made_from: undefined, isRead: false, call: undefined, from: undefined },
   questions: state.questions.filter(({ what }) => what === 'open'),
 });
 

@@ -130,8 +130,8 @@ The rest of `08_configuration`, for SIA. It follows the designs of the [models](
 
 | No. | Story | Needed for | State |
 |---|---|---|---|
-| 45 | Models with their use, rules, first content, choosing, trying a prompt. Keys from the environment and the test that looks for one everywhere. Calls as jobs, five at once, with every failure against a server of the test. Limit, excluded models, measured entries, answers for 7 days. Two test cases that the review of the design found: a broken connection before the next model, and a project that is archived while a model writes. In the foundation: `atOnce`, reading keys. In `05_vision`: `promptFor`, `call`. In `06_usage`: `addMeasured`, `spentIn`, `is_call`. In `02_run`: models in the configuration of a run. Server | CFG-07 to CFG-10, GEN-03, GEN-08, BR-CFG-09 to 17, RULE-CFG-18 to 43, 54 | – |
-| 46 | "SIA asks a model" and the suggested model on the pages of the vision, calls by SIA, all projects, models and routing. First the scripts in parts, because 192,781 of 200,000 bytes are used (S07-5) | The same, for the pages | – |
+| 45 | Models with their use, rules, first content, choosing, trying a prompt. Keys from the environment and the test that looks for one everywhere. Calls as jobs, five at once, with every failure against a server of the test. Limit, excluded models, measured entries, answers for 7 days. Two test cases that the review of the design found: a broken connection before the next model, and a project that is archived while a model writes. In the foundation: `atOnce`, reading keys. In `05_vision`: `promptFor`, `call`. In `06_usage`: `addMeasured`, `spentIn`, `is_call`. In `02_run`: models in the configuration of a run. Server | CFG-07 to CFG-10, GEN-03, GEN-08, BR-CFG-09 to 17, RULE-CFG-18 to 43, 54 | Done, `f038d96`, after the review `34b5d0a` |
+| 46 | "SIA asks a model" and the suggested model on the pages of the vision, calls by SIA, all projects, models and routing. First the scripts in parts, because 192,781 of 200,000 bytes are used (S07-5) | The same, for the pages | Done, `766f2f5`, after the review `34b5d0a` |
 | 47 | Drafts, putting into use, confirming, certified PDF, larger requests, templates and trying them, import after a change on a page. Server | CFG-01, CFG-03, CFG-04, CFG-06, BR-CFG-18 to 22, RULE-CFG-44 to 50 | – |
 | 48 | Pages of packs and templates | The same, for the pages | – |
 | 49 | Packs and templates of one project, server and pages. In `01_project`: own packs in Project setup, first in its mockup | CFG-02, CFG-05, BR-CFG-23, RULE-CFG-51 to 54 | – |
@@ -481,6 +481,30 @@ Decided while stories 42 and 43 were built, on 31 December 2026, and reported to
 | 43 | How the pages for somebody who is signed in begin is one code for SIA and RAM, in `04_user-access` |
 | 43 | In the key flow the person of the customer gets account and role in the database, while RAM is stopped, because nobody can be invited yet |
 
+Decided while stories 45 and 46 were built, on 31 December 2026 and 1 January 2027, and reported to Rajesh Verma with them. Details are in the [design](../02_design/08_configuration/01_solution/models.md).
+
+| Story | Decided |
+|---|---|
+| 45 | What a prompt is made from does not name the models, because another model changes no prompt. The configuration of a run does |
+| 45 | What is set aside after a broken connection counts in the month in which the call ended, so it stops at midnight and not with the nightly job |
+| 45 | An estimate after a broken connection is never higher than what was set aside |
+| 45 | An answer without any text counts as reported, and the next model is asked |
+| 45 | While the package only waits for its next attempt, a stop or the end of the 10 minutes costs nothing |
+| 45 | A call that waited when SIA stopped gets a new job at the next start |
+| 45 | A wrong field is named `models.0.key_name`, as the frame names it. The example of the contract was corrected |
+| 45 | When a result could not be saved for a minute, no second job asks another model for the same call. The call has failed, and everything stays set aside |
+| 45 | When long prompts have a lower price, the highest cost is calculated with the normal one |
+| 45 | A connection that ends before an answer began counts as free, as the BRD assumes, also when the prompt had arrived |
+| 45 | The package of the provider is loaded when somebody asks a model for the first time. Each start would take about 0.4 seconds longer otherwise. A delivery leaves out its source maps and types |
+| 45 | Every wrong setting and every wrong key is named at once, and RAM does not get the package of the provider |
+| 46 | The pages of the vision are a later part too. Without that 5 KB were left for both parts of `08_configuration` |
+| 46 | An answer that a person corrected still belongs to its call, so the call ends when the text is saved. "Discard" asks first when something was changed |
+| 46 | An answer of a model never replaces what somebody typed meanwhile. The page says that it is there, and the person reads it with a click |
+| 46 | Beside the mockup: a rule and a model that is not saved yet can be removed, "Try a prompt" can name a project, and "Discard" removes the answer of a call |
+| 46 | "Calls by SIA" is in the menu for everybody with an approved project. People of a customer see there which models are allowed, and no amount |
+| 46 | An entry of the usage says whether SIA asked the model itself (`is_call`), because an estimate after a broken connection is calculated in another way |
+| 46 | "Try again" for a part that could not be loaded loads the whole page. Typed text comes back |
+
 ## Open points
 
 | Point | Decide with |
@@ -512,6 +536,7 @@ Decided while stories 42 and 43 were built, on 31 December 2026, and reported to
 | The usage of an archived project can be opened only with its address. "All projects" has no links | When somebody misses it |
 | The computer sometimes becomes five times slower for a minute, without a visible program that causes it. On 31 December 2026 two page tests of `05_vision` that open a second tab failed because of it, in two runs: a request took longer than the 15 seconds after which a page gives up. Repeated 12 times each they passed, with this code and with that before it. The tests now give a request more time, the application does not | When it happens again |
 | Twice a browser of the tests stopped answering, in several files at the same moment, and the same files passed in the next run. The cause was not found. A third time, on 31 December 2026, the computer was in standby, the browsers were gone, and the check waited for 13 hours. Since story 44 every open question to a browser fails when its connection closes, so a check ends. The computer still has to stay awake during it: a result from a time in standby says nothing | When it happens again |
+| A real call to the provider. It was agreed on 1 January 2027, but no key was set, so nothing was sent. Everything was tested against a server of the tests. How to make it is in the [README](README.md#keys-of-model-providers) | When Rajesh Verma has entered a key |
 
 ## Approval
 

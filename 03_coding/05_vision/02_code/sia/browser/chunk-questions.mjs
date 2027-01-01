@@ -39,6 +39,7 @@ export function startQuestions(work) {
   card.oninput = ({ target }) => {
     const [name, index] = target.name.split('-');
     state.questions[index][name === 'end' ? 'what' : 'answer'] = target.value;
+    state.isUntouched = false;
     keep();
     work.showPair();
   };
@@ -70,6 +71,7 @@ export function startQuestions(work) {
       if (answers.length > MOST) throw new Error(`Add up to ${MOST} answers at once. Keep the others open meanwhile.`);
       await addAnswers(work, answers, isShown);
       say(`${answers.length} ${answers.length === 1 ? 'answer' : 'answers'} added. The prompt is new.`);
+      await work.forgetCall(); // the next prompt has the answers, so this one is over
       // The added answer can mark this chunk, so everything is asked for again. A typed text stays on the page.
       if (isShown()) reload(undefined, { ...afterAdding(state), ...newSending() });
     },

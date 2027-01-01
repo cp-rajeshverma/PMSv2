@@ -595,6 +595,18 @@
               }
             ],
             "description": "Which model gave the answer. Null or missing: not stated. Only for a pasted answer"
+          },
+          "call": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^CALL-[0-9]{4,}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The own call of SIA that gave the answer. With it `model` means nothing, and an unchanged answer is not counted again. Null or missing: pasted"
           }
         }
       }

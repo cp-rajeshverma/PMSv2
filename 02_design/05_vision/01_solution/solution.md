@@ -42,7 +42,7 @@ flowchart LR
 - **Vision service** holds every rule about answers, prompts and checks. Five parts of it are pure functions without a database: volumes, prompts, reading an answer, checks, and the tables of a text.
 - **The text of the vision** belongs to the run module ([ADR-007](../../00_foundation/04_adr/ADR-007-run-module-holds-documents.md)). The vision keeps only what is special to it.
 - **It imports no other module.** `modules.mjs` hands over the services of projects, access and runs, and functions of the library: `questionSet`, `template` and `rulesFor`. `08_configuration` has a later build order (S01-4).
-- **No model is called.** When SIA can do that, the text of a prompt goes to the model and its answer to `checkAnswer`. Everything else stays.
+- **It calls no model.** [`08_configuration`](../../08_configuration/01_solution/models.md#a-call-from-beginning-to-end) does, with the prompt of this module, and its answer goes to `checkAnswer` like a pasted one.
 
 ### What other modules may call
 
@@ -440,7 +440,7 @@ The [stories](../../../03_coding/stories.md#vision) follow it. Each session ends
 | Capability | Brings |
 |---|---|
 | `06_usage` | Tokens and cost, and estimated rows for copy and paste (USE-04). Nothing is counted before |
-| `08_configuration`, models | "SIA asks a model", the suggested model. For it this module gets `promptFor` and `call` in `CheckAnswer`, see [models](../../08_configuration/01_solution/models.md#what-changes-in-other-modules) |
+| `08_configuration`, models | "SIA asks a model", the suggested model. Built with stories 45 and 46: this module has `prompts` for it, and `call` in `CheckAnswer`, see [models](../../08_configuration/01_solution/models.md#what-changes-in-other-modules) |
 | `08_configuration`, templates | Pages for questions and templates, and templates of one project, see [packs and templates](../../08_configuration/01_solution/packs-and-templates.md#templates) |
 | `09_discovery` | Uses the context |
 | `10_review` | Validating and sending back. Then the notice about the chunk before disappears where it is validated |

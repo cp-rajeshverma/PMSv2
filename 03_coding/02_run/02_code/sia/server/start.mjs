@@ -3,7 +3,6 @@ import { timeText } from '../../../../00_foundation/02_code/packages/database.mj
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
 import { cleanLine, problemOf } from '../../../../00_foundation/02_code/packages/text.mjs';
 import { runCode } from './codes.mjs';
-import { partsOf } from './configuration.mjs';
 import * as store from './store.mjs';
 import { STATUS, STATUS_CHANGE } from './switch.mjs';
 
@@ -21,8 +20,8 @@ function readPurpose(given) {
   return purpose;
 }
 
-/** switching, reading: the parts of the run service with these names. */
-export const starting = ({ now, activity, access, projects, switching, reading }) => ({
+/** switching, reading: the parts of the run service with these names. partsNow(code): see configuration.mjs. */
+export const starting = ({ now, activity, access, projects, switching, reading, partsNow }) => ({
   /**
    * Starts the next run of a project, which takes the place of the active one. person: what the check gave.
    * given: { purpose, replaces: the active run that the dialog named, or null }. change: the one of the request key.
@@ -44,8 +43,7 @@ export const starting = ({ now, activity, access, projects, switching, reading }
         switching.deactivate(transaction, { project, run: active, because, person: who, at }); // RULE-RUN-06
       }
       const run = store.addRun(transaction, { ...stamp, project: project.id, number, purpose });
-      for (const part of partsOf(projects.snapshot(code)))
-        store.addConfiguration(transaction, { ...stamp, run, ...part }); // RULE-RUN-05
+      for (const part of partsNow(code)) store.addConfiguration(transaction, { ...stamp, run, ...part }); // RULE-RUN-05
       activity.write(transaction, {
         ...{ action: START, person: who },
         // Without the purpose: an entry stays when the run is deleted, and the purpose does not.

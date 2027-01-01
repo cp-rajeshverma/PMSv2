@@ -29,7 +29,8 @@ const setJob = (transaction, job, status, { attempts = job.attempts, next, error
   );
 
 /**
- * Runs the jobs of one application. Jobs of one kind run one after the other, different kinds side by side.
+ * Runs the jobs of one application. Jobs of one kind run one after the other, if the kind does not say how many can run at
+ * once. Different kinds run side by side.
  * Gives { declare, start, open, close }.
  */
 export function createJobs({ database, now, log }) {
@@ -101,7 +102,8 @@ export function createJobs({ database, now, log }) {
     const waiting = database.all("SELECT * FROM job WHERE status = 'waiting' ORDER BY next_attempt_at, id");
     for (const job of waiting.filter(isDue)) {
       if (!kinds.has(job.kind)) fail(job, `This build has no job "${job.kind}"`);
-      else if (![...running.values()].some(({ kind }) => kind === job.kind)) begin(job);
+      else if ([...running.values()].filter(({ kind }) => kind === job.kind).length < kinds.get(job.kind).atOnce)
+        begin(job);
     }
   };
 
@@ -217,16 +219,19 @@ export function createJobs({ database, now, log }) {
      * database and also ends the job, so it is the last step. "signal" says that the server does not wait any longer.
      * waits: minutes before each further attempt, so [1, 5] means three attempts.
      * repeatable: false when it costs something to do it twice. hour: starts it every day at this hour of the server.
+     * atOnce: how many of this kind can run at the same time.
      * eachStart: with an hour, also at each start of the server, and not only at one that comes after a missed hour.
      */
-    declare({ kind, run, waits = WAITS, repeatable = true, hour, eachStart = false }) {
+    declare({ kind, run, waits = WAITS, repeatable = true, hour, eachStart = false, atOnce = 1 }) {
       if (!kind) throw new Error('A declared job has no name in "kind"');
       if (kinds.has(kind)) throw new Error(`The job "${kind}" is declared twice`);
       if (waits.some((minutes, index) => !(minutes > (waits[index - 1] ?? 0)))) {
         throw new Error(`S08-2 the job "${kind}" has to wait longer each time`);
       }
       if (eachStart && hour === undefined) throw new Error(`The job "${kind}" needs an hour too`);
-      kinds.set(kind, { kind, run, waits, repeatable, hour, eachStart });
+      if (!(Number.isInteger(atOnce) && atOnce > 0))
+        throw new Error(`The job "${kind}" needs a whole number in "atOnce"`);
+      kinds.set(kind, { kind, run, waits, repeatable, hour, eachStart, atOnce });
     },
     /** Whether a job still waits or runs. Without its row it has ended long ago. from: the database or a transaction. */
     isOpen: (from, kind, id) =>

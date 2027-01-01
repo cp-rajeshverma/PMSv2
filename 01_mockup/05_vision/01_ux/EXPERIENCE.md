@@ -86,8 +86,8 @@ The overview shows these steps from top to bottom, each with what is done and on
 
 A chunk page has the [steps of the foundation](../../00_foundation/EXPERIENCE.md#the-chunk-page), with these differences:
 
-- **Copy and paste** is built. **SIA asks a model** and the suggested model come with story 46, see [configuration](../../08_configuration/01_ux/EXPERIENCE.md#the-answer-of-a-model). The mockup has them already.
-- Until then there is no suggested model. The prompt shows its size and the compliance packs with a rule for the vision.
+- **Copy and paste**, or **SIA asks a model**, see [configuration](../../08_configuration/01_ux/EXPERIENCE.md#the-answer-of-a-model).
+- The prompt shows its size, the suggested model, and the compliance packs with a rule for the vision.
 - **Which model gave the answer** can be chosen beside the pasted answer, on the page "What is missing" too, see [usage](../../06_usage/01_ux/EXPERIENCE.md#naming-the-model). It is built with story 41.
 - **The text can be corrected by hand** before saving, also later without a new prompt. "Check the text" checks it at once, and saving checks it again. After a blocking problem the save pair stays off until a check has passed.
 

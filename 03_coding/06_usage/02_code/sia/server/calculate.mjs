@@ -19,6 +19,19 @@ export const costOf = ({ input, output }, price) => {
   return Number((exact + MILLION / 2n) / MILLION);
 };
 
+/**
+ * The same for tokens that a provider reported, which can also be of a cache. A price without a rate for a cache counts them as
+ * input. tokens: { input, cache_write, cache_read, output }. price: the row of rowFor.
+ */
+export const costOfAll = (tokens, price) => {
+  const rates = { cache_write: price.cache_write_5m ?? price.input, cache_read: price.cache_read ?? price.input };
+  const exact = Object.entries(tokens).reduce(
+    (sum, [kind, count]) => sum + BigInt(count) * BigInt(rates[kind] ?? price[kind]),
+    0n,
+  );
+  return Number((exact + MILLION / 2n) / MILLION);
+};
+
 /** A price as people type it: "0.125" is 125000. The contract has checked the form. */
 export function amountOf(text) {
   const [whole, rest = ''] = text.split('.');

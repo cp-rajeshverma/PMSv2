@@ -42,6 +42,9 @@ h3:not(:first-child) {
 .centred {
   justify-content: center;
 }
+td.words {
+  min-width: 170px;
+}
 textarea.tall {
   min-height: 260px;
 }

@@ -534,3 +534,19 @@ test('the last time of an hour is today or yesterday', () => {
   assert.deepEqual(lastTime(2, at(27, 1, 59)), at(26, 2));
   assert.deepEqual(lastTime(2, at(1, 0)), new Date(2026, 10, 30, 2));
 });
+
+test('a kind can say how many of it run at once, and the next one waits for its turn', async (t) => {
+  const { jobsWith, add, states } = await place(t);
+  const ends = [];
+  const jobs = jobsWith({ kind: 'call', atOnce: 2, run: () => new Promise((end) => ends.push(end)) });
+  jobs.open();
+  for (let number = 0; number < 4; number += 1) add(jobs, 'call');
+  await until(() => ends.length === 2);
+  await quiet();
+  assert.deepEqual(states(), ['running', 'running', 'waiting', 'waiting']);
+  ends[1]();
+  await until(() => ends.length === 3);
+  assert.deepEqual(states(), ['running', 'done', 'running', 'waiting']);
+  for (const atOnce of [0, 1.5, '2'])
+    assert.throws(() => jobsWith({ kind: 'x', run: () => {}, atOnce }), /whole number in "atOnce"/);
+});

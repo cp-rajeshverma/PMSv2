@@ -25,27 +25,38 @@ import {
   roleOf,
   signOut,
 } from '../../../../04_user-access/02_code/packages/browser/pages.mjs';
+import { isVision, visionHome } from '../../../../05_vision/02_code/sia/browser/pages.mjs';
+import { isUsage, PRICES, usageHome } from '../../../../06_usage/02_code/sia/browser/pages.mjs';
 import {
-  activeVisionPage,
-  chunkPage,
-  contextPage,
-  isVision,
-  missingPage,
-  overviewPage,
-  questionsPage,
-  visionHome,
-} from '../../../../05_vision/02_code/sia/browser/pages.mjs';
-import {
-  allUsagePage,
-  isUsage,
-  PRICES,
-  pricesPage,
-  usageHome,
-  usagePage,
-} from '../../../../06_usage/02_code/sia/browser/pages.mjs';
+  ALL_CALLS,
+  answerWays,
+  callsHome,
+  isCalls,
+  MODELS,
+} from '../../../../08_configuration/02_code/sia/browser/pages.mjs';
 import { goHome, openFrame, refreshNavigation } from '../../packages/browser/frame.mjs';
 import { html } from '../../packages/browser/html.mjs';
+import { laterPage } from '../../packages/browser/load.mjs';
 import { leaving } from '../../packages/browser/unsaved.mjs';
+
+/** Pages that come when somebody opens one, so that the first script stays small (S07-5). pageOf(module): one of them. */
+const usagePages = (title, pageOf) =>
+  laterPage({ title, crumbs: [title] }, () => import('../../../../06_usage/02_code/sia/browser/later.mjs'), pageOf);
+const visionPages = (title, pageOf) =>
+  laterPage(
+    { title, crumbs: [title] },
+    () => import('../../../../05_vision/02_code/sia/browser/later.mjs'),
+    (all) => {
+      all.useAnswerWays(answerWays);
+      return pageOf(all);
+    },
+  );
+const modelPages = (title, pageOf) =>
+  laterPage(
+    { title, crumbs: [title] },
+    () => import('../../../../08_configuration/02_code/sia/browser/later.mjs'),
+    pageOf,
+  );
 
 const SIA = { name: 'SIA', longName: 'SDLC In Action' };
 const NO_PROJECT = '#/no-project';
@@ -77,7 +88,18 @@ async function open(account) {
   const links = [{ href: '#/account', label: 'Your account' }];
   const setup = { href: '#/setup', label: 'Project setup' };
   const prices = { href: PRICES, label: 'Model prices' };
-  const configuration = [...(can.setup.ok ? [setup] : []), ...(can.cost.ok ? [prices] : [])];
+  const models = { href: MODELS, label: 'Models and routing' };
+  /** Which models a project allows is for everybody in it (BR-CFG-17). A platform admin sees all projects. */
+  const calls = () => {
+    const href = callsHome() ?? (data.platform_admin ? ALL_CALLS : undefined);
+    return href ? [{ href, label: 'Calls by SIA', isHere: isCalls }] : [];
+  };
+  const configuration = () => [
+    ...(can.setup.ok ? [setup] : []),
+    ...calls(),
+    ...(can.cost.ok ? [prices] : []),
+    ...(data.platform_admin ? [models] : []),
+  ];
   const home = () => homeOf(account);
   const isDone = () => location.hash === NO_PROJECT && home() !== NO_PROJECT;
   // Kept in the address from the time before the first role, or before the first approved project.
@@ -99,7 +121,7 @@ async function open(account) {
     nav: () => [
       ...work(),
       ...stages(),
-      ...(configuration.length > 0 ? [{ label: 'Configuration', items: configuration }] : []),
+      ...(configuration().length > 0 ? [{ label: 'Configuration', items: configuration() }] : []),
       { label: 'You', items: links },
     ],
     selector: projectSelector,
@@ -110,15 +132,39 @@ async function open(account) {
       [/^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})$/, runPage],
       [/^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/read\/([A-Z]{3,6}(?:-[A-Z0-9]+)+)$/, documentPage],
       [/^\/projects\/([A-Z]{3,6})\/runs\/compare\/(RUN-\d{3,})\/(RUN-\d{3,})$/, comparePage],
-      [/^\/projects\/([A-Z]{3,6})\/vision$/, activeVisionPage],
-      [/^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/vision$/, overviewPage],
-      [/^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/vision\/questions(?:\/(Q\d\d|volumes|later))?$/, questionsPage],
-      [/^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/vision\/missing$/, missingPage],
-      [/^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/vision\/([A-E])$/, chunkPage],
-      [/^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/vision\/context$/, contextPage],
-      [/^\/projects\/([A-Z]{3,6})\/usage(?:\/(.*))?$/, usagePage],
-      [/^\/usage$/, () => allUsagePage(can.cost)],
-      [/^\/prices$/, pricesPage],
+      [
+        /^\/projects\/([A-Z]{3,6})\/vision$/,
+        (...found) => visionPages('Vision canvas', (all) => all.activeVisionPage(...found)),
+      ],
+      [
+        /^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/vision$/,
+        (...found) => visionPages('Vision canvas', (all) => all.overviewPage(...found)),
+      ],
+      [
+        /^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/vision\/questions(?:\/(Q\d\d|volumes|later))?$/,
+        (...found) => visionPages('Questions', (all) => all.questionsPage(...found)),
+      ],
+      [
+        /^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/vision\/missing$/,
+        (...found) => visionPages('Ask me what is missing', (all) => all.missingPage(...found)),
+      ],
+      [
+        /^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/vision\/([A-E])$/,
+        (...found) => visionPages(`Chunk ${found[2]}`, (all) => all.chunkPage(...found)),
+      ],
+      [
+        /^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/vision\/context$/,
+        (...found) => visionPages('For the next stage', (all) => all.contextPage(...found)),
+      ],
+      [
+        /^\/projects\/([A-Z]{3,6})\/usage(?:\/(.*))?$/,
+        (...found) => usagePages('Usage', (all) => all.usagePage(...found)),
+      ],
+      [/^\/usage$/, () => usagePages('Usage of all projects', ({ allUsagePage }) => allUsagePage(can.cost))],
+      [/^\/prices$/, () => usagePages('Model prices', ({ pricesPage }) => pricesPage())],
+      [/^\/projects\/([A-Z]{3,6})\/calls$/, (code) => modelPages('Calls by SIA', (all) => all.callsPage(code))],
+      [/^\/calls$/, () => modelPages('Calls of all projects', (all) => all.allCallsPage())],
+      [/^\/models$/, () => modelPages('Models and routing', (all) => all.modelsPage())],
       [/^\/setup(?:\/status=(\w*))?$/, projectListPage],
       [/^\/setup\/new$/, newProjectPage],
       [/^\/setup\/([A-Z]{3,6})$/, projectPage],

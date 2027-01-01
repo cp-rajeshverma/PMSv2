@@ -81,7 +81,16 @@ const tests = [
     async (t) => {
       const { goTo, titled, signedIn, codes, texts, text, menu, read, problems } = await siteOf(t);
       await signedIn(meera);
-      assert.deepEqual(await menu(), ['Runs', 'Usage', 'Vision canvas', SETUP, 'Model prices', 'Your account']);
+      assert.deepEqual(await menu(), [
+        'Runs',
+        'Usage',
+        'Vision canvas',
+        SETUP,
+        'Calls by SIA',
+        'Model prices',
+        'Models and routing',
+        'Your account',
+      ]);
       assert.equal(await text('.side [aria-current] .t'), SETUP);
       assert.deepEqual(await texts('.crumb li'), ['Configuration', SETUP]);
       assert.deepEqual(await codes(), ['SDC', 'OCP', 'OWN', 'OLD']);
@@ -137,7 +146,14 @@ const tests = [
       giveRole(tom, 'team_member', projectId('SDC'));
       giveRole(tom, 'architect', projectId('OCP'));
       await signedIn(tom, 'Runs');
-      assert.deepEqual(await menu(), ['Runs', 'Usage', 'Vision canvas', 'Model prices', 'Your account']);
+      assert.deepEqual(await menu(), [
+        'Runs',
+        'Usage',
+        'Vision canvas',
+        'Calls by SIA',
+        'Model prices',
+        'Your account',
+      ]);
       await goTo('#/setup');
       await titled(SETUP);
       await until("document.querySelector('.state') !== null");

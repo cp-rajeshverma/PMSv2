@@ -398,7 +398,7 @@ test('RULE-CFG-17, RULE-RUN-11: after the import of version 2 projects keep thei
   assert.deepEqual([data.progress.questions, data.notices], [20, []]);
   const after = (await get('/RUN-001')).body.data;
   assert.deepEqual([chosen(), library.current(), after.configuration], before);
-  assert.deepEqual([after.configuration.map(({ changed }) => changed), after.notices], [[false, false], []]);
+  assert.deepEqual([after.configuration.map(({ changed }) => changed), after.notices], [[false, false, false], []]);
 });
 
 const CODE = resolve(import.meta.dirname, '../../00_foundation/02_code/sia');

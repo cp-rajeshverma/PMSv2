@@ -53,6 +53,7 @@ test('BR-RUN-09, RULE-RUN-13, RULE-RUN-16: publishing gives RAM the run as saved
     configuration: [
       { part: 'profile', at_start: profile, changed: false },
       { part: 'packs', at_start: packs, changed: false },
+      { part: 'models', at_start: 'r0.1', changed: false },
     ],
     documents: [
       {
@@ -145,6 +146,7 @@ test('RULE-RUN-13: an earlier text of a chunk goes with its own revision, and th
     [
       ['profile', true],
       ['packs', false],
+      ['models', false],
     ],
   );
 });

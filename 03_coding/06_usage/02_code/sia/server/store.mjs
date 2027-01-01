@@ -50,15 +50,23 @@ export const addUsage = (transaction, row) =>
     `INSERT INTO usage (
        org_id, project_id, run_number, stage, activity_type, activity_subtype, activity_text, use_case,
        started_at, ended_at, provider, model, model_version, source, requests, input, cache_write, cache_read, output,
-       prompt_characters, answer_characters, characters_per_ten, cost, price_id, session, mark, note,
+       prompt_characters, answer_characters, characters_per_ten, cost, price_id, session, mark, note, is_call,
        created_at, created_by, changed_at, changed_by
      ) VALUES (
        :org, :project, :run, :stage, :type, :subtype, :text, :use_case,
        :from, :to, :provider, :model, :model_version, :source, :requests, :input, :cache_write, :cache_read, :output,
-       :prompt_characters, :answer_characters, :per_ten, :cost, :price, :session, :mark, :note,
+       :prompt_characters, :answer_characters, :per_ten, :cost, :price, :session, :mark, :note, :is_call,
        :at, :by, :at, :by)`,
-    [row],
+    [{ is_call: 0, ...row }],
   );
+
+/** What the calls of a project cost that ended from the first time on and before the second one, in millionths of a dollar. */
+export const spentIn = (database, { project, from, to }) =>
+  database.get(
+    `SELECT coalesce(sum(cost), 0) AS spent FROM usage
+     WHERE project_id = ? AND ended_at >= ? AND ended_at < ? AND is_call = 1`,
+    [project, from, to],
+  ).spent;
 
 export const hasMark = (database, project, mark) =>
   database.get('SELECT 1 FROM usage WHERE project_id = ? AND mark = ?', [project, mark]) !== undefined;

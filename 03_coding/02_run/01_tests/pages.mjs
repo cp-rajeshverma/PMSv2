@@ -161,6 +161,7 @@ const tests = [
         'Usage',
         'Vision canvas',
         'Project setup',
+        'Calls by SIA',
         'Model prices',
         'Your account',
       ]);
@@ -485,7 +486,14 @@ const tests = [
       const { signedIn, listed, texts, text, menu, read, deactivateRun, open, address, ready, step } = site;
       await signedIn(tom);
       await listed(...TWO);
-      assert.deepEqual(await menu(), ['Runs', 'Usage', 'Vision canvas', 'Model prices', 'Your account']);
+      assert.deepEqual(await menu(), [
+        'Runs',
+        'Usage',
+        'Vision canvas',
+        'Calls by SIA',
+        'Model prices',
+        'Your account',
+      ]);
       assert.deepEqual(await texts('th'), ['Select to compare', ...COLUMNS]);
       assert.deepEqual(await texts('#view button'), ['Compare']);
       const why = ['start', 'activate or deactivate', 'delete'].map((what) => `Ask a project admin to ${what} a run.`);

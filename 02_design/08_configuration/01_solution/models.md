@@ -43,7 +43,7 @@ flowchart LR
 
 ### What a stage gives
 
-`{ name, stage, chunks, promptFor }`, for example `vision`, 0, A to E. `promptFor(person, { code, run, prompt, trial })` first checks whether this person may write there, or may try this draft, and then gives the text, `made_from`, and what the usage says about it: kind, chunk, text and outcome. It refuses as `readPrompt` does.
+`{ name, stage, chunks(), titleOf(prompt), mayWrite(person, code), promptFor }`, for example `vision`, 0, A to E. `titleOf` gives what people read, "chunk B of the vision". `promptFor(person, { code, run, prompt, trial })` first checks whether this person may write there, or may try this draft, and then gives the text, `made_from`, and what the usage says about it: kind, chunk, text and outcome. It refuses as `readPrompt` does.
 
 ### What other modules may call
 
@@ -64,6 +64,7 @@ flowchart LR
 
 - **A call is not the record of the usage.** It can go. The entry in `usage` stays, also when the run is deleted.
 - **What is left of a call:** when its answer was saved, discarded or is 7 days old, `answer` becomes null and `is_active` 0. The nightly job deletes the row when nothing is held, otherwise after the end of the month.
+- **What is held** counts while its call goes on, and after that in the month in which the call ended. So it stops counting at midnight, and not only when the nightly job has run.
 - **Deleting a run** deletes its calls in the same change, with `register({ remove })` of the run service. A call that is running refuses it: "A model is still writing for this run." What is held after a broken connection must stay, so such a row keeps only its amount, and `run_id` becomes null.
 - **Another customer:** the service registers with `onCustomerChange` and changes `org_id` in both tables with a project.
 - **First content** is in `first-configuration.json` beside the service, like the first prices: three models with their use and two rules, those of the [examples](../../../01_mockup/08_configuration/02_brd/BRD.md#examples). `loadFirst` loads it at a start when nothing is there and the own organization exists, with one entry. After that the file means nothing any more. No project has a limit then, so nothing is ever sent by itself.
@@ -82,14 +83,15 @@ flowchart LR
 | The model is in the price list | 422 at the field |
 | `key_name` has the form `SIA_KEY_` and up to 40 capital letters, digits and `_` | 400 at the field, from the contract. A value that begins like a key gets its own text and is never repeated in the answer or the log |
 | Two models with the same name, or a name that is the id of another one | 422 at the field. A rule names a new model by its name until it has an id |
-| Any text of the configuration that looks like a key | 422 at the field, as for `key_name` |
+| Any text of the configuration that looks like a key | 422 at the field, as for `key_name`. A field is named as everywhere: `models.0.name` |
 | Smallest size above the largest one | 422 at the field |
 | A rule below one that catches everything, a kind of prompt without a rule | Saved, with a warning in the answer |
 
 - **"Save"** writes into the current revision, unless `first_used_at` is set. Then it starts the next one, and the answer of the page before says so (`locked`).
 - **Ids** of models with a use are made from the name when they are added, and stay.
 - **Entry:** "changed models and routing, r0.2", area "Templates, packs and models", with the names of what was added, changed and removed. No prompt, no key name (RULE-ACT-10 is about keys, and the name helps nobody there).
-- **The run:** `snapshot` for a run gets the part `models` from `configurationOf`: shown `r0.2`, mark is the hash of the content. A plain save counts too (RULE-RUN-11). Excluding a model does not: it belongs to the project and changes no text.
+- **The run:** its configuration gets the part `models` from `configurationOf`: shown `r0.2`, mark is the hash of the content. A plain save counts too (RULE-RUN-11). Excluding a model does not: it belongs to the project and changes no text.
+- **What a prompt is made from** (`configurationMarks`) does not name the models: another model changes no prompt.
 
 ### Choosing a model
 
@@ -115,6 +117,7 @@ choose({ kind, stage, chunk, characters }, { models, rules, allowed, prices, key
 | At the start | `application.mjs` moves them out of `process.env` into a map that only the model module gets. So no later code, no program that SIA starts and no report about a crash finds them. The same for `ANTHROPIC_*`, which the package would read by itself |
 | A wrong value | Empty, with a space or with a hidden character: SIA does not start and names the variable, never its value |
 | To the other modules | One function: `isSet(name)`. `send` takes the name of the key, not the key |
+| When | The package is loaded with the first call or key check, not at the start |
 | To the provider | The package gets key, address `https://api.anthropic.com` and `logLevel: 'off'` in every call. So `ANTHROPIC_BASE_URL` cannot send a key somewhere else. Redirects are not followed |
 | Errors | The model module catches every error of the package and gives only its own word for it, the status and the request number of the provider. The error itself, which can hold the headers, never leaves the file |
 | Log | `model_call_failed` with call, model, word, status, request number. `key_not_accepted` with the name of the variable |
@@ -179,8 +182,12 @@ These steps use `housekeeping`, as counting a pasted answer does: usage is a rec
 
 - **Two further attempts** are those of the package (`maxRetries: 2`). It makes them only before an answer has begun, so none of them can have an answer that was paid and thrown away.
 - **10 minutes** are one limit for everything of one model, with `AbortSignal.timeout`, and together with the signal of the job. A whole call can take 50 minutes when a rule names five models. The page shows which one is writing.
-- **After a stop** of the server `endInterrupted()` looks for calls that are `running`. It runs in the start before `jobs.open()`, which would otherwise begin waiting calls at once, and they would look interrupted. A running one is `failed` with the word `stopped`, and what was held for it moves to `held_broken`. A waiting one continues with its job.
-- **What people read** is in the contract as text for each word. The texts of the provider are never shown.
+- **After a stop** of the server `endInterrupted()` looks for calls that are `running`. It runs in the start before `jobs.open()`, which would otherwise begin waiting calls at once, and they would look interrupted. A running one is `failed` with the word `stopped`, and what was held for it moves to `held_broken`. A waiting one gets a job again, whatever became of its own: that one can have begun without sending anything. A second job for the same call does nothing, or, when the result of the first one could not be saved, only says that the call has failed.
+- **What people read** is in `call-texts.mjs` as text for each word. The texts of the provider are never shown.
+- **429 because the amount of the month is used up** has the code `enforced_spend_limit_reached` or `contract_spend_limit_reached`. The package tries it again all the same, which costs nothing.
+- **An answer without any text** counts as reported, and the next model is asked.
+- **While the package waits for its next attempt** nothing is on its way. When the 10 minutes are over then, or a person stops the call, it is `no_answer`, and nothing stays held.
+- **When the server stops** during an answer the job writes nothing more, because the database closes. The next start says it, and everything stays held.
 
 ## Counting and limit
 
@@ -192,20 +199,24 @@ spent   = sum of cost in `usage` of this project, is_call = 1, ended in this mon
 held    = sum of `held_running` of all other calls of this project, and `held_broken` of all calls, also of this one
 ```
 
+- **More than one price:** when long prompts have their own price, the highest cost is that of the more expensive one that the prompt can get, because it can have fewer tokens than bytes.
+- **What is accepted:** a connection that ends before an answer began counts as free, also when the prompt had arrived, and is tried again. This follows the [assumption](../../../01_mockup/08_configuration/02_brd/BRD.md#constraints-and-assumptions) that it costs nothing. If a provider charges it, the limit in its console holds.
 - **Why bytes:** a token never stands for less than one byte, so the prompt can never have more tokens than bytes. An estimate with 2.7 characters could be too low. The difference is small, because the answer costs most of it.
 - **`cost`** is the function of `06_usage`, with `BigInt`, rounded half upwards.
 - **Two amounts,** because a call can go on with the next model after a broken connection. With one amount, the good answer of the second model would release what the first one may still cost.
+- **An estimate is never more than what was held:** tokens of the prompt are at most its bytes, and those of the answer at most the longest answer. With many characters for one token an estimate could be above it otherwise.
 - **`fits` and what is held are in one transaction,** and changes run one after another (AD-4). So two calls at once cannot both use the last dollar.
 - **The month** begins at 0:00 of its first day on the clock of the server, like the nightly backup. SIA calculates it as two times in UTC and compares `ended_at`. What is held always counts in the month of now.
 
 | After a model | Entry | Set aside |
 |---|---|---|
+| Nothing could be saved for a minute before a model was asked | None | The call has failed |
 | Tokens were reported | `measured`, with the four kinds and `requests` 1 | `held_running` becomes 0 |
 | `broken` | `estimated`: tokens of the prompt as reported, otherwise from its characters; the text that arrived, divided by the characters for one token | `held_running` becomes 0. `held_broken` grows by the highest cost less the cost of the entry, until the end of the month |
 | `no_answer`, `account`, `key`, `wrong` | None | `held_running` becomes 0 |
 
 - **`addMeasured(transaction, {...})`** is new in `06_usage`. It takes the tokens, and model, provider and price from `sending`. Unlike `countAnswer` it always writes, also when the project was archived or the model switched off meanwhile: the money is spent. It asks neither `requireOffered` nor whether the project is open. `mark` is a hash of project, number of the call and position of the model, so nothing counts twice. The session follows the same rule.
-- **`spentIn(project, { from, to })`** is new too. It uses the index `usage_call`.
+- **`spentIn(project, { from, to })`** is new too. It uses the index `usage_call`. **`priceList()`** gives every model with its price of now, and `costOfTokens` what a number of tokens costs at it.
 - **When saving the result fails,** for example because the disk is full, the job tries for a minute. Then the call is `failed`, the amount stays held, and the log has the tokens. So the limit still holds.
 
 ### Limit and models of a project
@@ -229,6 +240,7 @@ held    = sum of `held_running` of all other calls of this project, and `held_br
 
 - The last way is a setting in `keep`, `answer_way`.
 - The text that arrives takes the place of the pasted one and is read at once. It is kept as unsaved text like a pasted one, together with the number of the call.
+- **An answer never replaces what somebody typed.** When the person has changed the text or an answer meanwhile, the page says that the answer is there, and reads it only after a click.
 - When other models follow in the rule, the page names them too, with what their provider does with the data: "If it does not answer: Claude Sonnet 5.6, Anthropic".
 
 ### Size of the scripts
@@ -237,8 +249,9 @@ Measured on 31 December 2026: the page of SIA has 192,781 of the 200,000 bytes t
 
 - The build divides the script (`splitting` of esbuild). `application.mjs` keeps the frame, the menu and signing in. The pages of a capability come when somebody opens one, with `import('../../../../08_configuration/02_code/sia/browser/later.mjs')`: a fixed name, which the check of the borders can read.
 - A capability then offers two files to others in the browser: `pages.mjs` for what the menu and other pages need at once, and `later.mjs` with its pages. The check of the borders learns the second name.
-- **What moves first:** the pages of `06_usage` and `08_configuration`. `answerWays` stays in `pages.mjs`, because every prompt needs it.
-- **What counts for S07-5:** the script of the frame with styles and the largest part that a page loads later, together at most 200,000 bytes. The build stops above that, as today.
+- **What moved:** the pages of `06_usage`, `08_configuration` and `05_vision`. Without the vision there were 5 KB left. `answerWays` stays in `pages.mjs`, because every prompt needs it. `application.mjs` hands it to the vision with `useAnswerWays`.
+- What everybody gets before signing in is a build of its own, so it shares no part with the application.
+- **What counts for S07-5:** the script of the frame with styles and the largest part that a page loads later, together at most 200,000 bytes. The build stops above that, as today. On 1 January 2027 it was 187,000 bytes with the pages of the vision, and 103,000 without any later part.
 - Parts that come later need a session, like the script of the application (AD-3). When one cannot be loaded, the page says so and offers "Try again".
 
 ## What changes in other modules
@@ -255,7 +268,8 @@ Nothing that exists changes its meaning.
 | `05_vision`, contract | `call` in `CheckAnswer`, a code or null, not required. With it `model` is ignored | 45 |
 | `05_vision`, pages | "2. Answer" gets the two ways. The tag for the suggested model | 46 |
 | `06_usage`, service and table | `addMeasured`, `spentIn`, `is_call`. The part for RAM does not change: a measured entry is known there | 45 |
-| `06_usage`, pages | A measured entry of a call says "Reported by the provider", and not "from the token log" | 46 |
+| `06_usage`, contract and pages | `is_call` in an entry. A measured one of a call says "Reported by the provider". After a broken connection the page says that the answer is an estimate of what had arrived | 46 |
+| Foundation, `build.mjs` | Only SIA gets the package, with those behind it | 45 |
 | `02_run`, `modules.mjs` | The part `models` in the configuration of a run. Runs that started before never get one | 45 |
 | `03_activity-log` | The actions of models, limits and calls, see the [list](../../../01_mockup/03_activity-log/02_brd/BRD.md#recorded-actions) | 45 |
 | `04_user-access` | Four features | 45 |
@@ -279,7 +293,15 @@ Nothing that exists changes its meaning.
 
 ## Speed
 
-To be measured with story 45, with 300,000 entries as in the [usage](../../06_usage/01_solution/solution.md#speed): `startCall`, `readCall` and `readProjectCalls` below 200 ms each. The [trial](#tried) gave 6 ms for the sum of a month with the new index.
+Measured on 31 December 2026 on the development computer, with 300,000 entries of 50 projects as in the [usage](../../06_usage/01_solution/solution.md#speed), 20 times each. The target is below 200 ms.
+
+| | In the middle | At most |
+|---|---|---|
+| `readProjectCalls` | 1 ms | 4 ms |
+| `readCallChoice` | 4 ms | 10 ms |
+| `startCall`, with `discardCall` | 6 ms | 17 ms |
+| `readCall` | below 1 ms | 1 ms |
+| `listProjectCalls`, one project | 1 ms | 4 ms |
 
 ## Order of building
 
@@ -301,7 +323,7 @@ On 31 December 2026, outside the repository, with Node.js 26.15.1:
 - **The sum of a month** with 300,000 entries of 50 projects: 6 ms in the middle, 16 ms at most, with the index.
 - The mockup: 22 pages in all 36 states, without an error. In Edge and Chrome, wide and on a phone, in light and dark: contrast, width, names of the fields, and the key flow with its dialogs. The pictures were looked at.
 
-**Not tried:** a real call. It needs a key and costs money. So the behaviour of the package after an overload and after a broken connection is taken from the documentation of the provider, read on 31 December 2026, and story 45 tests it against a server of its own.
+**Not tried:** a real call. It needs a key and costs money. So the behaviour of the package after an overload and after a broken connection is taken from the documentation of the provider, read on 31 December 2026, and story 45 tests it against a server of its own: [send](../../../03_coding/08_configuration/01_tests/send.test.mjs) and [keys](../../../03_coding/08_configuration/01_tests/keys.test.mjs).
 
 ## Decisions
 

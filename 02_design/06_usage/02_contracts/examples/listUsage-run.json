@@ -36,7 +36,8 @@
         "input": "4",
         "output": "20"
       },
-      "note": ""
+      "note": "",
+      "is_call": false
     },
     {
       "from": "2026-12-19T10:10:00Z",
@@ -68,7 +69,8 @@
       },
       "cost": null,
       "rates": null,
-      "note": ""
+      "note": "",
+      "is_call": false
     },
     {
       "from": "2026-12-19T09:05:00Z",
@@ -106,7 +108,8 @@
         "input": "4",
         "output": "20"
       },
-      "note": ""
+      "note": "",
+      "is_call": false
     }
   ],
   "sum": {

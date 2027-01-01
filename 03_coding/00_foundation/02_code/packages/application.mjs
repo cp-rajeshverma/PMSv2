@@ -10,7 +10,7 @@ import { createLog } from './log.mjs';
 import { nightlyBackup } from './nightly.mjs';
 import { readPages } from './pages.mjs';
 import { createServer, stopServer } from './server.mjs';
-import { absolutePath, ipAddress, port, readSettings, shortName, webAddress } from './settings.mjs';
+import { absolutePath, ipAddress, port, readSettings, shortName, takeKeys, webAddress } from './settings.mjs';
 
 const SETTINGS = {
   PORT: { read: port },
@@ -33,8 +33,8 @@ const CODE = resolve(import.meta.dirname, '../../..');
 
 /**
  * Runs SIA or RAM until the process is asked to stop. The server log goes to the standard output.
- * connect({ database, now, log, settings, folders, exchange, jobs }): makes the modules of this application, which declare
- * their kinds of job, and gives
+ * connect({ database, now, log, settings, folders, exchange, jobs, keys }): makes the modules of this application, which declare
+ * their kinds of job, and gives, with keys: those of the model providers by the name of their variable, only in SIA,
  * { check, features, apis } for the server, { removeOld, lostRows } for the start and the nightly job, see nightlyBackup,
  * { pages }: the folder with its pages, and { begin }: called when the server listens. It gives a function that ends what
  * began and can be waited for.
@@ -47,7 +47,7 @@ export async function runApplication(app, connect = () => ({})) {
     process.exitCode = 1;
   };
   process.on('uncaughtException', crashed);
-  const settings = await settingsOrNothing(app, log);
+  const { settings, keys } = await settingsOrNothing(app, log);
   if (!settings) return;
   let database;
   let server;
@@ -60,7 +60,7 @@ export async function runApplication(app, connect = () => ({})) {
     const { parts, folders, exchange } = await openFolders(app, settings, log);
     const { DATABASE_FILE: databaseFile, BACKUP_DIR: backupFolder } = settings;
     jobs = createJobs({ database, now, log });
-    const modules = connect({ database, now, log, settings, folders, exchange, jobs });
+    const modules = connect({ database, now, log, settings, folders, exchange, jobs, keys });
     const { removeOld = () => {}, lostRows, pages: folder, begin, ...routes } = modules;
     const pages = folder && readPages(folder);
     if (folder && !pages) log.warn('server', 'pages_missing');
@@ -118,7 +118,7 @@ export async function runCommand(app, work, { needsDatabase } = {}) {
     if (event === 'backup_made') process.stderr.write(`The database was updated. Backup before it: ${details.file}\n`);
   };
   const log = { info: tell, warn: say, error: say };
-  const settings = await settingsOrNothing(app, log);
+  const { settings } = await settingsOrNothing(app, log); // no command needs a key
   if (!settings) return;
   let database;
   const { DATABASE_FILE: file } = settings;
@@ -170,21 +170,35 @@ const platformOf = ({ DATABASE_FILE, BACKUP_DIR, EXCHANGE_DIR }) => ({
   EXCHANGE_DIR,
 });
 
+/** { settings, keys }, or nothing in it when something is wrong. */
 async function settingsOrNothing(app, log) {
   try {
-    const settings = readSettings(process.env, { ...SETTINGS, ...MORE_SETTINGS[app] });
+    // Everything that is wrong is named at once, so the problems of both come together.
+    const problems = [];
+    const attempt = (read) => {
+      try {
+        return read();
+      } catch (error) {
+        if (!error.problems) throw error;
+        problems.push(...error.problems);
+        return undefined;
+      }
+    };
+    const keys = app === 'sia' ? attempt(() => takeKeys(process.env)) : undefined;
+    const settings = attempt(() => readSettings(process.env, { ...SETTINGS, ...MORE_SETTINGS[app] }));
+    if (problems.length > 0) throw Object.assign(new Error('The settings are wrong'), { problems });
     if (app === 'sia') {
-      const problems = (await overlaps(settings.WORKSPACE_DIR, platformOf(settings))).map(
+      const same = (await overlaps(settings.WORKSPACE_DIR, platformOf(settings))).map(
         (name) => `WORKSPACE_DIR must be apart from ${name}: neither the same folder, nor inside or above it`,
       );
-      if (problems.length > 0) throw Object.assign(new Error('The settings are wrong'), { problems });
+      if (same.length > 0) throw Object.assign(new Error('The settings are wrong'), { problems: same });
     }
-    return settings;
+    return { settings, keys };
   } catch (error) {
     if (!error.problems) throw error;
     log.error('server', 'settings_wrong', { problems: error.problems });
     process.exitCode = 1;
-    return undefined;
+    return {};
   }
 }
 

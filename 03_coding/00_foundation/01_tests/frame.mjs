@@ -92,7 +92,7 @@ const tests = [
       assert.equal(await read("document.querySelector('.side [aria-current]').textContent"), 'Your account');
       assert.equal(
         await read(
-          "document.getElementById(document.querySelector('.side ul').getAttribute('aria-labelledby')).textContent",
+          "document.getElementById(document.querySelector('.side [aria-current]').closest('ul').getAttribute('aria-labelledby')).textContent",
         ),
         'You',
       );
@@ -111,7 +111,7 @@ const tests = [
       assert.equal(await read('document.activeElement.id'), 'navbtn');
 
       await read("document.querySelector('#navbtn').click()");
-      await read("document.querySelector('.side a').click()");
+      await read('document.querySelector(\'.side a[href="#/account"]\').click()');
       assert.equal(await read(sideIsVisible), false);
       assert.equal(await read('document.activeElement.tagName'), 'H1');
 

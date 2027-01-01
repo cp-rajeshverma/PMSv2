@@ -1,6 +1,7 @@
 // What the work with AI models used, and what that costs at list price. Every rule about it is in this folder (ADR-010).
 // Other modules use only this file. Modules that are built earlier get its functions from the start (S01-4).
 import { costCheck } from '../../packages/server/rights.mjs';
+import { costOf, rowFor, tokensOf } from './calculate.mjs';
 import contract from './contract.json' with { type: 'json' };
 import { counting } from './count.mjs';
 import { featuresOf } from './features.mjs';
@@ -23,9 +24,9 @@ export function usageService({ database, now, activity, access, projects, runs, 
   const { factsOf, ...ofPages } = reading({ database, access, projects, runs, requireCost });
   runs.register({ facts: factsOf, publish: usagePart });
   return {
-    ...ofModels, // loadFirst, modelChoices, listModels, addModel, updateModel
+    ...ofModels, // loadFirst, modelChoices, priceList, listModels, addModel, updateModel
     ...ofPages, // listUsage, listProjectUsage
-    ...counting({ database, now, projects, runs, requireOffered, newMark }), // countAnswer
+    ...counting({ database, now, projects, runs, requireOffered, newMark }), // countAnswer. For calls: addMeasured, spentIn
     ...loading({ database, now, activity, projects }), // previewTokenLog, loadTokenLog, only for the command
     /** For a stage, before it reads an answer: refuses a model that is not offered (RULE-USE-11). */
     requireOffered: (code) => {
@@ -64,6 +65,13 @@ export function usageService({ database, now, activity, access, projects, runs, 
     });
   }
 }
+
+/** For calls, before a model is asked: what this many tokens cost at most. prices: of priceList (RULE-USE-13, RULE-USE-14). */
+export const costOfTokens = (prices, { input, output }) => costOf({ input, output }, rowFor(prices, input));
+/** RULE-USE-08: the tokens of a text. perTen: characters_per_ten of priceList. */
+export const estimatedTokens = tokensOf;
+/** As in the contract, { amount, text } or null (RULE-USE-17). */
+export { costOrNone } from '../../packages/server/money.mjs';
 
 /** For the command, before it opens the database, and for what it shows. */
 export { readReason } from './load.mjs';

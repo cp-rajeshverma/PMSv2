@@ -1,5 +1,2 @@
-// The pages about usage and prices, and their places in the menu.
+// What the menu needs of usage and prices. Their pages come later, see later.mjs.
 export { isUsage, PRICES, usageHome } from './places.mjs';
-export { pricesPage } from './prices.mjs';
-export { allUsagePage } from './projects.mjs';
-export { usagePage } from './usage.mjs';

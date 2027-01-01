@@ -12,7 +12,7 @@ import { notFound } from '../../../../02_run/02_code/sia/browser/pages.mjs';
 import { unsavedParts } from './canvas.mjs';
 import { questionsCard, startQuestions } from './chunk-questions.mjs';
 import { conflictCard, startConflict, startText, textCard } from './chunk-text.mjs';
-import { emptyState, hasTyped, ontoSaved, stateFrom, withAnswer } from './drafted.mjs';
+import { emptyState, hasTyped, mayLose, ontoSaved, stateFrom, withAnswer } from './drafted.mjs';
 import { newSending } from './later-answers.mjs';
 import {
   apiOf,
@@ -28,7 +28,7 @@ import {
   checksList,
   KEPT,
   promptCard,
-  readPrompt,
+  readPromptWithWays,
   saveFirst,
   startPrompt,
   startReading,
@@ -56,7 +56,7 @@ export const chunkPage = (code, run, chunk, { problem, state } = {}) =>
       if (answer.error) throw answer.error;
       const unsaved = unsavedParts(typedAnswers(code, vision));
       if (!answer.can.prompt.ok || unsaved.length > 0) return { vision, answer, unsaved };
-      return { vision, answer, unsaved, prompt: await readPrompt(code, run, chunk) };
+      return { vision, answer, unsaved, prompt: await readPromptWithWays(code, run, chunk) };
     },
     page(loaded) {
       if (!loaded.answer) return notLoadedYet(code, run, chunk, loaded.vision);
@@ -98,7 +98,7 @@ function openedPage(page, state) {
       conflict ||
       html`${backAt && backNotice(backAt)}${beforeNotice(page)}${
         isOpen
-          ? html`${promptCard(prompt.data, packsOf(prompt.data))}${answerCard(state.pasted, prompt.data.models)}`
+          ? html`${promptCard(prompt, packsOf(prompt.data))}${answerCard(state.pasted, prompt)}`
           : insteadOf(page, prompt?.refused)
       }${!isOpen && state.pasted !== '' && KEPT}${state.checks && checkCard(state, steps)}${questionsCard(state, can, steps)}${textCard(page, state, steps)}`
     }`,
@@ -114,12 +114,19 @@ function openedPage(page, state) {
           view.querySelector('h1').focus({ preventScroll: true });
         };
       const discard = view.querySelector('[data-discard]');
-      if (discard) discard.onclick = () => work.showState({ ...emptyState(state.copied), version: state.version });
+      if (discard)
+        discard.onclick = async () => {
+          if (state.from) await prompt?.ways?.forget(state.from); // otherwise it would come back with the page
+          if (work.isShown()) work.showState({ ...emptyState(state.copied), version: state.version });
+        };
       if (isOpen) {
         startPrompt(work, prompt.data);
         startReading(work, {
           name: chunk,
+          ways: prompt.ways,
           found: (read) => work.showState({ ...withAnswer(state, read, data), ...newSending() }, '#check'),
+          hasTyped: () => mayLose(state),
+          dropped: () => work.showState({ ...emptyState(state.copied), version: state.version }),
         });
       }
       startQuestions(work);
@@ -149,6 +156,10 @@ function workOf(view, showPage, page, state) {
     ...{ view, page, code, run, chunk, state, text },
     ...{ data: loaded.answer.data, can: loaded.answer.can, madeFrom: loaded.prompt?.data?.made_from },
     isShown: () => mark.isConnected,
+    /** The answer of the call is in SIA now, or not needed any more (RULE-CFG-34). */
+    forgetCall: async () => {
+      if (state.from) await loaded.prompt?.ways?.forget(state.from);
+    },
     /** Stores the state, with every change. */
     keep(next = state) {
       const isTyped = hasTyped(next);
@@ -284,9 +295,7 @@ function whenLookedAt(work) {
     if (!hasTyped(state)) return reload();
     // The page was opened while nothing could be saved, so it has no prompt yet. Each step shows the page again, with it.
     if (answer.can.prompt.ok && page.loaded.unsaved.length === 0 && !page.loaded.prompt) {
-      const prompt = await askAgain(`${apiOf(code, run)}/prompts/${chunk}`).catch(({ status, message }) =>
-        [403, 422].includes(status) ? { refused: message } : undefined,
-      );
+      const prompt = await readPromptWithWays(code, run, chunk).catch(() => undefined);
       if (!prompt || !isShown() || isBusy()) return; // the next look asks again
       page.loaded = { ...page.loaded, prompt };
     }
