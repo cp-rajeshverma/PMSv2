@@ -24,10 +24,10 @@ export const crumbsBehind = (group, code, ...more) => [
 /** The same for a page behind a run. */
 export const crumbsBehindRuns = (code, ...more) => crumbsOf(code, { href: runsAddress(code), label: RUNS }, ...more);
 
-/** problem: what the server said to an action. notices: of the server, about how things are now. beside: a link for them. */
-export const noticesAbove = (problem, notices, beside) =>
+/** problem: what the server said to an action. notices: of the server, about how things are now. beside: a link for them. besideProblem: a button for the problem. */
+export const noticesAbove = (problem, notices, beside, besideProblem) =>
   html`${
-    problem && html`<div role="alert" data-problem>${noticeOf(problem)}</div>`
+    problem && html`<div role="alert" data-problem>${noticeOf(problem, 'bad', besideProblem)}</div>`
   }${notices.map(({ kind, text }) => html`<div data-notices>${noticeOf(text, kind, beside)}</div>`)}`;
 
 export const progressText = ({ chunks, validated }) => (chunks > 0 ? `${validated} of ${chunks}` : 'None yet');

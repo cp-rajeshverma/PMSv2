@@ -5,10 +5,6 @@ import { html, show } from '../../../../00_foundation/02_code/packages/browser/h
 import { isUnclear, textOfRefusal } from '../../../../02_run/02_code/sia/browser/pages.mjs';
 import { apiOf, questionAddress, readVision } from './places.mjs';
 
-const LONGEST = 2000; // as in the contract, for one answer
-export const problemOfAdded = (answer) =>
-  [...answer].length > LONGEST ? 'Write an answer of up to 2,000 characters.' : undefined;
-
 /**
  * What belongs to one sending, kept with the answers: { key, isSent, version }. version: of the saved answers. isSent: sent
  * without an answer. Then the same again has to be the same, also its version.

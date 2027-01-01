@@ -1,40 +1,39 @@
 // The text of a chunk: correcting it by hand, checking it again, the save pair, and what happens when somebody else was
-// faster. Saving checks everything again (RULE-VIS-19), so the page only says what it knows already.
+// faster. Saving checks everything again, so the page only says what it knows already. The same in every stage, see chunk-page.mjs.
 import { ask } from '../../../../00_foundation/02_code/packages/browser/api.mjs';
 import { noticeOf, noticePlace, startForm } from '../../../../00_foundation/02_code/packages/browser/form.mjs';
 import { html, show } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
 import { say } from '../../../../00_foundation/02_code/packages/browser/message.mjs';
-import { isUnclear, textOfRefusal } from '../../../../02_run/02_code/sia/browser/pages.mjs';
 import { afterSave, bodyOf, problemOfText, whyNotYet, withCheck, withMine, withSent, withText } from './drafted.mjs';
-import { apiOf, chunkAddress, visionAddress } from './places.mjs';
+import { isUnclear, textOf } from './switch.mjs';
 
 /** The text that the page shows, or null. */
 const textNow = (state, data) => state.draft?.text ?? data.text;
 
-/** page: see chunk.mjs. A text that is typed already can be typed on while nothing can be saved (RULE-RUN-08). */
-export function textCard({ loaded: { answer } }, state, step) {
+/** page: see chunk-page.mjs. A text that is typed already can be typed on while nothing can be saved (RULE-RUN-08). */
+export function textCard({ of, loaded: { answer } }, state, step) {
   const { data, can } = answer;
   const text = textNow(state, data);
   const isFixed = !can.save.ok && !state.draft;
   return html`<div data-form="text"><form novalidate>${
     text !== null &&
-    html`<section class="card" data-card="text"><h2>${step('text')}Text</h2>${textField({ data, text, isFixed })}${
+    html`<section class="card" data-card="text"><h2>${step('text')}Text</h2>${textField({ label: of.label(data), text, isFixed })}${
       can.save.ok &&
       html`<div class="row"><button type="button" data-check-text>Check the text</button><span class="small muted" role="status" data-checking></span></div>`
     }</section>`
-  }${noticePlace}<div data-save-pair>${savePair(state, data, can)}</div></form></div>`;
+  }${noticePlace}<div data-save-pair>${savePair(of, state, data, can)}</div></form></div>`;
 }
 /** "tall" and "mono": a table of the document is easier to correct when its letters have the same width. */
-const textField = ({ data, text, isFixed }) => html`<div class="field"><label for="text">Text of ${data.title}</label>
+const textField = ({ label, text, isFixed }) => html`<div class="field"><label for="text">${label}</label>
   <textarea id="text" name="text" class="mono tall${isFixed && ' fixed'}"${isFixed && html` readonly`} autocomplete="off" spellcheck="true" aria-describedby="text-hint">\n${text}</textarea>
   <span class="hint" id="text-hint">${isFixed ? '' : 'Correct small things here. SIA checks the text again when you save.'}</span></div>`;
 
 /* ---- Save pair ---- */
-const savePair = (state, data, can) => {
-  const why = can.save.ok ? whyNotYet(state, data) : can.save.why;
+const savePair = (of, state, data, can) => {
+  const why = can.save.ok ? (of.whyNotYet?.(state) ?? whyNotYet(state, data)) : can.save.why;
   const button = (as, words, look) =>
     html`<button class="${look}" data-save="${as}" aria-describedby="why"${why && html` disabled`}>${words}</button>`;
-  return html`<div class="save" role="group" aria-label="Save"><div class="why" id="why" role="status">${
+  return html`${can.save.ok && of.note?.(state, data)}<div class="save" role="group" aria-label="Save"><div class="why" id="why" role="status">${
     why ? html`${why}${!can.save.ok && state.draft && ` ${STAYS}`}` : whatHappens(data)
   }</div>${button('update', 'Save', 'primary')}${data.seen !== null && button('revision', 'Save as revision', '')}</div>`;
 };
@@ -46,14 +45,14 @@ function whatHappens({ seen, saves: { update, revision, locked } }) {
   return `Save updates ${update}. Save as revision keeps ${update} and starts ${revision}.`;
 }
 
-/** work: see chunk.mjs. */
+/** work: see chunk-page.mjs. */
 export function startText(work) {
-  const { view, state, data, keep, madeFrom } = work;
+  const { view, of, state, data, keep, madeFrom } = work;
   const place = view.querySelector('[data-form=text]');
   const pair = place.querySelector('[data-save-pair]');
-  let shown = String(savePair(state, data, work.can));
+  let shown = String(savePair(of, state, data, work.can));
   work.showPair = () => {
-    const next = savePair(state, data, work.can);
+    const next = savePair(of, state, data, work.can);
     if (String(next) === shown) return; // a screen reader reads every change
     shown = String(next);
     const focused = pair.contains(document.activeElement) && document.activeElement.dataset.save;
@@ -77,8 +76,8 @@ export function startText(work) {
 const named = (name, problem) => (problem ? { [name]: problem } : {});
 
 /* ---- Checking by hand ---- */
-const checkOf = ({ code, run, chunk, state, data, madeFrom }) =>
-  ask(`${apiOf(code, run)}/prompts/${chunk}/check`, {
+const checkOf = ({ of, state, data, madeFrom }) =>
+  ask(of.checkAddress, {
     ...{ kind: 'text', content: textNow(state, data) },
     made_from: state.draft?.made_from ?? data.made_from ?? madeFrom,
   });
@@ -90,15 +89,15 @@ async function checkByHand(work, form, place) {
   if (wrong) return form.markAll({ text: wrong });
   if (line.textContent === CHECKING || place.querySelector('form').hasAttribute('aria-busy')) return;
   line.textContent = CHECKING;
-  const checked = textNow(state, data);
+  const asked = textNow(state, data);
   try {
     const answer = await checkOf(work);
     if (!isShown()) return;
-    if (textNow(state, data) !== checked) {
+    if (textNow(state, data) !== asked) {
       line.textContent = 'You typed on meanwhile. Check the text again.';
       return;
     }
-    showState(withCheck(state, answer), '#check');
+    showState(checked(work, answer), '#check');
   } catch (error) {
     if (!isShown()) return;
     line.textContent = '';
@@ -107,6 +106,10 @@ async function checkByHand(work, form, place) {
   }
 }
 const CHECKING = 'Checking …';
+const checked = ({ of, state, data }, answer) => ({
+  ...withCheck(state, answer),
+  ...of.read?.(answer, textNow(state, data)),
+});
 
 /* ---- Sending ---- */
 const stays = (error) => {
@@ -114,47 +117,64 @@ const stays = (error) => {
   return error;
 };
 
+/** What every problem of a request means for the page. isSent: nobody knows whether the text is saved. */
+function afterProblem(work, error, isSent, body) {
+  const { state, isShown, keep } = work;
+  if (!isShown()) throw error; // the person has left, and gave the text up
+  if (error.status === 401 || error.code === 'other_person') throw stays(error);
+  if (!isUnclear(error)) return showRefusal(work, error);
+  if (isSent) {
+    Object.assign(state, withSent(state, body));
+    keep();
+  }
+  throw stays(error);
+}
+
 async function sendText(work, as) {
-  const { code, run, chunk, state, data, isShown, keep, text } = work;
+  const { of, state, data, isShown, keep, text } = work;
   const body = bodyOf(state, data, as);
+  // Not after a save without an answer: it can have gone well, and the same again is the same (S03-4).
+  if (of.beforeSave && state.sent?.text !== body.text) {
+    try {
+      const answer = await checkOf(work);
+      if (!isShown()) return;
+      // With a problem it is sent all the same: the server refuses it, and says who was faster when that is the reason.
+      if (answer.can.save.ok && !(await of.beforeSave(work, { answer, next: checked(work, answer), as }))) return;
+    } catch (error) {
+      return afterProblem(work, error, false);
+    }
+  }
   let saved;
   try {
-    saved = (await ask(`${apiOf(code, run)}/chunks/${chunk}`, body, 'PUT')).data;
+    saved = (await ask(of.saveAddress, body, 'PUT')).data;
   } catch (error) {
-    if (!isShown()) throw error; // the person has left, and gave the text up
-    if (error.status === 401 || error.code === 'other_person') throw stays(error);
-    if (isUnclear(error)) {
-      Object.assign(state, withSent(state, body)); // nobody knows whether it is saved
-      keep();
-      throw stays(error);
-    }
-    return showRefusal(work, error);
+    return afterProblem(work, error, true, body);
   }
   const revision = saved.seen.revision;
   const isNext = data.seen !== null && revision !== data.seen.revision;
-  say(`Chunk ${chunk} saved ${isNext ? 'as' : 'in'} ${revision}. Not published yet.`);
+  say(`${of.saved} saved ${isNext ? 'as' : 'in'} ${revision}. Not published yet.`);
   work.forgetCall(); // when it does not arrive, the answer goes after 7 days
   if (!isShown()) return text.drop();
   keep(afterSave(state));
   text.mayWait = true;
-  location.hash = saved.next ? chunkAddress(code, run, saved.next) : visionAddress(code, run);
+  location.hash = of.after(saved);
 }
 
-const BLOCKED = 'RULE-VIS-19'; // the code of the server for a text with a blocking problem
 const NOT_SAVED = 'Nothing was saved, because the text has a problem. It is named under "Check".';
 
 /** The server said no. */
 async function showRefusal(work, error) {
-  const { state, isShown, showState, reload } = work;
+  const { of, state, isShown, showState, reload } = work;
   if (error.fields?.text) throw error;
-  if (error.code === BLOCKED) {
+  if (of.isWrongText(error)) {
     // The text was changed since the last check. The page shows what is wrong with it, and where.
     const answer = await checkOf(work).catch(() => undefined);
     if (!isShown()) return;
-    if (answer && !answer.can.save.ok) return showState(withCheck(state, answer), '#check', NOT_SAVED);
+    if (answer && !answer.can.save.ok) return showState(checked(work, answer), '#check', NOT_SAVED);
   }
-  const message = textOfRefusal(error);
-  reload(error.code === 'changed' ? `${message} Your text is still here.` : message);
+  const message = textOf(error);
+  const isChanged = error.code === 'changed';
+  reload(isChanged ? `${message} Your text is still here.` : message, state, isChanged);
 }
 
 /* ---- Somebody else was faster ---- */
