@@ -16,7 +16,7 @@ export const apiOf = (code, run) => `${apiOfRun(code, run)}/expectations`;
 export const allOf = (code, run) => `${apiOf(code, run)}?limit=500`;
 export const readAll = (code, run) => ask(allOf(code, run));
 /** The answer to a change has only the first ones of a long list. */
-export const whole = (code, run, answer) => (answer.more ? readAll(code, run) : answer);
+export const whole = async (code, run, answer) => (answer.more ? readAll(code, run) : answer);
 
 /** more: what comes after the project. */
 export const crumbsOf = (code, ...more) => crumbsBehind('Stages', code, ...more);

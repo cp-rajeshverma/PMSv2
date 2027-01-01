@@ -24,8 +24,8 @@ const cardOf = (entry, mayWrite) => {
   const canConfirm = can.confirm.ok && toConfirm(entry).length > 0;
   const hasOnlyFeatures = toConfirm(entry).length === 0;
   return html`<section class="card" data-waiting="${id}" aria-labelledby="card-${id}"><h2 id="card-${id}" tabindex="-1">${id}: is this what you meant? ${badge(...STATUS.to_confirm)}</h2>
-    <p class="muted">${raised} said:</p><p data-text data-said>${text}</p>
-    <p class="under"><b>SIA understood:</b> <span data-understood>${understood}</span></p>
+    <p class="muted"><span data-text>${raised}</span> said:</p><p data-text data-said>${text}</p>
+    <p class="under"><b>SIA understood:</b> <span data-understood data-text>${understood}</span></p>
     ${requirements.map((link) => linkPart(link, entry, mayWrite))}
     <div class="row under">${canConfirm && html`<button type="button" class="primary" data-yes="${id}">Yes, confirm<span class="sr"> ${id}</span></button>`}${
       can.explain.ok &&
@@ -52,14 +52,14 @@ const tagsOf = ({ id, kind, user, feature_is_gone: isGone, ...requirement }, isN
 function linkPart(link, entry, mayWrite) {
   const { relation, waits, requirement, today, affects, blocked, can } = link;
   if (!waits)
-    return html`<p class="under small muted" data-decided="${requirement.id}">${becameText(link)}: ${requirement.text}${requirement.reason && html` <b>${requirement.reason}</b>`}</p>`;
+    return html`<p class="under small muted" data-decided="${requirement.id}">${becameText(link)}: <span data-text>${requirement.text}</span>${requirement.reason && html` <b data-text>${requirement.reason}</b>`}</p>`;
   const isNew = isNewFeature(link);
   const word =
     can.change.ok &&
     html`<button type="button" class="quiet" data-word="${requirement.id}">Change the wording<span class="sr"> of ${requirement.id}</span></button>`;
   return html`<div class="under" data-link="${requirement.id}">${
     relation === 'covers'
-      ? html`<p>${tagsOf(requirement)}</p><p><b>Already covered by ${requirement.id}.</b> ${requirement.text}</p><p class="small muted">Confirming only connects the two.</p>`
+      ? html`<p>${tagsOf(requirement)}</p><p><b>Already covered by ${requirement.id}.</b> <span data-text>${requirement.text}</span></p><p class="small muted">Confirming only connects the two.</p>`
       : relation === 'ends' || today
         ? change(link, isNew)
         : html`<p>${tagsOf(requirement, isNew)}</p><p data-text>${requirement.text}</p>`
@@ -85,7 +85,7 @@ function change({ relation, requirement, today }, isNew) {
 const confirmedLine = (confirmed) =>
   confirmed &&
   html`<p class="small muted" data-confirmed>Confirmed ${timeOf(confirmed.at)} by ${confirmed.by}, ${confirmed.role.toLowerCase()}${
-    confirmed.on_behalf_of && ` on behalf of ${confirmed.on_behalf_of}`
+    confirmed.on_behalf_of && html` on behalf of <span data-text>${confirmed.on_behalf_of}</span>`
   }</p>`;
 
 /** RULE-DIS-20: somebody else confirmed another change first. The next translation starts from what counts now. */

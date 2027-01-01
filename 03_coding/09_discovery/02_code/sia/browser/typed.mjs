@@ -177,7 +177,7 @@ export function ontoSaved(data, before) {
     if (saved) differs.push({ id, saved, mine: null, isOpen: isOpen(saved) });
     else typed = withoutRemoved(typed, id);
   }
-  return { typed, differs };
+  return { typed, differs: differs.sort((a, b) => numberOf(a.id) - numberOf(b.id)) };
 }
 
 /** The person takes what is saved. Everything that does not differ stays typed. */

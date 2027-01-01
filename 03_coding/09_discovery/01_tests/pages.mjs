@@ -117,7 +117,7 @@ const tests = [
       assert.deepEqual([await typedIn('words'), await typedIn('by')], ['Half a change', MEERA]);
       await key('Escape');
       await noDialog();
-      assert.equal((await rows())[2][1], PHONE);
+      assert.equal((await rows())[1][1], PHONE);
       // Leaving asks.
       await goTo(`${PROJECT}/runs`);
       await inDialog('Leave without saving?');

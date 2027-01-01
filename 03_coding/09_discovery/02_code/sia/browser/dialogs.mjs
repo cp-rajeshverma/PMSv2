@@ -95,7 +95,7 @@ async function decide(
 
 const headers = (key) => ({ 'request-key': key });
 const marked = (requirement) =>
-  html`<p class="above"><span class="mono">${requirement.id}</span> ${requirement.text}</p>`;
+  html`<p class="above"><span class="mono">${requirement.id}</span> <span data-text>${requirement.text}</span></p>`;
 /** What each requirement means once it is confirmed. */
 function effectOf({ relation, requirement, today, affects }) {
   const what = {

@@ -237,14 +237,14 @@ function whyShow({ found: { data, can }, ...state }) {
 const itemsPart = (items) =>
   items.map(
     ({ expectation, understood, requirements }) =>
-      html`<div class="under" data-item="${expectation}"><h3><span class="mono">${expectation}</span></h3><p>${understood}</p>${
+      html`<div class="under" data-item="${expectation}"><h3><span class="mono">${expectation}</span></h3><p data-text>${understood}</p>${
         requirements.length === 0
           ? html`<p class="muted">Only a question came back. It stays a draft until somebody answers it.</p>`
           : html`<ul class="list">${requirements.map((one) => {
               const place = placeOf(one);
               return html`<li><span class="tag">${KIND[one.kind]}</span>${
                 place && html` <span class="tag">${place}</span>`
-              }${one.user && html` <span class="tag">${one.user}</span>`} <span class="small muted">${actionText(one)}</span><br>${one.text}</li>`;
+              }${one.user && html` <span class="tag">${one.user}</span>`} <span class="small muted">${actionText(one)}</span><br><span data-text>${one.text}</span></li>`;
             })}</ul>`
       }</div>`,
   );
