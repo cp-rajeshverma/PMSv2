@@ -6,7 +6,6 @@ import { join, resolve } from 'node:path';
 import Ajv from 'ajv/dist/2020.js';
 import { quiet, until } from '../../00_foundation/01_tests/installation.mjs';
 import { readContracts } from '../../00_foundation/02_code/contract-files.mjs';
-import { timeText } from '../../00_foundation/02_code/packages/database.mjs';
 import { usageOf } from '../../06_usage/01_tests/place.mjs';
 
 export { elena, HAIKU, meera, OPUS, paul, rajesh, tom } from '../../06_usage/01_tests/place.mjs';
@@ -122,12 +121,6 @@ export async function modelsOf(t, { limit = 20, ...given } = {}) {
   const pause = () => new Promise((done) => setTimeout(done, 5)); // instead of seconds
   const place = await usageOf(t, { newMark: () => MARK, sender, pause, ...given });
   const { go, database, jobs, change, models, projectId, now } = place;
-  /** It is this moment now, and everybody is still signed in, also in the next year. */
-  const at = (time) => {
-    place.at(time);
-    change((transaction) => transaction.run("UPDATE user_session SET expires_at = '2099-01-01T00:00:00Z'"));
-  };
-  const wait = (minutes) => at(timeText(new Date(now().getTime() + minutes * 60_000)));
   const checked = (kind, wanted) => async (answer) => {
     const { status, body } = await answer;
     const fits = status === wanted ? FITS[kind] : FITS.error;
@@ -259,7 +252,7 @@ export async function modelsOf(t, { limit = 20, ...given } = {}) {
       amounts,
       callEntries,
     },
-    ...{ rows, usageRows: () => place.rows(), everything, refused, good, sender, change, at, wait },
+    ...{ rows, usageRows: () => place.rows(), everything, refused, good, sender, change },
   };
   return { ...place, ...own, open: () => jobs.open() };
 }

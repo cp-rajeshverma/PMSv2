@@ -197,7 +197,13 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {}, newMark, 
     const secret = String(user_id).repeat(43);
     const at = timeText(now());
     const token_hash = createHash('sha256').update(secret).digest('hex');
-    add('user_session', { org_id: orgOf(user_id), user_id, token_hash, last_used_at: at, expires_at: '2027-01-01' });
+    add('user_session', {
+      org_id: orgOf(user_id),
+      user_id,
+      token_hash,
+      last_used_at: at,
+      expires_at: '2099-01-01T00:00:00Z',
+    });
     return `__Host-sia_session=${secret}`;
   };
   const send = async (method, url, { body, cookie, key, page } = {}) => {
