@@ -79,7 +79,7 @@ function shownPage(page) {
           html`<div class="note warn" data-waiting><div><b>A change is waiting.</b> ${draft.saved.by} saved it ${timeOf(draft.saved.at)}. This page shows the draft. Prompts are made with ${
             data.revision ?? `${data.platform_revision} of the platform`
           } until it is put into use.</div></div>`
-    }${mistakesCard(draft?.mistakes)}${chunksCard(data, may)}${promptsCard(may)}${questionsCard(data, may)}${
+    }${mistakesCard(draft?.mistakes)}${chunksCard(data, may)}${promptsCard(data, may)}${questionsCard(data, may)}${
       may && trialCard(data, code)
     }${earlierCard(data)}${may && html`<div data-pair>${savePair(page.answer)}</div>`}`,
     after: (view, showPage) => startTemplate(view, showPage, { ...page, text, kept }),
@@ -111,7 +111,10 @@ const platformNotice = ({ id }, may) => {
   );
 };
 const words = (may) => (may ? 'Change' : 'Read');
-const chunksCard = (data, may) => html`<section class="card" data-card="chunks"><h2>Chunks</h2>
+/** An answer that is a list has no chunks. */
+const chunksCard = (data, may) =>
+  textIn(data).chunks.length > 0 &&
+  html`<section class="card" data-card="chunks"><h2>Chunks</h2>
   <p class="muted above">Headings and tables stay as they are, because SIA reads them. Everything else can be changed.</p>${table(
     'Chunks',
     ['Chunk', 'Sections', 'What is asked in particular', undefined],
@@ -121,20 +124,24 @@ const chunksCard = (data, may) => html`<section class="card" data-card="chunks">
         <td class="act">${button('part', `chunk ${code}`, words(may), `chunk ${code}`)}</td></tr>`,
     ),
   )}</section>`;
-const promptsCard = (may) =>
-  html`<section class="card" data-card="prompts"><h2>Prompts</h2>${table(
+const promptsCard = (data, may) => {
+  const { chunks, missing } = textIn(data);
+  const isList = chunks.length === 0;
+  return html`<section class="card" data-card="prompts"><h2>Prompts</h2>${table(
     'Prompts',
     ['Prompt', 'Used for', undefined],
     [
-      ['draft', 'For a draft', 'Every chunk'],
-      ['missing', 'For what is missing', 'The questions that come back'],
+      ['draft', 'For a draft', isList ? 'What is translated next' : 'Every chunk'],
+      ...(missing === null ? [] : [['missing', 'For what is missing', 'The questions that come back']]),
     ].map(
       ([name, title, use]) =>
         html`<tr><td><b>${title}</b></td><td>${use}</td><td class="act">${button('part', `prompt ${name}`, words(may), `the prompt ${title.toLowerCase()}`)}</td></tr>`,
     ),
   )}</section>`;
+};
 function questionsCard(data, may) {
   const { questions } = textIn(data);
+  if (questions.length === 0) return undefined;
   const usedIn = (id) => data.sections.filter((one) => one.used_by_questions.includes(id)).map(({ chunk }) => chunk);
   return html`<section class="card" data-card="questions"><details><summary><b>Questions</b> <span class="tag num">${questions.length}</span></summary>${table(
     'Questions',
@@ -306,9 +313,10 @@ function startTemplate(view, showPage, page) {
   const mark = view.firstElementChild; // of this page: the next one replaces it
   const isShown = () => mark.isConnected;
   const showNext = (next, ...focus) => {
-    const isOpen = view.querySelector('[data-card=questions] details').open;
+    const questions = () => view.querySelector('[data-card=questions] details'); // not every stage asks some
+    const isOpen = questions()?.open;
     showPage(shownPage({ ...next, code }));
-    view.querySelector('[data-card=questions] details').open = isOpen; // otherwise the place of the keyboard is hidden
+    if (isOpen) questions().open = true; // otherwise the place of the keyboard is hidden
     focusOn(view, ...focus);
   };
   const readAgain = async (problem) => {

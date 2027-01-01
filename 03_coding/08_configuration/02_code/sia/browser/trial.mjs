@@ -27,7 +27,15 @@ export function trialCard({ draft }, code) {
     }</section>`;
 }
 
-const formOf = ({ sections }, runs, own) =>
+/** The prompts of a template. One without chunks has one prompt, for what comes next. */
+const promptsOf = ({ sections, draft }) =>
+  sections.length === 0
+    ? [{ id: 'next', name: 'What is translated next' }]
+    : [
+        ...sections.map(({ chunk, title }) => ({ id: chunk, name: `Chunk ${chunk}, ${title}` })),
+        ...(draft.content.missing === null ? [] : [{ id: 'missing', name: 'What is missing' }]),
+      ];
+const formOf = (data, runs, own) =>
   html`${noticePlace}<form novalidate><div class="two">${
     !own &&
     choice({
@@ -42,10 +50,7 @@ const formOf = ({ sections }, runs, own) =>
     })),
   })}${choice({
     ...{ name: FIELDS.prompt, label: 'Prompt', none: 'Choose a prompt', value: last.prompt },
-    options: [
-      ...sections.map(({ chunk, title }) => ({ id: chunk, name: `Chunk ${chunk}, ${title}` })),
-      { id: 'missing', name: 'What is missing' },
-    ],
+    options: promptsOf(data),
   })}</div><button>Make the prompt</button></form>`;
 
 async function runsOf(code) {
@@ -69,6 +74,7 @@ export function startTrial(view, data, page) {
   const place = view.querySelector('[data-trial]');
   const { version } = data.draft;
   let runs = { list: [], hint: own ? 'The runs are loading.' : 'First choose a project.' };
+  if (!promptsOf(data).some(({ id }) => id === last.prompt)) last.prompt = ''; // it was of another template
   if (own && last.project !== own) Object.assign(last, { project: own, run: '' });
 
   /** Also after it went well, because a form that was sent stays closed. */

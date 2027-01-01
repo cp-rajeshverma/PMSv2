@@ -416,6 +416,7 @@ const tests = [
           'Runs',
           'Usage',
           'Vision canvas',
+          'Expectations',
           'Project setup',
           'Calls by SIA',
           'Model prices',

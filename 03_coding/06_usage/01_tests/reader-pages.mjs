@@ -28,6 +28,7 @@ export const readerPageTests = ({ siteOf }) => {
         assert.deepEqual(await texts('.side a .t'), [
           'Runs',
           'Vision canvas',
+          'Expectations',
           'Calls by SIA',
           'Compliance packs',
           'Your account',
