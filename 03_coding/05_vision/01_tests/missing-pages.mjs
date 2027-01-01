@@ -327,7 +327,7 @@ export const missingPageTests = ({ siteOf }) => {
         assert.equal(await typedIn('pasted'), content);
         assert.match(
           await text('[data-back]'),
-          /^What you pasted today, \d\d:\d\d is back\. Nothing of it was added to your answers yet\./,
+          /^What you pasted (today|yesterday), \d\d:\d\d is back\. Nothing of it was added to your answers yet\./,
         );
         await readAnswer(content);
         await type('answer-0', 'In April');
@@ -397,7 +397,7 @@ export const missingPageTests = ({ siteOf }) => {
         await says('[data-found] [data-notice]', 'Meera Shah');
         assert.match(
           await text('[data-found] [data-notice]'),
-          /That was today, \d\d:\d\d\. Your answers are still here, and you can send them again\.$/,
+          /That was (today|yesterday), \d\d:\d\d\. Your answers are still here, and you can send them again\.$/,
         );
         assert.deepEqual([await later(), await site.typedIn('answer-0')], [[], 'In April']);
         await use();

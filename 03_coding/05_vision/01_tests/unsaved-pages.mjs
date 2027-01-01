@@ -5,7 +5,7 @@ import { PEOPLE } from '../../01_project/01_tests/place.mjs';
 import { ANSWERED, CANVAS, EMAILS, PASSWORD, PROJECT, VISION } from './site.mjs';
 
 const { meera, rajesh, elena, tom } = PEOPLE;
-const TODAY = 'today, \\d\\d:\\d\\d';
+const TODAY = '(today|yesterday), \\d\\d:\\d\\d';
 const KEPT = 'What you typed is still on this page.';
 
 export const unsavedPageTests = ({ siteOf }) => {

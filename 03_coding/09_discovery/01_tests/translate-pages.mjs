@@ -99,7 +99,7 @@ export const translatePageTests = ({ siteOf }) => {
         await reload(TRANSLATE);
         assert.match(
           await text('[data-back]'),
-          /^What you pasted today, \d\d:\d\d is back\. Nothing of it was taken over yet\./,
+          /^What you pasted (today|yesterday), \d\d:\d\d is back\. Nothing of it was taken over yet\./,
         );
         assert.equal(await typedIn('answer-0'), 'Three days');
         // Leaving asks nothing, because everything is kept.

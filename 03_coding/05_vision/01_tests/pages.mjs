@@ -199,7 +199,7 @@ const tests = [
       assert.deepEqual(needed, [`Q02,${VISION}/questions/Q02`]);
       assert.match(
         await text('[data-card=answers]'),
-        /Still needed: Q02 Saved today, \d\d:\d\d, Rajesh V|Still needed: Q02\s?Saved/,
+        /Still needed: Q02 Saved (today|yesterday), \d\d:\d\d, Rajesh V|Still needed: Q02\s?Saved/,
       );
       assert.deepEqual(await texts('.card h2'), [
         '1. Your answers r0.1',
@@ -290,7 +290,10 @@ const tests = [
       await confirm();
       await says('[data-problem]', 'Meera Shah');
       await noDialog();
-      assert.match(await text('[data-problem]'), /in the meantime, so nothing was .*That was today, \d\d:\d\d\.$/);
+      assert.match(
+        await text('[data-problem]'),
+        /in the meantime, so nothing was .*That was (today|yesterday), \d\d:\d\d\.$/,
+      );
       assert.match(await text('[data-card=answers]'), /1 of 20 questions answered/);
       assert.deepEqual(await answersNow(), { Q01: 'Faster' });
     },

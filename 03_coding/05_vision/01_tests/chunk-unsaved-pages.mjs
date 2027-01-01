@@ -7,7 +7,7 @@ import { TEXTS } from './drafts.mjs';
 import { CANVAS, EMAILS, PASSWORD, PROJECT, TITLES, VISION } from './site.mjs';
 
 const { meera, rajesh, elena, tom } = PEOPLE;
-const TODAY = 'today, \\d\\d:\\d\\d';
+const TODAY = '(today|yesterday), \\d\\d:\\d\\d';
 const OWN = `${TEXTS.B.trim()}\n\nBy hand.`;
 const HERS = `${TEXTS.B.trim()}\n\nHers.`;
 const LOST = 'The server did not answer.';

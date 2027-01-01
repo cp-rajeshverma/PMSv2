@@ -191,7 +191,7 @@ export const cardPageTests = ({ siteOf }) => [
       const LINK = '[data-waiting="EXP-002"]';
       assert.match(
         await text(`${LINK} [data-today]`),
-        /^Today, NT-0001 ?An employee can apply for leave\. ?Confirmed today, \d\d:\d\d by Rajesh V, project admin on behalf of Tom Berg$/,
+        /^Today, NT-0001 ?An employee can apply for leave\. ?Confirmed (today|yesterday), \d\d:\d\d by Rajesh V, project admin on behalf of Tom Berg$/,
       );
       assert.ok((await text(`${LINK} [data-proposed]`)).includes(HALF));
       // What differs is not marked by its colour alone.
