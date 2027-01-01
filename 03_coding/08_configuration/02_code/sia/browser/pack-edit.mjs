@@ -22,7 +22,7 @@ import {
   table,
   wrongReason,
 } from './draft-parts.mjs';
-import { failedPack, ruleCell } from './pack.mjs';
+import { apiOf, failedPack, ruleCell } from './pack.mjs';
 import {
   artifactsText,
   CONDITIONS,
@@ -42,61 +42,65 @@ import {
 } from './pack-values.mjs';
 import { packCrumbs } from './packs.mjs';
 import { isSame, revisionAfter } from './parts.mjs';
-import { PACKS, packAddress } from './places.mjs';
+import { packAddress, packsAddress } from './places.mjs';
 import { ARTIFACTS, STAGES, stageName } from './stage-names.mjs';
 
-const WAITING = { title: 'Change a pack', crumbs: packCrumbs('Change') };
 const SUGGESTION = 'suggestion'; // not "reason": the dialog above this page has a field with that name
 const LONGEST_TEXT = 500; // as in the contract. What is too long for a pack is named as a mistake
-const apiOf = (id) => `/packs/${id}`;
 
-export const packEditPage = (id) =>
-  loadPage({ ...WAITING, load: () => ask(apiOf(id)), page: (answer) => firstPage(answer), failed: failedPack });
+/** code: of the project to which the pack belongs, or undefined for one of the platform. */
+export const packEditPage = (id, code) =>
+  loadPage({
+    ...{ title: 'Change a pack', crumbs: packCrumbs(code, 'Change') },
+    load: () => ask(apiOf(id, code)),
+    page: (answer) => firstPage(answer, code),
+    failed: failedPack(code),
+  });
 
-const headOf = ({ id, content, draft }) => {
+const headOf = ({ id, content, draft }, code) => {
   const name = (content ?? draft.content).short_name;
   return {
-    ...{ title: `Change ${name}`, crumbs: packCrumbs({ href: packAddress(id), label: name }, 'Change') },
+    ...{ title: `Change ${name}`, crumbs: packCrumbs(code, { href: packAddress(id, code), label: name }, 'Change') },
     intro: content
-      ? 'Projects use the earlier text until you put this one into use.'
+      ? `${code ? 'The project uses' : 'Projects use'} the earlier text until you put this one into use.`
       : 'Nobody can choose this pack before you put it into use.',
   };
 };
 
 /** With what this person typed before, also when somebody else has saved meanwhile. */
-function firstPage(answer, problem) {
+function firstPage(answer, code, problem) {
   const { data, can } = answer;
   if (!can.change.ok)
     return {
-      ...headOf(data),
+      ...headOf(data, code),
       intro: undefined,
       content: noAccess(
-        'This area is for platform admins',
-        'A pack for all projects is changed by them.',
-        packAddress(data.id),
+        code ? 'You cannot change this pack now' : 'This area is for platform admins',
+        code ? can.change.why : 'A pack for all projects is changed by them.',
+        packAddress(data.id, code),
         'Back to the pack',
       ),
     };
-  const text = textOf(`pack/${data.id}`);
+  const text = textOf(`pack/${code ? `${code}/` : ''}${data.id}`);
   const kept = isKept(text.earlier?.value) ? text.earlier.value : undefined;
   const isConflict = kept !== undefined && isOutdated(kept, data);
   const isBack = kept && (isConflict || hasChanged(kept));
   if (kept && !isBack) text.drop();
   const backAt = !problem && !isConflict && isBack ? text.earlier.at : undefined;
-  return openedPage({ answer, text, problem, isConflict, backAt }, isBack ? kept : stateOf(data));
+  return openedPage({ answer, code, text, problem, isConflict, backAt }, isBack ? kept : stateOf(data));
 }
 
-/** page: { answer, text, problem, isConflict, backAt }. state: of stateOf. */
+/** page: { answer, code, text, problem, isConflict, backAt }. state: of stateOf. */
 function openedPage(page, state) {
-  const { answer, problem, isConflict, backAt } = page;
+  const { answer, code, problem, isConflict, backAt } = page;
   const { data } = answer;
   return {
-    ...headOf(data),
+    ...headOf(data, code),
     content: html`${alertOf(problem)}${isConflict && conflictNotice(data)}${
       backAt &&
       html`<div class="note info" data-back><div><b>What you changed ${timeOf(backAt)} is back.</b> It is not saved yet.</div><button type="button" data-undo>Discard</button></div>`
     }${!isConflict && !state.goesOn && isNewer(data) && newerNotice(data)}${confirmationNotice(data)}${mistakesCard(data.draft?.mistakes)}
-      ${aboutCard(state.content, data.choices)}${rulesCard(state.content)}
+      ${aboutCard(state.content, data.choices, code)}${rulesCard(state.content)}
       <div data-saving><div role="alert" data-notice></div><div data-pair>${savePair(page, state)}</div></div>`,
     after(view, showPage) {
       page.text.open({ isUnsaved: hasChanged(state) });
@@ -121,10 +125,16 @@ const plainField = (name, label, value, longest, hint) =>
 const linesField = (name, label, value, hint) =>
   field({ name, label, value, hint, type: 'lines', longest: LONGEST_TEXT, autocomplete: 'off' });
 const ANY = 'for_any_project';
-const aboutCard = (content, choices) => html`<section class="card" data-card="about"><h2>About the pack</h2>
+const aboutCard = (content, choices, code) => html`<section class="card" data-card="about"><h2>About the pack</h2>
   <div class="two">${plainField('short_name', 'Short name', content.short_name, 20, 'Prompts and runs name the pack with it.')}${plainField('name', 'Name', content.name, 80)}</div>
   ${linesField('standard', 'Standard', content.standard, 'What it is about, with edition or year. At most 300 characters, as in the next two.')}${linesField('scope', 'For whom', content.scope)}
-  <label class="pick"><input type="checkbox" name="${ANY}"${content[ANY] && html` checked`}><span>For any project. Then it is never suggested.</span></label>
+  ${!code && suggestedFields(content, choices)}
+  ${linesField(SUGGESTION, code ? 'Reason' : 'Reason of a suggestion', content.reason, 'Project setup shows it beside the pack.')}</section>`;
+/** Not for a pack of one project: it is never suggested (RULE-CFG-51). */
+const suggestedFields = (
+  content,
+  choices,
+) => html`<label class="pick"><input type="checkbox" name="${ANY}"${content[ANY] && html` checked`}><span>For any project. Then it is never suggested.</span></label>
   <div data-conditions${content[ANY] && html` hidden`}>${Object.entries(CONDITIONS).map(
     ([name, label]) =>
       html`${ticks({
@@ -135,8 +145,7 @@ const aboutCard = (content, choices) => html`<section class="card" data-card="ab
           ...content[name].filter((id) => !choices[name].some((one) => one.id === id)).map((id) => ({ id, name: id })),
         ],
       })}${hintPlace(name)}`,
-  )}</div>
-  ${linesField(SUGGESTION, 'Reason of a suggestion', content.reason, 'Project setup shows it beside the pack.')}</section>`;
+  )}</div>`;
 
 const rulesCard = ({ rules }) => html`<section class="card" data-card="rules">
   <div class="row above"><h2>Rules</h2><span class="tag num">${rules.length}</span><button type="button" data-add-rule>Add a rule</button></div>
@@ -229,7 +238,7 @@ function workOf(view, showPage, page, state) {
     else page.text.drop();
   };
   return {
-    ...{ view, page, showPage, keep, data: page.answer.data },
+    ...{ view, page, showPage, keep, data: page.answer.data, api: apiOf(page.answer.data.id, page.code) },
     isShown: () => mark.isConnected,
     now: state, // with what is typed, see startFields
     /** The same page with another state. focus: a selector. */
@@ -245,10 +254,11 @@ function workOf(view, showPage, page, state) {
 function startFields(work) {
   const { view, page, keep } = work;
   const card = view.querySelector('[data-card=about]');
+  const isOwn = Boolean(page.code);
   const typedIn = (name) => card.querySelector(`[name="${name}"]`).value;
   const read = () => {
-    const isForAny = card.querySelector(`[name="${ANY}"]`).checked;
-    card.querySelector('[data-conditions]').hidden = isForAny;
+    const isForAny = isOwn || card.querySelector(`[name="${ANY}"]`).checked;
+    if (!isOwn) card.querySelector('[data-conditions]').hidden = isForAny;
     // In the order that is saved already, so a tick that comes back is no change.
     const chosen = (name) => {
       const all = [...card.querySelectorAll(`[name="${name}"]:checked`)].map(({ value }) => value);
@@ -293,7 +303,7 @@ function startEditing(work) {
   );
   on('[data-undo]', () => {
     page.text.drop();
-    showPage(firstPage(page.answer));
+    showPage(firstPage(page.answer, page.code));
   });
   on('[data-differs]', async () => {
     const { base, content } = work.now;
@@ -306,7 +316,7 @@ function startEditing(work) {
   on('[data-both]', async () => {
     try {
       const { begun_from: began } = data.draft;
-      const first = began === null ? undefined : (await ask(`${apiOf(data.id)}?revision=${began}`)).data.content;
+      const first = began === null ? undefined : (await ask(`${work.api}?revision=${began}`)).data.content;
       const list = differences({ mine: work.now.content, now: data.content }, data.choices);
       if (!(await askNewer(list, data)) || !work.isShown()) return;
       work.again(goOn(first, work.now.content, data), '[data-save]');
@@ -336,27 +346,29 @@ function startPair(work) {
           isNew ? 'The pack was never in use, so it goes too.' : `${name} ${data.revision} stays as it is.`
         }</p>`,
       },
-      () => ask(`${apiOf(data.id)}/draft?version=${data.draft.version}`, undefined, 'DELETE'),
+      () => ask(`${work.api}/draft?version=${data.draft.version}`, undefined, 'DELETE'),
     );
     if (!done || !work.isShown()) return;
     if (done.problem) return readAgain(work, done.problem);
     work.page.text.drop();
     say('The draft is discarded.');
-    location.hash = done.answer.data.item_is_gone ? PACKS : packAddress(data.id);
+    const { code } = work.page;
+    location.hash = done.answer.data.item_is_gone ? packsAddress(code) : packAddress(data.id, code);
   });
 }
 
-async function readAgain({ data, showPage, isShown }, problem) {
+async function readAgain({ api, page, showPage, isShown }, problem) {
   try {
-    const answer = await ask(apiOf(data.id));
-    if (isShown()) showPage(firstPage(answer, problem));
+    const answer = await ask(api);
+    if (isShown()) showPage(firstPage(answer, page.code, problem));
   } catch ({ message }) {
     say(message);
   }
 }
 
 async function saveDraft(work) {
-  const { view, page, data, showPage, isShown } = work;
+  const { view, page, api, showPage, isShown } = work;
+  const { code } = page;
   const place = view.querySelector('[data-saving]');
   if (place.getAttribute('aria-busy')) return;
   const notice = place.querySelector('[data-notice]');
@@ -365,26 +377,26 @@ async function saveDraft(work) {
   const sent = work.now;
   const { seen, begun_from, content } = sent;
   try {
-    const answer = await ask(`${apiOf(data.id)}/draft`, { seen, begun_from, content }, 'PUT');
+    const answer = await ask(`${api}/draft`, { seen, begun_from, content }, 'PUT');
     say('Draft saved. Nobody uses it yet.');
     if (!isShown()) return;
     if (isSame(work.now.content, content)) {
       page.text.drop();
-      showPage(firstPage(answer));
+      showPage(firstPage(answer, code));
       return focusOn(view, '[data-card=mistakes] h2', '[data-use]:not(:disabled)', '[data-save]');
     }
     // Typed while it was sent: it stays, on top of what is saved now.
     const typed = continued({ base: content, content: work.now.content }, answer.data);
     page.text.keep(`Pack ${typed.content.short_name}`, typed);
-    showPage(openedPage({ answer, text: page.text }, typed));
+    showPage(openedPage({ answer, code, text: page.text }, typed));
   } catch (error) {
     if (!isShown()) return;
     place.removeAttribute('aria-busy');
     if (error.status === 409) {
-      const now = await ask(apiOf(data.id)).catch(() => undefined);
+      const now = await ask(api).catch(() => undefined);
       if (now && isShown()) {
         page.text.keep(`Pack ${content.short_name}`, work.now); // also when nothing was typed since the last save
-        return showPage(firstPage(now));
+        return showPage(firstPage(now, code));
       }
     }
     const more = Object.values(error.fields ?? {}).join(' ');
@@ -395,7 +407,8 @@ async function saveDraft(work) {
 
 /** RULE-CFG-45: it counts at once in every project that has the pack. */
 async function putIntoUse(work) {
-  const { data, isShown, page } = work;
+  const { data, api, isShown, page } = work;
+  const { code } = page;
   const name = data.draft.content.short_name;
   const next = revisionAfter(data.revision);
   const send = onceSender();
@@ -406,19 +419,19 @@ async function putIntoUse(work) {
       confirm: 'Put into use',
       content: html`<p class="above">${
         data.revision === null
-          ? 'Every project can choose it then.'
-          : `It counts at once in every project that has this pack: ${projects}. Saved drafts keep what they were built with, and active runs say that the configuration changed.`
+          ? `${code ? 'This project' : 'Every project'} can choose it then${code ? ', in Project setup' : ''}.`
+          : `It counts at once in ${code ? 'this project, when it has chosen the pack' : `every project that has this pack: ${projects}`}. Saved drafts keep what they were built with, and active runs say that the configuration changed.`
       }</p>${
         data.draft.ends_confirmation &&
         html`<p class="above"><b>The confirmation ends.</b> The pack is a starter again.</p>`
       }${reasonField}`,
       check: wrongReason,
     },
-    ({ reason }) => send(`${apiOf(data.id)}/use`, { version: data.draft.version, reason }),
+    ({ reason }) => send(`${api}/use`, { version: data.draft.version, reason }),
   );
   if (!done || !isShown()) return;
   if (done.problem) return readAgain(work, done.problem);
   page.text.drop();
   say(`${name} ${done.answer.data.revision} is in use.`);
-  location.hash = packAddress(data.id);
+  location.hash = packAddress(data.id, code);
 }

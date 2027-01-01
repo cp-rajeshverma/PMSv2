@@ -36,8 +36,18 @@ export const shownPack = ({
 /** Whether an expert would have to look again. */
 export const hasOtherText = (one, other) => CONFIRMED_TEXT.some((field) => hashOf(one[field]) !== hashOf(other[field]));
 
-/** given: PackContent of the contract. before: what the library has now, or undefined. Nobody can keep a confirmation by hand. */
-export function packFrom({ for_any_project: isForAny, rules, ...given }, before) {
+/** A pack of one project is never suggested, so nothing points to it (RULE-CFG-51, RULE-CFG-03). */
+const neverSuggested = (given) => ({
+  ...{ ...given, for_any_project: true },
+  ...Object.fromEntries(CONDITIONS.map((field) => [field, []])),
+});
+
+/**
+ * sent: PackContent of the contract. before: what the library has now, or undefined. Nobody can keep a confirmation by hand.
+ * isOwn: it belongs to one project.
+ */
+export function packFrom(sent, before, isOwn = false) {
+  const { for_any_project: isForAny, rules, ...given } = isOwn ? neverSuggested(sent) : sent;
   const texts = ['short_name', 'name', 'standard', 'scope', 'reason'].map((field) => [
     field,
     line(given[field], before?.[field]),

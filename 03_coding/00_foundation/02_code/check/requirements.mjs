@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 
 /** Capabilities that are built completely. A capability is added by its last story. Of the others many ids still wait. */
-const COMPLETE = ['01_project', '02_run', '05_vision', '06_usage'];
+const COMPLETE = ['01_project', '02_run', '05_vision', '06_usage', '08_configuration'];
 
 const BRD = /^01_mockup\/(\d\d_[^/]+)\/02_brd\/BRD\.md$/;
 /** What npm run check starts. Other files with tests count only when one of these uses them. */

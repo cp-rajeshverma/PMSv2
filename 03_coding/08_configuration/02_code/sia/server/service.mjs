@@ -3,12 +3,13 @@ import { timeText } from '../../../../00_foundation/02_code/packages/database.mj
 import { problemOf } from '../../../../00_foundation/02_code/packages/text.mjs';
 import { mistakesIn } from './check.mjs';
 import { changesBetween, changesOfRules, mistakeOfVersion, mistakesAgainst } from './compare.mjs';
-import { drafting } from './drafts.mjs';
+import { drafting, notThere } from './drafts.mjs';
 import { planOf } from './import-plan.mjs';
 import { KINDS, keyOf, libraryFrom, markOf, revisionText, stateOf, titleOf } from './items.mjs';
 import deliveredLibrary from './library.json' with { type: 'json' };
 import { libraryFeatures } from './library-features.mjs';
-import { PACK_ACTIONS, packs as packsOnPages } from './packs.mjs';
+import { PAGE_ACTIONS, packs as packsOnPages } from './packs.mjs';
+import { anyItem, changeOrganization, codesOfProjects } from './pages-store.mjs';
 import * as store from './store.mjs';
 import { templates as templatesOnPages } from './templates.mjs';
 
@@ -45,8 +46,8 @@ const LONGEST_REASON = 1000;
 
 /**
  * access: the service of 04_user-access. log: only loadFirst writes to it, so a command needs none.
- * library: the content of library.json. A test gives its own. projects: { findProject, projectWithId, projectsWithPacks } of
- * 01_project. stages(): what the stages give for their prompts, see 05_vision. Both are asked only after the start.
+ * library: the content of library.json. A test gives its own. projects: { findProject, projectWithId, projectsWithPacks,
+ * overviewOf } of 01_project. stages(): what the stages give for their prompts, see 05_vision. Both are asked only after the start.
  */
 export function libraryService({
   database,
@@ -55,10 +56,13 @@ export function libraryService({
   access,
   log,
   library = deliveredLibrary,
-  projects = { findProject: () => undefined, projectWithId: () => undefined, projectsWithPacks: () => [] },
+  projects = {
+    ...{ findProject: () => undefined, projectWithId: () => undefined },
+    ...{ projectsWithPacks: () => [], overviewOf: () => [] },
+  },
   stages = () => [],
 }) {
-  activity.declare([...ACTIONS, ...PACK_ACTIONS]);
+  activity.declare([...ACTIONS, ...PAGE_ACTIONS]);
   access.declareFeatures(libraryFeatures(access.rolesInProject));
 
   /** What is loaded, as stateOf gives it for a file, with id and revision of each item. Undefined: nothing yet. */
@@ -70,9 +74,10 @@ export function libraryService({
   };
 
   /** One item for a stage, in its current revision, or null. Without it the stage says that it is not loaded yet. */
-  const itemFor = (kind, id) => {
-    const row = store.currentItem(database, kind, id);
-    return row ? { id, revision: revisionText(row.revision), ...JSON.parse(row.content) } : null;
+  const itemFor = (kind, id, project = null) => {
+    const row = store.currentItem(database, kind, id, project);
+    if (!row) return null;
+    return { id, revision: revisionText(row.revision), own: row.project_id !== null, ...JSON.parse(row.content) };
   };
 
   /**
@@ -86,6 +91,9 @@ export function libraryService({
     const earlier = loadedState();
     const delivered = stateOf(library);
     const versions = { loaded: earlier?.version ?? null, delivered: delivered.version };
+    const ofProjects = codesOfProjects(database, 'pack');
+    const wanted = library.packs.map(({ id }) => id).filter((id) => ofProjects.includes(id));
+    refuse(wanted.map((id) => `Pack ${id}: a project has a pack of its own with this id. Take another one`));
     const unused = new Map(store.unusedItems(database).map((item) => [keyOf(item), item]));
     const plan = planOf({ earlier, delivered, unused, keep, take });
     const { result, shown, toDecide, needless, stays, moved } = plan;
@@ -118,8 +126,19 @@ export function libraryService({
     });
 
   // The checks of a page compare with everything that is loaded, as those of an import do.
-  const parts = drafting({ database, now, access, itemOf: readItem });
-  const ofPages = { database, now, activity, access, parts };
+  const isArchived = (id) => projects.overviewOf([id])[0]?.archived ?? false;
+  /** Everything that people do on pages, for the platform, or for what belongs to one project: { id, org_id, code }. */
+  const onPages = (project) => {
+    const parts = drafting({ database, now, activity, access, itemOf: readItem, project, isArchived });
+    const ofPages = { database, now, access, parts };
+    return {
+      // listPacks, addPack, readPack, savePackDraft, discardPackDraft, usePack, confirmPack, setPackOffered, attachPdf, readPdf
+      ...packsOnPages({ ...ofPages, current: service.current, projectsWithPacks: () => projects.projectsWithPacks() }),
+      // listTemplates, readTemplate, beginOwnTemplate, endOwnTemplate, saveTemplateDraft, discardTemplateDraft, useTemplate,
+      // tryTemplate, checkTrial, draftOf, mayTry
+      ...templatesOnPages({ ...ofPages, projects, stages }),
+    };
+  };
 
   const service = {
     /**
@@ -172,16 +191,18 @@ export function libraryService({
     /**
      * For other modules: { domains, regions, data_types, packs, not_covered }, each item in its current revision
      * (RULE-CFG-15), in the order of the files. Also those that are no longer offered. A condition that is not there is
-     * an empty list. The rules of a pack are not in it, and neither are questions and templates.
+     * an empty list. The rules of a pack are not in it, and neither are questions and templates. project: an id, for the packs
+     * that belong only to it, with own: true. They come last (RULE-CFG-51). Without it only what the platform has.
      */
-    current() {
-      const kinds = Map.groupBy(store.currentItems(database, FOR_PROJECTS).map(readItem), ({ kind }) => kind);
+    current(project = null) {
+      const kinds = Map.groupBy(store.currentItems(database, FOR_PROJECTS, project).map(readItem), ({ kind }) => kind);
       const list = (kind, partsOf = ({ name }) => ({ name })) =>
         (kinds.get(kind) ?? []).map((item) => ({
           id: item.code,
           offered: item.offered,
           revision: revisionText(item.revision),
           mark: markOf(item),
+          ...(kind === 'pack' ? { own: item.project !== null } : {}),
           ...partsOf(item.content, item.code),
         }));
       const inDomain = Map.groupBy(kinds.get('sub_domain') ?? [], ({ content }) => content.domain);
@@ -203,18 +224,25 @@ export function libraryService({
 
     /**
      * For a stage: its questions, and its template, as in library.schema.json with "revision". Null when nothing with this
-     * id is loaded: an installation that runs already gets them with an import (AD-14).
+     * id is loaded: an installation that runs already gets them with an import (AD-14). project: an id. When it has its own
+     * template in use, that one, with own: true (RULE-CFG-52).
      */
-    questionSet: (id) => itemFor('question_set', id),
-    template: (id) => itemFor('template', id),
+    questionSet: (id, project) => itemFor('question_set', id, project),
+    template: (id, project) => itemFor('template', id, project),
+    /** Whether a template ever had this revision: the one of the platform, or the own one of a project, also when it ended. */
+    hadTemplate(id, project, { own, revision }) {
+      const row = anyItem(database, 'template', id, own ? project : null);
+      return row !== undefined && revision <= row.revision;
+    },
 
     /**
      * What the packs of a project say about one artifact, for a prompt (GEN-09): [{ short_name, revision, rules: [{ id,
-     * title, text }] }], in the order of the library, only packs with such a rule. packs: their ids.
+     * title, text }] }], in the order of the library, only packs with such a rule. packs: their ids. project: its id, because
+     * another project can have another pack with the same id.
      */
-    rulesFor: (packs, { stage, artifact }) =>
+    rulesFor: (project, packs, { stage, artifact }) =>
       store
-        .currentItems(database, ['pack'])
+        .currentItems(database, ['pack'], project)
         .filter(({ code }) => packs.includes(code))
         .map(readItem)
         .map(({ revision, content }) => ({
@@ -224,6 +252,11 @@ export function libraryService({
             .map(({ id, title, text }) => ({ id, title, text })),
         }))
         .filter(({ rules }) => rules.length > 0),
+
+    /** For 01_project, inside the change that gives a project another customer: everything that belongs to it (RULE-CFG-54). */
+    changeCustomer(transaction, { project: { id, org_id: org } }) {
+      changeOrganization(transaction, { project: id, org });
+    },
 
     /** Every night: rows in use that point to nothing (S04-2). Gives [{ table, column, rows }]. */
     lostRows() {
@@ -242,12 +275,20 @@ export function libraryService({
       ];
     },
   };
+  const { draftOf, mayTry, beginOwnTemplate: _begin, endOwnTemplate: _end, ...ofPlatform } = onPages();
+  /** code: of a project that is there, because the check of the request has found it. */
+  const ofProject = (code) => {
+    const project = projects.findProject(code);
+    if (!project) throw notThere();
+    return onPages({ id: project.id, org_id: project.org_id, code });
+  };
   return {
     ...service,
-    // listPacks, addPack, readPack, savePackDraft, discardPackDraft, usePack, confirmPack, setPackOffered, attachPdf, readPdf
-    ...packsOnPages({ ...ofPages, current: service.current, projectsWithPacks: () => projects.projectsWithPacks() }),
-    // listTemplates, readTemplate, saveTemplateDraft, discardTemplateDraft, useTemplate, tryTemplate, checkTrial. For a stage: draftOf, mayTry
-    ...templatesOnPages({ ...ofPages, projects, stages }),
+    ...ofPlatform,
+    ofProject,
+    /** For a stage. given: { code, version, own: whether it is a draft of the own template of this project }. */
+    draftOf: (person, id, { own, ...given }) => (own ? ofProject(given.code).draftOf : draftOf)(person, id, given),
+    mayTry: (person, code, { own }) => (own ? ofProject(code).mayTry : mayTry)(person, code),
   };
 }
 
@@ -257,6 +298,7 @@ const readContent = ({ code, content }) => ({ code, content: JSON.parse(content)
 const readItem = ({
   id,
   kind,
+  project_id,
   revision,
   sort_order,
   is_offered,
@@ -265,7 +307,7 @@ const readItem = ({
   file_is_offered,
   ...row
 }) => ({
-  ...{ id, kind, revision, order: sort_order, offered: is_offered === 1, hash: content_hash },
+  ...{ id, kind, project: project_id, revision, order: sort_order, offered: is_offered === 1, hash: content_hash },
   ...{ fileHash: file_hash, fileOffered: file_is_offered === null ? null : file_is_offered === 1 },
   ...readContent(row),
 });

@@ -28,6 +28,15 @@ export function changesSince(earlier, now, template) {
   ].filter(Boolean);
 }
 
+/** Whose template it is: the two words of the contract. One that an earlier version of a page kept says nothing. */
+export const ownerOf = ({ own }) => (own ? 'project' : 'platform');
+/**
+ * RULE-CFG-52 of 08_configuration: a project began or ended its own template since the prompt was made. The revisions of the two
+ * say nothing about each other. Another revision of the same one is no warning.
+ */
+export const changedTemplate = ({ template_of: of = 'platform' }, template) =>
+  of === ownerOf(template) ? [] : ['The template'];
+
 /** The words for one chunk. used: what of the changes it uses, { questions: ids, sections: of answers given later, volumes }. */
 const partsOf = ({ questions, sections, volumes }) =>
   [

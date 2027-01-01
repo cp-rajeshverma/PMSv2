@@ -32,6 +32,16 @@
         "offered": true
       },
       {
+        "id": "house-rules",
+        "name": "Hosting rules of SOFTSMITH",
+        "group": "only_project",
+        "reason": "Agreed with the customer",
+        "check_region": false,
+        "chosen": false,
+        "confirmed": null,
+        "offered": true
+      },
+      {
         "id": "safe",
         "name": "SAFe (agile delivery)",
         "group": "chosen_earlier",

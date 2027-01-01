@@ -41,6 +41,7 @@
         "volumes": "640d2434237cea2e354fe9aeec679d4c0bee67832400f31fc744a624a83c8402"
       },
       "template": "r0.1",
+      "template_of": "platform",
       "configuration": {
         "profile": "1900eab6c028483d7126599ee6f50de0d27907b5c65fa90524580b4b0f9852b0",
         "packs": "dbd1afe9efa12c30ecd93a3f62cf9d19afff6ca0efce19893027f6ef4ce91a12"

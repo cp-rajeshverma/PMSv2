@@ -3,11 +3,12 @@ const own = (code, name, roles, locked = false) => ({ code, name, module: '08_co
 const LOCKED = true;
 const ADMINS = ['project_admin', 'platform_admin'];
 export const UPDATE_FEATURE = 'library.update';
+export const OWN_FEATURE = 'library.update_project';
 
 /** everybody: the codes of all roles that somebody can have in a project. Templates hold the prompts, so not everybody reads them. */
 export const libraryFeatures = (everybody) => [
   own('library.read', 'Read compliance packs and save their files', [...everybody, 'platform_admin']),
   own('template.read', 'Read the templates and prompts of the stages', ADMINS),
   own(UPDATE_FEATURE, 'Change the packs and templates of the platform', ['platform_admin'], LOCKED),
-  own('library.update_project', 'Change the packs and templates of a project', ADMINS),
+  own(OWN_FEATURE, 'Change the packs and templates of a project', ADMINS),
 ];

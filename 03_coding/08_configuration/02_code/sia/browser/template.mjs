@@ -1,5 +1,6 @@
 // One template: its chunks, prompts and questions, and the draft of all of them together (CFG-01). Each dialog saves the whole
-// draft at once, because its parts have to fit together. Trying it is in trial.mjs.
+// draft at once, because its parts have to fit together. Trying it is in trial.mjs. With a project it is the template that this
+// project uses, and its own one can begin and end here (CFG-02).
 import { ask } from '../../../../00_foundation/02_code/packages/browser/api.mjs';
 import { openDialog } from '../../../../00_foundation/02_code/packages/browser/dialog.mjs';
 import { field } from '../../../../00_foundation/02_code/packages/browser/form.mjs';
@@ -9,6 +10,7 @@ import { say } from '../../../../00_foundation/02_code/packages/browser/message.
 import { badge } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
 import { textOf } from '../../../../00_foundation/02_code/packages/browser/unsaved.mjs';
+import { projectOfNow } from '../../../../02_run/02_code/sia/browser/pages.mjs';
 import {
   alertOf,
   askInDialog,
@@ -26,56 +28,88 @@ import {
   wrongReason,
 } from './draft-parts.mjs';
 import { revisionAfter } from './parts.mjs';
-import { TEMPLATES } from './places.mjs';
+import { apiAt, templateAddress, templatesAddress } from './places.mjs';
 import { differences, merged, partOf, shortText, withPart } from './template-values.mjs';
 import { onlyAdmins, templateCrumbs } from './templates.mjs';
 import { startTrial, trialCard } from './trial.mjs';
 
-const WAITING = { title: 'Template', crumbs: templateCrumbs('Template') };
-const apiOf = (id) => `/templates/${id}`;
+const waiting = (code) => ({ title: 'Template', crumbs: templateCrumbs(code, 'Template') });
 /** What the page shows and changes: the draft, or the text in use. */
 const textIn = ({ content, draft }) => draft?.content ?? content;
 
-export const templatePage = (id) =>
+/** code: of a project, or undefined for the template of the platform. */
+export const templatePage = (id, code) =>
   loadPage({
-    ...WAITING,
-    load: () => ask(apiOf(id)),
-    page: (answer) => shownPage({ answer }),
+    ...waiting(code),
+    load: () => ask(`${apiAt(code)}/templates/${id}`),
+    page: (answer) => shownPage({ answer, code }),
     failed({ status, message }) {
-      if (status === 403) return { ...WAITING, content: onlyAdmins(message) };
+      if (status === 403) return { ...waiting(code), content: onlyAdmins(message) };
       if (status !== 404) return undefined;
       const title = 'This template does not exist';
-      return { ...WAITING, title, content: noAccess(title, 'The address may be old.', TEMPLATES, 'Open the list') };
+      const content = noAccess(title, 'The address may be old.', templatesAddress(code), 'Open the list');
+      return { ...waiting(code), title, content };
     },
   });
 
-/** page: { answer, problem, isEarlier: whether it shows a revision that is not in use any more }. */
+/** page: { answer, code, problem, isEarlier: whether it shows a revision that is not in use any more }. */
 function shownPage(page) {
+  const { code } = page;
   const { data, can } = page.answer;
   const { draft } = data;
-  const may = can.change.ok;
-  const text = may ? textOf(itemOf(data)) : undefined;
+  // Without an own one a project reads that of the platform.
+  const may = can.change.ok && (!code || data.is_own);
+  const text = may ? textOf(itemOf(data, code)) : undefined;
   const kept = keptIn(text, data);
   return {
     title: `Template: ${data.name}`,
-    crumbs: templateCrumbs(data.name),
-    intro: html`<span class="tag mono">${data.revision}</span>${draft && html` ${badge('draft', 'Change waiting')}`}`,
+    crumbs: templateCrumbs(code, data.name),
+    intro: html`<span class="tag mono">${data.revision ?? 'No revision in use'}</span>${draft && html` ${badge('draft', 'Change waiting')}`}${
+      code && data.is_own && html` <span class="tag">Only this project</span>`
+    }`,
     content: html`${alertOf(page.problem)}${page.isEarlier && earlierNotice(data.revision, 'Show the one in use')}${
+      !page.isEarlier && (code ? ownNotice(page.answer) : platformNotice(data, may))
+    }${
       kept &&
       html`<div class="note info" data-back><div><b>What you changed in ${partOf(textIn(data), kept.value.key).label} ${timeOf(kept.at)} is back.</b> It is not saved yet.</div><button type="button" data-go-on>Go on</button><button type="button" data-undo>Discard</button></div>`
     }${
-      draft && draft.begun_from !== data.revision
+      draft && data.revision !== null && draft.begun_from !== data.revision
         ? newerNotice(data)
         : draft &&
-          html`<div class="note warn" data-waiting><div><b>A change is waiting.</b> ${draft.saved.by} saved it ${timeOf(draft.saved.at)}. This page shows the draft. Prompts are made with ${data.revision} until it is put into use.</div></div>`
+          html`<div class="note warn" data-waiting><div><b>A change is waiting.</b> ${draft.saved.by} saved it ${timeOf(draft.saved.at)}. This page shows the draft. Prompts are made with ${
+            data.revision ?? `${data.platform_revision} of the platform`
+          } until it is put into use.</div></div>`
     }${mistakesCard(draft?.mistakes)}${chunksCard(data, may)}${promptsCard(may)}${questionsCard(data, may)}${
-      may && trialCard(data)
+      may && trialCard(data, code)
     }${earlierCard(data)}${may && html`<div data-pair>${savePair(page.answer)}</div>`}`,
     after: (view, showPage) => startTemplate(view, showPage, { ...page, text, kept }),
   };
 }
 
 /* ---- What stands there ---- */
+/** RULE-CFG-52, RULE-CFG-53: whose template this is, and whether that of the platform is another one by now. */
+function ownNotice({ data, can }) {
+  const { is_own: isOwn, begun_from: from, platform_revision: now, revision } = data;
+  if (!isOwn)
+    return html`<div class="note info" data-whose><div><b>This project uses the template of the platform.</b> ${
+      can.change.ok ? 'Its texts can be changed only for this project.' : can.change.why
+    }</div>${can.change.ok && html`<button type="button" data-own>Make an own one</button>`}</div>`;
+  const later =
+    from === now
+      ? 'The platform still has this one.'
+      : `The platform has ${now} now. Nothing of it comes here by itself.`;
+  return html`<div class="note ${from === now ? 'info' : 'warn'}" data-whose><div><b>This project has its own template.</b> It began with ${from} of the platform. ${later}</div>${
+    can.change.ok && revision !== null && html`<button type="button" data-end>Use that of the platform again</button>`
+  }</div>`;
+}
+const platformNotice = ({ id }, may) => {
+  const code = projectOfNow();
+  return (
+    !may &&
+    code &&
+    html`<div class="note info" data-whose><div><b>This is the template of the platform.</b> A project can have its own, which changes nothing for others.</div><a class="btn" href="${templateAddress(id, code)}">Open that of ${code}</a></div>`
+  );
+};
 const words = (may) => (may ? 'Change' : 'Read');
 const chunksCard = (data, may) => html`<section class="card" data-card="chunks"><h2>Chunks</h2>
   <p class="muted above">Headings and tables stay as they are, because SIA reads them. Everything else can be changed.</p>${table(
@@ -161,7 +195,7 @@ const giveRoom = (place, key) => {
 };
 
 /** What this person typed in a dialog and did not save, after a reload or a crash. Undefined when its text is gone. */
-const itemOf = ({ id }) => `template/${id}`;
+const itemOf = ({ id }, code) => `template/${code ? `${code}/` : ''}${id}`;
 function keptIn(text, data) {
   const kept = text?.earlier;
   const isKnown =
@@ -192,7 +226,7 @@ async function readPart(data, key) {
  * reload, or undefined. A colleague can have changed the same text since then, so it is shown at once. Gives the answer, or
  * undefined when it was closed. After a conflict the dialog stays, and the next save goes on from what is saved then (AD-9).
  */
-async function changePart(first, key, text, typed) {
+async function changePart(first, key, { text, api }, typed) {
   let answer = first;
   let read = first; // what was read last, also when nothing was saved
   const { label, value } = partOf(textIn(first.data), key);
@@ -241,12 +275,12 @@ async function changePart(first, key, text, typed) {
         content: withPart(textIn(data), key, own),
       };
       try {
-        answer = await ask(`${apiOf(data.id)}/draft`, body, 'PUT');
+        answer = await ask(`${api}/draft`, body, 'PUT');
         isSaved = true;
       } catch (error) {
         const said = Object.values(error.fields ?? {}).join(' ');
         if (error.status !== 409) throw new Error(`${error.message} ${said} Your text is still here.`);
-        read = await ask(apiOf(data.id));
+        read = await ask(api);
         const now = partOf(textIn(read.data), key);
         if (!now)
           throw new Error('This text does not exist any more. Copy yours to another place if you still need it.');
@@ -264,19 +298,20 @@ async function changePart(first, key, text, typed) {
 
 /* ---- What can be done ---- */
 function startTemplate(view, showPage, page) {
-  const { answer, text, kept } = page;
+  const { answer, code, text, kept } = page;
   const { data } = answer;
-  const { id, draft } = data;
+  const { draft } = data;
+  const api = `${apiAt(code)}/templates/${data.id}`;
   const mark = view.firstElementChild; // of this page: the next one replaces it
   const isShown = () => mark.isConnected;
   const showNext = (next, ...focus) => {
     const isOpen = view.querySelector('[data-card=questions] details').open;
-    showPage(shownPage(next));
+    showPage(shownPage({ ...next, code }));
     view.querySelector('[data-card=questions] details').open = isOpen; // otherwise the place of the keyboard is hidden
     focusOn(view, ...focus);
   };
   const readAgain = async (problem) => {
-    const now = await ask(apiOf(id));
+    const now = await ask(api);
     if (isShown()) showNext({ answer: now, problem }, 'h1');
   };
   const on = (selector, work) => {
@@ -284,7 +319,7 @@ function startTemplate(view, showPage, page) {
     if (one) one.onclick = () => work().catch(({ message }) => say(message));
   };
   const change = async (key, typed) => {
-    const done = await changePart(answer, key, text, typed);
+    const done = await changePart(answer, key, { text, api }, typed);
     if (!isShown()) return;
     if (!done) return typed && showNext({ answer }, `[data-part="${key}"]`); // what came back is not wanted any more
     if (done.isSaved) say('Draft saved. Nobody uses it yet.');
@@ -301,7 +336,7 @@ function startTemplate(view, showPage, page) {
   for (const one of view.querySelectorAll('[data-revision]'))
     one.onclick = async () => {
       try {
-        const earlier = await ask(`${apiOf(id)}?revision=${one.dataset.revision}`);
+        const earlier = await ask(`${api}?revision=${one.dataset.revision}`);
         const isEarlier = earlier.data.revision !== data.revisions[0].revision;
         if (isShown()) showNext({ answer: earlier, isEarlier }, 'h1');
       } catch ({ message }) {
@@ -309,16 +344,40 @@ function startTemplate(view, showPage, page) {
       }
     };
   on('[data-current]', () => readAgain());
+  const beginOwn = onceSender();
+  on('[data-own]', async () => {
+    const begun = await beginOwn(`${api}/own`);
+    if (!isShown()) return;
+    say('The project has its own template now, as a draft. Its texts are still the same.');
+    showNext({ answer: begun }, '[data-part]', 'h1');
+  });
   if (!text) return;
 
+  on('[data-end]', async () => {
+    const done = await askInDialog(
+      {
+        ...{ title: 'Use the template of the platform again?', confirm: 'Use that of the platform', isDanger: true },
+        content: html`<p>The next prompt is made with ${data.platform_revision} of the platform. The revisions of the own one stay, and saved texts stay as they are. ${
+          draft && html`<b>The change that waits is discarded.</b>`
+        }</p>`,
+      },
+      () => ask(`${api}/own?version=${data.version}`, undefined, 'DELETE'),
+    );
+    if (!done || !isShown()) return;
+    if (done.problem) return readAgain(done.problem);
+    text.drop();
+    say('This project uses the template of the platform again.');
+    showNext({ answer: done.answer }, '[data-own]', 'h1');
+  });
+
   on('[data-both]', async () => {
-    const first = (await ask(`${apiOf(id)}?revision=${draft.begun_from}`)).data.content;
+    const first = (await ask(`${api}?revision=${draft.begun_from}`)).data.content;
     const content = merged({ base: first, mine: draft.content, now: data.content });
     const body = { seen: draft.version, begun_from: data.revision, content };
     const list = differences({ mine: draft.content, now: data.content });
     let result;
     const isDone = await askNewer(list, data, async () => {
-      result = await ask(`${apiOf(id)}/draft`, body, 'PUT').catch((error) => {
+      result = await ask(`${api}/draft`, body, 'PUT').catch((error) => {
         if (error.status !== 409) throw error;
         return { problem: error.message };
       });
@@ -332,9 +391,13 @@ function startTemplate(view, showPage, page) {
     const done = await askInDialog(
       {
         ...{ title: 'Discard the draft?', confirm: 'Discard the draft', isDanger: true },
-        content: html`<p>The changes are lost. ${data.revision} stays as it is.</p>`,
+        content: html`<p>The changes are lost. ${
+          data.revision === null
+            ? 'The project goes on with the template of the platform.'
+            : `${data.revision} stays as it is.`
+        }</p>`,
       },
-      () => ask(`${apiOf(id)}/draft?version=${draft.version}`, undefined, 'DELETE'),
+      () => ask(`${api}/draft?version=${draft.version}`, undefined, 'DELETE'),
     );
     if (!done || !isShown()) return;
     if (!done.problem) say('The draft is discarded.');
@@ -342,7 +405,7 @@ function startTemplate(view, showPage, page) {
   });
   let isTried = Boolean(draft?.tried);
   on('[data-use]', async () => {
-    const next = revisionAfter(data.revision);
+    const next = revisionAfter(data.revisions[0]?.revision ?? null); // also after one that ended
     const send = onceSender();
     const done = await askInDialog(
       {
@@ -351,10 +414,10 @@ function startTemplate(view, showPage, page) {
         content: html`${
           !isTried &&
           html`<div class="note warn" data-not-tried><div><b>This draft was not tried.</b> A changed prompt can give worse drafts. Try it with the answers of a run first.</div></div>`
-        }<p class="above">It counts from the next prompt on, in every project. Saved drafts keep what they were built with.</p>${reasonField}`,
+        }<p class="above">It counts from the next prompt on, in ${code ? 'this project' : 'every project'}. Saved drafts keep what they were built with.</p>${reasonField}`,
         check: wrongReason,
       },
-      ({ reason }) => send(`${apiOf(id)}/use`, { version: draft.version, reason }),
+      ({ reason }) => send(`${api}/use`, { version: draft.version, reason }),
     );
     if (!done || !isShown()) return;
     if (done.problem) return readAgain(done.problem);
@@ -362,6 +425,7 @@ function startTemplate(view, showPage, page) {
     showNext({ answer: done.answer }, 'h1');
   });
   startTrial(view, data, {
+    ...{ code, api },
     tried() {
       isTried = true;
       const why = view.querySelector('#why');

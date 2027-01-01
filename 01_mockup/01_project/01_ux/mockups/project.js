@@ -32,8 +32,11 @@
     SOX: ['SOX IT controls (US)', 'Financial reporting controls for US-listed organisations', ['banking', 'insurance'], ['US'], ['financial']],
     AMLKYC: ['AML and KYC controls', 'Customer identification and financial-crime controls', ['banking'], [], []],
     WCAG: ['WCAG 2.2 (accessibility)', 'Public-facing screens that everyone must be able to use', ['public', 'education', 'retail', 'travel', 'banking', 'insurance', 'healthcare'], [], []],
-    ISO27001: ['ISO/IEC 27001 (information security)'], TOGAF: ['TOGAF (architecture)'], SAFE: ['SAFe (agile delivery)']
+    ISO27001: ['ISO/IEC 27001 (information security)'], TOGAF: ['TOGAF (architecture)'], SAFE: ['SAFe (agile delivery)'],
+    HOUSE: ['Hosting rules of SOFTSMITH', 'Agreed with the customer']
   };
+  /* Packs that belong to one project. Nobody else sees them, and SIA never ticks them */
+  const OWN = { HOUSE: 'SIARAM' };
   const GENERAL = ['ISO27001', 'TOGAF', 'SAFE'];
   /* Every pack is a starter until an expert confirms it. Who did it is a position, not a name */
   const CONFIRMED = { DPDP: 'Data protection officer, 1 Dec 2026' };
@@ -177,18 +180,20 @@
     }
     function packsHtml() {
       const s = suggestPacks(edit).filter(x => !GONE.includes(x.id)), ids = s.map(x => x.id), before = list.find(x => x.code === edit.code)?.packs || [];
-      const kept = Object.keys(PACKS).filter(id => before.includes(id) && !ids.includes(id) && (GONE.includes(id) || !GENERAL.includes(id)));
+      const own = Object.keys(OWN).filter(id => OWN[id] === edit.code);
+      const kept = Object.keys(PACKS).filter(id => before.includes(id) && !ids.includes(id) && !own.includes(id) && (GONE.includes(id) || !GENERAL.includes(id)));
       const line = (id, text, check) => `<label class="pick"><input type="checkbox" name="packs" value="${id}" ${edit.packs.includes(id) ? 'checked' : ''}><span><b>${esc(PACKS[id][0])}</b> ${[GONE.includes(id) && 'No longer offered', !CONFIRMED[id] && 'Starter', check && 'check the region', edit.saved && edit.packs.includes(id) && !before.includes(id) && 'not saved yet'].filter(Boolean).map(tag).join(' ')}<br><span class="muted small">${esc(text)}${CONFIRMED[id] ? ` Confirmed by: ${CONFIRMED[id]}.` : ''}</span></span></label>`;
       const gaps = [edit.primary, edit.secondary].filter(d => GAPS[d]).map(d => GAPS[d]);
       return `<h3>Suggested for this project</h3>${s.length ? s.map(x => line(x.id, `${x.reason}.`, x.check)).join('') : '<p class="muted small">Nothing yet. Choose a domain, a region and the data types first.</p>'}
         ${kept.length ? `<h3 style="margin-top:12px">Chosen earlier, no longer suggested</h3>${kept.map(id => line(id, GONE.includes(id) ? 'It still counts for this project. Once you remove the tick and save, it cannot be chosen again.' : 'Remove the tick if it does not apply any more.')).join('')}` : ''}
+        ${edit.saved ? `<h3 style="margin-top:12px">Only this project</h3>${own.length ? own.map(id => line(id, `${PACKS[id][1]}.`)).join('') : '<p class="muted small">None yet.</p>'}<p class="small"><a href="#/packs">Packs of this project</a></p>` : ''}
         <h3 style="margin-top:12px">For any project</h3>${GENERAL.filter(id => !GONE.includes(id)).map(id => line(id, 'Not tied to a domain or a region.')).join('')}
         ${gaps.length ? `<div class="note warn" style="margin:12px 0 0"><div><b>Not covered by a pack.</b> ${gaps.map(esc).join(' ')} Ask the compliance owner.</div></div>` : ''}`;
     }
     /* Suggested packs are ticked, unless the person removed the tick before */
     function refreshPacks(p) {
       const saved = list.find(x => x.code === p.code)?.packs || [], ids = suggestPacks(p).map(x => x.id);
-      p.packs = p.packs.filter(id => ids.includes(id) || saved.includes(id) || GENERAL.includes(id));
+      p.packs = p.packs.filter(id => ids.includes(id) || saved.includes(id) || GENERAL.includes(id) || OWN[id] === p.code);
       ids.forEach(id => { if (!p.packs.includes(id) && !p.off.includes(id)) p.packs.push(id); });
     }
 

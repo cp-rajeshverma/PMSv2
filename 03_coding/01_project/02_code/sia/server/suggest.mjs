@@ -71,13 +71,15 @@ export function suggestPacks(given, saved, packs) {
     ...{ confirmed: pack.confirmed, offered: pack.offered },
   });
   const suggested = packs.filter(isSuggested);
-  const general = packs.filter((pack) => pack.offered && pack.for_any_project);
+  const ofProject = packs.filter((pack) => pack.offered && pack.own); // RULE-CFG-51
+  const general = packs.filter((pack) => pack.offered && pack.for_any_project && !pack.own);
   const earlier = packs.filter(
-    (pack) => saved.includes(pack.id) && !suggested.includes(pack) && !general.includes(pack),
+    (pack) => saved.includes(pack.id) && ![suggested, ofProject, general].some((list) => list.includes(pack)),
   );
   return [
     ...suggested.map((pack) => line(pack, 'suggested')),
     ...earlier.map((pack) => line(pack, 'chosen_earlier', { reason: pack.offered ? KEPT : WITHDRAWN })),
+    ...ofProject.map((pack) => line(pack, 'only_project', { chosen: given.packs.includes(pack.id) })),
     ...general.map((pack) => line(pack, 'any_project', { chosen: given.packs.includes(pack.id) })),
   ];
 }

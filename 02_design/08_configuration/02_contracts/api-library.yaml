@@ -310,6 +310,7 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
   /projects/{code}/packs/{pack}/use:
     parameters:
       - { $ref: '#/components/parameters/Code' }
@@ -445,6 +446,7 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
   /projects/{code}/templates/{template}/draft:
     parameters:
       - { $ref: '#/components/parameters/Code' }
@@ -473,6 +475,7 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
   /projects/{code}/templates/{template}/use:
     parameters:
       - { $ref: '#/components/parameters/Code' }
@@ -685,8 +688,8 @@ components:
             name: { type: string }
             stage: { $ref: '#/components/schemas/Stage' }
             version: { $ref: '#/components/schemas/Version' }
-            revision: { anyOf: [{ $ref: '#/components/schemas/RevisionText' }, { type: 'null' }], description: 'Null: an own one that was never in use' }
-            is_own: { type: boolean }
+            revision: { anyOf: [{ $ref: '#/components/schemas/RevisionText' }, { type: 'null' }], description: 'Null: an own one that is not in use. Until then content is that of the platform' }
+            is_own: { type: boolean, description: 'The project has its own, perhaps only as a draft. Without one "change" says whether this person can begin it' }
             platform_revision: { $ref: '#/components/schemas/RevisionText' }
             begun_from: { anyOf: [{ $ref: '#/components/schemas/RevisionText' }, { type: 'null' }], description: The revision of the platform with which an own one began }
             saved: { $ref: '#/components/schemas/Saved' }

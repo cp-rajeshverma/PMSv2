@@ -13,23 +13,29 @@ const numbers = new Intl.NumberFormat('en-US');
 const last = { project: '', run: '', prompt: '' };
 const FIELDS = { project: 'trial-project', run: 'trial-run', prompt: 'trial-prompt' };
 
-/** data: of readTemplate. Without a draft, or with mistakes in it, there is nothing to try. */
-export function trialCard({ draft }) {
+/**
+ * data: of readTemplate. Without a draft, or with mistakes in it, there is nothing to try. code: of the project whose own template
+ * it is. Then only its answers can be used.
+ */
+export function trialCard({ draft }, code) {
   const why = !draft
     ? 'There is no draft. Change a text first.'
     : draft.mistakes.length > 0 && 'Correct the mistakes in the draft first.';
   return html`<section class="card" data-card="trial"><h2>Try the draft</h2>
-    <p class="muted above">Makes the prompt with the saved answers of a run and checks the answer. Nothing is saved in that run. A call counts for its project.</p>${
+    <p class="muted above">Makes the prompt with the saved answers of a run${code && ' of this project'} and checks the answer. Nothing is saved in that run. A call counts for ${code ? 'this' : 'its'} project.</p>${
       why ? html`<p data-no-trial>${why}</p>` : html`<div data-trial-form></div><div data-trial></div>`
     }</section>`;
 }
 
-const formOf = ({ sections }, runs) =>
-  html`${noticePlace}<form novalidate><div class="two">${choice({
-    ...{ name: FIELDS.project, label: 'Project', none: 'Choose a project', value: last.project },
-    options: approvedProjects().map(({ code, title }) => ({ id: code, name: `${title}, ${code}` })),
-    hint: 'Only a project of your own company.',
-  })}${choice({
+const formOf = ({ sections }, runs, own) =>
+  html`${noticePlace}<form novalidate><div class="two">${
+    !own &&
+    choice({
+      ...{ name: FIELDS.project, label: 'Project', none: 'Choose a project', value: last.project },
+      options: approvedProjects().map(({ code, title }) => ({ id: code, name: `${title}, ${code}` })),
+      hint: 'Only a project of your own company.',
+    })
+  }${choice({
     ...{ name: FIELDS.run, label: 'Answers of', none: 'Choose a run', value: last.run, hint: runs.hint },
     options: runs.list.map(({ run, purpose, status }) => ({
       ...{ id: run, name: `${run}, ${purpose}${status === 'active' ? ', active' : ''}` },
@@ -52,32 +58,38 @@ async function runsOf(code) {
   }
 }
 
-/** page: { tried(): an answer could be read, changed(message): somebody else changed the draft meanwhile }. */
+/**
+ * page: { code: of the project whose own template it is, or undefined, api: the address of the template, tried(): an answer could
+ * be read, changed(message): somebody else changed the draft meanwhile }.
+ */
 export function startTrial(view, data, page) {
+  const { code: own, api } = page;
   const above = view.querySelector('[data-trial-form]');
   if (!above) return;
   const place = view.querySelector('[data-trial]');
   const { version } = data.draft;
-  let runs = { list: [], hint: 'First choose a project.' };
+  let runs = { list: [], hint: own ? 'The runs are loading.' : 'First choose a project.' };
+  if (own && last.project !== own) Object.assign(last, { project: own, run: '' });
 
   /** Also after it went well, because a form that was sent stays closed. */
   const showForm = () => {
-    show(above, formOf(data, runs));
-    const projects = above.querySelector(`#${FIELDS.project}`);
+    show(above, formOf(data, runs, own));
+    const projects = above.querySelector(`#${FIELDS.project}`); // not there for an own template
     for (const name of ['run', 'prompt'])
       above.querySelector(`#${FIELDS[name]}`).onchange = ({ target }) => {
         last[name] = target.value;
       };
-    projects.onchange = async () => {
-      last.project = projects.value;
-      await readRuns();
-      above.querySelector(`#${FIELDS.project}`)?.focus();
-    };
+    if (projects)
+      projects.onchange = async () => {
+        last.project = projects.value;
+        await readRuns();
+        above.querySelector(`#${FIELDS.project}`)?.focus();
+      };
     startForm(above, {
       check: (values) =>
         Object.fromEntries(
           Object.values(FIELDS)
-            .filter((name) => !values[name])
+            .filter((name) => !values[name] && !(own && name === FIELDS.project))
             .map((name) => [name, 'Choose one.']),
         ),
       send: make,
@@ -92,9 +104,10 @@ export function startTrial(view, data, page) {
   };
   const make = async (values) => {
     const given = Object.fromEntries(Object.entries(FIELDS).map(([name, field]) => [name, values[field]]));
+    if (own) given.project = own;
     let made;
     try {
-      made = (await ask(`/templates/${data.id}/trial`, { version, ...given })).data;
+      made = (await ask(`${api}/trial`, { version, ...given })).data;
     } catch (error) {
       if (error.status === 409) return page.changed(error.message);
       throw error;
@@ -103,7 +116,7 @@ export function startTrial(view, data, page) {
     if (!above.isConnected) return;
     showForm();
     show(place, answerPart(made, ways));
-    startAnswer(place, { made, ways, address: `/templates/${data.id}/trial/check`, body: { version, ...given }, page });
+    startAnswer(place, { made, ways, address: `${api}/trial/check`, body: { version, ...given }, page });
     place.querySelector('h3').focus();
   };
   showForm();

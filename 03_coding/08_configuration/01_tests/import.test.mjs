@@ -410,6 +410,7 @@ test('RULE-CFG-15: current gives the lists in their order, each item in its curr
     id: 'dpdp',
     offered: true,
     revision: 'r0.1',
+    own: false,
     short_name: 'DPDP',
     name: 'DPDP Act',
     reason: 'Personal data in India',

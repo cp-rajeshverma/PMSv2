@@ -89,11 +89,12 @@ export const newProjectPage = () =>
     failed: noPermission,
   });
 
-export const optionsNow = async () => (await ask('/project-options')).data;
+/** code: of a saved project, because it can have packs of its own. */
+export const optionsNow = async (code) => (await ask(`/project-options${code ? `?code=${code}` : ''}`)).data;
 /** The library can have been updated while the page was open. Without a pack that is new nobody waits for the lists. */
 const optionsFor = async ({ data }, options) => {
   const isKnown = data.profile.packs.every((id) => options.packs.some((pack) => pack.id === id));
-  return isKnown ? options : optionsNow().catch(() => options);
+  return isKnown ? options : optionsNow(data.code).catch(() => options);
 };
 
 function newPage(options) {
@@ -264,7 +265,7 @@ export const projectPage = (code, typed) =>
     title: code,
     crumbs: crumbsOf(code),
     load: async () => {
-      const [answer, options] = await Promise.all([ask(`/projects/${code}`), optionsNow()]);
+      const [answer, options] = await Promise.all([ask(`/projects/${code}`), optionsNow(code)]);
       return { answer, options };
     },
     page: ({ answer, options }) => openedPage(answer, options, typed),
@@ -427,7 +428,9 @@ export const readOnlyForm = (data, options) =>
 function startReading(view, { data, options }) {
   const element = view.querySelector('form');
   const { profile, code } = data;
-  const choices = startChoices(element, { options, values: profile, saved: profile, own: ownOf(), isFixed: true });
+  const choices = startChoices(element, {
+    ...{ options, code, values: profile, saved: profile, own: ownOf(), isFixed: true },
+  });
   const suggest = startSuggesting({
     values: () => profile,
     more: () => ({ code, ...only(profile.repository_folder ? ['repository_folder'] : [], profile) }),
@@ -451,7 +454,7 @@ function startSave(view, showPage, { answer: before, options, text, values: firs
   // They follow customer and title until the project is saved with folders (RULE-PRJ-09).
   const isFollowing = FOLDER_NAMES.every((name) => base[name] === '');
   if (!isFollowing) for (const name of FOLDER_NAMES) own[name] = true;
-  const choices = startChoices(element, { options, values: first, saved: data.profile, own });
+  const choices = startChoices(element, { options, code: data.code, values: first, saved: data.profile, own });
   /** Also what only SIA has filled in or ticked is not saved yet. */
   const isAsSaved = (values) => NAMES.every((name) => areSame(values[name], base[name]));
   let isAsking = false; // for suggestions, which can tick a pack

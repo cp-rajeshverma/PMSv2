@@ -14,6 +14,7 @@ import {
   runTool,
   writeFiles,
 } from '../02_code/library-file.mjs';
+import deliveredLibrary from '../02_code/sia/server/library.json' with { type: 'json' };
 import { next, packOf, small, withStage } from './place.mjs';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
@@ -328,4 +329,28 @@ test('BR-CFG-02: every mistake in the folder of a stage is named with its file',
     `${place}/B.md: cannot be read: it is not saved as UTF-8`,
   ])
     assert.ok(problems.includes(one), `${one}\n${problems.join('\n')}`);
+});
+
+/** Every text of the delivered library with its place, without the prompts and templates of the stages. */
+function* textsOf(value, place) {
+  if (typeof value === 'string') yield [place, value];
+  else if (value !== null && typeof value === 'object')
+    for (const [name, part] of Object.entries(value)) yield* textsOf(part, `${place}/${part?.id ?? name}`);
+}
+
+test('RULE-CFG-02: the delivered library names no customer that is known here, and has no address of a person. Any other name is for the reviewer', () => {
+  const KNOWN = /SOFTSMITH|AISMITH|RV Tech|StaffDesk/i;
+  const ADDRESS = /[^\s@]+@[^\s@]+\.[a-z]{2,}|\+\d[\d ()-]{7,}/i;
+  const found = [...textsOf(deliveredLibrary, '')].filter(([, text]) => KNOWN.test(text) || ADDRESS.test(text));
+  assert.deepEqual(found, []);
+});
+
+test('RULE-CFG-06: each delivered pack is a short checklist without a quoted passage. Whether the words are our own is for the reviewer', () => {
+  for (const { id, rules } of deliveredLibrary.packs) {
+    assert.ok(rules.length > 0 && rules.length <= 12, `${id} has ${rules.length} rules`);
+    for (const rule of rules) {
+      assert.ok(rule.text.split(/\s+/).length <= 45, `${rule.id} is long`);
+      assert.doesNotMatch(rule.text, /["“”«»]|\b(?:Article|Section|Clause|§)\s*\d/i, rule.id);
+    }
+  }
 });

@@ -42,7 +42,7 @@ export const contexts = ({ database, runs, reading }) => ({
   /** For a later stage, and for the page. Also of an inactive run. A text that cannot be read gives an empty list. */
   visionContext(code, run) {
     const place = runs.placeOf(code, run);
-    const loaded = reading.loaded();
+    const loaded = reading.loaded(place.project_id);
     const row = store.findInput(database, place.id);
     const { volumes, growth } = row || loaded ? contentIn(row, loaded?.set) : { volumes: [], growth: GROWTH };
     const template = loaded?.template ?? { chunks: [] };

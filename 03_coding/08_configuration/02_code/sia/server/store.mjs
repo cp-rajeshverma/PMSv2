@@ -1,24 +1,31 @@
 export const lastImport = (database) =>
   database.get('SELECT version, content_hash FROM library_import ORDER BY version DESC LIMIT 1');
 
-/** Every item of the platform with what it says now, in the order of the files. Not what has only a draft. Prompts have much text, and few need them. */
-export const currentItems = (database, kinds) =>
+/**
+ * Every item of the platform with what it says now, in the order of the files, and after them those of this project. Not what
+ * has only a draft. Prompts have much text, and few need them. project: an id, or null, and then nothing of a project fits. An own
+ * template counts only while it is offered: one that was begun waits for its first use.
+ */
+export const currentItems = (database, kinds, project = null) =>
   database.all(
-    `SELECT i.id, i.kind, i.code, i.revision, i.sort_order, i.is_offered, i.file_hash, i.file_is_offered, r.content,
-       r.content_hash
+    `SELECT i.id, i.project_id, i.kind, i.code, i.revision, i.sort_order, i.is_offered, i.file_hash, i.file_is_offered,
+       r.content, r.content_hash
      FROM library_item i JOIN library_item_revision r ON r.item_id = i.id AND r.number = i.revision
-     WHERE i.kind IN (SELECT value FROM json_each(?)) AND i.project_id IS NULL
-     ORDER BY i.sort_order, i.id`,
-    [JSON.stringify(kinds)],
+     WHERE i.kind IN (SELECT value FROM json_each(:kinds)) AND i.is_active = 1 AND (i.project_id IS NULL
+       OR (i.project_id = :project AND (i.is_offered = 1 OR i.kind NOT IN ('template', 'question_set'))))
+     ORDER BY i.project_id IS NOT NULL, i.sort_order, i.id`,
+    [{ kinds: JSON.stringify(kinds), project }],
   );
 
-/** One item with what it says now, or undefined. */
-export const currentItem = (database, kind, code) =>
+/** One item with what it says now, or undefined: the own one of this project when it has one in use. */
+export const currentItem = (database, kind, code, project = null) =>
   database.get(
-    `SELECT i.revision, r.content FROM library_item i
+    `SELECT i.revision, i.project_id, r.content FROM library_item i
      JOIN library_item_revision r ON r.item_id = i.id AND r.number = i.revision
-     WHERE i.kind = ? AND i.code = ? AND i.project_id IS NULL`,
-    [kind, code],
+     WHERE i.kind = :kind AND i.code = :code AND i.is_active = 1
+       AND (i.project_id IS NULL OR (i.project_id = :project AND i.is_offered = 1))
+     ORDER BY i.project_id IS NULL LIMIT 1`,
+    [{ kind, code, project }],
   );
 
 /** Items that were made on a page and were never in use, also discarded ones: [{ kind, code, id, file_hash, is_active }]. */
@@ -28,12 +35,12 @@ export const unusedItems = (database) =>
      ORDER BY id`,
   );
 
-/** What the items of one kind said in all their revisions. */
-export const allRevisions = (database, kind) =>
+/** What the items of one kind said in all their revisions: those of the platform, and of this project. */
+export const allRevisions = (database, kind, project = null) =>
   database.all(
     `SELECT i.code, r.content FROM library_item_revision r JOIN library_item i ON i.id = r.item_id
-     WHERE i.kind = ? AND i.project_id IS NULL ORDER BY i.id, r.number`,
-    [kind],
+     WHERE i.kind = :kind AND (i.project_id IS NULL OR i.project_id = :project) ORDER BY i.id, r.number`,
+    [{ kind, project }],
   );
 
 export const addImport = (transaction, { org, version, hash, at }) =>
@@ -111,6 +118,8 @@ export const lostRows = (database) =>
            AND NOT EXISTS (SELECT 1 FROM library_item_revision r WHERE r.item_id = i.id AND r.number = i.revision)
        UNION ALL SELECT 'library_item', 'draft' FROM library_item i -- made on a page, and nothing says what it is
          WHERE i.is_active = 1 AND i.revision = 0 AND NOT EXISTS (SELECT 1 FROM library_draft d WHERE d.item_id = i.id)
+       UNION ALL SELECT 'library_item', 'begun_from' FROM library_item
+         WHERE is_active = 1 AND begun_from NOT IN (SELECT id FROM library_item_revision)
        UNION ALL SELECT 'library_draft', 'item_id' FROM library_draft
          WHERE is_active = 1 AND item_id NOT IN (SELECT id FROM library_item)
        UNION ALL SELECT 'library_draft', 'begun_from' FROM library_draft

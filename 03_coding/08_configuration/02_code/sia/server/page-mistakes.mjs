@@ -2,14 +2,22 @@
 // check.mjs and compare.mjs. Only what a page alone can do wrong is checked here. Pure functions.
 import { mistakesIn } from './check.mjs';
 import { mistakesAgainst } from './compare.mjs';
-import { hashOf, keyOf, libraryFrom } from './items.mjs';
+import { hashOf, keyOf, libraryFrom, placeOf } from './items.mjs';
 import { PROMPT_NAMES } from './page-content.mjs';
 
 /**
  * items: what the library says now, as a Map by keyOf. changed: [{ kind, code, content }] of the draft. packs: what all packs
- * said before, see mistakesAgainst. fixed: of templates, { template } with which the draft began.
+ * said before, see mistakesAgainst. fixed: of templates, { set, template } with which the draft began. isOwn: of one project.
  */
-export function mistakesOfDraft({ items, changed, packs, now, fixed }) {
+export function mistakesOfDraft({ items: known, changed, packs, now, fixed, isOwn = false }) {
+  // An own template stays as it began, whatever the platform has by now (RULE-CFG-53).
+  const begun = new Map(
+    (isOwn && fixed ? changed : []).map(({ kind, code }) => {
+      const content = kind === 'template' ? fixed.template : fixed.set;
+      return [keyOf({ kind, code }), { ...known.get(keyOf({ kind, code })), content, hash: hashOf(content) }];
+    }),
+  );
+  const items = new Map([...known, ...begun]);
   const after = new Map(items);
   for (const { kind, code, content } of changed) {
     const before = items.get(keyOf({ kind, code }));
@@ -18,15 +26,14 @@ export function mistakesOfDraft({ items, changed, packs, now, fixed }) {
       ...{ content, hash: hashOf(content) },
     });
   }
+  const own = changed.map(({ code }) => code);
   const found = [
     ...mistakesIn(libraryFrom(after.values()), now),
     ...mistakesAgainst({ items }, { items: after }, packs),
-  ].map((problem) =>
-    forPeople(
-      problem,
-      changed.map(({ code }) => code),
-    ),
-  );
+  ]
+    // What the platform brought later can be in the way of another pack of the project. That one says so itself.
+    .filter((problem) => !isOwn || changed.some((item) => isAbout(problem, item)))
+    .map((problem) => forPeople(problem, own, isOwn));
   const all = [
     ...found,
     ...(fixed ? lostParts(fixed.template, changed.find(({ kind }) => kind === 'template').content) : []),
@@ -57,11 +64,21 @@ const FIELDS = {
   instructions: ['What is asked in particular', 'Enter what is asked in particular.'],
   example: ['Example', 'Enter an example.'],
 };
+/** A pack of one project is never suggested. */
+const OF_OWN = { reason: ['Reason', 'Enter why the project has this pack.'] };
 const IS_EMPTY = /^is (?:an )?empty(?: list)?$/;
 const SUGGESTED = 'Suggested for';
 
+/** The checks begin with the item, or with a rule that is there twice: "Rule DPDP-03: the id is there twice, in the packs a and b". */
+function isAbout(problem, item) {
+  const end = problem.indexOf(': ');
+  const [first] = problem.slice(0, end).split(', ');
+  if (!/^Rule \S+$/.test(first)) return first === placeOf(item);
+  return item.kind === 'pack' && / in the packs? (.*)$/.exec(problem)[1].split(' and ').includes(item.code);
+}
+
 /** own: the codes of what is changed. The checks name a mistake as "Pack dpdp, rule DPDP-03, text: has more than 300 characters". */
-function forPeople(problem, own) {
+function forPeople(problem, own, isOwn) {
   const end = problem.indexOf(': ');
   const [item, ...steps] = problem.slice(0, end).split(', ');
   const text = problem.slice(end + 2);
@@ -70,7 +87,7 @@ function forPeople(problem, own) {
   if (steps.length === 0) return { place: SUGGESTED, text: textOfConditions(text) };
   const part = steps.findLast((step) => /^(?:rule|question|chunk) /.test(step));
   const field = steps.at(-1) === part ? undefined : steps.slice(steps.indexOf(part) + 1);
-  if (!part) return inField(field, text);
+  if (!part) return inField(field, text, isOwn ? OF_OWN[field[0]] : undefined);
   const place = part[0].toUpperCase() + part.slice(1);
   if (!field) return { place, text: textOfId(text) };
   const { text: said } = inField(field, text, field[0] === 'text' ? NAMES_OF_TEXT[part.split(' ')[0]] : undefined);

@@ -72,6 +72,7 @@ SIA suggests and a person decides. Every suggestion says why.
 - A suggested pack is ticked. If a person removes the tick, SIA does not set it again.
 - A saved pack that no longer matches stays ticked, under "Chosen earlier, no longer suggested".
 - ISO 27001, TOGAF and SAFe are offered to every project and are never ticked by SIA.
+- **"Only this project":** the packs that belong to the project, with the reason that was written for them, and a link to the page where they are kept. SIA never ticks them, and no other project sees them. The part is there once the project is saved, because a pack needs its project.
 - A notice names what no pack covers yet.
 - **"Starter"** stands next to a pack that no expert has confirmed yet. A confirmed pack names the position of the expert and the date.
 - **"No longer offered"** stands next to a domain, sub-domain, region, data type or pack that the project has and that nobody else can choose any more. It keeps counting for this project. Once it is removed and saved, it is gone from the page. Such a pack is always under "Chosen earlier, no longer suggested".

@@ -60,15 +60,18 @@ const ONLY_TRIED = new Error('Nothing was saved, because this was only a try');
 /**
  * access: the service of 04_user-access. The start makes both, and hands functions of this one to access.
  * folders, exchange, jobs: the folders module, the folder shared with RAM, and the jobs. A command has none of them.
- * library(): what every project can choose from, as current() of 08_configuration gives it. The start hands it over.
+ * library(project): what every project can choose from, and with the id of a project also its own packs, as current() of
+ * 08_configuration gives it. customerChanged: see onCustomerChange, also of 08_configuration, which is made before this one.
  */
-export function projectService({ database, now, activity, access, folders, exchange, jobs, library }) {
+export function projectService(given) {
+  const { database, now, activity, access, folders, exchange, jobs, library, customerChanged } = given;
   activity.declare(ACTIONS);
   access.declareFeatures(featuresOf(access.rolesInProject));
   const ofProjects = projectFolders(folders);
   const list = projectList({ database, now, access, exchange, jobs });
   const archiving = othersInChange('onArchive');
   const customerChange = othersInChange('onCustomerChange');
+  if (customerChanged) customerChange.add(customerChanged);
   const steps = approvalSteps({ database, now, activity, access, list, onArchived: archiving.tell });
   /** The project for this person, in its current revision or in another one. row: of findProject. from: where to read. */
   const answerOf = (row, person, from = database) => {
@@ -191,7 +194,7 @@ export function projectService({ database, now, activity, access, folders, excha
       const { ok, only, people } = access.mayHaveCustomer({ person: person.id, organization, project });
       if (!ok) problems.customer = ['RULE-ACC-04', only ? ownCompany(only) : peopleStay(people)];
     }
-    Object.assign(problems, problemsOfChoices(values, project, library()), problemsOfFolders(values.folders));
+    Object.assign(problems, problemsOfChoices(values, project, library(project.id)), problemsOfFolders(values.folders));
     // After the approval nobody checks again, so what was needed for it stays (RULE-PRJ-14, RULE-PRJ-17).
     if (project.status === 'approved') {
       if (!values.description) problems.description = ['RULE-PRJ-14', 'An approved project needs a short description.'];
@@ -270,7 +273,10 @@ export function projectService({ database, now, activity, access, folders, excha
      * the order of the library. The mark is another one after every save, and the same after archiving and restoring. Times
      * have whole seconds, so a save that is taken back within the same second gives the first mark again.
      */
-    snapshot: (code) => snapshotOf(store.findProject(database, code), library().packs),
+    snapshot(code) {
+      const project = store.findProject(database, code);
+      return snapshotOf(project, library(project.id).packs);
+    },
     /**
      * For the prompts of a stage, and for what it can suggest: { title, description, customer, domains, regions, data_types,
      * packs: [{ id, short_name, name }] }. The others are texts or lists of texts, empty when nothing was entered.
@@ -278,7 +284,12 @@ export function projectService({ database, now, activity, access, folders, excha
     describe(code) {
       const project = store.findProject(database, code);
       const { title, description } = project;
-      return { title, description, customer: customerName(project, access), ...namesOfChoices(project, library()) };
+      return {
+        title,
+        description,
+        customer: customerName(project, access),
+        ...namesOfChoices(project, library(project.id)),
+      };
     },
     /**
      * For modules that write documents: the real path of the output folder of now, also of an archived project, or null when
@@ -448,7 +459,7 @@ export function projectService({ database, now, activity, access, folders, excha
             item: { kind: 'project', code },
             changed: differences(project, after, {
               access,
-              library: library(),
+              library: library(project.id),
               customerField: customer?.isNew ? NEW_CUSTOMER : CUSTOMER,
             }),
           });
@@ -506,7 +517,7 @@ export function projectService({ database, now, activity, access, folders, excha
       const about = { title, customer, code: code ?? chosen_code ?? free, chosen };
       const own = ownId(person, code);
       const saved = own ? store.findProject(database, code).packs : [];
-      const { domains, packs, not_covered: notices } = library();
+      const { domains, packs, not_covered: notices } = library(own);
       const suggested = {
         code: free,
         domains: suggestDomains(given, domains),
@@ -516,8 +527,10 @@ export function projectService({ database, now, activity, access, folders, excha
       return { data: { ...suggested, ...(await ofProjects.suggest(about, closedFor(person, own))) } };
     },
 
-    /** What can be chosen in the form, and where the folders are. */
-    getProjectOptions: async () => ({ data: { ...optionsOf(library()), workspace: await ofProjects.workspace() } }),
+    /** What can be chosen in the form, and where the folders are. code: of a saved project, for the packs that only it has. */
+    async getProjectOptions(person, code) {
+      return { data: { ...optionsOf(library(ownId(person, code))), workspace: await ofProjects.workspace() } };
+    },
 
     /** The folders inside one, for choosing (PRJ-15). Folders of projects that this person may not open are left out. */
     async listFolders(person, near) {
@@ -611,8 +624,10 @@ export function projectService({ database, now, activity, access, folders, excha
       const lost = store.idsOfOthers(database).filter(({ column, id }) => nameOf(column, id) === undefined);
       const places = Map.groupBy(lost, ({ table, column }) => `${table} ${column}`);
       const sums = [...places.values()].map(sumOf);
+      // A pack of one project is there only for that one.
+      const unknown = Map.groupBy(lostChoices(store.idsOfLibrary(database), library()), ({ project }) => project);
       const choices = Map.groupBy(
-        lostChoices(store.idsOfLibrary(database), library()),
+        [...unknown].flatMap(([project, used]) => lostChoices(used, library(project))),
         ({ table, column }) => `${table} ${column}`,
       );
       return [...sums, ...[...choices.values()].map(sumOf), ...store.lostRows(database).map((row) => ({ ...row }))];
@@ -732,7 +747,7 @@ export const projectApi = (projects) => ({
     sendProjectBack: ({ person, path, body }) => projects.sendProjectBack(person, path.code, body),
     archiveProject: ({ person, path, body }) => projects.archiveProject(person, path.code, body),
     restoreProject: ({ person, path, body }) => projects.restoreProject(person, path.code, body),
-    getProjectOptions: () => projects.getProjectOptions(),
+    getProjectOptions: ({ person, query }) => projects.getProjectOptions(person, query.code),
     suggest: ({ person, body }) => projects.suggest(person, body),
     listFolders: ({ person, query }) => projects.listFolders(person, query.near),
     checkFolders: ({ person, body }) => projects.checkFolders(person, body),

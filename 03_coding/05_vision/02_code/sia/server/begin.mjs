@@ -20,7 +20,7 @@ export const beginning =
     }
     runs.placeOf(code, run); // a run that is not there is said before one that is not active
     const active = runs.requireActive(code, run);
-    const parts = reading.loaded();
+    const parts = reading.loaded(active.project.id);
     if (!parts) throw new Refusal(422, 'not_loaded', `${NOT_LOADED} A platform admin imports the library first.`);
     const row = store.findInput(transaction, active.id);
     return {

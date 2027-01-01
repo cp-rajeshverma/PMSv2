@@ -49,12 +49,13 @@ export function modulesOf({
       findProject: (code) => projects.findProject(code),
       projectWithId: (id) => projects.projectWithId(id),
       projectsWithPacks: () => projects.projectsWithPacks(),
+      overviewOf: (ids) => projects.overviewOf(ids),
     },
     stages: () => [vision.prompts],
   });
   projects = projectService({
     ...{ database, now, activity, access, folders, exchange, jobs },
-    library: library.current,
+    ...{ library: library.current, customerChanged: library.changeCustomer },
   });
   // The run service and the vision get functions of the models, which are built after them.
   let models;
@@ -69,7 +70,7 @@ export function modulesOf({
     usage: { countAnswer, modelChoices, requireOffered },
     library: {
       ...{ questionSet: library.questionSet, template: library.template, rulesFor: library.rulesFor },
-      ...{ draftOf: library.draftOf, mayTry: library.mayTry },
+      ...{ hadTemplate: library.hadTemplate, draftOf: library.draftOf, mayTry: library.mayTry },
     },
     isAnswerOf: (...given) => models.isAnswerOf(...given),
   });

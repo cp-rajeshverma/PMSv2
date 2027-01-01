@@ -182,6 +182,20 @@ async function open(account) {
       [/^\/projects\/([A-Z]{3,6})\/calls$/, (code) => modelPages('Calls by SIA', (all) => all.callsPage(code))],
       [/^\/calls$/, () => modelPages('Calls of all projects', (all) => all.allCallsPage())],
       [/^\/models$/, () => modelPages('Models and routing', (all) => all.modelsPage())],
+      [/^\/projects\/([A-Z]{3,6})\/packs$/, (code) => libraryPages('Compliance packs', (all) => all.packsPage(code))],
+      [
+        /^\/projects\/([A-Z]{3,6})\/packs\/([a-z0-9-]{1,40})$/,
+        (code, id) => libraryPages('Compliance pack', (all) => all.packPage(id, code)),
+      ],
+      [
+        /^\/projects\/([A-Z]{3,6})\/packs\/([a-z0-9-]{1,40})\/edit$/,
+        (code, id) => libraryPages('Change a pack', (all) => all.packEditPage(id, code)),
+      ],
+      [/^\/projects\/([A-Z]{3,6})\/templates$/, (code) => libraryPages('Templates', (all) => all.templatesPage(code))],
+      [
+        /^\/projects\/([A-Z]{3,6})\/templates\/([a-z0-9-]{1,40})$/,
+        (code, id) => libraryPages('Template', (all) => all.templatePage(id, code)),
+      ],
       [/^\/packs$/, () => libraryPages('Compliance packs', (all) => all.packsPage())],
       [/^\/packs\/([a-z0-9-]{1,40})$/, (id) => libraryPages('Compliance pack', (all) => all.packPage(id))],
       [/^\/packs\/([a-z0-9-]{1,40})\/edit$/, (id) => libraryPages('Change a pack', (all) => all.packEditPage(id))],

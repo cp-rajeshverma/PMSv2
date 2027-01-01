@@ -7,8 +7,9 @@ import { loadPage } from '../../../../00_foundation/02_code/packages/browser/loa
 import { say } from '../../../../00_foundation/02_code/packages/browser/message.mjs';
 import { badge } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
-import { projectNotFound, projectOfNow } from '../../../../02_run/02_code/sia/browser/pages.mjs';
-import { ALL_CALLS, callsAddress } from './places.mjs';
+import { projectNotFound } from '../../../../02_run/02_code/sia/browser/pages.mjs';
+import { ALL_CALLS, callsAddress, callsHome } from './places.mjs';
+import { scopeButtons, startScope } from './scope.mjs';
 
 const TITLE = 'Calls by SIA';
 const CONFIGURATION = 'Configuration';
@@ -38,19 +39,8 @@ function monthOf(month) {
   };
 }
 
-/** Only for whoever sees all projects. Without an approved project there is no "this project". */
-const scopeButtons = (isAllowed, isAll) =>
-  isAllowed &&
-  html`<div class="row above"><span class="seg" role="group" aria-label="Which projects">${
-    (!isAll || projectOfNow()) &&
-    html`<button type="button" data-scope="one" aria-pressed="${String(!isAll)}">This project</button>`
-  }<button type="button" data-scope="all" aria-pressed="${String(isAll)}">All projects</button></span></div>`;
-const startScope = (view) => {
-  for (const button of view.querySelectorAll('[data-scope][aria-pressed=false]'))
-    button.onclick = () => {
-      location.hash = button.dataset.scope === 'all' ? ALL_CALLS : callsAddress(projectOfNow());
-    };
-};
+/** Only for whoever sees all projects. */
+const scope = () => ({ one: callsHome(), all: ALL_CALLS });
 
 /* ---- Setting a limit ---- */
 const problemOf = (text) => {
@@ -107,11 +97,11 @@ function openedPage(code, answer, problem) {
   return {
     ...PAGE,
     intro: INTRO,
-    content: html`${scopeButtons(can.limit.ok, false)}${problem && html`<div role="alert">${noticeOf(problem, 'warn')}</div>`}${noticeAbove(answer)}${
+    content: html`${can.limit.ok && scopeButtons({ ...scope(), isAll: false })}${problem && html`<div role="alert">${noticeOf(problem, 'warn')}</div>`}${noticeAbove(answer)}${
       isOwn && data.limit !== null && limitCard(answer)
     }${modelsCard(answer)}${isOwn && html`<p class="small"><a href="#/projects/${code}/usage">See every call in Usage</a></p>`}`,
     after(view, showPage) {
-      startScope(view);
+      startScope(view, scope());
       for (const button of view.querySelectorAll('[data-limit]'))
         button.onclick = async () => {
           const next = await changeLimit(data);
@@ -235,7 +225,7 @@ const ALL_COLUMNS = ['Customer', 'Project', 'State', 'Used this month', 'Set asi
 const openedAll = ({ data }) => ({
   ...ALL,
   intro: 'The monthly limit of every approved project, and what its calls used this month at list price.',
-  content: html`${scopeButtons(true, true)}${
+  content: html`${scopeButtons({ ...scope(), isAll: true })}${
     data.length === 0
       ? html`<div class="state"><h2>No approved project yet</h2><p>A project appears here once it is approved.</p></div>`
       : html`<section class="card"><div class="scroll" tabindex="0" role="region" aria-label="Limits of all projects"><table>
@@ -243,7 +233,7 @@ const openedAll = ({ data }) => ({
           <tbody>${data.map(lineOf)}</tbody></table></div></section>`
   }`,
   after(view, showPage) {
-    startScope(view);
+    startScope(view, scope());
     for (const button of view.querySelectorAll('[data-limit-of]'))
       button.onclick = async () => {
         const { limitOf: code } = button.dataset;

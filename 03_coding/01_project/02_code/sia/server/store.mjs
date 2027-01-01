@@ -292,14 +292,15 @@ export function idsOfLibrary(database) {
   const fields = Object.fromEntries(Object.entries(KINDS).map(([name, kind]) => [kind, name]));
   const rows = database.all(
     `WITH used AS (
-       SELECT 'project_revision' AS name, 'primary_domain' AS part, 'primary_domain' AS kind, primary_domain AS id
+       SELECT 'project_revision' AS name, 'primary_domain' AS part, 'primary_domain' AS kind, primary_domain AS id,
+         project_id AS project FROM project_revision WHERE is_active = 1
+       UNION ALL SELECT 'project_revision', 'secondary_domain', 'secondary_domain', secondary_domain, project_id
          FROM project_revision WHERE is_active = 1
-       UNION ALL SELECT 'project_revision', 'secondary_domain', 'secondary_domain', secondary_domain
-         FROM project_revision WHERE is_active = 1
-       UNION ALL SELECT 'project_choice', 'value', kind, value FROM project_choice WHERE is_active = 1
+       UNION ALL SELECT 'project_choice', 'value', c.kind, c.value, r.project_id
+         FROM project_choice c LEFT JOIN project_revision r ON r.id = c.revision_id WHERE c.is_active = 1
      )
-     SELECT name AS "table", part AS "column", kind, id, count(*) AS rows FROM used WHERE id IS NOT NULL
-     GROUP BY name, part, kind, id ORDER BY name DESC, part, kind, id`,
+     SELECT name AS "table", part AS "column", kind, id, project, count(*) AS rows FROM used WHERE id IS NOT NULL
+     GROUP BY name, part, kind, id, project ORDER BY name DESC, part, kind, id, project`,
   );
   return rows.map(({ kind, ...row }) => ({ ...row, field: fields[kind] ?? kind }));
 }
