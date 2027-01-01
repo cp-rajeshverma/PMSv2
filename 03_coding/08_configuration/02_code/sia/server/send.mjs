@@ -1,6 +1,5 @@
 // Asks a model of Anthropic. The only file that knows its package, the keys and the network, and it has no rule (ADR-013).
 // Another provider would get a function like "send" here.
-import Anthropic from '@anthropic-ai/sdk';
 
 const ADDRESS = 'https://api.anthropic.com'; // RULE-CFG-28: no setting changes it
 const LONGEST = 10 * 60_000; // milliseconds for everything of one model (RULE-CFG-33)
@@ -44,12 +43,15 @@ const withUsage = (tokens, usage) => {
  */
 export function modelSender({ keys = new Map(), address = ADDRESS, longest = LONGEST }) {
   /** ask: called instead of fetch. */
-  const clientFor = (name, ask = fetch) =>
-    new Anthropic({
+  const clientFor = async (name, ask = fetch) => {
+    // Only when somebody asks a model: loading it takes longer than everything else at a start.
+    const { default: Anthropic } = await import('@anthropic-ai/sdk');
+    return new Anthropic({
       ...{ apiKey: keys.get(name), baseURL: address, maxRetries: FURTHER_ATTEMPTS, timeout: longest, fetch: ask },
       ...{ logLevel: 'off', logger: NO_LOG },
       fetchOptions: { redirect: 'manual' }, // a key goes nowhere else
     });
+  };
 
   return {
     /** Whether there is a key with this name. Nothing else about keys is known outside of this file. */
@@ -77,8 +79,9 @@ export function modelSender({ keys = new Map(), address = ADDRESS, longest = LON
       let reason;
       let hasBegun = false;
       try {
-        const { data, request_id: request } = await clientFor(name, ask)
-          .messages.create(
+        const client = await clientFor(name, ask);
+        const { data, request_id: request } = await client.messages
+          .create(
             {
               ...{ model, max_tokens: tokens, stream: true, output_config: { effort } },
               messages: [{ role: 'user', content: prompt }],
@@ -115,7 +118,8 @@ export function modelSender({ keys = new Map(), address = ADDRESS, longest = LON
     async checkKey(name, model) {
       if (!keys.has(name)) return 'not_set';
       try {
-        await clientFor(name).models.retrieve(model, undefined, {
+        const client = await clientFor(name);
+        await client.models.retrieve(model, undefined, {
           ...{ maxRetries: 0, timeout: FOR_A_KEY, signal: AbortSignal.timeout(FOR_A_KEY) },
         });
         return 'works';

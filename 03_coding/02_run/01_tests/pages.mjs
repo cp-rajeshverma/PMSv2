@@ -161,6 +161,7 @@ const tests = [
         'Usage',
         'Vision canvas',
         'Project setup',
+        'Calls by SIA',
         'Model prices',
         'Your account',
       ]);

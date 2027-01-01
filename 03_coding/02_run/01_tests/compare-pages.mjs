@@ -114,9 +114,10 @@ export const comparePageTests = ({ siteOf, people: { meera, rajesh, tom } }) => 
           'UsageNot measured yetNot measured yet',
           `Project profiler0\\.1, saved ${DAY}r0\\.1, saved ${DAY}`,
           'Compliance packsNoneNone',
+          'Models and routingr0\\.1r0\\.1',
         ].entries())
           assert.match(rows[index], new RegExp(`^${wanted}$`));
-        assert.equal(rows.length, 8);
+        assert.equal(rows.length, 9);
         assert.doesNotMatch(await text('#view'), /score/i);
         assert.equal(await text('[data-count]'), 'Chunks: 1 different, 1 the same, 1 only in one run.');
         assert.deepEqual(await texts('[data-document] > h2, [data-document] > p:not([hidden])'), [

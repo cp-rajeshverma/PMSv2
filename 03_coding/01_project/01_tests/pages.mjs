@@ -88,6 +88,7 @@ const tests = [
         SETUP,
         'Calls by SIA',
         'Model prices',
+        'Models and routing',
         'Your account',
       ]);
       assert.equal(await text('.side [aria-current] .t'), SETUP);

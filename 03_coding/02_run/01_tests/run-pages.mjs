@@ -240,9 +240,14 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
         const { row, again, change, saveProject, later, notices, runs, person, texts } = site;
         const partsNow = () => runs.getRun(person(meera), 'SDC', 'RUN-002').data.configuration;
         const [{ now: profile }] = partsNow();
-        assert.deepEqual(await texts('[data-part] td:first-child'), ['Project profile', 'Compliance packs']);
+        assert.deepEqual(await texts('[data-part] td:first-child'), [
+          'Project profile',
+          'Compliance packs',
+          'Models and routing',
+        ]);
         assert.deepEqual(await row('profile'), ['Project profile', profile, profile, 'Same']);
         assert.deepEqual(await row('packs'), ['Compliance packs', 'None', 'None', 'Same']);
+        assert.deepEqual(await row('models'), ['Models and routing', 'r0.1', 'r0.1', 'Same']);
         assert.deepEqual(await notices(), []);
 
         later(1);
