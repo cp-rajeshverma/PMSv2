@@ -264,7 +264,7 @@ const pageTests = [
       await goOn(SDC, CENTER);
       show({ projects: ['SIARAM'] });
       await comeBack();
-      await until(`${options}.length === 2`); // with "Choose a project"
+      await until(`!${options}.includes('${CENTER}')`); // there were two before too, so their number says nothing
       assert.deepEqual(await read(options), ['Choose a project', PIPE]);
       await goOn(`${SDC}/usage`, NOT_FOUND);
       await goOn(SDC, NOT_FOUND);
@@ -273,7 +273,7 @@ const pageTests = [
       await ready();
       show({ projects: ['SIARAM', 'SDC'] });
       await comeBack();
-      await until(`${options}.length === 2`);
+      await until(`${options}.includes('${CENTER}')`);
       await goOn(SDC, CENTER);
       assert.equal(await text('.kv dd'), 'SOFTSMITH');
     },

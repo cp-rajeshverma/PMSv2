@@ -147,6 +147,16 @@ The rest of `08_configuration`, for SIA. It follows the designs of the [models](
 
 A real call needs a key and costs money. Session 2 makes one only after Rajesh Verma has entered the key on the server and agreed.
 
+## Faster full check
+
+No feature. Agreed by Rajesh Verma on 1 January 2027, to be done before the next capability, on a branch of its own. Only the tools that run the tests change: the same tests run in Edge and Chrome, and no standard changes.
+
+| No. | Story | Needed for | State |
+|---|---|---|---|
+| 51 | The pages are built once for each check, fresh at its start and never kept for the next one. Then three browser files at a time instead of two. Each step is measured alone, and stays only when it helps and several full checks in a row are green. One shared browser for all files only if these two are not enough | S10-2, S10-3 | – |
+
+**Proof before it is accepted:** the old and the new check run the same tests by number and name, in both browsers. Mistakes that are put in on purpose, one of them in a page, are found by both. The earlier way stays available, and is used before a release until Rajesh Verma trusts the new one.
+
 ## After the foundation
 
 The order inside a capability is in its design. The capabilities after these follow the build order in the [feature list](../docs/feature-list.md#capabilities).
@@ -551,7 +561,7 @@ Decided while stories 49 and 50 were built, on 1 January 2027, and reported to R
 | A page that is open while the name of a customer is corrected sends the earlier name with its next save. SIA would then make a new customer with it | `updateOrganization` |
 | Somebody with `project.update` but without `project.read` gets the whole project as the answer to a save. Today both belong to the same roles | The page for the features of a role |
 | Which parts of the menu a role gives is decided when SIA is opened. Approved projects are asked for again meanwhile. When somebody gets or loses a role, the server counts it at once, but Project setup comes or goes in the menu only after a reload | The first page on which roles are changed |
-| On the development computer the start of any program is slow: 0.2 seconds for the smallest one, more than a second while browsers run, and up to 48 seconds for a page of a browser. Two security programs are installed, and they are the likely reason, which was not proven. An exception for the folder of the project would make `npm run check` faster | Whoever manages the computer |
+| On the development computer the start of any program is slow: 0.2 seconds for the smallest one, more than a second while browsers run, and up to 48 seconds for a page of a browser. Two security programs are installed, and they are the likely reason, which was not proven. An exception for the folder of the project is not possible, as Rajesh Verma said on 1 January 2027. So story 51 makes the check faster in another way | Nothing to decide |
 | Tests in Firefox (S11-8). It is not installed on the development computer, and the helper of the tests controls only Edge and Chrome. Decided by Rajesh Verma on 28 December 2026: later | Before go-live |
 | The dialog "Sign in again" says "Your session has ended. This page stays as it is." and shows the email. The mockup says "after a time without use", which is not always the reason. The mockup gets the new text | With the other texts of user access, before step 2 |
 | Who confirms the starter packs, and how a project learns that a new pack may concern it | Before the first project with sensitive data of a real customer; the page for packs (CFG-03) |
@@ -571,7 +581,7 @@ Decided while stories 49 and 50 were built, on 1 January 2027, and reported to R
 | Beside a pasted answer the page says "It is used to estimate what the work costs", as the mockup does. People of a customer read it too. It has no figure | Before the first person of a customer works in SIA |
 | The usage of an archived project can be opened only with its address. "All projects" has no links | When somebody misses it |
 | The computer sometimes becomes five times slower for a minute, without a visible program that causes it. On 31 December 2026 two page tests of `05_vision` that open a second tab failed because of it, in two runs: a request took longer than the 15 seconds after which a page gives up. Repeated 12 times each they passed, with this code and with that before it. The tests now give a request more time, the application does not | When it happens again |
-| Twice a browser of the tests stopped answering, in several files at the same moment, and the same files passed in the next run. The cause was not found. A third time, on 31 December 2026, the computer was in standby, the browsers were gone, and the check waited for 13 hours. Since story 44 every open question to a browser fails when its connection closes, so a check ends. The computer still has to stay awake during it: a result from a time in standby says nothing | When it happens again |
+| Twice a browser of the tests stopped answering, in several files at the same moment, and the same files passed in the next run. The cause was not found. A third time, on 31 December 2026, the computer was in standby, the browsers were gone, and the check waited for 13 hours. Since story 44 every open question to a browser fails when its connection closes, so a check ends. The computer still has to stay awake during it: a result from a time in standby says nothing. On 1 January 2027 it happened in a full check, awake and on mains power: two files of `05_vision`, one in each browser, stood still at the same moment, and passed when they were repeated | When it happens again |
 | A real call to the provider. It was agreed on 1 January 2027, but no key was set, so nothing was sent. Everything was tested against a server of the tests. How to make it is in the [README](README.md#keys-of-model-providers) | When Rajesh Verma has entered a key |
 
 ## Approval
