@@ -271,6 +271,7 @@ The tables are read by code, so the next stages and the checks get them without 
 - **Answers to questions about a chunk** are kept by `saveChunkAnswers` in `discovery_draft`, at most 10, before or after the chunk has a text. Nobody else uses them.
 - **`made_from`** has `inputs` with one hash for each thing: `EXP-012`, `NT-0012`, `users`, `features`, `plan`, `summary`, `answers`, and the marks of template and configuration as in the vision.
 - **Names of the prompts** for `08_configuration`: `expectations/next`, `journeys/PLAN`, `journeys/UJ-01`, `mockups/SCR-01`. Its rules choose by chunk. They cannot know each journey, so `promptFor` gives the chunks `PLAN`, `JOURNEY` and `SCREEN` for choosing, and the code of the chunk for the usage.
+- **Marks of a journey:** `plan` is only what the plan says about this journey: its title, person, requirements, and its screens with their names and which ones it describes. So a change of another journey is no change here. `summary` is what earlier journeys say about its screens.
 - **What is refused:** the plan without a business requirement in force, a journey that the plan does not have or to which it gives a requirement that is not in force any more, a mockup whose describing journey has no text.
 - **Size:** 1,000 requirements of full length make a prompt of about 550,000 characters. That is more than the largest prompt of the models today. The page shows the size, and copying still works. A run of the expected size has about 200 requirements and 60,000 characters.
 
@@ -294,7 +295,24 @@ One function for a pasted answer, a corrected text and the save, as in the visio
 | | An action leads to a screen that the plan does not have | Blocking |
 | | A screen that is described elsewhere is described again in full | Warning |
 | | A screen of the plan is used by no step | Warning |
+| | Section 4 has a screen that the plan does not give to this journey, or says "In addition" for one that is described here | Blocking: nobody would find it later |
+| | A user is named that the vision does not have | Blocking |
+| Both | Answers about this part, or what an earlier journey says about one of its screens, changed since the prompt | Blocking, see [other words](#other-words-since-the-prompt) |
 | Mockup | See [mockups](#mockups) | |
+
+### Other words since the prompt
+
+RULE-DIS-05, as Rajesh Verma decided it on 2 January 2027 for translations: an answer to outdated words is refused. `saveJourneyChunk` answers 409, and the check says it before.
+
+| Changed since the prompt | Plan and journeys | Why |
+|---|---|---|
+| The answers about this part | Refused, with who changed them | They are words of people, and this design said nothing else |
+| What an earlier journey says about a screen of this one | Refused | The same. [Needs regeneration](#needs-regeneration) names only the mockup for it |
+| A requirement is confirmed, replaced or ended | Warning | [Needs regeneration](#needs-regeneration) wins. The other checks still refuse a text that names a lost requirement, or a plan without a new one |
+| Id or name of a user or feature | Warning | The same, RULE-DIS-43 |
+| What the plan says about the journey | Warning | The same, RULE-DIS-42. A person, requirement or screen that does not fit any more is refused by its own check |
+| The template is the other one, of the platform or the project | Warning | As in the vision (RULE-CFG-52) |
+| A saved text is corrected by hand | Warning, whatever changed | RULE-DIS-39: it keeps what it was made with. `made_from` of a saved text has no `at`, and that of a prompt has one, so the two cannot be mixed up |
 
 ### Mockups
 
@@ -388,7 +406,7 @@ Stage 1 has **no set of questions**. People write freely, and what is missing co
 | Template | Files | Written by |
 |---|---|---|
 | `expectations` | `template.yaml`, `draft.md` | Story 52, version 3 of the library |
-| `journeys` | `template.yaml`, `draft.md`, `PLAN.md`, `JOURNEY.md` | Story 54, version 4 |
+| `journeys` | `template.yaml`, `draft.md`, `PLAN.md`, `JOURNEY.md` | Story 54, version 4. One `draft.md` for both, so it says "this part" |
 | `mockups` | `template.yaml`, `draft.md` with the list of what is allowed, `SCREEN.md` | Story 56, version 5 |
 
 What changes in the form of the library (`library.schema.json`, `check-templates.mjs`):
@@ -489,6 +507,8 @@ Two things need attention:
 - **A publish with 100 mockups** has 6 MB more. Freezing 9 MB took about 0.3 seconds. Story 56 measures it, and also how long RAM needs to take it over.
 - **Saving the plan** can mark 50 journeys and 100 mockups, each with an entry.
 
+**Measured with story 54 on 2 January 2027,** with 50 journeys of 55,000 characters and 100 screens, through the API: reading all journeys 55 ms, saving a plan that marks all 50 journeys 31 ms, confirming a change that marks them 36 ms, and the expectations with their affected journeys 7 ms.
+
 ## Order of building
 
 The [stories](../../../03_coding/stories.md#discovery) follow it. Each session ends with something that a person can use.
@@ -521,6 +541,14 @@ Decided with this design, and reported with its pull request:
 | A mockup is the inside of a page, with the style of SIA | [Mockups](#mockups) |
 | Two walls for mockups, no package and no second host name | [Showing a mockup safely](#showing-a-mockup-safely) |
 | No set of questions for stage 1 | [Library](#library) |
+
+Decided while story 54 was built, on 2 January 2027:
+
+| Decision | Described in |
+|---|---|
+| What is refused and what is only a warning when something changed since the prompt | [Other words](#other-words-since-the-prompt) |
+| Two more checks of a journey, so no screen is lost | [Checks](#checks) |
+| Answers about a mockup are refused with 404 until story 56 brings the mockups. The contract has them already | [Prompts](#prompts) |
 
 ## Open questions
 
