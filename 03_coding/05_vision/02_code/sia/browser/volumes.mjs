@@ -1,8 +1,9 @@
 // The table of volumes and its five years. The server calculates, the page shows what it says (AD-3, RULE-VIS-09).
 import { askOnce } from '../../../../00_foundation/02_code/packages/browser/api.mjs';
 import { html, show } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
+import { listOf, numberOf } from '../../../../00_foundation/02_code/packages/browser/words.mjs';
 import { isFixed } from './canvas.mjs';
-import { apiOf, listOf, numberOf } from './places.mjs';
+import { apiOf } from './places.mjs';
 import {
   differencesOf,
   figureOf,

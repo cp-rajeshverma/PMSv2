@@ -2,9 +2,10 @@
 import { ask } from '../../../../00_foundation/02_code/packages/browser/api.mjs';
 import { html, show } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
 import { say } from '../../../../00_foundation/02_code/packages/browser/message.mjs';
+import { listOf } from '../../../../00_foundation/02_code/packages/browser/words.mjs';
 import { isUnclear, textOfRefusal } from '../../../../02_run/02_code/sia/browser/pages.mjs';
 import { canvasOf, changedKeys, keep, withoutTyped } from './canvas.mjs';
-import { apiOf, listOf, readVision } from './places.mjs';
+import { apiOf, readVision } from './places.mjs';
 import { bodyOf, marksOf, placesOfFields, problemsIn } from './typed.mjs';
 
 const after = (revision) => `r0.${Number(revision.slice('r0.'.length)) + 1}`;

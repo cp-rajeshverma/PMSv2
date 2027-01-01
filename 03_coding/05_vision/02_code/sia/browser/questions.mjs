@@ -6,6 +6,7 @@ import { html, show } from '../../../../00_foundation/02_code/packages/browser/h
 import { loadPage } from '../../../../00_foundation/02_code/packages/browser/load.mjs';
 import { badge } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
+import { listOf } from '../../../../00_foundation/02_code/packages/browser/words.mjs';
 import { notFound } from '../../../../02_run/02_code/sia/browser/pages.mjs';
 import { laterCard, startLater } from './answered-later.mjs';
 import {
@@ -27,7 +28,6 @@ import {
   apiOf,
   backToCanvas,
   crumbsBehindCanvas,
-  listOf,
   noticesOf,
   questionAddress,
   readVision,

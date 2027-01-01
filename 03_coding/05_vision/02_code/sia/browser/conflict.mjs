@@ -2,8 +2,8 @@
 // chooses. Also for text that comes back after somebody else has saved.
 import { html } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
+import { listOf } from '../../../../00_foundation/02_code/packages/browser/words.mjs';
 import { allParts, hasGone, keep } from './canvas.mjs';
-import { listOf } from './places.mjs';
 import { differentCells, valuesOf } from './typed.mjs';
 
 const startsLarge = (text) => text.charAt(0).toUpperCase() + text.slice(1);

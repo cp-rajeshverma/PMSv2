@@ -5,6 +5,14 @@ import { noticeOf } from '../../../../00_foundation/02_code/packages/browser/for
 import { html, show } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
 import { loadPage } from '../../../../00_foundation/02_code/packages/browser/load.mjs';
 import { say } from '../../../../00_foundation/02_code/packages/browser/message.mjs';
+import {
+  answerCard,
+  checksList,
+  KEPT,
+  promptCard,
+  startPrompt,
+  startReading,
+} from '../../../../00_foundation/02_code/packages/browser/prompt.mjs';
 import { badge } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
 import { textOf } from '../../../../00_foundation/02_code/packages/browser/unsaved.mjs';
@@ -23,17 +31,7 @@ import {
   questionAddress,
   readVision,
 } from './places.mjs';
-import {
-  answerCard,
-  checksList,
-  KEPT,
-  promptCard,
-  readPromptWithWays,
-  saveFirst,
-  startPrompt,
-  startReading,
-  typedAnswers,
-} from './prompt.mjs';
+import { answerTo, readPromptOf, saveFirst, typedAnswers } from './saved-answers.mjs';
 
 const apiOfChunk = (code, run, chunk) => `${apiOf(code, run)}/chunks/${chunk}`;
 /** The notices about the chunk before that the person has read. They come back when SIA is opened again. */
@@ -56,7 +54,7 @@ export const chunkPage = (code, run, chunk, { problem, state } = {}) =>
       if (answer.error) throw answer.error;
       const unsaved = unsavedParts(typedAnswers(code, vision));
       if (!answer.can.prompt.ok || unsaved.length > 0) return { vision, answer, unsaved };
-      return { vision, answer, unsaved, prompt: await readPromptWithWays(code, run, chunk) };
+      return { vision, answer, unsaved, prompt: await readPromptOf(code, run, chunk) };
     },
     page(loaded) {
       if (!loaded.answer) return notLoadedYet(code, run, chunk, loaded.vision);
@@ -122,7 +120,7 @@ function openedPage(page, state) {
       if (isOpen) {
         startPrompt(work, prompt.data);
         startReading(work, {
-          name: chunk,
+          ...answerTo(code, run, chunk),
           ways: prompt.ways,
           found: (read) => work.showState({ ...withAnswer(state, read, data), ...newSending() }, '#check'),
           hasTyped: () => mayLose(state),

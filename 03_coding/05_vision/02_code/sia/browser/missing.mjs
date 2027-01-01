@@ -4,33 +4,24 @@ import { field, noticePlace, startForm } from '../../../../00_foundation/02_code
 import { html, show } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
 import { loadPage } from '../../../../00_foundation/02_code/packages/browser/load.mjs';
 import { say } from '../../../../00_foundation/02_code/packages/browser/message.mjs';
-import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
-import { textOf } from '../../../../00_foundation/02_code/packages/browser/unsaved.mjs';
-import { notFound } from '../../../../02_run/02_code/sia/browser/pages.mjs';
-import { sectionOf } from './answered-later.mjs';
-import { hasGone, placeOfPart, unsavedParts } from './canvas.mjs';
-import { addAnswers, afterFailure, newSending, problemOfAdded } from './later-answers.mjs';
-import {
-  backToCanvas,
-  chunkAddress,
-  crumbsBehindCanvas,
-  listOf,
-  noticesOf,
-  questionAddress,
-  readVision,
-} from './places.mjs';
 import {
   answerCard,
   checksList,
   isMarks,
   KEPT,
   promptCard,
-  readPromptWithWays,
-  saveFirst,
   startPrompt,
   startReading,
-  typedAnswers,
-} from './prompt.mjs';
+} from '../../../../00_foundation/02_code/packages/browser/prompt.mjs';
+import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
+import { textOf } from '../../../../00_foundation/02_code/packages/browser/unsaved.mjs';
+import { listOf } from '../../../../00_foundation/02_code/packages/browser/words.mjs';
+import { notFound } from '../../../../02_run/02_code/sia/browser/pages.mjs';
+import { sectionOf } from './answered-later.mjs';
+import { hasGone, placeOfPart, unsavedParts } from './canvas.mjs';
+import { addAnswers, afterFailure, newSending, problemOfAdded } from './later-answers.mjs';
+import { backToCanvas, chunkAddress, crumbsBehindCanvas, noticesOf, questionAddress, readVision } from './places.mjs';
+import { answerTo, readPromptOf, saveFirst, typedAnswers } from './saved-answers.mjs';
 
 const TITLE = 'Ask me what is missing';
 const MISSING = 'missing'; // the name of its prompt
@@ -46,7 +37,7 @@ export const missingPage = (code, run, problem) =>
       const vision = await readVision(code, run);
       const canvas = typedAnswers(code, vision);
       if (!vision.can.ask.ok || unsavedParts(canvas).length > 0) return { vision, canvas };
-      return { vision, canvas, prompt: await readPromptWithWays(code, run, MISSING) };
+      return { vision, canvas, prompt: await readPromptOf(code, run, MISSING) };
     },
     page: (loaded) => openedPage(code, run, loaded, problem),
     failed: notFound(code, 'run', problem),
@@ -169,7 +160,8 @@ const forgetCall = async ({ state, prompt }) => {
 function startAnswer(work) {
   const { state, prompt, reload, keep } = work;
   startReading(work, {
-    ...{ name: MISSING, ways: prompt.ways },
+    ...answerTo(work.code, work.run, MISSING),
+    ways: prompt.ways,
     found: (answer) => showRead(work, answer),
     /** Whether an answer that comes by itself would replace something that the person wrote. */
     hasTyped() {
