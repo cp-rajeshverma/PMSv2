@@ -492,8 +492,13 @@ Decided while stories 45 and 46 were built, on 31 December 2026 and 1 January 20
 | 45 | While the package only waits for its next attempt, a stop or the end of the 10 minutes costs nothing |
 | 45 | A call that waited when SIA stopped gets a new job at the next start |
 | 45 | A wrong field is named `models.0.key_name`, as the frame names it. The example of the contract was corrected |
+| 45 | When a result could not be saved for a minute, no second job asks another model for the same call. The call has failed, and everything stays set aside |
+| 45 | When long prompts have a lower price, the highest cost is calculated with the normal one |
+| 45 | A connection that ends before an answer began counts as free, as the BRD assumes, also when the prompt had arrived |
+| 45 | The package of the provider is loaded when somebody asks a model for the first time. Each start would take about 0.4 seconds longer otherwise. A delivery leaves out its source maps and types |
 | 45 | Every wrong setting and every wrong key is named at once, and RAM does not get the package of the provider |
 | 46 | The pages of the vision are a later part too. Without that 5 KB were left for both parts of `08_configuration` |
+| 46 | An answer that a person corrected still belongs to its call, so the call ends when the text is saved. "Discard" asks first when something was changed |
 | 46 | An answer of a model never replaces what somebody typed meanwhile. The page says that it is there, and the person reads it with a click |
 | 46 | Beside the mockup: a rule and a model that is not saved yet can be removed, "Try a prompt" can name a project, and "Discard" removes the answer of a call |
 | 46 | "Calls by SIA" is in the menu for everybody with an approved project. People of a customer see there which models are allowed, and no amount |
@@ -531,6 +536,7 @@ Decided while stories 45 and 46 were built, on 31 December 2026 and 1 January 20
 | The usage of an archived project can be opened only with its address. "All projects" has no links | When somebody misses it |
 | The computer sometimes becomes five times slower for a minute, without a visible program that causes it. On 31 December 2026 two page tests of `05_vision` that open a second tab failed because of it, in two runs: a request took longer than the 15 seconds after which a page gives up. Repeated 12 times each they passed, with this code and with that before it. The tests now give a request more time, the application does not | When it happens again |
 | Twice a browser of the tests stopped answering, in several files at the same moment, and the same files passed in the next run. The cause was not found. A third time, on 31 December 2026, the computer was in standby, the browsers were gone, and the check waited for 13 hours. Since story 44 every open question to a browser fails when its connection closes, so a check ends. The computer still has to stay awake during it: a result from a time in standby says nothing | When it happens again |
+| A real call to the provider. It was agreed on 1 January 2027, but no key was set, so nothing was sent. Everything was tested against a server of the tests. How to make it is in the [README](README.md#keys-of-model-providers) | When Rajesh Verma has entered a key |
 
 ## Approval
 

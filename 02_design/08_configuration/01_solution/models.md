@@ -117,6 +117,7 @@ choose({ kind, stage, chunk, characters }, { models, rules, allowed, prices, key
 | At the start | `application.mjs` moves them out of `process.env` into a map that only the model module gets. So no later code, no program that SIA starts and no report about a crash finds them. The same for `ANTHROPIC_*`, which the package would read by itself |
 | A wrong value | Empty, with a space or with a hidden character: SIA does not start and names the variable, never its value |
 | To the other modules | One function: `isSet(name)`. `send` takes the name of the key, not the key |
+| When | The package is loaded with the first call or key check, not at the start |
 | To the provider | The package gets key, address `https://api.anthropic.com` and `logLevel: 'off'` in every call. So `ANTHROPIC_BASE_URL` cannot send a key somewhere else. Redirects are not followed |
 | Errors | The model module catches every error of the package and gives only its own word for it, the status and the request number of the provider. The error itself, which can hold the headers, never leaves the file |
 | Log | `model_call_failed` with call, model, word, status, request number. `key_not_accepted` with the name of the variable |
