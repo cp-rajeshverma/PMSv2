@@ -353,6 +353,7 @@ components:
         answers: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version', description: Version of the saved answers }
         inputs: { type: object, maxProperties: 150, propertyNames: { pattern: '^(Q[0-9]{2}|LA-[0-9]{2,3}|volumes|goals|users|features)$' }, additionalProperties: { type: string, pattern: '^[0-9a-f]{64}$' }, description: A hash for each thing that the prompt used }
         template: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Revision', description: Of the template in the library }
+        template_of: { enum: [platform, project], description: 'Whose template it was. Both can have the same revision. Left out: of the platform' }
         configuration: { type: object, minProperties: 1, maxProperties: 5, additionalProperties: { type: string, pattern: '^[0-9a-f]{64}$' }, description: Marks of the run module }
         at: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time', description: 'When SIA made the prompt. Only for counting: a saved text has none, and one that an earlier version kept in the browser neither' }
     PromptAnswer:

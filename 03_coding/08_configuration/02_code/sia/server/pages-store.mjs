@@ -1,52 +1,95 @@
 // Reads and writes what is changed on pages: items, drafts and files. It decides nothing. Lists never read the content of a file.
+// project: the id of the one to which something belongs, or null for the platform.
 
-/** One item of the platform, also one that was never in use. Its revision is 0 then. */
-export const findItem = (database, kind, code) =>
-  database.get('SELECT * FROM library_item WHERE kind = ? AND code = ? AND project_id IS NULL AND is_active = 1', [
+/** One item, also one that was never in use. Its revision is 0 then. */
+export const findItem = (database, kind, code, project = null) =>
+  database.get('SELECT * FROM library_item WHERE kind = ? AND code = ? AND project_id IS ? AND is_active = 1', [
     kind,
     code,
+    project,
   ]);
+/** The same, also one that was ended or discarded. */
+export const anyItem = (database, kind, code, project) =>
+  database.get('SELECT * FROM library_item WHERE kind = ? AND code = ? AND project_id IS ?', [kind, code, project]);
 
 /** Every item of a kind, with what it says now and with its draft. What was never in use has no content. */
-export const itemsWithDrafts = (database, kind) =>
+export const itemsWithDrafts = (database, kind, project = null) =>
   database.all(
     `SELECT i.*, r.content, d.content AS draft FROM library_item i
      LEFT JOIN library_item_revision r ON r.item_id = i.id AND r.number = i.revision
      LEFT JOIN library_draft d ON d.item_id = i.id
-     WHERE i.kind = ? AND i.project_id IS NULL AND i.is_active = 1 ORDER BY i.sort_order, i.id`,
-    [kind],
+     WHERE i.kind = ? AND i.project_id IS ? AND i.is_active = 1 ORDER BY i.sort_order, i.id`,
+    [kind, project],
   );
 
-/** Also an id of a pack that belongs to one project. */
-export const isCodeTaken = (database, kind, code) =>
-  database.get('SELECT 1 AS found FROM library_item WHERE kind = ? AND code = ? AND is_active = 1', [kind, code]) !==
-  undefined;
+/** For the platform also an id that some project uses, and for a project one of the platform. Two projects can have the same one. */
+export const isCodeTaken = (database, kind, code, project = null) =>
+  database.get(
+    `SELECT 1 AS found FROM library_item WHERE kind = :kind AND code = :code AND is_active = 1
+       AND (:project IS NULL OR project_id IS NULL OR project_id = :project)`,
+    [{ kind, code, project }],
+  ) !== undefined;
+/** The ids of a kind that belong to single projects. */
+export const codesOfProjects = (database, kind) =>
+  database
+    .all('SELECT DISTINCT code FROM library_item WHERE kind = ? AND project_id IS NOT NULL AND is_active = 1', [kind])
+    .map(({ code }) => code);
 
-/** A new item without a revision, after all others of its kind. */
-export const addNewItem = (transaction, { org, kind, code, at, by }) =>
+/** A new item without a revision, after all others of its kind at the same place. */
+export const addNewItem = (transaction, { org, project = null, kind, code, at, by }) =>
   Number(
     transaction.run(
-      `INSERT INTO library_item (org_id, kind, code, revision, sort_order, created_at, created_by, changed_at, changed_by)
-       SELECT :org, :kind, :code, 0, coalesce(max(sort_order), 0) + 1, :at, :by, :at, :by FROM library_item WHERE kind = :kind`,
-      [{ org, kind, code, at, by }],
+      `INSERT INTO library_item (
+         org_id, project_id, kind, code, revision, sort_order, created_at, created_by, changed_at, changed_by
+       ) SELECT :org, :project, :kind, :code, 0, coalesce(max(sort_order), 0) + 1, :at, :by, :at, :by
+         FROM library_item WHERE kind = :kind AND project_id IS :project`,
+      [{ org, project, kind, code, at, by }],
     ).lastInsertRowid,
   );
 /**
- * Something that was never in use and whose draft was discarded. The row stays for the version of its drafts, and comes back
- * when somebody uses the same id again.
+ * Something that was never in use and whose draft was discarded, or an own template that ended. The row stays for the version of
+ * its drafts and for its revisions, and comes back when somebody uses the same id again.
  */
 export const removeItem = (transaction, { id, at, by }) =>
   transaction.run('UPDATE library_item SET is_active = 0, changed_at = ?, changed_by = ? WHERE id = ?', [at, by, id]);
 /** Gives its row, or undefined when there was none. */
-export function reviveItem(transaction, { kind, code, at, by }) {
+export function reviveItem(transaction, { project = null, kind, code, at, by }) {
   transaction.run(
     `UPDATE library_item SET is_active = 1, is_offered = 1, version = version + 1, file_hash = NULL, file_is_offered = NULL,
-       sort_order = (SELECT max(sort_order) + 1 FROM library_item WHERE kind = :kind),
+       sort_order = (SELECT max(sort_order) + 1 FROM library_item WHERE kind = :kind AND project_id IS :project),
        created_at = :at, created_by = :by, changed_at = :at, changed_by = :by
-     WHERE kind = :kind AND code = :code AND project_id IS NULL AND is_active = 0`,
-    [{ kind, code, at, by }],
+     WHERE kind = :kind AND code = :code AND project_id IS :project AND is_active = 0`,
+    [{ project, kind, code, at, by }],
   );
-  return findItem(transaction, kind, code);
+  return findItem(transaction, kind, code, project);
+}
+/** An own template, which counts only once it is in use. begunFrom: the id of the revision of the platform. */
+export const beginItem = (transaction, { id, begunFrom, at, by }) =>
+  transaction.run(
+    `UPDATE library_item SET is_active = 1, is_offered = 0, begun_from = :begunFrom, version = version + 1, changed_at = :at,
+       changed_by = :by WHERE id = :id`,
+    [{ id, begunFrom, at, by }],
+  );
+
+/** Everything that belongs to a project gets the organization of its new customer (RULE-CFG-54). */
+export function changeOrganization(transaction, { project, org }) {
+  const values = [{ project, org }];
+  transaction.run('UPDATE library_item SET org_id = :org WHERE project_id = :project', values);
+  transaction.run(
+    `UPDATE library_item_revision SET org_id = :org
+     WHERE item_id IN (SELECT id FROM library_item WHERE project_id = :project)`,
+    values,
+  );
+  transaction.run(
+    `UPDATE library_draft SET org_id = :org WHERE item_id IN (SELECT id FROM library_item WHERE project_id = :project)`,
+    values,
+  );
+  transaction.run(
+    `UPDATE library_file SET org_id = :org WHERE revision_id IN (
+       SELECT r.id FROM library_item_revision r JOIN library_item i ON i.id = r.item_id WHERE i.project_id = :project
+     )`,
+    values,
+  );
 }
 
 /** Every change on a page: the version goes up. revision, offered: as they are from now on. */

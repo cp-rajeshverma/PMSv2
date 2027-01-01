@@ -159,8 +159,8 @@ export function optionsOf({ domains, regions, data_types, packs }) {
     domains: domains.map((one) => ({ ...option(one), sub_domains: one.sub_domains.map(option) })),
     regions: regions.map(option),
     data_types: data_types.map(option),
-    packs: packs.map(({ id, short_name, name, revision, confirmed, offered }) => ({
-      ...{ id, short_name, name, revision, confirmed, offered },
+    packs: packs.map(({ id, short_name, name, revision, confirmed, offered, own }) => ({
+      ...{ id, short_name, name, revision, confirmed, offered, own },
     })),
   };
 }

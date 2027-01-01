@@ -43,7 +43,8 @@ export const revisionPage = (code, revision) =>
   loadPage({
     title: revision,
     crumbs: crumbsOf(code, code, revision),
-    load: () => Promise.all([ask(`/projects/${code}/revisions/${revision}`), ask(`/projects/${code}`), optionsNow()]),
+    load: () =>
+      Promise.all([ask(`/projects/${code}/revisions/${revision}`), ask(`/projects/${code}`), optionsNow(code)]),
     page([answer, project, options]) {
       if (revision !== project.data.revision) return earlierPage(answer.data, project.data, options);
       const page = openedPage(project, options);

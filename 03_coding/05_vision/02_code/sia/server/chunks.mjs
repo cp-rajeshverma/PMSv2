@@ -2,17 +2,17 @@
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
 import { beginning as beginningOf } from './begin.mjs';
 import {
+  changesSincePrompt,
   checkDraft,
   definitionOf,
   documentOf,
   draftIn,
-  inputsNow,
   NOT_STARTED,
   statusIn,
   whyNoDraft,
 } from './draft.mjs';
 import { chunkOf } from './named.mjs';
-import { changesSince, markOutdated, outdatedByText } from './outdated.mjs';
+import { markOutdated, outdatedByText } from './outdated.mjs';
 import { sectionsIn } from './prompts.mjs';
 import { allowed, contentIn, NOT_LOADED, NOT_LOADED_NOTICE } from './read.mjs';
 import { cleanDraft } from './read-answer.mjs';
@@ -40,22 +40,28 @@ const madeFrom = (row, { built_with }) =>
   row
     ? {
         ...{ answers: row.input_version, inputs: JSON.parse(row.input_marks) },
-        ...{ template: revisionText(row.template_revision), configuration: built_with },
+        ...{ template: revisionText(row.template_revision), template_of: row.template_of, configuration: built_with },
       }
     : null;
 
-/** runs: the service of 02_run. reading: of read.mjs. */
-export function chunks({ database, now, access, projects, runs, reading }) {
+/** runs: the service of 02_run. library: { hadTemplate } of 08_configuration. reading: of read.mjs. */
+export function chunks({ database, now, access, projects, runs, library, reading }) {
   const begin = beginningOf({ now, access, projects, runs, reading });
 
   /** What a prompt was made from comes back from the page. What SIA never had was not made by it. */
-  const checkMadeFrom = ({ answers, template: revision }, { row, template }) => {
-    if (answers > row.version || revisionNumber(revision) > revisionNumber(template.revision))
+  const checkMadeFrom = ({ answers, template: revision, template_of: of }, { run, row, template }) => {
+    const about = { own: of === 'project', revision: revisionNumber(revision) };
+    if (answers > row.version || !library.hadTemplate(template.id, run.project.id, about))
       refuse('unknown_prompt', `It is not known which prompt this text was made with. ${OLD_PAGE}`);
   };
 
-  const keepDraft = (transaction, { run, stamp }, chunk, { answers, inputs, template }) => {
-    const values = { version: answers, marks: JSON.stringify(inputs), template: revisionNumber(template) };
+  const keepDraft = (
+    transaction,
+    { run, stamp },
+    chunk,
+    { answers, inputs, template, template_of: of = 'platform' },
+  ) => {
+    const values = { version: answers, marks: JSON.stringify(inputs), template: revisionNumber(template), of };
     const earlier = store.findDraft(transaction, run.id, chunk);
     if (earlier) store.updateDraft(transaction, { ...stamp, ...values, id: earlier.id });
     else store.addDraft(transaction, { ...stamp, ...values, project: run.project.id, run: run.id, chunk });
@@ -64,7 +70,7 @@ export function chunks({ database, now, access, projects, runs, reading }) {
   /** The answer of readVisionChunk. */
   const readVisionChunk = (person, code, run, name) => {
     const place = runs.placeOf(code, run); // also says that there is no such run
-    const parts = reading.loaded();
+    const parts = reading.loaded(place.project_id);
     const document = documentOf(code);
     const why = reading.whyNoWrite(person, place);
     const pageOf = (state, more) => ({
@@ -107,7 +113,7 @@ export function chunks({ database, now, access, projects, runs, reading }) {
   const changedSince = (draft, chunk, { status, made_from }) =>
     made_from === null || status === 'needs_regeneration'
       ? []
-      : changesSince(made_from.inputs, inputsNow(draft, chunk), draft.template).map((what) => ({
+      : changesSincePrompt(draft, chunk, made_from).map((what) => ({
           ...{ kind: 'warn', text: `${what} changed since the prompt of this text was made.` },
         }));
 

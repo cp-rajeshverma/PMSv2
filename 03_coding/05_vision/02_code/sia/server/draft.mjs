@@ -3,7 +3,7 @@
 import { progressOf } from './answers.mjs';
 import { checksOf } from './checks.mjs';
 import { earlierTables, withRows } from './named.mjs';
-import { changesSince } from './outdated.mjs';
+import { changedTemplate, changesSince } from './outdated.mjs';
 import { inputsOfChunk } from './prompts.mjs';
 import { answerFirst, together } from './words.mjs';
 
@@ -60,10 +60,16 @@ export function whyNoDraft(draft, chunk) {
 /** What the prompt of a chunk would be made from now, as in the contract. */
 export const inputsNow = (draft, chunk) => inputsOfChunk({ ...draft, chunk, earlier: draft.earlierOf(chunk) });
 
+/** What changed since the prompt of a chunk was made, in words that begin a sentence. made_from: as in the contract. */
+export const changesSincePrompt = (draft, chunk, made_from) => [
+  ...changesSince(made_from.inputs, inputsNow(draft, chunk), draft.template),
+  ...changedTemplate(made_from, draft.template),
+];
+
 /** The checks of a text against everything that is saved now. warnings: of reading the answer. */
 export function checkDraft(draft, chunk, { text, made_from, warnings = [] }) {
   const earlier = draft.earlierOf(chunk);
-  const changes = changesSince(made_from.inputs, inputsNow(draft, chunk), draft.template).map(
+  const changes = changesSincePrompt(draft, chunk, made_from).map(
     (what) => `${what} changed since this prompt was made.`,
   );
   return checksOf({ text, template: draft.template, chunk, content: draft.content, earlier, changes, warnings });

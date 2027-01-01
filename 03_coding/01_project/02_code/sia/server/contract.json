@@ -739,7 +739,13 @@
         "type": "object",
         "additionalProperties": false,
         "required": [],
-        "properties": {}
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          }
+        }
       }
     },
     "suggest": {

@@ -1746,6 +1746,11 @@
             "type": "integer",
             "minimum": 1,
             "description": "The version the page saw (AD-9)"
+          },
+          "draft": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
           }
         }
       },

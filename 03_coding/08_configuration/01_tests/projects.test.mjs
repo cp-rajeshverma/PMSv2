@@ -195,7 +195,7 @@ test('RULE-CFG-15, RULE-CFG-05: a project shows the current name, revision and c
   const { packs } = await options();
   assert.deepEqual(packs.find(by('dpdp')), {
     ...{ id: 'dpdp', short_name: 'DPDP', name: 'DPDP Act and Rules (India)' },
-    ...{ revision: 'r0.2', confirmed, offered: true },
+    ...{ revision: 'r0.2', confirmed, offered: true, own: false },
   });
   const shown = (await suggest()).packs.find(by('dpdp'));
   assert.deepEqual([shown.name, shown.confirmed, shown.chosen], ['DPDP Act and Rules (India)', confirmed, true]);

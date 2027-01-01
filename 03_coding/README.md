@@ -111,6 +111,8 @@ A platform admin decides, and the reason should say who it was. It is in the act
 npm run sia:library -- --import --reason "..." --keep pack/dpdp --take template/vision
 ```
 
+When a project has a pack of its own with the id of a new one in the files, the import names it and stops. The one in the files needs another id.
+
 `--keep` leaves the text of the page, `--take` starts the next revision from the file. The questions of a stage are decided with their template. The same change of the file is asked for only once. The preview takes both too, to see the result before.
 
 | Line in the server log | Meaning |
@@ -120,7 +122,7 @@ npm run sia:library -- --import --reason "..." --keep pack/dpdp --take template/
 | `library_older` | An earlier build runs |
 | `library_wrong` | The library of the build has mistakes, all named. When nothing is loaded yet, SIA does not start |
 
-In all of them SIA goes on with what is loaded. Other modules get the lists with `current()` of the library service, without questions and templates, because it is asked often. A stage gets its own with `questionSet(id)` and `template(id)`. `modules.mjs` hands them over. A test of projects has the real library, see `siaOf` in `01_project/01_tests/place.mjs`. What an import means for projects is tested in `08_configuration/01_tests/projects.test.mjs`.
+In all of them SIA goes on with what is loaded. Other modules get the lists with `current()` of the library service, without questions and templates, because it is asked often. A stage gets its own with `questionSet(id, project)` and `template(id, project)`. With the id of a project, `current(project)` also has the packs that belong only to it, and a stage gets the own template of the project when it has one in use. `modules.mjs` hands them over. A test of projects has the real library, see `siaOf` in `01_project/01_tests/place.mjs`. What an import means for projects is tested in `08_configuration/01_tests/projects.test.mjs`.
 
 ## Token log
 

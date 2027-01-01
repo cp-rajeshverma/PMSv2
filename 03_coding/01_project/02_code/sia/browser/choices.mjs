@@ -116,6 +116,7 @@ export function complianceCard(values, saved, { options, isFixed, owner }) {
 const GROUPS = {
   suggested: 'Suggested for this project',
   chosen_earlier: 'Chosen earlier, no longer suggested',
+  only_project: 'Only this project',
   any_project: 'For any project',
 };
 const sentence = (text) => (text.endsWith('.') ? text : `${text}.`);
@@ -142,14 +143,18 @@ const plainPacks = (ids, chosen, { packs }, isFixed) =>
     .filter(({ id }) => ids.includes(id))
     .map((pack) => packLine(pack, { isTicked: chosen.includes(pack.id), isFixed }));
 
-function packList({ packs, not_covered }, optionsOf) {
+/** code: of a saved project, which can have packs of its own (RULE-CFG-51). */
+function packList({ packs, not_covered }, optionsOf, code) {
   const group = (name) => packs.filter((pack) => pack.group === name);
   const part = (name, empty) => {
     const lines = group(name).map((pack) => packLine(pack, optionsOf(pack)));
     return (lines.length > 0 || empty) && html`<h3>${GROUPS[name]}</h3>${lines.length > 0 ? lines : empty}`;
   };
   const nothing = html`<p class="muted small">Nothing yet. Choose a domain, a region and the data types first.</p>`;
-  return html`${part('suggested', nothing)}${part('chosen_earlier')}${part('any_project')}${
+  return html`${part('suggested', nothing)}${part('chosen_earlier')}${
+    code &&
+    html`${part('only_project', html`<p class="muted small">None yet.</p>`)}<p class="small"><a id="own-packs" href="#/projects/${code}/packs">Packs of this project</a></p>`
+  }${part('any_project')}${
     not_covered.length > 0 &&
     html`<div class="note warn under"><div><b>Not covered by a pack.</b> ${not_covered.join(' ')} Ask the compliance owner.</div></div>`
   }`;
@@ -173,11 +178,11 @@ function domainHint(found, { title, description, primary_domain, secondary_domai
 }
 
 /**
- * Makes both cards work. values: what the form shows. saved: what the project has, or undefined for a new one.
+ * Makes both cards work. values: what the form shows. saved, code: what the project has, or undefined for a new one.
  * own: { packs: whether the person decided another thing about a pack than what is saved, decided: the ids of the packs
  * whose ticks they changed }, which this changes. isFixed: only to read.
  */
-export function startChoices(element, { options, values, saved, own, isFixed }) {
+export function startChoices(element, { options, code, values, saved, own, isFixed }) {
   const before = saved ?? NO_CHOICES;
   const place = (name) => element.querySelector(`[data-${name}]`);
   const input = (name) => element.querySelector(`#${name}`);
@@ -216,14 +221,18 @@ export function startChoices(element, { options, values, saved, own, isFixed }) 
   const showPacks = () => {
     renew(
       'packs',
-      packList(shown, ({ id }) => {
-        const isTicked = packs.includes(id);
-        return {
-          isTicked,
-          isFixed,
-          isUnsaved: isTicked && saved && !saved.packs.includes(id) && !own.decided.includes(id),
-        };
-      }),
+      packList(
+        shown,
+        ({ id }) => {
+          const isTicked = packs.includes(id);
+          return {
+            isTicked,
+            isFixed,
+            isUnsaved: isTicked && saved && !saved.packs.includes(id) && !own.decided.includes(id),
+          };
+        },
+        code,
+      ),
     );
   };
 
@@ -257,9 +266,9 @@ export function startChoices(element, { options, values, saved, own, isFixed }) 
   const changePack = ({ value: id, checked }) => {
     const without = (list) => list.filter((one) => one !== id);
     const { group } = shown?.packs.find((pack) => pack.id === id) ?? {};
-    // A tick for any project that was never saved is no decision against a suggestion.
+    // A tick for a pack that SIA never suggests is no decision against a suggestion, when it was never saved.
     const isKnown = before.packs.includes(id) || before.packs_removed.includes(id);
-    const isDecision = !checked && (group !== 'any_project' || isKnown);
+    const isDecision = !checked && (!['any_project', 'only_project'].includes(group) || isKnown);
     packs = (checked ? [...without(packs), id] : without(packs)).sort();
     removed = (isDecision ? [...without(removed), id] : without(removed)).sort();
     own.decided = [...new Set([...own.decided, id])];

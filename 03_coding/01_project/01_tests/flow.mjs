@@ -126,13 +126,13 @@ export async function personOn(t, browser, { width, mode }) {
 
 /**
  * An installation of its own. folder: with the start of the application. changes: other settings, for example the exchange
- * folder of the other application. Gives its settings, and what starts and stops it.
+ * folder of the other application. options: of Node.js. Gives its settings, and what starts and stops it.
  */
-export async function installationOf(t, folder, { app = 'sia', ...changes } = {}) {
+export async function installationOf(t, folder, { app = 'sia', options = [], ...changes } = {}) {
   const port = await freePort();
   const address = `http://${app}.localhost:${port}`; // browsers accept the cookie there without HTTPS
   const env = settings(t, app, { ADDRESS: address, PORT: String(port), ...changes });
-  const run = () => start(app, env, [], join(folder, 'start.mjs'));
+  const run = () => start(app, env, options, join(folder, 'start.mjs'));
   const stop = async (application) => {
     application.child.send('stop');
     assert.equal(await application.ended, 0);

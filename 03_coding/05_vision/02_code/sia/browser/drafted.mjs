@@ -89,8 +89,11 @@ export function afterSave({ copied, pasted, made_from, isRead, version }) {
   return pasted.trim() === '' || isRead ? state : { ...state, pasted, made_from };
 }
 
-/** When SIA made the prompt is only for counting. A saved text has no such time, and is the same with one. */
-const marksOf = ({ at: _at, ...marks }) => JSON.stringify(marks);
+/**
+ * When SIA made the prompt is only for counting. A saved text has no such time, and is the same with one. Marks that an earlier
+ * version of this page kept do not say whose template it was: that of the platform.
+ */
+const marksOf = ({ at: _at, template_of: of = 'platform', ...marks }) => JSON.stringify([marks, of]);
 /** With every change of the text. fallback: marks for a text that SIA knows none of. */
 export function withText(state, text, chunk, fallback) {
   const saved = chunk.made_from ?? fallback;

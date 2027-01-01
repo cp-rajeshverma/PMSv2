@@ -2,6 +2,17 @@
 // test ever asks the real one (S09-7).
 import { createServer } from 'node:http';
 
+const OTHER_ADDRESS = `const real = globalThis.fetch;
+globalThis.fetch = (url, ...given) => {
+  if (!String(url).startsWith('https://api.anthropic.com/')) throw new Error('another address');
+  return real(String(url).replace('https://api.anthropic.com', process.env.TEST_PROVIDER), ...given);
+};`;
+/**
+ * For SIA as a process of its own, with TEST_PROVIDER in its environment: it asks the fixed address of the provider, and the
+ * requests arrive at the test. Nothing in SIA knows about it. Options of Node.js.
+ */
+export const TO_THE_TEST = ['--import', `data:text/javascript,${encodeURIComponent(OTHER_ADDRESS)}`];
+
 export const REPORTED = { input_tokens: 3480, output_tokens: 6250 };
 const PROBLEMS = {
   400: 'invalid_request_error',

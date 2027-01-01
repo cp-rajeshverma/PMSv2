@@ -190,7 +190,7 @@ test('RULE-CFG-45, BR-CFG-18: putting into use needs a reason and a difference, 
   const now = library.current().packs.find(({ id }) => id === 'dpdp');
   assert.equal(now.revision, 'r0.2');
   assert.notEqual(now.mark, mark);
-  const [pack] = library.rulesFor(['dpdp'], { stage: 2, artifact: 'brd' });
+  const [pack] = library.rulesFor(null, ['dpdp'], { stage: 2, artifact: 'brd' });
   assert.equal(pack.rules.at(-1).id, 'DPDP-99');
   assert.deepEqual(entriesOf('library_use'), [
     {
@@ -410,7 +410,11 @@ test('BR-ACT-01, BR-CFG-18: each change on a page has a declared action, and giv
     access: nothing,
     activity: { declare: (list) => declared.push(...list.map(({ action }) => action)) },
   });
-  assert.deepEqual(declared.slice(2), Object.keys(TRIES));
+  // Those of one project are in own-packs.test.mjs.
+  assert.deepEqual(
+    declared.slice(2).filter((action) => !action.startsWith('library_project_')),
+    Object.keys(TRIES),
+  );
   for (const [action, act] of Object.entries(TRIES)) {
     const { status = 200, body } = await act(place);
     assert.ok(status < 300, JSON.stringify(body));

@@ -48,6 +48,7 @@ CREATE TABLE vision_draft (
   input_version      INTEGER NOT NULL,                   -- vision_input.version when the prompt was made
   input_marks        TEXT NOT NULL,                      -- JSON: a hash for each thing it was made from, as made_from.inputs in the API
   template_revision  INTEGER NOT NULL,                   -- of the template in the library (AD-14)
+  template_of        TEXT NOT NULL DEFAULT 'platform' CHECK (template_of IN ('platform', 'project')), -- whose template it was
   is_active          INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
   created_at         TEXT NOT NULL,
   created_by         INTEGER,

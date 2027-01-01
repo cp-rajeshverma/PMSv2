@@ -257,7 +257,9 @@ const lastAnswer = ({ models }, isAsItWas) => {
 
 /** A trial belongs to its template, and everything else to the page of its prompt. */
 const placeOf = ({ run, prompt }, code) =>
-  prompt.endsWith('-trial') ? templateAddress(prompt.split('/')[0]) : `#/projects/${code}/runs/${run}/${prompt}`;
+  prompt.endsWith('-trial')
+    ? templateAddress(prompt.split('/')[0], prompt.endsWith('-own-trial') ? code : undefined)
+    : `#/projects/${code}/runs/${run}/${prompt}`;
 const cannot = ({ other_call: other }, why, code) => {
   const link = other && html`<a class="btn" href="${placeOf(other, code)}">Go to this call</a>`;
   return html`<div class="note info" data-cannot><div><b>SIA cannot send this prompt now.</b> ${why}</div>${link}${MANUAL}</div>`;

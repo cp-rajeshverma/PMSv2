@@ -108,10 +108,13 @@ paths:
     get:
       operationId: getProjectOptions
       summary: What can be chosen in the form
-      description: 'In the order of the library. Also what is no longer offered, because a project can have it.'
+      description: 'In the order of the library. Also what is no longer offered, because a project can have it. With a project that this person may open also the packs that belong only to it.'
       x-feature: project.prepare
+      parameters:
+        - { name: code, in: query, description: 'The saved project. Left out for a new one', schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' } }
       responses:
         '200': { description: The lists, content: { application/json: { schema: { $ref: '#/components/schemas/OptionsAnswer' } } } }
+        '400': { $ref: '#/components/responses/Error' }
   /project-suggestions:
     post:
       operationId: suggest
@@ -342,7 +345,7 @@ components:
               items:
                 type: object
                 additionalProperties: false
-                required: [id, short_name, name, revision, confirmed, offered]
+                required: [id, short_name, name, revision, confirmed, offered, own]
                 properties:
                   id: { $ref: '#/components/schemas/Id' }
                   short_name: { type: string }
@@ -350,6 +353,7 @@ components:
                   revision: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Revision' }
                   confirmed: { $ref: '#/components/schemas/Confirmed' }
                   offered: { $ref: '#/components/schemas/Offered' }
+                  own: { type: boolean, description: 'It belongs only to this project (RULE-CFG-51)' }
             workspace: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Path', description: 'Empty while SIA cannot reach it' }
     SuggestionRequest:
       type: object
@@ -398,7 +402,7 @@ components:
                 properties:
                   id: { $ref: '#/components/schemas/Id' }
                   name: { type: string }
-                  group: { enum: [suggested, chosen_earlier, any_project] }
+                  group: { enum: [suggested, chosen_earlier, only_project, any_project], description: 'only_project: it belongs to this project, and is never suggested' }
                   reason: { type: string }
                   check_region: { type: boolean }
                   chosen: { type: boolean, description: After the rules for preselecting (RULE-PRJ-05 and RULE-PRJ-07) }

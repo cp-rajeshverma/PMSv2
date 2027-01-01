@@ -219,7 +219,7 @@ test('PRJ-04, RULE-CFG-05: the options have the whole library, and are for who m
   assert.deepEqual(domains[2].sub_domains[3], { id: 'retail-loyalty', name: 'Loyalty', offered: true });
   assert.deepEqual([domains.at(-1).id, data_types.at(-1).id], ['other', 'none']); // in the order of the library
   const dpdp = packs.find(({ id }) => id === 'dpdp');
-  const starter = { revision: 'r0.1', confirmed: null, offered: true };
+  const starter = { revision: 'r0.1', confirmed: null, offered: true, own: false };
   assert.deepEqual(dpdp, { id: 'dpdp', short_name: 'DPDP', name: 'DPDP Act (India)', ...starter });
   assert.equal(workspace, inside());
 });

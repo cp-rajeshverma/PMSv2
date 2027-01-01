@@ -40,10 +40,14 @@ flowchart LR
 
 | Function | Changes to | First used by |
 |---|---|---|
-| `current(project)` | Also gives the packs of this project. Without a project only those of the platform | `01_project` |
+| `current(project)` | Also gives the packs of this project, at the end and with `own: true`. Without a project only those of the platform | `01_project` |
 | `rulesFor(project, packs, {...})` | Gets the project, and looks only at packs of the platform and of this project. Two projects can have the same id for different packs, so without it the rules of another customer could get into a prompt | Prompts |
 | `template(id, project)`, `questionSet(id, project)` | The own one of this project when it has one in use, otherwise that of the platform. With `own` and `revision` | `05_vision` |
-| `draftOf(person, id, { code, version })`, `mayTry(person, code)` | New: the draft of a template, for trying it with the answers of this project, and whether this person may | `05_vision` |
+| `hadTemplate(id, project, { own, revision })` | New: whether that template ever had this revision, also an own one that ended. So a text names no prompt that SIA never made | `05_vision` |
+| `draftOf(person, id, { code, version, own })`, `mayTry(person, code, { own })` | New: the draft of a template, for trying it with the answers of this project, and whether this person may. `own`: of the own template of the project | `05_vision` |
+| `changeCustomer(transaction, { project })` | New: everything that belongs to the project gets the `org_id` of its new customer, in the same change | `01_project` |
+
+In all of them `project` is the id. `ofProject(code)` gives the routes below `/projects` the same functions as for the platform. They are one code: it gets the place, and with it the feature, the area of the entries and the `project_id` of every query.
 
 ## Data
 
@@ -59,6 +63,7 @@ flowchart LR
 - **`library_item_revision.import_id`** is null for a revision from a page. `created_by` says who put it into use.
 - **`mark` and `revision`** follow the rules of today. So runs warn when a text for prompts changed, and only then.
 - **The nightly look** also covers drafts, files and `project_id`.
+- **An own template counts only with `is_offered` = 1.** Nobody else could be offered it, so the column says whether the project uses it: 0 while its first draft waits. `begun_from` of the item is the revision of the platform with which it began.
 - **Another customer:** items, revisions, drafts and files of the project get the new `org_id`.
 - **Size:** 12 files of 2 MB add 24 MB to the database and to each of the 30 nightly backups. A file of 10 MB is written in one transaction, see [tried](#tried).
 - **Personal data (S04-9):** who changed something. A confirmation holds a position. A certified PDF can name the expert who signed it: the page says that everybody with a role can save the file.
@@ -140,10 +145,14 @@ This is the check of quality that the [architecture](../../00_foundation/01_arch
 ## Packs and templates of one project
 
 - **Own packs** are items of the kind `pack` with a project. Their id must not be one of the platform, and later one of the platform cannot take it either: the import names it, and the platform chooses another id. A ticked pack is known by its id only, so both would mean different things.
-- **They are never suggested.** Project setup lists them below the suggestions, with "Only this project". Their fields for domains, data and regions are empty, and `for_any_project` is true.
-- **An own template** has the id of that of the platform on purpose, and the kind says that this is allowed only for `template` and `question_set`. `beginOwnTemplate` makes both items with a draft that begins with the revision of the platform (`begun_from`). Until it is put into use, the project uses that of the platform.
-- **`endOwnTemplate`** sets `is_active` to 0 and discards the draft. A later own one goes on with the next revision of the same item.
-- **Whose template a text was made with:** today the vision keeps only the revision, and refuses a text whose revision is higher than the current one. With two templates, r0.3 of the platform and r0.1 of the project can follow each other. So `made_from` and `vision_draft` get `template_of`, `platform` or `project`, and revisions are compared only within the same one. A text of the other one gets the warning "The template changed", and can be saved.
+- **They are never suggested.** Project setup lists them below the suggestions, with "Only this project". Their fields for domains, data and regions are empty, and `for_any_project` is true. The service sets them, whatever a page sends.
+- **Checks** look at the platform and at this project, never at another one. When the platform later brings a rule with an id that an own pack has, only that pack names it: its page says so at once (`clashes`), and its next draft has it as a mistake. Other own packs are not stopped, and neither is the import, because one project could hold back the updates of all.
+- **An archived project** changes nothing of its own, as everywhere (RULE-PRJ-20). Before the approval it can, because its packs are chosen then.
+- **An own template** has the id of that of the platform on purpose, and the kind says that this is allowed only for `template` and `question_set`. `beginOwnTemplate` makes both items with a draft that begins with the revision of the platform (`begun_from`). Until it is put into use, the project uses that of the platform. A newer one of the platform does not stop its first use: the page says it, and nothing is mixed. What stays fixed is compared with the text that the draft began with, so a chunk that the platform got later is no mistake.
+- **The first use** writes the questions too, also when nobody changed them. Otherwise a later question of the platform could get between them and the chunks.
+- **`endOwnTemplate`** sets `is_active` to 0 and discards the draft. A later own one goes on with the next revision of the same item, and begins with the text that the platform has then. Discarding a draft that was never used ends it too. The request names the draft that the page saw, so nobody discards one of a colleague unseen.
+- **It is tried** only with the answers of its project, also of a customer's one: they stay in the project. The prompt is called `vision/B-own-trial`.
+- **Whose template a text was made with:** today the vision keeps only the revision, and refuses a text whose revision is higher than the current one. With two templates, r0.3 of the platform and r0.1 of the project can follow each other. So `made_from` and `vision_draft` get `template_of`, `platform` or `project`, and revisions are compared only within the same one. A text of the other one gets the warning "The template changed", and can be saved. A `made_from` without `template_of`, which a browser kept from before, means the platform.
 
 | Feature | Who has it at first |
 |---|---|
@@ -162,7 +171,7 @@ Templates hold the prompts, so not everybody reads them. A project admin of a cu
 | `08_configuration`, command | `--keep`, `--take`, and the comparison with `file_hash` | 47 |
 | `05_vision`, service | `promptFor`, `mayWrite` and `titleOf` know a prompt with the ending `-trial`, and `tryPrompt` and `checkTrial` are new. From story 49 on it hands the project to `template`, `questionSet` and `rulesFor` | 47, 49 |
 | `05_vision`, contract and table | `template_of` in `MadeFrom`, not required, `platform` when it is missing. A column in `vision_draft` with a script of its own. `checkMadeFrom` compares within the same template | 49 |
-| `01_project` | `current(project)`. Project setup shows own packs. `getProjectOptions` gets `own` for a pack. First in its mockup | 49 |
+| `01_project` | `current(project)`. Project setup shows own packs in the group `only_project`. `getProjectOptions` gets `own` for a pack, and the code of the project. Without it, or for somebody who may not open the project, there are none. First in its mockup | 49 |
 | `01_project` | `projectsWithPacks()`: which projects have a pack now, without archived ones | 47 |
 | `02_run` | Nothing | – |
 | `03_activity-log` | The actions of the [list](../../../01_mockup/03_activity-log/02_brd/BRD.md#recorded-actions) | 47, 49 |
@@ -179,6 +188,8 @@ Templates hold the prompts, so not everybody reads them. A project admin of a cu
 | A harmful PDF | Never opened by SIA, saved only after a click, the page says who added it |
 | Many large files | One for each revision, 10 MB, only people who may change the pack |
 | An id that tells customers about each other | The refusal for an id says only that it is not free |
+
+**Built** with stories 47 and 48, and 49 for one project, on 1 January 2027. What the build made clearer is in the text above.
 
 ## Order of building
 

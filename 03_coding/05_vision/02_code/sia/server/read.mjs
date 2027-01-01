@@ -41,9 +41,12 @@ export function neededToAsk({ steps }, content) {
 
 /** projects, access, runs: the services of these modules. library: { questionSet, template } of 08_configuration. */
 export function reading({ database, access, projects, runs, library }) {
-  /** { set, template }, or undefined while the library of an earlier version is loaded. */
-  const loaded = () => {
-    const [set, template] = [library.questionSet(VISION), library.template(VISION)];
+  /**
+   * { set, template }, or undefined while the library of an earlier version is loaded. project: its id. When it has its own
+   * template in use, both are of that one.
+   */
+  const loaded = (project) => {
+    const [set, template] = [library.questionSet(VISION, project), library.template(VISION, project)];
     return set && template ? { set, template } : undefined;
   };
 
@@ -80,7 +83,7 @@ export function reading({ database, access, projects, runs, library }) {
     /** The answer of readVision, also inside the change that saved something. */
     readVision(person, code, run) {
       const place = runs.placeOf(code, run); // also says that there is no such run
-      const parts = loaded();
+      const parts = loaded(place.project_id);
       const row = store.findInput(database, place.id);
       const document = { code: documentOf(code), revision: null };
       const open = runs.questionsOf(code, run, document.code).filter(({ state }) => state === 'open');

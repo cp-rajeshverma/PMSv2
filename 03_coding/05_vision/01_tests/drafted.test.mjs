@@ -43,6 +43,10 @@ test('RULE-VIS-20: a corrected text keeps what it was built with, and the one of
     ...{ as: 'update', seen: SEEN, text: 'Better', made_from: marks(1), open_questions: [] },
   });
   assert.equal(withText(typed, 'Saved', chunk).draft, undefined); // as saved again
+  // Kept before a project could have its own template, when the marks did not say whose it was.
+  const ofNow = (of) => ({ ...chunk, made_from: { ...chunk.made_from, template_of: of } });
+  assert.equal(withText(typed, 'Saved', ofNow('platform')).draft, undefined);
+  assert.notEqual(withText(typed, 'Saved', ofNow('project')).draft, undefined);
   // Also after a reload, when the marks are other objects with the same content.
   assert.equal(withText(stateFrom(JSON.parse(JSON.stringify(typed)), 1), 'Saved', chunk).draft, undefined);
   const answered = readInto(chunk, read('Drafted'));

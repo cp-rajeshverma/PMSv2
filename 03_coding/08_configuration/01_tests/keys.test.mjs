@@ -8,17 +8,11 @@ import { settings, start } from '../../00_foundation/01_tests/process.mjs';
 import { timeText } from '../../00_foundation/02_code/packages/database.mjs';
 import { answerOf, TEXTS } from '../../05_vision/01_tests/drafting.mjs';
 import { meera, modelsOf, OPUS, rajesh } from './models-place.mjs';
-import { providerOf } from './provider.mjs';
+import { providerOf, TO_THE_TEST } from './provider.mjs';
 
 const MARKED = 'InventedSecretPart47';
 const KEY = ['sk', 'ant', `${MARKED}x`].join('-');
 const ADDRESS = 'https://sia.example.com';
-/** The program asks the fixed address of the provider, and the requests arrive here. Nothing in SIA knows about it. */
-const TO_THE_TEST = `const real = globalThis.fetch;
-globalThis.fetch = (url, ...given) => {
-  if (!String(url).startsWith('https://api.anthropic.com/')) throw new Error('another address');
-  return real(String(url).replace('https://api.anthropic.com', process.env.TEST_PROVIDER), ...given);
-};`;
 
 /** SIA as a process, with everything that a call needs, and people who are signed in. */
 async function startedWith(t, provider, more = {}) {
@@ -36,7 +30,7 @@ async function startedWith(t, provider, more = {}) {
   });
   copyFileSync(join(place.backupFolder, copy), env.DATABASE_FILE);
   const written = [];
-  const sia = start('sia', env, ['--import', `data:text/javascript,${encodeURIComponent(TO_THE_TEST)}`]);
+  const sia = start('sia', env, TO_THE_TEST);
   for (const stream of ['stdout', 'stderr']) sia.child[stream].on('data', (data) => written.push(String(data)));
   const { address } = await sia.line('started');
   const answers = [];
@@ -122,7 +116,7 @@ test('RULE-CFG-33, S08-4: when SIA is stopped while a model writes, the call has
   await provider.arrived(1);
   sia.child.kill(); // as when the computer loses its power
   await sia.ended;
-  const again = start('sia', env, ['--import', `data:text/javascript,${encodeURIComponent(TO_THE_TEST)}`]);
+  const again = start('sia', env, TO_THE_TEST);
   const { address } = await again.line('started');
   const cookie = `__Host-sia_session=${String(rajesh).repeat(43)}`;
   const answer = await fetch(`${address}/api/v1/projects/SDC/calls/${data.call}`, { headers: { cookie } });

@@ -6,7 +6,7 @@ import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs'
 import { checkDraft, definitionOf, documentOf, draftIn, inputsNow, whyNoDraft } from './draft.mjs';
 import { SAVE_FEATURE } from './features.mjs';
 import { chunkOf } from './named.mjs';
-import { changesSince } from './outdated.mjs';
+import { changedTemplate, changesSince, ownerOf } from './outdated.mjs';
 import { chunkPrompt, inputsOfMissing, missingPrompt, sectionsIn, sectionsOf } from './prompts.mjs';
 import { contentIn, NOT_LOADED, neededToAsk, VISION } from './read.mjs';
 import { cleanDraft, readDraft, readMissing } from './read-answer.mjs';
@@ -16,14 +16,20 @@ import { answerFirst } from './words.mjs';
 const MISSING = 'missing';
 const NO_WRITER = 'You cannot write here, so SIA cannot ask a model for you. Ask a project admin.';
 const CORRECT = 'Correct the blocking problem first.';
-/** How the prompt is called that is made with a draft of the template (RULE-CFG-50): B-trial. */
+/** How the prompt is called that is made with a draft of the template (RULE-CFG-50): B-trial, of an own template B-own-trial. */
 const TRIAL = '-trial';
+const OWN_TRIAL = `-own${TRIAL}`;
 const isTrial = (prompt) => prompt.endsWith(TRIAL);
-const withoutTrial = (prompt) => (isTrial(prompt) ? prompt.slice(0, -TRIAL.length) : prompt);
+const isOwnTrial = (prompt) => prompt.endsWith(OWN_TRIAL);
+const withoutTrial = (prompt) => prompt.slice(0, isOwnTrial(prompt) ? -OWN_TRIAL.length : -TRIAL.length);
 
 /** What makes it another prompt: other answers, texts, template or project, but not the time. As a text, in one order. */
-const basisOf = ({ inputs, template, configuration }) =>
-  JSON.stringify([Object.entries(inputs).sort(), template, Object.entries(configuration).sort()]);
+const basisOf = ({ inputs, template, template_of: of = 'platform', configuration }) =>
+  JSON.stringify([
+    Object.entries(inputs).sort(),
+    of === 'platform' ? template : `${of} ${template}`, // as it was before a project could have its own
+    Object.entries(configuration).sort(),
+  ]);
 
 const refuse = (code, message) => {
   throw new Refusal(422, code, message);
@@ -58,8 +64,9 @@ const aboutTrial = (template, chunk) => {
 /** newMark(): 16 random characters. reading: of read.mjs. library: with rulesFor, draftOf, mayTry. usage, isAnswerOf: see service.mjs. */
 export function asking({ database, now, access, projects, runs, library, usage, isAnswerOf, reading, newMark }) {
   /** { set, template, place, row, content, chunk: of the template, or undefined for "missing" }. parts: a draft of the library. */
-  const begin = (code, run, prompt, parts = reading.loaded()) => {
+  const begin = (code, run, prompt, given) => {
     const place = runs.placeOf(code, run);
+    const parts = given ?? reading.loaded(place.project_id);
     if (!parts) refuse('not_loaded', NOT_LOADED);
     const chunk = chunkOf(parts.template, prompt);
     if (!chunk && prompt !== MISSING) throw new Refusal(404, 'not_found', 'This prompt does not exist.');
@@ -91,7 +98,10 @@ export function asking({ database, now, access, projects, runs, library, usage, 
     const { template, chunk } = state;
     const project = projects.describe(code);
     const packs = project.packs.map(({ id }) => id);
-    const rules = library.rulesFor(packs, { stage: template.stage, artifact: template.artifact });
+    const rules = library.rulesFor(state.place.project_id, packs, {
+      stage: template.stage,
+      artifact: template.artifact,
+    });
     const questions = runs.questionsOf(code, run, documentOf(code));
     return {
       text: chunkPrompt({
@@ -112,7 +122,12 @@ export function asking({ database, now, access, projects, runs, library, usage, 
     if (kind === 'text') refuse('no_text', 'The answer to this prompt has no text that can be corrected.');
     const sections = sectionsOf(template).map(({ number }) => number);
     const { questions, checks } = readMissing(given, sections);
-    const changes = isBlocked(checks) ? [] : changesSince(made_from.inputs, inputsOfMissing(set, content), template);
+    const changes = isBlocked(checks)
+      ? []
+      : [
+          ...changesSince(made_from.inputs, inputsOfMissing(set, content), template),
+          ...changedTemplate(made_from, template),
+        ];
     const warnings = changes.map((what) => ({
       result: 'warning',
       text: `${what} changed since this prompt was made.`,
@@ -157,7 +172,8 @@ export function asking({ database, now, access, projects, runs, library, usage, 
     const made_from = {
       at: timeText(now()),
       ...{ answers: state.row.version, inputs },
-      ...{ template: state.template.revision, configuration: runs.configurationMarks(code) },
+      ...{ template: state.template.revision, template_of: ownerOf(state.template) },
+      configuration: runs.configurationMarks(code),
     };
     return { state, text, characters: charactersOf(text), packs, made_from };
   };
@@ -179,14 +195,15 @@ export function asking({ database, now, access, projects, runs, library, usage, 
       chunks: () => reading.loaded()?.template.chunks.map(({ code }) => code) ?? [],
       /** What a person reads about a prompt: "One of your calls is still running, for chunk B of the vision." */
       titleOf(prompt) {
-        const name = withoutTrial(prompt);
+        const name = isTrial(prompt) ? withoutTrial(prompt) : prompt;
         const title = name === MISSING ? 'what is missing in the vision' : `chunk ${name} of the vision`;
-        return isTrial(prompt) ? `${title}, with a draft of its template` : title;
+        if (!isTrial(prompt)) return title;
+        return `${title}, with a draft of ${isOwnTrial(prompt) ? 'the own template of the project' : 'its template'}`;
       },
       /** Whoever changes a template tries it, without writing anything in the run. */
       mayWrite: (person, code, prompt) =>
         isTrial(prompt)
-          ? library.mayTry(person, code)
+          ? library.mayTry(person, code, { own: isOwnTrial(prompt) })
           : access.mayUse(person.id, SAVE_FEATURE, projects.findProject(code)),
       isTrial,
       /**
@@ -196,7 +213,8 @@ export function asking({ database, now, access, projects, runs, library, usage, 
       promptFor(person, { code, run, prompt, trial = null }) {
         runs.placeOf(code, run); // a run that is not there is said before a role that is missing
         if (isTrial(prompt)) {
-          const parts = library.draftOf(person, VISION, { code, version: trial ?? undefined });
+          const given = { code, version: trial ?? undefined, own: isOwnTrial(prompt) };
+          const parts = library.draftOf(person, VISION, given);
           const { state, text, characters, made_from: from } = make(code, run, withoutTrial(prompt), { parts });
           const made_from = { ...from, draft: parts.version };
           const chunk = state.chunk?.code;
@@ -215,18 +233,18 @@ export function asking({ database, now, access, projects, runs, library, usage, 
         };
       },
 
-      /** For a page that tries a draft by copying: { prompt: its name for a call, text, characters, made_from }. Any run. */
-      tryPrompt(person, { code, run, prompt, version }) {
-        const parts = library.draftOf(person, VISION, { code, version });
+      /** For a page that tries a draft by copying. own: a draft of the own template of this project. Gives { prompt: its name for a call, text, characters, made_from }. Any run. */
+      tryPrompt(person, { code, run, prompt, version, own }) {
+        const parts = library.draftOf(person, VISION, { code, version, own });
         const { text, characters, made_from } = make(code, run, prompt, { parts, anyRun: true });
         return {
-          ...{ prompt: `${VISION}/${prompt}${TRIAL}`, text, characters },
+          ...{ prompt: `${VISION}/${prompt}${own ? OWN_TRIAL : TRIAL}`, text, characters },
           made_from: { ...made_from, draft: parts.version }, // so an answer never counts for a later draft
         };
       },
       /** The checks of an answer to it: { isRead, checks }. Saves nothing, and counts nothing: a call was counted already. */
-      checkTrial(person, { code, run, prompt, version, content, made_from }) {
-        const parts = library.draftOf(person, VISION, { code, version });
+      checkTrial(person, { code, run, prompt, version, own, content, made_from }) {
+        const parts = library.draftOf(person, VISION, { code, version, own });
         const state = begin(code, run, prompt, parts);
         const given = { kind: 'answer', content, made_from };
         const { isRead, checks } = state.chunk

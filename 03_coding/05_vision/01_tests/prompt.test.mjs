@@ -35,7 +35,7 @@ test('BR-VIS-08, RULE-VIS-27: the prompt of chunk B is exactly the one of the co
       packs: ['DPDP', 'TOGAF'].map((short_name) => ({ short_name })),
     },
     questions: [exampleQuestion()],
-    rules: library.rulesFor(['dpdp', 'togaf'], { stage: 0, artifact: 'vision' }),
+    rules: library.rulesFor(null, ['dpdp', 'togaf'], { stage: 0, artifact: 'vision' }),
   });
   assert.equal(text, data.text);
   assert.equal([...text].length, data.characters);

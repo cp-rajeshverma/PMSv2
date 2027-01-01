@@ -29,7 +29,7 @@ const TABLES = {
   library_item: 'SELECT * FROM library_item ORDER BY id',
   library_item_revision: 'SELECT * FROM library_item_revision ORDER BY id',
   library_draft: 'SELECT * FROM library_draft ORDER BY id',
-  library_file: 'SELECT id, revision_id, name, bytes, content_hash, created_by FROM library_file ORDER BY id',
+  library_file: 'SELECT id, org_id, revision_id, name, bytes, content_hash, created_by FROM library_file ORDER BY id',
   activity: 'SELECT * FROM activity ORDER BY id',
 };
 export const REASON = 'Decided by the platform admin';
@@ -64,88 +64,103 @@ export async function libraryPagesOf(t, { onlyInOther = false, ...given } = {}) 
     assert.ok(status < 300, `${JSON.stringify(body)} ${status === 500 ? reason() : ''}`);
     return body;
   };
-  const by = meera;
-  const list = (more = {}) => call('packs', 200)(go('GET', '/packs', { by, ...more }));
-  const read = (id = 'dpdp', query = '', more = {}) =>
-    call('pack', 200)(go('GET', `/packs/${id}${query}`, { by, ...more }));
-  const add = (body, more = {}) => call('pack', 201)(go('POST', '/packs', { by, body, ...more }));
-  const put = (body, { id = 'dpdp', ...more } = {}) =>
-    call('pack', 200)(go('PUT', `/packs/${id}/draft`, { by, body, ...more }));
-  const drop = (version, { id = 'dpdp', ...more } = {}) =>
-    go('DELETE', `/packs/${id}/draft?version=${version}`, { by, ...more });
-  const use = (body, { id = 'dpdp', ...more } = {}) =>
-    call('pack', 200)(go('POST', `/packs/${id}/use`, { by, body, ...more }));
-  const confirm = (body, { id = 'dpdp', ...more } = {}) =>
-    call('pack', 200)(go('POST', `/packs/${id}/confirm`, { by, body, ...more }));
-  const offer = (body, { id = 'dpdp', ...more } = {}) =>
-    call('pack', 200)(go('PUT', `/packs/${id}/offered`, { by, body, ...more }));
-  const attach = ({ content = PDF, ...body }, { id = 'dpdp', ...more } = {}) =>
-    call(
-      'pack',
-      201,
-    )(go('POST', `/packs/${id}/pdf`, { by, body: { ...body, content: content.toString('base64') }, ...more }));
-  const pdf = (revision = 'r0.1', { id = 'dpdp', ...more } = {}) =>
-    call('pdf', 200)(go('GET', `/packs/${id}/pdf/${revision}`, { by, ...more }));
-  const templates = (more = {}) => call('templates', 200)(go('GET', '/templates', { by, ...more }));
-  const T = '/templates/vision';
-  const template = (query = '', more = {}) => call('template', 200)(go('GET', `${T}${query}`, { by, ...more }));
-  const putTemplate = (body, more = {}) => call('template', 200)(go('PUT', `${T}/draft`, { by, body, ...more }));
-  const dropTemplate = (version, more = {}) => go('DELETE', `${T}/draft?version=${version}`, { by, ...more });
-  const useTemplate = (body, more = {}) => call('template', 200)(go('POST', `${T}/use`, { by, body, ...more }));
-  const tryIt = (body, more = {}) =>
-    call(
-      'trial',
-      200,
-    )(
-      go('POST', `${T}/trial`, {
-        by,
-        body: { version: 1, project: 'OCP', run: 'RUN-001', prompt: 'A', ...body },
-        ...more,
-      }),
-    );
-  const checkIt = (body, more = {}) =>
-    call(
-      'checked',
-      200,
-    )(
-      go('POST', `${T}/trial/check`, {
-        by,
-        body: { version: 1, project: 'OCP', run: 'RUN-001', prompt: 'A', ...body },
-        ...more,
-      }),
-    );
+  /** The same tools for the platform and for one project. base: '' or /projects/SDC. by: who asks if nobody else is named. */
+  const toolsAt = (base, by) => {
+    const [PACKS, T] = [`${base}/packs`, `${base}/templates/vision`];
+    const list = (more = {}) => call('packs', 200)(go('GET', PACKS, { by, ...more }));
+    const read = (id = 'dpdp', query = '', more = {}) =>
+      call('pack', 200)(go('GET', `${PACKS}/${id}${query}`, { by, ...more }));
+    const add = (body, more = {}) => call('pack', 201)(go('POST', PACKS, { by, body, ...more }));
+    const put = (body, { id = 'dpdp', ...more } = {}) =>
+      call('pack', 200)(go('PUT', `${PACKS}/${id}/draft`, { by, body, ...more }));
+    const drop = (version, { id = 'dpdp', ...more } = {}) =>
+      go('DELETE', `${PACKS}/${id}/draft?version=${version}`, { by, ...more });
+    const use = (body, { id = 'dpdp', ...more } = {}) =>
+      call('pack', 200)(go('POST', `${PACKS}/${id}/use`, { by, body, ...more }));
+    const confirm = (body, { id = 'dpdp', ...more } = {}) =>
+      call('pack', 200)(go('POST', `${PACKS}/${id}/confirm`, { by, body, ...more }));
+    const offer = (body, { id = 'dpdp', ...more } = {}) =>
+      call('pack', 200)(go('PUT', `${PACKS}/${id}/offered`, { by, body, ...more }));
+    const attach = ({ content = PDF, ...body }, { id = 'dpdp', ...more } = {}) => {
+      const sent = { ...body, content: content.toString('base64') };
+      return call('pack', 201)(go('POST', `${PACKS}/${id}/pdf`, { by, body: sent, ...more }));
+    };
+    const pdf = (revision = 'r0.1', { id = 'dpdp', ...more } = {}) =>
+      call('pdf', 200)(go('GET', `${PACKS}/${id}/pdf/${revision}`, { by, ...more }));
+    const templates = (more = {}) => call('templates', 200)(go('GET', `${base}/templates`, { by, ...more }));
+    const template = (query = '', more = {}) => call('template', 200)(go('GET', `${T}${query}`, { by, ...more }));
+    const putTemplate = (body, more = {}) => call('template', 200)(go('PUT', `${T}/draft`, { by, body, ...more }));
+    const dropTemplate = (version, more = {}) => go('DELETE', `${T}/draft?version=${version}`, { by, ...more });
+    const useTemplate = (body, more = {}) => call('template', 200)(go('POST', `${T}/use`, { by, body, ...more }));
+    const where = { version: 1, project: 'OCP', run: 'RUN-001', prompt: 'A' };
+    const tryIt = (body, more = {}) =>
+      call('trial', 200)(go('POST', `${T}/trial`, { by, body: { ...where, ...body }, ...more }));
+    const checkIt = (body, more = {}) =>
+      call('checked', 200)(go('POST', `${T}/trial/check`, { by, body: { ...where, ...body }, ...more }));
+    /** Only of a project. */
+    const begin = (more = {}) => call('template', 201)(go('POST', `${T}/own`, { by, ...more }));
+    const end = (version, { draft, ...more } = {}) =>
+      call(
+        'template',
+        200,
+      )(go('DELETE', `${T}/own?version=${version}${draft ? `&draft=${draft}` : ''}`, { by, ...more }));
 
-  /** Saves a draft of what is there now, changed by edit(content). Has to work, also with mistakes. */
-  const draft = async (edit = () => {}, { id = 'dpdp', ...more } = {}) => {
-    const { data } = await good(read(id));
-    const content = structuredClone(data.draft?.content ?? data.content);
-    edit(content);
-    return good(
-      put(
-        { seen: data.draft?.version ?? null, begun_from: data.draft?.begun_from ?? data.revision, content },
-        { id, ...more },
-      ),
-    );
+    const bodyOf = ({ draft, revision, content: inUse }, edit) => {
+      const content = structuredClone(draft?.content ?? inUse);
+      edit(content);
+      return { seen: draft?.version ?? null, begun_from: draft ? draft.begun_from : revision, content };
+    };
+    /** Saves a draft of what is there now, changed by edit(content). Has to work, also with mistakes. */
+    const draft = async (edit = () => {}, { id = 'dpdp', ...more } = {}) => {
+      const { data } = await good(read(id));
+      return good(put(bodyOf(data, edit), { id, ...more }));
+    };
+    const draftTemplate = async (edit, more = {}) => {
+      const { data } = await good(template());
+      return good(putTemplate(bodyOf(data, edit), more));
+    };
+    /** The same and into use. */
+    const change = async (edit, { id = 'dpdp' } = {}) => {
+      const { data } = await draft(edit, { id });
+      return good(use({ version: data.draft.version, reason: REASON }, { id }));
+    };
+    const changeTemplate = async (edit) => {
+      const { data } = await draftTemplate(edit);
+      return good(useTemplate({ version: data.draft.version, reason: REASON }));
+    };
+    return {
+      ...{
+        list,
+        read,
+        add,
+        put,
+        drop,
+        use,
+        confirm,
+        offer,
+        attach,
+        pdf,
+        templates,
+        template,
+        putTemplate,
+        dropTemplate,
+      },
+      ...{ useTemplate, tryIt, checkIt, begin, end, draft, draftTemplate, change, changeTemplate },
+    };
   };
-  const draftTemplate = async (edit, more = {}) => {
-    const { data } = await good(template());
-    const content = structuredClone(data.draft?.content ?? data.content);
-    edit(content);
-    return good(
-      putTemplate(
-        { seen: data.draft?.version ?? null, begun_from: data.draft?.begun_from ?? data.revision, content },
-        more,
-      ),
-    );
-  };
-  /** The same and into use. */
-  const change = async (edit, { id = 'dpdp' } = {}) => {
-    const { data } = await draft(edit, { id });
-    return good(use({ version: data.draft.version, reason: REASON }, { id }));
-  };
-  const changeTemplate = async (edit) => {
-    const { data } = await draftTemplate(edit);
-    return good(useTemplate({ version: data.draft.version, reason: REASON }));
+  /** What belongs to one project. Rajesh is project admin of SDC, and Meera of OCP, which she made. */
+  const ofProject = (code = 'SDC', by = code === 'SDC' ? rajesh : meera) => {
+    const tools = toolsAt(`/projects/${code}`, by);
+    /** A pack of the project that is in use, with this rule. */
+    const pack = async (id, rules = [newRule('HOST-01')], more = {}) => {
+      await good(tools.add({ id, short_name: more.short_name ?? id }));
+      return tools.change(
+        (content) =>
+          Object.assign(content, { name: `Pack ${id}`, standard: 'x', scope: 'x', reason: 'Agreed', rules, ...more }),
+        { id },
+      );
+    };
+    return { ...tools, pack };
   };
 
   /** SDC has these packs from now on, as if somebody had chosen them. */
@@ -188,9 +203,8 @@ export async function libraryPagesOf(t, { onlyInOther = false, ...given } = {}) 
     return libraryService({ database, now, activity, access: withFeatures(access), library });
   };
   const own = {
-    ...{ list, read, add, put, drop, use, confirm, offer, attach, pdf, templates, template, putTemplate, dropTemplate },
-    ...{ useTemplate, tryIt, checkIt, draft, draftTemplate, change, changeTemplate, delivered },
-    ...{ choosePacks, rows, everything, refused, entriesOf, good },
+    ...toolsAt('', meera),
+    ...{ ofProject, delivered, choosePacks, rows, everything, refused, entriesOf, good },
   };
   return { ...place, ...own };
 }

@@ -73,7 +73,26 @@ export async function siteOf(t, { before = () => {}, id = PEOPLE.meera, ...given
         })),
       });
     };
-    return { call, packNow, templateNow, savePack, saveTemplate, usePack, useTemplate, importNext, answerOcp };
+    /** What belongs to SDC: a pack in use with one rule, and its own template in use, changed by edit(content). */
+    const ownPack = async (id, more = {}) => {
+      await call('POST', '/projects/SDC/packs', { id, short_name: 'House rules' });
+      await savedDraft(`/projects/SDC/packs/${id}`, (content) =>
+        Object.assign(content, {
+          ...{ name: 'Hosting rules', standard: 'Internal, 2026', scope: 'This project', reason: 'Agreed' },
+          rules: [{ id: 'HOST-01', title: 'Place', text: 'The country is named.', stages: [0], artifacts: ['vision'] }],
+          ...more,
+        }),
+      );
+      return used(`/projects/SDC/packs/${id}`);
+    };
+    const OWN_TEMPLATE = '/projects/SDC/templates/vision';
+    const ownTemplate = async (edit) => {
+      await call('POST', `${OWN_TEMPLATE}/own`);
+      await savedDraft(OWN_TEMPLATE, edit);
+      return used(OWN_TEMPLATE);
+    };
+    const own = { ownPack, ownTemplate, savedDraft, used };
+    return { call, packNow, templateNow, savePack, saveTemplate, usePack, useTemplate, importNext, answerOcp, ...own };
   };
   const site = await modelsSite(t, {
     ...{ id, part: PACKS, title: PACKS_TITLE },

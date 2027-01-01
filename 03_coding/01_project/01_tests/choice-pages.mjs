@@ -192,6 +192,7 @@ export const choicePageTests = (siteOf) => {
         assert.deepEqual(await groups(), [
           'Suggested for this project',
           'Chosen earlier, no longer suggested',
+          'Only this project', // none yet, and the link to them
           'For any project',
         ]);
         assert.equal(await has('#packs-togaf'), false);
@@ -501,7 +502,7 @@ export const choicePageTests = (siteOf) => {
         const { signedIn, read, goTo, titled, ready, tick, packs, click, said, text: textIn } = site;
         await signedIn(meera);
         await read(
-          "{ const real = window.fetch; window.lists = 0; window.fetch = async (url, more) => { const answer = await real(url, more); if (!url.endsWith('project-options')) return answer; window.lists += 1; if (window.lists > 1) return answer; const { data } = await answer.json(); data.packs = data.packs.filter(({ id }) => id !== 'gdpr'); return Response.json({ data }); }; }",
+          "{ const real = window.fetch; window.lists = 0; window.fetch = async (url, more) => { const answer = await real(url, more); if (!url.includes('project-options')) return answer; window.lists += 1; if (window.lists > 1) return answer; const { data } = await answer.json(); data.packs = data.packs.filter(({ id }) => id !== 'gdpr'); return Response.json({ data }); }; }",
         );
         await goTo('#/setup/OWN');
         await titled('Own');

@@ -110,23 +110,23 @@ export const lostRows = (database) =>
      SELECT name AS "table", part AS "column", count(*) AS rows FROM lost GROUP BY name, part ORDER BY name, part`,
   );
 
-/** What the newest text of a chunk was built with: { input_version, input_marks: as JSON, template_revision }, or undefined. */
+/** What the newest text of a chunk was built with: { input_version, input_marks: as JSON, template_revision, template_of }, or undefined. */
 export const findDraft = (database, run, chunk) =>
   database.get('SELECT * FROM vision_draft WHERE run_id = ? AND chunk = ?', [run, chunk]);
 
-export const addDraft = (transaction, { org, project, run, chunk, version, marks, template, at, by }) =>
+export const addDraft = (transaction, { org, project, run, chunk, version, marks, template, of, at, by }) =>
   transaction.run(
     `INSERT INTO vision_draft (
-       org_id, project_id, run_id, chunk, input_version, input_marks, template_revision,
+       org_id, project_id, run_id, chunk, input_version, input_marks, template_revision, template_of,
        created_at, created_by, changed_at, changed_by
-     ) VALUES (:org, :project, :run, :chunk, :version, :marks, :template, :at, :by, :at, :by)`,
-    [{ org, project, run, chunk, version, marks, template, at, by }],
+     ) VALUES (:org, :project, :run, :chunk, :version, :marks, :template, :of, :at, :by, :at, :by)`,
+    [{ org, project, run, chunk, version, marks, template, of, at, by }],
   );
 
-export const updateDraft = (transaction, { id, version, marks, template, at, by }) =>
+export const updateDraft = (transaction, { id, version, marks, template, of, at, by }) =>
   transaction.run(
     `UPDATE vision_draft SET input_version = :version, input_marks = :marks, template_revision = :template,
-       changed_at = :at, changed_by = :by
+       template_of = :of, changed_at = :at, changed_by = :by
      WHERE id = :id`,
-    [{ id, version, marks, template, at, by }],
+    [{ id, version, marks, template, of, at, by }],
   );

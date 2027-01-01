@@ -123,8 +123,8 @@ The library gets two new lists. Later stages use the same forms.
 
 | Function | Gives |
 |---|---|
-| `questionSet(id)`, `template(id)` | The item in its current revision, with `revision`, or null |
-| `rulesFor(packs, { stage, artifact })` | For the packs of a project: `[{ short_name, revision, rules: [{ id, title, text }] }]`, only packs with a rule for this stage and this artifact. The function that [`08_configuration`](../../08_configuration/01_solution/solution.md#what-other-modules-may-call) left to the first prompt |
+| `questionSet(id, project)`, `template(id, project)` | The item in its current revision, with `revision`, or null. The own one of the project when it has one in use, with `own` |
+| `rulesFor(project, packs, { stage, artifact })` | For the packs of a project: `[{ short_name, revision, rules: [{ id, title, text }] }]`, only packs with a rule for this stage and this artifact. The function that [`08_configuration`](../../08_configuration/01_solution/solution.md#what-other-modules-may-call) left to the first prompt |
 
 **New function of the project service:** `describe(code)` gives `{ title, description, customer, domains, regions, data_types, packs: [{ id, short_name, name }] }`. Domains, regions and data types are names, a domain with its sub-domains, also what is no longer offered: "Retail (Online store)". "Other" is replaced by what the person wrote about it. For Q06 the short names are suggested, for example "DPDP, ISO 27001". `rulesFor` gets the ids.
 
@@ -203,7 +203,7 @@ In one change, in this order: the role, `requireActive`, whether the questions a
 - **Rules of the packs:** only those for stage 0 and the artifact vision. Today only TOGAF has one. Without any, the place says "None", and the page says "no rule for the vision".
 - **When it is refused,** 422 with the reason: an answer is missing (RULE-VIS-01), the text of an earlier chunk is missing (RULE-VIS-13), the run is not active. For "missing", at least Q01 needs an answer.
 
-**`made_from`** goes out with the prompt and comes back with the text: version of the answers, `inputs`, revision of the template, and the marks of the configuration from `configurationMarks` (RULE-RUN-12). The run service checks the last ones. A wrong hash only leads to a warning, so nobody gains anything by changing it.
+**`made_from`** goes out with the prompt and comes back with the text: version of the answers, `inputs`, revision of the template, `template_of`: whether it was that of the platform or the own one of the project, and the marks of the configuration from `configurationMarks` (RULE-RUN-12). The run service checks the last ones. A wrong hash only leads to a warning, so nobody gains anything by changing it.
 
 **`inputs`** has one hash for each thing that the prompt used. So SIA can name what changed, although "Save" overwrites the earlier answer. What had no answer is not in it, and an answer that came or went also counts as a change.
 
@@ -441,7 +441,7 @@ The [stories](../../../03_coding/stories.md#vision) follow it. Each session ends
 |---|---|
 | `06_usage` | Tokens and cost, and estimated rows for copy and paste (USE-04). Nothing is counted before |
 | `08_configuration`, models | "SIA asks a model", the suggested model. Built with stories 45 and 46: this module has `prompts` for it, and `call` in `CheckAnswer`, see [models](../../08_configuration/01_solution/models.md#what-changes-in-other-modules) |
-| `08_configuration`, templates | Pages for questions and templates, and templates of one project, see [packs and templates](../../08_configuration/01_solution/packs-and-templates.md#templates) |
+| `08_configuration`, templates | Pages for questions and templates, and templates of one project. Built with stories 47 to 49: this module has `tryPrompt` and `checkTrial`, and `template_of`, see [packs and templates](../../08_configuration/01_solution/packs-and-templates.md#templates) |
 | `09_discovery` | Uses the context |
 | `10_review` | Validating and sending back. Then the notice about the chunk before disappears where it is validated |
 | `07_dashboard`, `14_traceability` | Show open questions in RAM |

@@ -566,6 +566,13 @@
                 "pattern": "^r0\\.[1-9][0-9]*$",
                 "description": "Of the template in the library"
               },
+              "template_of": {
+                "enum": [
+                  "platform",
+                  "project"
+                ],
+                "description": "Whose template it was. Both can have the same revision. Left out: of the platform"
+              },
               "configuration": {
                 "type": "object",
                 "minProperties": 1,
@@ -775,6 +782,13 @@
                 "type": "string",
                 "pattern": "^r0\\.[1-9][0-9]*$",
                 "description": "Of the template in the library"
+              },
+              "template_of": {
+                "enum": [
+                  "platform",
+                  "project"
+                ],
+                "description": "Whose template it was. Both can have the same revision. Left out: of the platform"
               },
               "configuration": {
                 "type": "object",

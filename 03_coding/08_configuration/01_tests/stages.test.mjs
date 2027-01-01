@@ -254,7 +254,7 @@ async function earlierOf(t, library = small()) {
   return { ...place, service };
 }
 
-test('RULE-CFG-10: a list that an earlier library does not have counts as empty, so its content is the same', async (t) => {
+test('BR-CFG-08, RULE-CFG-10: another kind of item can join later: a list that an earlier library does not have counts as empty, and everything else stays', async (t) => {
   const { stateOf } = await import('../02_code/sia/server/items.mjs');
   assert.equal(stateOf(without(small())).hash, stateOf(small()).hash);
   const { serviceWith } = await earlierOf(t);
@@ -334,7 +334,7 @@ test('a stage gets its questions and template in their current revision, or null
     }),
   );
   const { id: _, ...content } = small(withStage).templates[0];
-  assert.deepEqual(library.template('vision'), { id: 'vision', revision: 'r0.1', ...content });
+  assert.deepEqual(library.template('vision'), { id: 'vision', revision: 'r0.1', own: false, ...content });
   assert.deepEqual(
     [library.questionSet('vision').name, library.questionSet('vision').revision],
     ['Vision canvas', 'r0.1'],
@@ -374,19 +374,19 @@ test('GEN-09: a prompt gets only the rules of the chosen packs for its stage and
   const about = { stage: 0, artifact: 'vision' };
   const rule = (id) => ({ id, title: `Title of ${id}`, text: `Text of ${id}` });
   const dpdp = { short_name: 'DPDP', revision: 'r0.1', rules: [rule('DPDP-01'), rule('DPDP-02')] };
-  assert.deepEqual(service.rulesFor(['iso', 'dpdp'], about), [dpdp]); // the other one has none for it
+  assert.deepEqual(service.rulesFor(null, ['iso', 'dpdp'], about), [dpdp]); // the other one has none for it
   assert.deepEqual(
-    service.rulesFor(['iso', 'dpdp'], { stage: 2, artifact: 'brd' }).map(({ short_name }) => short_name),
+    service.rulesFor(null, ['iso', 'dpdp'], { stage: 2, artifact: 'brd' }).map(({ short_name }) => short_name),
     ['ISO'],
   );
-  assert.deepEqual([service.rulesFor(['iso'], about), service.rulesFor([], about)], [[], []]);
+  assert.deepEqual([service.rulesFor(null, ['iso'], about), service.rulesFor(null, [], about)], [[], []]);
   // A pack that is no longer offered goes on counting for a project that has it (RULE-CFG-16).
   const later = structuredClone(library);
   later.version = 2;
   packOf(later).offered = false;
   packOf(later).rules[0].text = 'New text';
   serviceWith(later).importLibrary({ reason: REASON });
-  const [pack] = service.rulesFor(['dpdp'], about);
+  const [pack] = service.rulesFor(null, ['dpdp'], about);
   assert.deepEqual([pack.revision, pack.rules[0].text], ['r0.2', 'New text']);
 });
 
@@ -395,7 +395,7 @@ test('GEN-09: today only TOGAF has a rule for the vision', async (t) => {
   const service = serviceWith(deliveredLibrary);
   service.loadFirst();
   const all = deliveredLibrary.packs.map(({ id }) => id);
-  const found = service.rulesFor(all, { stage: 0, artifact: 'vision' });
+  const found = service.rulesFor(null, all, { stage: 0, artifact: 'vision' });
   assert.deepEqual(
     found.map(({ short_name, rules }) => [short_name, rules.map(({ id }) => id)]),
     [['TOGAF', ['TOGAF-01']]],
