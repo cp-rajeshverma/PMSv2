@@ -106,7 +106,7 @@ export function translating(given) {
 
   /**
    * Reads and checks an answer against everything that is saved now: { read, checks, list: the expectations of its prompt that are
-   * there, other: codes of those that are no draft any more }.
+   * there, other: codes of those that are another one by now, so nothing can be taken over (RULE-DIS-05) }.
    */
   const examine = (code, run, { content, made_from }, draft) => {
     const parts = partsOf(code, run, draft);
@@ -115,19 +115,23 @@ export function translating(given) {
     if (codes.length === 0) refuse('unknown_prompt', UNKNOWN_PROMPT);
     const ready = new Map(toTranslate(state).map((one) => [one.code, one]));
     const list = codes.flatMap((one) => ready.get(one) ?? []);
-    const other = codes.filter((one) => !ready.has(one));
+    const seen = { vision, requirements: inForce(state), expectations: list.map(asked) };
+    const changed = changedIn(made_from.inputs, inputsOf(seen));
+    const gone = codes.filter((one) => !ready.has(one));
+    const outdated = changed.filter((one) => ready.has(one)).sort();
+    const other = [...gone, ...outdated];
     const problem = (text) => ({ parts, list, other, read: undefined, checks: [{ result: 'blocking', text }] });
     const read = readItems(content);
     if (read.problem) return problem(read.problem); // it has to be copied again first, so nothing else is said
     if (other.length > 0) {
-      const text = `${codesWith(other, 'is no draft', 'are no drafts')} any more, or waits for an answer. Make the prompt again.`;
-      return { ...problem(text), read };
+      const words = [
+        gone.length > 0 && `${codesWith(gone, 'is no draft', 'are no drafts')} any more, or waits for an answer.`,
+        outdated.length > 0 && `${someOf(outdated)} changed since this prompt was made.`,
+        'Make the prompt again.',
+      ];
+      return { ...problem(words.filter(Boolean).join(' ')), read };
     }
-    const seen = { vision, requirements: inForce(state), expectations: list.map(asked) };
-    const changes = [
-      ...changesIn(changedIn(made_from.inputs, inputsOf(seen))),
-      ...changedTemplate(made_from, template),
-    ];
+    const changes = [...changesIn(changed), ...changedTemplate(made_from, template)];
     const checks = checksOf(read, { asked: seen.expectations, vision, inForce: seen.requirements, changes });
     return { parts, list, other, read, checks };
   };

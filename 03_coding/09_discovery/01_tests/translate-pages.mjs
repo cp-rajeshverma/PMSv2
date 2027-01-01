@@ -114,8 +114,19 @@ export const translatePageTests = ({ siteOf }) => {
         await readAnswer(answerWith(two()));
         await expectAs(rajesh, { changed: { 'EXP-002': ['We never swap days.'] } });
         await choose('Read the answer');
-        await says('[data-card=check]', 'EXP-002');
-        assert.match(await text('[data-card=check]'), /changed since/);
+        await says('[data-card=check]', 'EXP-002 changed since this prompt was made. Make the prompt again.');
+        assert.equal(await isOff('[data-show]'), true);
+        /** A new prompt, whose answer fits what is saved now. */
+        const withNewPrompt = async () => {
+          await reload(TRANSLATE);
+          await click('[data-discard]');
+          await until(
+            "document.querySelector('[data-back]') === null && document.querySelector('#pasted')?.value === ''",
+          );
+          await readAnswer(answerWith(two()));
+          assert.equal(await isOff('[data-show]'), false);
+        };
+        await withNewPrompt();
 
         // Another text than the one that was read cannot be taken over (RULE-DIS-13).
         await type('pasted', answerWith([two()[0], item('EXP-002', 'x', business('Never shown.'))]));
@@ -123,11 +134,19 @@ export const translatePageTests = ({ siteOf }) => {
         assert.equal(await text('#show-why'), 'You changed the answer. Read it again first.');
         await readAnswer(answerWith(two()));
         assert.equal(await isOff('[data-show]'), false);
-        // Somebody changes one after it was read: the person sees that before anything is taken over.
+        // Somebody changes one after it was read: the server refuses, the page says who, and the pasted text stays.
         await expectAs(rajesh, { changed: { 'EXP-001': ['Never on a phone.'] } });
         await press('[data-show]');
+        await says('[data-problem]', 'Rajesh V changed EXP-001');
+        assert.notEqual(await typedIn('pasted'), '');
+        assert.ok((await expectationsNow()).data.expectations.every(({ requirements }) => requirements.length === 0));
+        // Another vision is only a warning, and the person sees it before anything is taken over.
+        await withNewPrompt();
+        const vision = await place.textFor('C');
+        await place.saveChunkAs(rajesh, 'C', { text: vision.replace('An employee asks', 'A person asks') });
+        await press('[data-show]');
         await says('[data-refused]', 'Something changed since you read this answer.');
-        assert.match(await text('[data-card=check]'), /EXP-001 changed since/);
+        assert.match(await text('[data-card=check]'), /The vision changed since/);
         assert.ok((await expectationsNow()).data.expectations.every(({ requirements }) => requirements.length === 0));
 
         await rule('lose', 'POST', '/translation$');

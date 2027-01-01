@@ -161,7 +161,10 @@ test('RULE-DIS-12: a used answer is in the next prompt, before anything was take
   assert.deepEqual([(await one('EXP-001')).status, (await one('EXP-001')).version], ['draft', 2]);
   assert.equal(ownEntries().at(-1).text, 'answered a question about EXP-001');
   const { data } = await good(checkIt({ content: answerOf([item('EXP-001', [business('Phone.')])]), made_from }));
-  assert.deepEqual(texts(data.checks, 'warning'), ['EXP-001 changed since this prompt was made.']);
+  // The answer to the earlier prompt does not know it, so it cannot be taken over (RULE-DIS-05).
+  assert.deepEqual(texts(data.checks, 'blocking'), [
+    'EXP-001 changed since this prompt was made. Make the prompt again.',
+  ]);
 });
 
 test('RULE-DIS-07: without users and features of the vision nothing can be translated, and the chunk is named', async (t) => {
@@ -446,21 +449,70 @@ test('GEN-07, RULE-DIS-38: an AI tool is a warning, and none when the person wro
   assert.deepEqual(await warnings('What ChatGPT answered is kept.'), []);
 });
 
-test('RULE-DIS-07, RULE-DIS-38: what changed since the prompt is a warning that names it', async (t) => {
-  const { say, post, good, madeFrom, checkIt, draft, saveIt } = await discoveryOf(t);
+test('RULE-DIS-38: another vision since the prompt is a warning that names it, and the answer can be taken over', async (t) => {
+  const { say, good, madeFrom, checkIt, draft, saveIt } = await discoveryOf(t);
   await say(['One']);
   const made_from = await madeFrom();
   const content = answerOf([item('EXP-001', [business('A')])]);
   const warnings = async () => texts((await good(checkIt({ content, made_from }))).data.checks, 'warning');
   assert.deepEqual(await warnings(), []);
-  await good(post({ changed: [{ id: 'EXP-001', version: 1, ...wish('One, in other words') }] }));
   await draft('C');
-  const [said, vision] = await warnings();
-  assert.deepEqual(
-    [said, vision],
-    ['EXP-001 changed since this prompt was made.', 'The vision changed since this prompt was made.'],
-  );
-  await good(saveIt({ content, made_from })); // only a warning
+  assert.deepEqual(await warnings(), ['The vision changed since this prompt was made.']);
+  await good(saveIt({ content, made_from }));
+});
+
+test('RULE-DIS-05, RULE-DIS-03: when words, name or answers changed since the prompt, its answer is refused, and nobody is locked out of the own words', async (t) => {
+  const { say, post, good, madeFrom, checkIt, saveIt, refused, answer, one, translate } = await discoveryOf(t);
+  await say(['Approve on a phone.', 'Two']);
+  const content = answerOf([item('EXP-001', [business('A')]), item('EXP-002', [business('B')])]);
+  const change = (text, name) => async () => {
+    const { version } = await one('EXP-001');
+    await good(post({ changed: [{ id: 'EXP-001', version, ...wish(text, name) }] }, { by: rajesh }));
+  };
+  for (const work of [
+    change('Never on a phone.', 'Meera Shah'),
+    change('Never on a phone.', 'Ravi Menon'),
+    async () => {
+      const { version } = await one('EXP-001');
+      await good(answer('EXP-001', { version, answers: [{ question: 'Why?', answer: 'So' }] }, { by: rajesh }));
+    },
+  ]) {
+    const made_from = await madeFrom();
+    assert.equal((await good(checkIt({ content, made_from }))).can.save.ok, true);
+    await work();
+    assert.deepEqual((await refused(() => saveIt({ content, made_from }))).slice(0, 3), [
+      ...[409, 'changed', 'Rajesh V changed EXP-001 in the meantime, so nothing was saved.'],
+    ]);
+    const { data, can } = await good(checkIt({ content, made_from }));
+    assert.deepEqual(texts(data.checks, 'blocking'), [
+      'EXP-001 changed since this prompt was made. Make the prompt again.',
+    ]);
+    assert.equal(can.save.ok, false);
+  }
+  assert.equal((await one('EXP-001')).can.change.ok, true);
+  await translate([item('EXP-001', [business('A')]), item('EXP-002', [business('B')])]); // with a new prompt
+});
+
+test('RULE-DIS-05, RULE-DIS-20: what somebody decided elsewhere meanwhile changes no words, so it is only a warning', async (t) => {
+  const { say, translate, yes, answer, good, one, madeFrom, checkIt, saveIt } = await discoveryOf(t);
+  await say(['One']);
+  await translate([item('EXP-001', [business('Leave.')])]);
+  await yes('EXP-001');
+  await say(['Two']);
+  await translate([item('EXP-002', [{ action: 'same', of: 'NT-0001' }, business('More.')])]);
+  await yes('EXP-002');
+  await say(['Three']);
+  await translate([item('EXP-003', [business('Leave by phone.', { action: 'replace', of: 'NT-0001' })])]);
+  await say(['Four']);
+  await translate([item('EXP-004', [{ action: 'same', of: 'NT-0001' }, business('Waits.')])]);
+  await good(answer('EXP-004', { version: (await one('EXP-004')).version, explanation: 'Otherwise' }));
+  const made_from = await madeFrom();
+  await yes('EXP-003');
+  const content = answerOf([item('EXP-004', [business('Other.')])]);
+  const { data } = await good(checkIt({ content, made_from }));
+  assert.deepEqual(texts(data.checks, 'blocking'), []);
+  assert.deepEqual(texts(data.checks, 'warning'), ['The confirmed requirements changed since this prompt was made.']);
+  await good(saveIt({ content, made_from }));
 });
 
 test('RULE-DIS-14, RULE-DIS-38: another requirement that was confirmed since the prompt is a warning too', async (t) => {

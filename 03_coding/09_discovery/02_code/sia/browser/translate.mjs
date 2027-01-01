@@ -320,7 +320,7 @@ async function takeOver(work, button) {
   const { code, run, state } = work;
   const body = { content: state.readFrom, made_from: state.made_from, ...(state.call ? { call: state.call } : {}) };
   try {
-    // A colleague can have changed an expectation since this answer was read, and the person has to see that first (RULE-DIS-05).
+    // The vision or a requirement can be another one since this answer was read, and the person has to see that warning first.
     // Not after a send without an answer: it can have gone well, and the same request then gets its first answer (S03-5).
     if (!state.isSent) {
       const again = await ask(`${promptAddress(code, run)}/check`, body);

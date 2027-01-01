@@ -35,8 +35,10 @@ const answerText = ({ question, answer }) =>
 /** So the model does not bring it twice. */
 const decidedText = (one) =>
   `Decided already, do not bring it again: ${requirementCode(one)}, ${one.state.replace('_', ' ')}: ${one.text}`;
-const expectationText = ({ code, text, raised_by, answers, decided }) =>
-  [`${code} raised by ${raised_by}`, quoted(text), ...answers.map(answerText), ...decided.map(decidedText)].join('\n');
+/** What people said: the words, the name and the answers. */
+const saidText = ({ code, text, raised_by, answers }) =>
+  [`${code} raised by ${raised_by}`, quoted(text), ...answers.map(answerText)].join('\n');
+const expectationText = (one) => [saidText(one), ...one.decided.map(decidedText)].join('\n');
 
 /** mark: random characters, new for each prompt (S05-9). rules: of rulesFor of the library. */
 export const translationPrompt = ({ template, project, vision, requirements, expectations, rules, mark }) =>
@@ -50,10 +52,13 @@ export const translationPrompt = ({ template, project, vision, requirements, exp
   });
 
 const VISION = 'vision';
-/** What the prompt is made from, as "inputs" in the contract: a hash for each expectation, each requirement and the vision. */
+/**
+ * What the prompt is made from, as "inputs" in the contract: a hash for each expectation, each requirement and the vision. That of
+ * an expectation is only about what people said. What was decided about it is a requirement.
+ */
 export const inputsOf = ({ vision, requirements, expectations }) =>
   Object.fromEntries([
-    ...expectations.map((one) => [one.code, hashOf(expectationText(one))]),
+    ...expectations.map((one) => [one.code, hashOf(saidText(one))]),
     [VISION, hashOf(visionText(vision))],
     ...requirements.map((one) => [
       requirementCode(one),
@@ -62,9 +67,11 @@ export const inputsOf = ({ vision, requirements, expectations }) =>
   ]);
 
 export const isExpectation = (name) => name.startsWith('EXP-');
-/** What changed since a prompt was made, in words that begin a sentence. ids: of changedIn. */
+/**
+ * What changed since a prompt was made and is only a warning, in words that begin a sentence. ids: of changedIn. An expectation is
+ * not among them: then the answer is about other words (RULE-DIS-05).
+ */
 export const changesIn = (ids) => [
-  ...ids.filter(isExpectation).sort(),
   ...(ids.includes(VISION) ? ['The vision'] : []),
   ...(ids.some((id) => /^(?:NT|T)-/.test(id)) ? ['The confirmed requirements'] : []),
 ];
