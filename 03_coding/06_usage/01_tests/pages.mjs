@@ -40,6 +40,7 @@ const tests = [
         'Runs',
         'Usage',
         'Vision canvas',
+        'Expectations',
         'Calls by SIA',
         'Model prices',
         'Compliance packs',
