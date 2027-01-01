@@ -133,7 +133,7 @@ const screensCard = ({ code, run }, { screens }) =>
 /** RULE-DIS-31, RULE-DIS-32: described once, and what other journeys need in addition. */
 const summaryOf = ({ id, name, described_in: home, summary, additions }) =>
   summary === null && additions.length === 0
-    ? html`<p class="small muted under" data-no-summary="${id}"><span class="mono">${id}</span> ${name}: ${home} describes it, and has no text yet.</p>`
+    ? html`<p class="small muted under above" data-no-summary="${id}"><span class="mono">${id}</span> ${name}: ${home} describes it, and has no text yet.</p>`
     : html`<details class="diff" data-summary="${id}"><summary><span class="mono">${id}</span> ${name}</summary>${
         summary === null
           ? html`<p class="small muted above">${home} describes it, and has no text yet.</p>`

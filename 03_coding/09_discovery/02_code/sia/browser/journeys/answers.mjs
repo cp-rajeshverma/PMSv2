@@ -56,7 +56,7 @@ export const answeredCard = ({ answer: { data, can } }) =>
   html`<details class="card" data-card="answered"><summary><b>Answered already: ${data.answers.length}</b></summary>
     <p class="small muted under">The next prompt has these answers.</p><ul class="list under">${data.answers.map(
       ({ question, answer }, index) =>
-        html`<li data-answered-question="${index}"><p><b>${question}</b></p><p>${answer}</p>${
+        html`<li data-answered-question="${index}"><p class="above"><b>${question}</b></p><p class="above">${answer}</p>${
           can.save.ok &&
           html`<div class="row"><button type="button" class="quiet" data-change-answer="${index}">Change<span class="sr"> the answer to: ${question}</span></button>
         <button type="button" class="quiet danger" data-remove-answer="${index}">Remove<span class="sr"> the answer to: ${question}</span></button></div>`
@@ -74,7 +74,7 @@ export function startAnswered(work, api) {
     askFirst({
       title: 'Remove this answer?',
       confirm: 'Remove',
-      content: html`<p><b>${one.question}</b></p><p class="above">${one.answer}</p><p>The next prompt does not have it any more.</p>`,
+      content: html`<p class="above"><b>${one.question}</b></p><p class="above">${one.answer}</p><p>The next prompt does not have it any more.</p>`,
       said: 'Answer removed. The prompt is new.',
       send: () =>
         ask(

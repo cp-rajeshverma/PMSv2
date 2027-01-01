@@ -155,5 +155,5 @@ const withoutCard = ({ code, run }, { features_without: features }) =>
   html`<section class="card" data-card="without"><h2>Features of the vision without a requirement</h2>
     <p class="small muted above">Only a hint. A feature can also be covered later.</p><ul class="list">${features.map(
       ({ feature, name }) =>
-        html`<li class="row"><span><span class="mono">${feature}</span> ${name}</span><a class="btn" href="${expectationsAddress(code, run)}">Write an expectation<span class="sr"> for ${feature}</span></a></li>`,
+        html`<li><p class="above"><span class="mono">${feature}</span> ${name}</p><a class="btn" href="${expectationsAddress(code, run)}">Write an expectation<span class="sr"> for ${feature}</span></a></li>`,
     )}</ul></section>`;
