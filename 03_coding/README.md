@@ -305,7 +305,7 @@ database.change((transaction) => { ...; jobs.start(transaction, 'run_publish', {
 | Code, contract or example of a capability, and `library/` for `08_configuration` | Of the capability and of those that use it, in Edge and Chrome |
 | The foundation, `04_user-access`, the theme in the mockup, the contracts of the foundation | Of the owner in both, of the others in Edge. In Chrome when Edge is not installed |
 | A test helper | Those that import it. In its own capability both browsers, elsewhere one |
-| Documents, checks, tools, tests without a browser | None. `installed.mjs` and `built-pages.mjs` of the check count as shared code, because the browser tests use them |
+| Documents, checks, tools, tests without a browser, and the contract of a capability that has no code yet | None. `installed.mjs` and `built-pages.mjs` of the check count as shared code, because the browser tests use them |
 | Anything else, for example `package.json` or a helper that is gone | All |
 
 **A capability uses another one** when its code imports it, when `modules.mjs` of SIA or RAM hands something of it over, or when its browser tests import or name it, for example to read an example of a contract. That a test starts all of SIA does not count. Only direct use counts: what else could go wrong is found by the full check.

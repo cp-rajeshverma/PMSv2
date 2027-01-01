@@ -211,6 +211,21 @@ test('S10-2: a contract runs its capability and whoever uses it or names it. The
   assert.equal(choose(t, ['02_design/00_foundation/05_contracts/common.yaml']).run.length, 8);
 });
 
+test('S10-2: a contract of a capability without code is a document, until a browser test reads it', (t) => {
+  const files = ['02_design/09_new/02_contracts/api.yaml', '02_design/09_new/02_contracts/examples/readNew.json'];
+  const { run, left, reasons } = choose(t, files);
+  assert.deepEqual(run, []);
+  assert.equal(left.length, ALL.length);
+  assert.match(reasons.join('\n'), /api\.yaml: a contract of a capability without code.*no browser/);
+  const named = {
+    [at('05_vision', '01_tests/chunk-pages.mjs')]: 'export const example = (name) => read(`02_design/09_new/${name}`);',
+  };
+  assert.deepEqual(choose(t, files, { more: named }).run, both('05_vision chunks'));
+  // With its first code it is judged like all others.
+  const begun = { [at('09_new', '02_code/sia/server/service.mjs')]: '' };
+  assert.match(choose(t, files, { more: begun }).reasons.join('\n'), /api\.yaml: 09_new/);
+});
+
 test('S10-2: documents, checks and tools need no browser', (t) => {
   const documents = [
     'README.md',
@@ -244,7 +259,7 @@ test('S10-2: when it cannot tell, everything runs', (t) => {
     'something.new',
     at('01_project', '01_tests/data.csv'),
     '02_design/02_run/other.yaml',
-    '02_design/09_new/02_contracts/api.yaml', // nobody knows yet who uses it
+    at('09_new', '02_code/sia/server/service.mjs'), // its code is gone, and nobody knows who used it
   ];
   for (const file of unknown) {
     const { run, reasons } = choose(t, [file]);
