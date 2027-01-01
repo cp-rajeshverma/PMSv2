@@ -83,7 +83,7 @@ One function is enough for what projects choose from, because the lists are smal
 | `compliance-packs/<id>.yaml` | One pack with its rules |
 | `templates/<id>/questions.yaml` | The questions of a stage in steps, and the prepared rows of its volume table. A stage without questions has no such file |
 | `templates/<id>/template.yaml` | The document of a stage: chunks with sections and instructions |
-| `templates/<id>/missing.md`, `draft.md`, `<code>.md` | The two prompts, and the template of each chunk |
+| `templates/<id>/draft.md`, `missing.md`, `<code>.md` | The prompt for a draft, the one that asks for what is missing, and the template of each chunk. A stage that never asks has no `missing.md`. One whose answer is a list (`answer: items`) has no chunks. Which placeholders a prompt has depends on the template |
 
 - The order in a file is the order on the page. Packs are in the order of their ids.
 - `offered: false` says that no project can choose the item any more. Left out means true.

@@ -599,6 +599,25 @@ On 1 January 2027, with the design of `09_discovery`. Details are in its [design
 | 56 | The document of journeys is `<code>-UXJ-001`, that of mockups `<code>-MOCKUP-001`. The mockups of SIA and RAM were changed to this. Examples of earlier contracts keep `SIARAM-UXJ-PROJECT`, which is a valid code too |
 | Documents | The branch was pushed without browser tests. `check:changed` wanted all of them, because a contract of a capability without code is unknown to it. Rajesh Verma granted this once as an exception to S10-2 (S01-7), for this push only. No code of SIA or RAM was changed, and everything without a browser passed |
 
+Decided while stories 52 and 53 were built, on 1 January 2027, and reported to Rajesh Verma with them. Details are in the [design](../02_design/09_discovery/01_solution/solution.md).
+
+| Story | Decided |
+|---|---|
+| 52 | A template that is tried can have the prompt `next`. Approved by Rajesh Verma, because it changes the contract of `08_configuration` |
+| 52 | The page behind an entry of the menu for the active run is in `02_run` and not in the foundation, which may not use another module |
+| 52 | `check:changed`: the contract of a capability without code runs only the browser tests that read it |
+| 52 | In the models part a translation counts as a draft without a chunk, so the rules for drafts choose its model |
+| 52 | Who explains an expectation again also closes its open question |
+| 52 | An expectation has at most 40 answers, so a prompt stays a prompt |
+| 52 | Deciding about a new feature, or another wording, does not disturb somebody who confirms the rest of the card. Only the changed requirement itself does |
+| 52 | The entries of the log name expectations and requirements in their sentence. Its items are only projects and documents |
+| 52 | Which journeys a change affects is empty until story 54 brings them |
+| 53 | What stands in the fields when somebody saves is saved too, without "Add" |
+| 53 | After a conflict "Keep my text" makes a new expectation where the words cannot change any more (RULE-DIS-03), and the page says so before |
+| 53 | "Translate" is offered also when it is not possible now, because its page says what is missing and leads there |
+| 53 | Links to the requirement packs and to journeys come with story 55 |
+| 53 | "Declined" has a neutral look. The mockup shows a green tick, but nothing went well |
+
 ## Open points
 
 | Point | Decide with |

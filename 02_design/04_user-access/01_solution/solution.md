@@ -57,6 +57,7 @@ flowchart LR
 | `mayHaveCustomer({ person, organization, project })` | No, with the name of the own company, when a person of a customer chooses another one. No, with the number of people concerned, while users of another customer have a role in the project, also invited and inactive ones | `01_project` |
 | `mayUse(user, feature, project)` | Yes or no, for a button or a part of a page. Without a project, a role in any project counts | `01_project`, to create a project |
 | `organizationNamed(transaction, name)` | The organization with this name. Creates it when it is new; capital letters and extra spaces make no difference | `01_project`, for the customer; in RAM the import |
+| `namesWith(feature, project)` | The names of those who have the feature because of a role in this project, for "Ask Ravi Menon" | `09_discovery` |
 | `roleWith(user, feature, project)` | The role that allows it now, for the activity entry, or nothing. For the check inside a change, because `check` ran before the content arrived | `01_project` |
 | `declareFeatures(features)` | Makes the features of a module known at start, with their first roles | Every module |
 | `projectsOf(user, feature)` | `all`, or the ids of the projects in which the user has this feature, for lists and selectors. The same answer as `check` gives for each of them. Access has no list of projects itself | `01_project` |

@@ -64,7 +64,7 @@ A module that is built later registers what it adds. The run module asks all of 
 | A part of a publish, with its own schema. It may have a [second step](#publishing) | Reviews, open questions, [activity](../../03_activity-log/01_solution/solution.md#publishing) |
 | Work inside the deleting transaction: `remove(transaction, { run: its id })`. When it fails, the run is not deleted. It cannot wait for anything | Answers and reviews go with the run |
 
-Today a part of a publish, `remove` and `page`, the page of a chunk, can be registered. The others come with the first module that needs them, each under a name of its own next to `publish`. What `05_vision` added is in [what changes here](../../05_vision/01_solution/solution.md#what-changes-in-02_run).
+Today a part of a publish, `remove` and `page`, the page of a chunk, can be registered. `lastChange` came with `09_discovery`: a module that changes something of a publish calls `countChange`, and says with `lastChange` what it changed last, by whom and when. So a refused publish names the right person. The others come with the first module that needs them, each under a name of its own next to `publish`. What `05_vision` added is in [what changes here](../../05_vision/01_solution/solution.md#what-changes-in-02_run).
 
 Until `06_usage` exists, a run shows no usage. Runs that started before `08_configuration` had models have no part "Models and routing", and never get one.
 
