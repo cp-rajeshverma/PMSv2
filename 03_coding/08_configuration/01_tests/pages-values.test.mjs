@@ -1,5 +1,7 @@
 // What the pages of packs and templates do with plain values, without a browser.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { STAGES as OF_SERVER } from '../../00_foundation/02_code/packages/stages.mjs';
 import {
@@ -22,8 +24,11 @@ import {
 import { differentParts, mergedParts, revisionAfter } from '../02_code/sia/browser/parts.mjs';
 import { STAGES } from '../02_code/sia/browser/stage-names.mjs';
 import {
+  journeysToTry,
   merged as mergedTemplate,
+  needsJourney,
   partOf,
+  promptsOf,
   shortText,
   differences as templateDifferences,
   withPart,
@@ -211,4 +216,42 @@ test('RULE-CFG-47, DIS-02: a template without chunks, questions and a prompt for
 test('S11-2: revisions go up by one, and a table shows the first words', () => {
   assert.deepEqual([revisionAfter(null), revisionAfter('r0.1'), revisionAfter('r0.19')], ['r0.1', 'r0.2', 'r0.20']);
   assert.deepEqual([shortText('a\n b'), shortText('abcdef', 3)], ['a b', 'abc…']);
+});
+
+test('RULE-CFG-50: every prompt of a template can be tried, and the one that stands for all journeys needs one of them', () => {
+  const DESIGN = resolve(import.meta.dirname, '../../../02_design');
+  const example = (capability, name) =>
+    JSON.parse(readFileSync(resolve(DESIGN, capability, '02_contracts/examples', `${name}.json`), 'utf8'));
+  /** As soon as somebody has changed it: only a draft can be tried. */
+  const draftOfTemplate = (name) => {
+    const { data } = example('08_configuration', name);
+    return { ...data, draft: { content: data.content } };
+  };
+  const journeys = draftOfTemplate('readTemplate-journeys');
+  assert.deepEqual(promptsOf(journeys), [
+    { id: 'PLAN', name: 'Chunk PLAN, Journeys and screens' },
+    { id: 'JOURNEY', name: 'One journey' },
+  ]);
+  assert.deepEqual(
+    ['PLAN', 'JOURNEY', ''].map((prompt) => needsJourney(journeys, prompt)),
+    [false, true, false],
+  );
+  const vision = draftOfTemplate('readTemplate');
+  assert.ok(promptsOf(vision).some(({ id }) => id === 'missing'));
+  assert.ok(promptsOf(vision).every(({ id }) => !needsJourney(vision, id)));
+  assert.deepEqual(
+    promptsOf(draftOfTemplate('readTemplate-expectations')).map(({ id }) => id),
+    ['next'],
+  );
+  const answer = example('09_discovery', 'readJourneys');
+  assert.deepEqual(journeysToTry(answer), {
+    list: [
+      { id: 'UJ-01', name: 'UJ-01, Apply for leave' },
+      { id: 'UJ-02', name: 'UJ-02, Decide about a request' },
+    ],
+    hint: undefined,
+  });
+  const none = journeysToTry({ data: { ...answer.data, journeys: [] } });
+  assert.deepEqual(none.list, []);
+  assert.match(none.hint, /^This run has no plan with a journey yet\./);
 });

@@ -7,11 +7,12 @@ import { say } from '../../../../00_foundation/02_code/packages/browser/message.
 import { badge } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { approvedProjects } from '../../../../01_project/02_code/sia/browser/pages.mjs';
 import { answerWays } from './answer-ways.mjs';
+import { journeysToTry, needsJourney, promptsOf } from './template-values.mjs';
 
 const numbers = new Intl.NumberFormat('en-US');
 /** What was chosen last, so it is there again after the next change of the draft. */
-const last = { project: '', run: '', prompt: '' };
-const FIELDS = { project: 'trial-project', run: 'trial-run', prompt: 'trial-prompt' };
+const last = { project: '', run: '', prompt: '', journey: '' };
+const FIELDS = { project: 'trial-project', run: 'trial-run', prompt: 'trial-prompt', journey: 'trial-journey' };
 
 /**
  * data: of readTemplate. Without a draft, or with mistakes in it, there is nothing to try. code: of the project whose own template
@@ -27,15 +28,8 @@ export function trialCard({ draft }, code) {
     }</section>`;
 }
 
-/** The prompts of a template. One without chunks has one prompt, for what comes next. */
-const promptsOf = ({ sections, draft }) =>
-  sections.length === 0
-    ? [{ id: 'next', name: 'What is translated next' }]
-    : [
-        ...sections.map(({ chunk, title }) => ({ id: chunk, name: `Chunk ${chunk}, ${title}` })),
-        ...(draft.content.missing === null ? [] : [{ id: 'missing', name: 'What is missing' }]),
-      ];
-const formOf = (data, runs, own) =>
+/** journeys: of the chosen run, when the chosen prompt is made for one of them. */
+const formOf = (data, runs, journeys, own) =>
   html`${noticePlace}<form novalidate><div class="two">${
     !own &&
     choice({
@@ -51,13 +45,28 @@ const formOf = (data, runs, own) =>
   })}${choice({
     ...{ name: FIELDS.prompt, label: 'Prompt', none: 'Choose a prompt', value: last.prompt },
     options: promptsOf(data),
-  })}</div><button>Make the prompt</button></form>`;
+  })}${
+    journeys &&
+    choice({
+      ...{ name: FIELDS.journey, label: 'Journey', none: 'Choose a journey', value: last.journey },
+      ...{ options: journeys.list, hint: journeys.hint },
+    })
+  }</div><button>Make the prompt</button></form>`;
 
 async function runsOf(code) {
   if (!code) return { list: [], hint: 'First choose a project.' };
   try {
     const { data } = await ask(`/projects/${code}/runs`);
     return { list: data, hint: data.length === 0 ? 'This project has no run yet.' : undefined };
+  } catch ({ message }) {
+    return { list: [], hint: message };
+  }
+}
+/** What the plan of a run has, also of one that is not active. */
+async function journeysOf(code, run) {
+  if (!code || !run) return { list: [], hint: 'First choose a run.' };
+  try {
+    return journeysToTry(await ask(`/projects/${code}/runs/${run}/journeys`));
   } catch ({ message }) {
     return { list: [], hint: message };
   }
@@ -74,16 +83,25 @@ export function startTrial(view, data, page) {
   const place = view.querySelector('[data-trial]');
   const { version } = data.draft;
   let runs = { list: [], hint: own ? 'The runs are loading.' : 'First choose a project.' };
+  let journeys; // only for a prompt that needs one
   if (!promptsOf(data).some(({ id }) => id === last.prompt)) last.prompt = ''; // it was of another template
-  if (own && last.project !== own) Object.assign(last, { project: own, run: '' });
+  if (own && last.project !== own) Object.assign(last, { project: own, run: '', journey: '' });
 
   /** Also after it went well, because a form that was sent stays closed. */
   const showForm = () => {
-    show(above, formOf(data, runs, own));
+    show(above, formOf(data, runs, journeys, own));
     const projects = above.querySelector(`#${FIELDS.project}`); // not there for an own template
     for (const name of ['run', 'prompt'])
-      above.querySelector(`#${FIELDS[name]}`).onchange = ({ target }) => {
+      above.querySelector(`#${FIELDS[name]}`).onchange = async ({ target }) => {
         last[name] = target.value;
+        if (!journeys && !needsJourney(data, last.prompt)) return; // the form stays as it is
+        await readJourneys();
+        above.querySelector(`#${FIELDS[name]}`)?.focus();
+      };
+    const list = above.querySelector(`#${FIELDS.journey}`);
+    if (list)
+      list.onchange = () => {
+        last.journey = list.value;
       };
     if (projects)
       projects.onchange = async () => {
@@ -95,7 +113,7 @@ export function startTrial(view, data, page) {
       check: (values) =>
         Object.fromEntries(
           Object.values(FIELDS)
-            .filter((name) => !values[name] && !(own && name === FIELDS.project))
+            .filter((name) => above.querySelector(`#${name}`) && !values[name])
             .map((name) => [name, 'Choose one.']),
         ),
       send: make,
@@ -106,11 +124,25 @@ export function startTrial(view, data, page) {
     const found = await runsOf(code);
     if (!above.isConnected || last.project !== code) return; // another one was chosen meanwhile
     runs = found;
+    await readJourneys();
+  };
+  /** Shows the form again, with the journeys of the chosen run when the prompt is made for one of them. */
+  const readJourneys = async () => {
+    const { project, run, prompt } = last;
+    const isOfRun = runs.list.some((one) => one.run === run); // otherwise it was of another project
+    const found = needsJourney(data, prompt) ? await journeysOf(project, isOfRun && run) : undefined;
+    if (!above.isConnected || last.project !== project) return; // another one was chosen meanwhile
+    if (last.run !== run || last.prompt !== prompt) return readJourneys(); // for what is chosen now
+    journeys = found;
+    if (journeys && !journeys.list.some(({ id }) => id === last.journey)) last.journey = '';
     showForm();
   };
   const make = async (values) => {
-    const given = Object.fromEntries(Object.entries(FIELDS).map(([name, field]) => [name, values[field]]));
+    const { journey, ...given } = Object.fromEntries(
+      Object.entries(FIELDS).map(([name, field]) => [name, values[field]]),
+    );
     if (own) given.project = own;
+    if (journey) given.prompt = journey; // the prompt of one journey has its id
     let made;
     try {
       made = (await ask(`${api}/trial`, { version, ...given })).data;
