@@ -78,12 +78,13 @@ export const questionsIn = (set) => (set ? set.steps.flatMap(({ questions }) => 
 export const shownTemplate = ({ set, template }) => ({
   questions: questionsIn(set).map(({ id, text, example }) => ({ id, text, example })),
   chunks: template.chunks.map(({ code, instructions, text }) => ({ code, instructions, text })),
-  ...{ missing: template.missing, draft: template.draft },
+  ...{ missing: template.missing ?? null, draft: template.draft }, // null: this stage never asks
 });
 
 const hasSame = (one, other) => one.length === other.length && one.every((value, index) => value === other[index]);
 /** RULE-CFG-47: everything except the texts belongs to the code of the stage. */
-export const hasSameParts = ({ questions, chunks }, { set, template }) =>
+export const hasSameParts = ({ questions, chunks, missing }, { set, template }) =>
+  (missing === null) === (template.missing === undefined) &&
   hasSame(
     questions.map(({ id }) => id),
     questionsIn(set).map(({ id }) => id),
@@ -110,7 +111,8 @@ export function templateFrom(given, { set, template }) {
     },
     template: {
       ...template,
-      ...{ missing: lines(given.missing, template.missing), draft: lines(given.draft, template.draft) },
+      ...(template.missing === undefined ? {} : { missing: lines(given.missing, template.missing) }),
+      draft: lines(given.draft, template.draft),
       chunks: template.chunks.map((before) => {
         const { instructions, text } = chunks.get(before.code);
         return { ...before, instructions: line(instructions, before.instructions), text: lines(text, before.text) };

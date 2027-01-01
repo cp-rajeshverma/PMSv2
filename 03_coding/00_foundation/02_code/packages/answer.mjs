@@ -3,6 +3,7 @@
 import { cleanLine, cleanText, saysSomething, withoutHidden } from './text.mjs';
 
 export const TEXT = '=== SIA TEXT ===';
+export const ITEMS = '=== SIA ITEMS ===';
 export const QUESTIONS = '=== SIA QUESTIONS ===';
 export const END = '=== SIA END ===';
 const DIVIDING = [TEXT, QUESTIONS, END];

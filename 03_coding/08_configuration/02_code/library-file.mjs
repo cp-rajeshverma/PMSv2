@@ -15,7 +15,7 @@ const TEMPLATES = 'templates';
 const FOLDERS = [PACKS, TEMPLATES, 'llm-models', 'rubrics', 'metrics'];
 const QUESTIONS_FILE = 'questions.yaml';
 const TEMPLATE_FILE = 'template.yaml';
-/** The prompts of a template: the field and its file. */
+/** The prompts of a template: the field and its file. Not every stage asks what is missing: the checks know which one does. */
 const PROMPTS = { missing: 'missing.md', draft: 'draft.md' };
 const SCHEMA = '02_design/08_configuration/02_contracts/library.schema.json';
 const TARGET = '03_coding/08_configuration/02_code/sia/server';
@@ -117,7 +117,11 @@ function readStage(folder, place, id, { question_sets, templates, problems }) {
   };
   templates.push({
     ...fields,
-    ...Object.fromEntries(texts.map(([field, file]) => [field, read(file, readLines)])),
+    ...Object.fromEntries(
+      texts
+        .filter(([field, file]) => field !== 'missing' || names.includes(file))
+        .map(([field, file]) => [field, read(file, readLines)]),
+    ),
     chunks: Array.isArray(chunks) ? chunks.map(withText) : chunks,
   });
   const known = [QUESTIONS_FILE, TEMPLATE_FILE, ...Object.values(PROMPTS)];

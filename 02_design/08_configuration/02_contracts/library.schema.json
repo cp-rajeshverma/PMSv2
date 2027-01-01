@@ -153,17 +153,18 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "name", "stage", "artifact", "missing", "draft", "chunks"],
+        "required": ["id", "name", "stage", "artifact", "draft", "chunks"],
         "properties": {
           "id": { "$ref": "#/$defs/id" },
           "name": { "$ref": "#/$defs/name" },
           "offered": { "$ref": "#/$defs/offered" },
           "stage": { "type": "integer", "minimum": 0, "maximum": 8 },
           "artifact": { "enum": ["vision", "ux", "brd", "design", "stories"] },
-          "missing": { "$ref": "#/$defs/lines", "description": "Prompt that asks for what is missing, from missing.md" },
-          "draft": { "$ref": "#/$defs/lines", "description": "Prompt for a chunk, from draft.md" },
+          "missing": { "$ref": "#/$defs/lines", "description": "Prompt that asks for what is missing, from missing.md. Left out: this stage never asks" },
+          "answer": { "enum": ["text", "items"], "description": "Form of an answer to draft. Left out: text. items: a list, and then there are no chunks" },
+          "draft": { "$ref": "#/$defs/lines", "description": "Prompt for a chunk, or for the list, from draft.md" },
           "chunks": {
-            "type": "array", "minItems": 1, "maxItems": 50,
+            "type": "array", "maxItems": 50,
             "items": {
               "type": "object",
               "additionalProperties": false,

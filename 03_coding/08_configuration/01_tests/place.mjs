@@ -116,6 +116,19 @@ export function withStage(library) {
   });
 }
 
+/** For small(): adds the template of a stage whose answer is a list. It has no questions, no chunks, and never asks what is missing. */
+export function withItems(library) {
+  library.templates.push({
+    ...{ id: 'expectations', name: 'Expectations', stage: 1, artifact: 'ux', answer: 'items' },
+    draft: [
+      'Translate them.',
+      ...information('PROJECT', 'VISION', 'REQUIREMENTS', 'EXPECTATIONS', 'PACK_RULES'),
+      ...['=== SIA ITEMS ===', '[]', '=== SIA QUESTIONS ===', '[]', '=== SIA END ==='],
+    ].join('\n'),
+    chunks: [],
+  });
+}
+
 /** The same with version 2, changed by each edit. */
 export const next = (...edits) =>
   small((library) => {

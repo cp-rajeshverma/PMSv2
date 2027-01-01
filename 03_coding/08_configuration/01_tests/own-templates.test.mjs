@@ -1,7 +1,7 @@
 // The template of one project, through the API (BR-CFG-23, CFG-02): it begins with that of the platform, counts only here, and ends.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { libraryPagesOf, meera, paul, REASON, rajesh, said, tom } from './library-place.mjs';
+import { libraryPagesOf, meera, paul, REASON, rajesh, said, tom, visionIn } from './library-place.mjs';
 
 const MORE = 'Only for this project.';
 const edit =
@@ -32,7 +32,10 @@ test('BR-CFG-23, CFG-02, RULE-CFG-52: an own template begins with that of the pl
   assert.ok(!(await text()).text.includes(MORE)); // not yet in use
   assert.deepEqual(
     (await good(own.templates())).data.map((one) => [one.is_own, one.has_draft, one.revision]),
-    [[false, true, 'r0.1']],
+    [
+      [false, true, 'r0.1'],
+      [false, false, 'r0.1'], // the one of the other stage
+    ],
   );
   const { data } = await good(own.useTemplate({ version: 2, reason: REASON }));
   assert.deepEqual([data.revision, data.draft, data.platform_revision], ['r0.1', null, 'r0.1']);
@@ -45,7 +48,10 @@ test('BR-CFG-23, CFG-02, RULE-CFG-52: an own template begins with that of the pl
   assert.equal((await good(template())).data.revision, 'r0.1');
   assert.deepEqual(
     (await good(own.templates())).data.map((one) => [one.is_own, one.has_draft]),
-    [[true, false]],
+    [
+      [true, false],
+      [false, false],
+    ],
   );
   // Both parts of it are in use, so a later question of the platform does not get between them.
   const items = rows('library_item').filter(({ project_id: id }) => id !== null);
@@ -94,7 +100,7 @@ test('RULE-CFG-47, RULE-CFG-52: what stays fixed is compared with the template t
   await good(own.begin());
   // The platform gets another chunk. The own one does not have it, and can be used all the same.
   delivered((library) => {
-    const [one] = library.templates;
+    const one = visionIn(library);
     const last = one.chunks.at(-1);
     one.chunks.push({
       ...{ code: 'F', title: '§17', first: 17, sections: ['More'], instructions: 'x', text: '## 17. More\n\n<text>' },

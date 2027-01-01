@@ -209,6 +209,8 @@ export async function libraryPagesOf(t, { onlyInOther = false, ...given } = {}) 
   return { ...place, ...own };
 }
 export { held, meera, paul, rajesh, said, tom };
+/** The template of the vision in a library: others come before it. */
+export const visionIn = ({ templates }) => templates.find(({ id }) => id === 'vision');
 export const pack = (library, id = 'dpdp') => library.packs.find((one) => one.id === id);
 export const newRule = (id, more = {}) => ({
   id,
