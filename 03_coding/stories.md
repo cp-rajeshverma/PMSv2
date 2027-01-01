@@ -164,6 +164,8 @@ No feature. Agreed by Rajesh Verma on 1 January 2027, to be done before the next
 - mistakes put in on purpose, one of them in a page, found by both ways
 - several full checks in a row with `--faster` that are green
 
+**First trial, 1 January 2027:** `check:changed -- --faster` failed after 19 minutes, 14.5 of them for 22 browser test files. Four tests in Edge waited too long for a page, three of `01_project` and one of `05_vision`. Two tests without a browser failed too, before the first browser started, and passed when their files were repeated. So the computer was probably slow during the run. Whether three files at a time add to it is not known.
+
 ## After the foundation
 
 The order inside a capability is in its design. The capabilities after these follow the build order in the [feature list](../docs/feature-list.md#capabilities).
