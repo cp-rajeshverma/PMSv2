@@ -15,14 +15,26 @@ export const listDocuments = (database) =>
      WHERE r.deleted_at IS NULL ORDER BY r.project_id, d.id`,
   );
 
-/** The chunks as they are in one revision: { code, title, text }. text: null when there was none yet. */
+/**
+ * The chunks as they are in one revision: { code, title, text }. text: null when there was none yet. When the list of a document
+ * can change, the newest one up to this revision counts, also for a chunk that left since. Otherwise all its chunks.
+ */
 export const textsIn = (database, document, revision) =>
   database.all(
-    `SELECT c.code, c.title, t.text FROM document_chunk c
+    `WITH outline AS (
+       SELECT chunks FROM document_outline WHERE document_id = :document AND revision <= :revision
+       ORDER BY revision DESC LIMIT 1
+     ), part AS (
+       SELECT e.value ->> 'code' AS code, e.value ->> 'title' AS title, e.key AS position FROM outline o, json_each(o.chunks) e
+       UNION ALL SELECT code, title, position FROM document_chunk
+         WHERE document_id = :document AND is_active = 1 AND NOT EXISTS (SELECT 1 FROM outline)
+     )
+     SELECT p.code, p.title, t.text FROM part p
+     JOIN document_chunk c ON c.document_id = :document AND c.code = p.code
      LEFT JOIN chunk_text t ON t.chunk_id = c.id
-       AND t.revision = (SELECT max(revision) FROM chunk_text WHERE chunk_id = c.id AND revision <= ?)
-     WHERE c.document_id = ? ORDER BY c.position`,
-    [revision, document],
+       AND t.revision = (SELECT max(revision) FROM chunk_text WHERE chunk_id = c.id AND revision <= :revision)
+     ORDER BY p.position`,
+    [{ document, revision }],
   );
 
 /** The files of one document, of all its revisions and in every folder, the newest row first. */
