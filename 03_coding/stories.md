@@ -166,6 +166,8 @@ No feature. Agreed by Rajesh Verma on 1 January 2027, to be done before the next
 
 **First trial, 1 January 2027:** `check:changed -- --faster` failed after 19 minutes, 14.5 of them for 22 browser test files. Four tests in Edge waited too long for a page, three of `01_project` and one of `05_vision`. Two tests without a browser failed too, before the first browser started, and passed when their files were repeated. So the computer was probably slow during the run. Whether three files at a time add to it is not known.
 
+**The same check without `--faster`, the same day:** 17 minutes, and the same 22 browser test files passed. One test without a browser, which kills SIA during a publish, ran into its limit of 150 seconds. Repeated alone, all 1,682 tests without a browser passed, and it needed 23 seconds. Rajesh Verma agreed to push with this result. So `--faster` has shown no gain yet, and stays a trial.
+
 ## After the foundation
 
 The order inside a capability is in its design. The capabilities after these follow the build order in the [feature list](../docs/feature-list.md#capabilities).
