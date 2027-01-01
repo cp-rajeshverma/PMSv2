@@ -177,7 +177,7 @@ export function journeys(given) {
       const starts = followed(found, plan).some((one) => one.startsRevision);
       return (
         starts &&
-        'Something is validated, so saving this plan starts the next revision. The validated one stays as it is.'
+        'Something is validated, so saving this plan starts a new revision. The validated one stays as it is.'
       );
     };
     return checksOfPlan({ ...common, saved: state.plan, startsRevision });
