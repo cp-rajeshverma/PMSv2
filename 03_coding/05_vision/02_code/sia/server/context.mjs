@@ -1,10 +1,10 @@
 // What stage 1 gets from the vision (BR-VIS-11, RULE-VIS-26). It is read each time and never copied, so it is always of now.
+import { revisionText, together } from '../../../../00_foundation/02_code/packages/words.mjs';
 import { documentOf, draftIn, NOT_STARTED, statusIn } from './draft.mjs';
 import { tablesOf, withRows } from './named.mjs';
 import { contentIn, GROWTH, NOT_LOADED_NOTICE } from './read.mjs';
 import * as store from './store.mjs';
 import { fiveYears } from './volumes.mjs';
-import { revisionText, together } from './words.mjs';
 
 const VALIDATED = 'validated';
 const OUTDATED = 'needs_regeneration';

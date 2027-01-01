@@ -125,13 +125,14 @@ For each item of the file, `file` is its content now, `last` is `file_hash`, and
 - **One draft for two items.** The questions of a stage (`question_set`) and its `template` have the same id and are one thing for people. A draft of each is saved in the same transaction, and both are put into use together. Only what differs gets a new revision.
 - **One revision for people.** The template gets the next revision also when only a question changed, on a page and with an import. So people see one number that always goes up, and a prompt that was made with other questions names another revision. The questions themselves get one only when they differ. Their text of an earlier revision is the newest one before that of the template.
 - **Dividing lines of an answer** are in both prompts. A new check: `=== SIA TEXT ===`, `=== SIA QUESTIONS ===` and `=== SIA END ===` are there once in `draft`, the last two in `missing`, and `{{MARK}}` stands around the information. Without them no answer could be read, and text from people could look like an instruction (S05-9).
+- **A template without `missing`,** such as `expectations`, has null there on the page, for reading and for saving. Nobody can add that prompt, and the vision cannot lose its own. An answer that is a list has `=== SIA ITEMS ===` in the place of `=== SIA TEXT ===`. Each template has placeholders of its own, and one that no stage uses is a mistake.
 - **Everything that SIA fills in has to be there,** in both prompts. Otherwise a model would miss for example the rules of the packs, and nobody would see it. What is asked in particular has no placeholder, because nothing would fill it in. Both are checked in files too.
 - **Headings below the sections, the first line of each table and the places for figures** have to stay in the text of a chunk, compared with the revision with which the draft began. Only a page is checked for it, because a file can come together with other code.
 - **No new template on a page.** A stage without code could not use it.
 
 ### Trying a draft
 
-`tryTemplate` gets project, run and prompt. It asks the vision for `promptFor` with the content of the draft instead of the template in use.
+`tryTemplate` gets project, run and prompt. It asks the stage of the template for `tryPrompt` with the content of the draft instead of the template in use. The prompt of the expectations is called `next`.
 
 - **Who:** whoever may change the template, with `run.read` in the project of the run. `promptFor` checks this for every trial, also for one that comes with `startCall`: without `library.update`, or `library.update_project` for an own template, it is refused. For the platform only projects of the own company, because the answers of a customer are not test data (S04-10).
 - **The answer:** copied and pasted, or with a call. Then `checkTrial` runs the checks of the vision for this chunk. `startCall` gets the version of the draft, so the prompt is the one that the page showed. The call counts for the limit of that project. Its prompt has the name `vision/B-trial`, for an own template `vision/B-own-trial`, and the usage says "Tried a template".

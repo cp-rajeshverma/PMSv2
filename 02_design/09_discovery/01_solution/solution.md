@@ -162,11 +162,13 @@ All rules are in the service. Each rule that forbids something has a test that s
 | Two requirements of this answer replace or end the same one | Blocking |
 | A business requirement without `belongs_to`, a technical one with it | Blocking |
 | The same text, without regard to spaces and capital letters, is in force already | Blocking: it has to be `same` |
+| Two requirements of this answer have the same text | Blocking |
 | A new feature is among them | Warning |
 | An AI tool is named, as in the vision | Warning |
 | Expectations, vision or requirements changed since the prompt | Warning, with what |
 | What was checked and is right | Passed |
 
+- **Right before taking over, the page checks the same answer again.** When something has changed since the person read it, the page shows the new warning first. So nobody takes over an answer to words that are others by now without knowing it.
 - **`saveTranslation`** gets the answer again and repeats every check, so nobody can add a requirement that the page did not show. Changed meanwhile: an expectation that is no draft any more is refused with 409.
 - **In one change:** numbers, requirements with `to_confirm`, map rows, `understood`, one entry. `same` and `end` bring no requirement, only a map row that is not confirmed.
 - **Questions:** each names its expectation. `answerExpectation` keeps the used answers in `expectation_answer`, and answers an open question by its text. An expectation with a question and no requirement keeps the question open, and its entry in the list shows it. Who shows the requirements for confirmation without using an answer accepts what was recommended, because the requirements assume it. The page says so.
@@ -183,6 +185,7 @@ All rules are in the service. Each rule that forbids something has a test that s
 - **In one change, in this order:** the role, `requireActive`, a repeat, the versions, rule 20, then the states, the [marks](#needs-regeneration), one entry. The request names each requirement with the version that the page showed, and the version of the expectation. So nobody confirms a wording that they did not see.
 - **Replacing:** the earlier one gets `replaced` in the same change. When it is not in force any more, 422 `RULE-DIS-20` names what replaced it, by whom and when. The card has the same facts from `readExpectations`, in `blocked`.
 - **What follows:** `affects` of a requirement in `readExpectations` names the journeys whose text names the earlier one, and the plan.
+- **When the same would be there twice:** a wording that a confirmed requirement has already is refused with `RULE-DIS-11`.
 - **After a wording was changed by hand** the requirement keeps its place. A new feature stays one.
 - **A new feature that replaces something** also needs the product owner.
 - **A repeat** is recognized by version and person, as for the status of a chunk.
@@ -417,6 +420,7 @@ All in the area of the stages, with stage 1. Texts of expectations and requireme
 | `chunk_answers_save` | "answered a question about UJ-01" | – |
 
 - Saved chunks, marks and open questions have the entries of the run service.
+- The ids stand in the sentence. The items of the log are only projects and documents, as for packs and templates.
 - The sentence for RAM names no person on whose behalf somebody confirmed.
 
 ### Pages
@@ -439,6 +443,10 @@ Nothing that exists changes its meaning.
 | `02_run` | `countChange(transaction, run)`, and a registered function `lastChange(run)` that gives `{ at, by, text }` of what a module changed last. `savedSince` names the newest of all | 52 |
 | `02_run` | `chunks` in `saveChunk`, `setChunks`, `document_outline`, `is_active` in every query of chunks. An open question without a section shows no "§". Contract: nothing | 54. The section: 56 |
 | `08_configuration` | The form of the library, `stages` also gives the three prompts of this module. In its contract `api-library.yaml`: `missing` of `TemplateContent` can be null, for reading and for saving, and `chunks` can be empty, with an example `readTemplate-expectations`. Story 52 begins with it, because the code next to a contract has to change together with it | 52, 54, 56 |
+| `02_run`, its pages | The page behind an entry of the menu for the active run, from `05_vision`. It asks for runs, so it cannot be in the foundation (S01-4) | 52 |
+| Foundation, `packages/browser/` | The way from a prompt to its answer, from `05_vision`, without another behaviour | 52 |
+| `04_user-access` | `namesWith(feature, project)`: whom somebody can ask who may not decide | 52 |
+| `08_configuration` | "next" as the name of a prompt that is tried. Approved by Rajesh Verma on 1 January 2027 | 52 |
 | `01_project` | Nothing | – |
 | Foundation, `pages.mjs` | `frame-src 'self'` for SIA | 56 |
 | Foundation, API frame and `check/contracts.mjs` | An answer that is an HTML page, with headers of its own, also for its errors. The handler gets `Sec-Fetch-Dest`. Only `readMockupPage` may have it, and the check names every other one | 56 |

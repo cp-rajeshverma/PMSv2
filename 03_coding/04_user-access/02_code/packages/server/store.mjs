@@ -333,6 +333,19 @@ export function giveRole(transaction, { org, user, role, project, at, by }) {
 export const hasPeople = (database, project) =>
   database.get('SELECT 1 FROM user_role_map WHERE project_id = ? AND is_active = 1', [project]) !== undefined;
 
+/** The names of everybody who can use a feature because of a role in this project, in alphabetical order. */
+export const namesWith = (database, { project, feature }) =>
+  database
+    .all(
+      `SELECT DISTINCT u.id, u.name FROM user_role_map m JOIN user u ON u.id = m.user_id JOIN role r ON r.id = m.role_id
+       JOIN role_feature_map a ON a.role_id = r.id JOIN feature f ON f.id = a.feature_id
+       WHERE m.project_id = ? AND f.code = ? AND m.is_active = 1 AND u.is_active = 1 AND r.is_active = 1
+         AND a.is_active = 1 AND f.is_active = 1
+       ORDER BY u.name, u.id`,
+      [project, feature],
+    )
+    .map(({ name }) => name);
+
 /** How many people of other customers have a role in a project. organization: its id, or null: then all customers. */
 export const countOtherCustomers = (database, { project, organization }) =>
   database.get(

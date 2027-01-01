@@ -1,43 +1,37 @@
 // Prompts and answers (BR-VIS-05, BR-VIS-07, BR-VIS-08): the prompt that a person copies, and the answer that comes back.
 // This module sends nothing (RULE-VIS-27), and neither the prompt nor the answer is stored or logged here. What a pasted answer
 // used is counted. 08_configuration asks a model with the same prompt.
+import { cleanDraft, readDraft } from '../../../../00_foundation/02_code/packages/answer.mjs';
 import { timeText } from '../../../../00_foundation/02_code/packages/database.mjs';
+import {
+  basisOf,
+  changedTemplate,
+  charactersOf,
+  isOwnTrial,
+  isTrial,
+  ownerOf,
+  trialOf,
+  trialTitle,
+  withoutTrial,
+} from '../../../../00_foundation/02_code/packages/prompt.mjs';
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
 import { checkDraft, definitionOf, documentOf, draftIn, inputsNow, whyNoDraft } from './draft.mjs';
 import { SAVE_FEATURE } from './features.mjs';
 import { chunkOf } from './named.mjs';
-import { changedTemplate, changesSince, ownerOf } from './outdated.mjs';
+import { changesSince } from './outdated.mjs';
 import { chunkPrompt, inputsOfMissing, missingPrompt, sectionsIn, sectionsOf } from './prompts.mjs';
 import { contentIn, NOT_LOADED, neededToAsk, VISION } from './read.mjs';
-import { cleanDraft, readDraft, readMissing } from './read-answer.mjs';
+import { readMissing } from './read-missing.mjs';
 import * as store from './store.mjs';
 import { answerFirst } from './words.mjs';
 
 const MISSING = 'missing';
 const NO_WRITER = 'You cannot write here, so SIA cannot ask a model for you. Ask a project admin.';
 const CORRECT = 'Correct the blocking problem first.';
-/** How the prompt is called that is made with a draft of the template (RULE-CFG-50): B-trial, of an own template B-own-trial. */
-const TRIAL = '-trial';
-const OWN_TRIAL = `-own${TRIAL}`;
-const isTrial = (prompt) => prompt.endsWith(TRIAL);
-const isOwnTrial = (prompt) => prompt.endsWith(OWN_TRIAL);
-const withoutTrial = (prompt) => prompt.slice(0, isOwnTrial(prompt) ? -OWN_TRIAL.length : -TRIAL.length);
-
-/** What makes it another prompt: other answers, texts, template or project, but not the time. As a text, in one order. */
-const basisOf = ({ inputs, template, template_of: of = 'platform', configuration }) =>
-  JSON.stringify([
-    Object.entries(inputs).sort(),
-    of === 'platform' ? template : `${of} ${template}`, // as it was before a project could have its own
-    Object.entries(configuration).sort(),
-  ]);
-
 const refuse = (code, message) => {
   throw new Refusal(422, code, message);
 };
 const isBlocked = (checks) => checks.some(({ result }) => result === 'blocking');
-
-/** As people count them, whatever line breaks the browser sent. */
-const charactersOf = (text) => [...text.replace(/\r\n?/g, '\n')].length;
 
 /** What the usage says about a prompt. chunk: its code, or undefined for what is missing. */
 const aboutOf = (template, chunk) => {
@@ -198,7 +192,7 @@ export function asking({ database, now, access, projects, runs, library, usage, 
         const name = isTrial(prompt) ? withoutTrial(prompt) : prompt;
         const title = name === MISSING ? 'what is missing in the vision' : `chunk ${name} of the vision`;
         if (!isTrial(prompt)) return title;
-        return `${title}, with a draft of ${isOwnTrial(prompt) ? 'the own template of the project' : 'its template'}`;
+        return `${title}, ${trialTitle(prompt)}`;
       },
       /** Whoever changes a template tries it, without writing anything in the run. */
       mayWrite: (person, code, prompt) =>
@@ -238,7 +232,7 @@ export function asking({ database, now, access, projects, runs, library, usage, 
         const parts = library.draftOf(person, VISION, { code, version, own });
         const { text, characters, made_from } = make(code, run, prompt, { parts, anyRun: true });
         return {
-          ...{ prompt: `${VISION}/${prompt}${own ? OWN_TRIAL : TRIAL}`, text, characters },
+          ...{ prompt: `${VISION}/${trialOf(prompt, own)}`, text, characters },
           made_from: { ...made_from, draft: parts.version }, // so an answer never counts for a later draft
         };
       },

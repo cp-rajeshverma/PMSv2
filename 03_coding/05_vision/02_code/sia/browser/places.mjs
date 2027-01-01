@@ -21,13 +21,6 @@ export const crumbsOf = (code, ...more) => crumbsBehind('Stages', code, ...more)
 export const crumbsBehindCanvas = (code, run, ...more) =>
   crumbsOf(code, { href: visionAddress(code, run), label: CANVAS }, ...more);
 
-const numbers = new Intl.NumberFormat('en-US');
-export const numberOf = (number) => numbers.format(number);
-
-/** ["A", "B", "C"]: A, B and C */
-export const listOf = (names) =>
-  names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join('');
-
 /**
  * problem: what the server said to an action. data: of readVision. What it says about the run comes with the way to the runs,
  * because that is where it can be changed.

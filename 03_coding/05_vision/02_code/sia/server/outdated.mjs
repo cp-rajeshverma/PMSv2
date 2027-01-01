@@ -1,17 +1,13 @@
 // "Needs regeneration" (BR-VIS-09, RULE-VIS-21 to 23): which chunks used something that changed, and why. The text stays.
-
+import { changedIn } from '../../../../00_foundation/02_code/packages/prompt.mjs';
+import { together } from '../../../../00_foundation/02_code/packages/words.mjs';
 import { questionsOf } from './answers.mjs';
 import { rowsOf, tablesOf } from './named.mjs';
 import { hasVolumes, inputsOfMissing, markOfNames, sectionsIn } from './prompts.mjs';
-import { together } from './words.mjs';
 
 const VOLUMES = 'volumes';
 const isQuestion = (id) => id.startsWith('Q');
 const isLater = (id) => id.startsWith('LA-');
-
-/** The names of what differs. Both: as "inputs" in the contract. What came or went counts too. */
-const changedIn = (earlier, now) =>
-  [...new Set([...Object.keys(earlier), ...Object.keys(now)])].filter((id) => earlier[id] !== now[id]);
 
 /** What changed since a prompt was made, in words that begin a sentence. Both: as "inputs" in the contract. */
 export function changesSince(earlier, now, template) {
@@ -27,15 +23,6 @@ export function changesSince(earlier, now, template) {
       .map(({ title, chunk }) => `The ${title.toLowerCase()} in chunk ${chunk}`),
   ].filter(Boolean);
 }
-
-/** Whose template it is: the two words of the contract. One that an earlier version of a page kept says nothing. */
-export const ownerOf = ({ own }) => (own ? 'project' : 'platform');
-/**
- * RULE-CFG-52 of 08_configuration: a project began or ended its own template since the prompt was made. The revisions of the two
- * say nothing about each other. Another revision of the same one is no warning.
- */
-export const changedTemplate = ({ template_of: of = 'platform' }, template) =>
-  of === ownerOf(template) ? [] : ['The template'];
 
 /** The words for one chunk. used: what of the changes it uses, { questions: ids, sections: of answers given later, volumes }. */
 const partsOf = ({ questions, sections, volumes }) =>

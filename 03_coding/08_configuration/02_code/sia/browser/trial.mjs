@@ -22,12 +22,20 @@ export function trialCard({ draft }, code) {
     ? 'There is no draft. Change a text first.'
     : draft.mistakes.length > 0 && 'Correct the mistakes in the draft first.';
   return html`<section class="card" data-card="trial"><h2>Try the draft</h2>
-    <p class="muted above">Makes the prompt with the saved answers of a run${code && ' of this project'} and checks the answer. Nothing is saved in that run. A call counts for ${code ? 'this' : 'its'} project.</p>${
+    <p class="muted above">Makes the prompt with what is saved in a run${code && ' of this project'} and checks the answer. Nothing is saved in that run. A call counts for ${code ? 'this' : 'its'} project.</p>${
       why ? html`<p data-no-trial>${why}</p>` : html`<div data-trial-form></div><div data-trial></div>`
     }</section>`;
 }
 
-const formOf = ({ sections }, runs, own) =>
+/** The prompts of a template. One without chunks has one prompt, for what comes next. */
+const promptsOf = ({ sections, draft }) =>
+  sections.length === 0
+    ? [{ id: 'next', name: 'What is translated next' }]
+    : [
+        ...sections.map(({ chunk, title }) => ({ id: chunk, name: `Chunk ${chunk}, ${title}` })),
+        ...(draft.content.missing === null ? [] : [{ id: 'missing', name: 'What is missing' }]),
+      ];
+const formOf = (data, runs, own) =>
   html`${noticePlace}<form novalidate><div class="two">${
     !own &&
     choice({
@@ -42,10 +50,7 @@ const formOf = ({ sections }, runs, own) =>
     })),
   })}${choice({
     ...{ name: FIELDS.prompt, label: 'Prompt', none: 'Choose a prompt', value: last.prompt },
-    options: [
-      ...sections.map(({ chunk, title }) => ({ id: chunk, name: `Chunk ${chunk}, ${title}` })),
-      { id: 'missing', name: 'What is missing' },
-    ],
+    options: promptsOf(data),
   })}</div><button>Make the prompt</button></form>`;
 
 async function runsOf(code) {
@@ -69,6 +74,7 @@ export function startTrial(view, data, page) {
   const place = view.querySelector('[data-trial]');
   const { version } = data.draft;
   let runs = { list: [], hint: own ? 'The runs are loading.' : 'First choose a project.' };
+  if (!promptsOf(data).some(({ id }) => id === last.prompt)) last.prompt = ''; // it was of another template
   if (own && last.project !== own) Object.assign(last, { project: own, run: '' });
 
   /** Also after it went well, because a form that was sent stays closed. */

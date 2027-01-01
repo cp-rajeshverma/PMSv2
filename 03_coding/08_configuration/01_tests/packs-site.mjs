@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { PEOPLE, withFeatures } from '../../01_project/01_tests/place.mjs';
 import { activityService } from '../../03_activity-log/02_code/sia/server/service.mjs';
+import { TEXTS } from '../../05_vision/01_tests/drafts.mjs';
 import { NEEDED } from '../../05_vision/01_tests/site.mjs';
 import deliveredLibrary from '../02_code/sia/server/library.json' with { type: 'json' };
 import { libraryService } from '../02_code/sia/server/service.mjs';
@@ -73,6 +74,18 @@ export async function siteOf(t, { before = () => {}, id = PEOPLE.meera, ...given
         })),
       });
     };
+    /** The same run gets users and features, and one expectation that waits to be translated. After answerOcp. */
+    const expectInOcp = async () => {
+      const path = '/projects/OCP/runs/RUN-001';
+      for (const chunk of ['B', 'C']) {
+        const { made_from } = (await call('GET', `${path}/vision/prompts/${chunk}`)).data;
+        const { seen } = (await call('GET', `${path}/vision/chunks/${chunk}`)).data;
+        const body = { as: 'update', seen, text: TEXTS[chunk], made_from, open_questions: [] };
+        await call('PUT', `${path}/vision/chunks/${chunk}`, body);
+      }
+      const added = [{ text: 'A wish of OCP', raised_by: 'Meera Shah' }];
+      await call('POST', `${path}/expectations`, { as: 'update', seen: null, added, changed: [], removed: [] });
+    };
     /** What belongs to SDC: a pack in use with one rule, and its own template in use, changed by edit(content). */
     const ownPack = async (id, more = {}) => {
       await call('POST', '/projects/SDC/packs', { id, short_name: 'House rules' });
@@ -92,7 +105,19 @@ export async function siteOf(t, { before = () => {}, id = PEOPLE.meera, ...given
       return used(OWN_TEMPLATE);
     };
     const own = { ownPack, ownTemplate, savedDraft, used };
-    return { call, packNow, templateNow, savePack, saveTemplate, usePack, useTemplate, importNext, answerOcp, ...own };
+    return {
+      call,
+      packNow,
+      templateNow,
+      savePack,
+      saveTemplate,
+      usePack,
+      useTemplate,
+      importNext,
+      answerOcp,
+      expectInOcp,
+      ...own,
+    };
   };
   const site = await modelsSite(t, {
     ...{ id, part: PACKS, title: PACKS_TITLE },

@@ -1,0 +1,8 @@
+# Translating expectations into requirements, stage 1. It makes no document: the answer is a list, so there are no chunks, and
+# nothing asks what is missing. What is missing comes back as a question with the answer.
+id: expectations
+name: Expectations
+stage: 1
+artifact: ux
+answer: items
+chunks: []

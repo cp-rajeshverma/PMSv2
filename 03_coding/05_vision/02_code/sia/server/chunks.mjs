@@ -1,5 +1,7 @@
 // One chunk of the draft: its page (AD-3), and saving its text (BR-VIS-06, RULE-VIS-19, RULE-VIS-20).
+import { cleanDraft } from '../../../../00_foundation/02_code/packages/answer.mjs';
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
+import { revisionNumber, revisionText } from '../../../../00_foundation/02_code/packages/words.mjs';
 import { beginning as beginningOf } from './begin.mjs';
 import {
   changesSincePrompt,
@@ -15,9 +17,7 @@ import { chunkOf } from './named.mjs';
 import { markOutdated, outdatedByText } from './outdated.mjs';
 import { sectionsIn } from './prompts.mjs';
 import { allowed, contentIn, NOT_LOADED, NOT_LOADED_NOTICE } from './read.mjs';
-import { cleanDraft } from './read-answer.mjs';
 import * as store from './store.mjs';
-import { revisionNumber, revisionText } from './words.mjs';
 
 /** Before the first saved chunk there is no document. The first save makes r0.1, whichever button was used. */
 const NEW = { status: NOT_STARTED, reason: '', text: null, locked: false, built_with: null };

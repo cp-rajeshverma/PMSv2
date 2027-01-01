@@ -722,6 +722,7 @@
               "chunks": {
                 "type": "array",
                 "maxItems": 30,
+                "description": "Empty: the answer of this stage is a list and not a text",
                 "items": {
                   "type": "object",
                   "additionalProperties": false,
@@ -747,8 +748,16 @@
                 }
               },
               "missing": {
-                "type": "string",
-                "maxLength": 20000
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Null: this stage never asks what is missing. It is null for reading and for saving"
               },
               "draft": {
                 "type": "string",
@@ -899,7 +908,7 @@
           },
           "prompt": {
             "type": "string",
-            "pattern": "^([A-Z]|missing)$"
+            "pattern": "^([A-Z]|missing|next)$"
           }
         }
       }
@@ -957,7 +966,7 @@
           },
           "prompt": {
             "type": "string",
-            "pattern": "^([A-Z]|missing)$"
+            "pattern": "^([A-Z]|missing|next)$"
           },
           "content": {
             "type": "string",
@@ -1864,6 +1873,7 @@
               "chunks": {
                 "type": "array",
                 "maxItems": 30,
+                "description": "Empty: the answer of this stage is a list and not a text",
                 "items": {
                   "type": "object",
                   "additionalProperties": false,
@@ -1889,8 +1899,16 @@
                 }
               },
               "missing": {
-                "type": "string",
-                "maxLength": 20000
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Null: this stage never asks what is missing. It is null for reading and for saving"
               },
               "draft": {
                 "type": "string",
@@ -2059,7 +2077,7 @@
           },
           "prompt": {
             "type": "string",
-            "pattern": "^([A-Z]|missing)$"
+            "pattern": "^([A-Z]|missing|next)$"
           }
         }
       }
@@ -2123,7 +2141,7 @@
           },
           "prompt": {
             "type": "string",
-            "pattern": "^([A-Z]|missing)$"
+            "pattern": "^([A-Z]|missing|next)$"
           },
           "content": {
             "type": "string",

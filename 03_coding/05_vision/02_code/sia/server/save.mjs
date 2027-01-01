@@ -1,6 +1,7 @@
 // Saving the answers of a run (BR-VIS-03, BR-VIS-04): the whole canvas, those of an earlier run, and answers to questions
 // that came back. All of them belong to the run that the page shows, and only while it is active (RULE-VIS-03).
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
+import { revisionText, runCode } from '../../../../00_foundation/02_code/packages/words.mjs';
 import { cleanInput, differences, isSaved, lastPrepared, preparedContent, readLater, readSave } from './answers.mjs';
 import { beginning as beginningOf } from './begin.mjs';
 import { documentOf, statesOf } from './draft.mjs';
@@ -8,7 +9,7 @@ import { markOutdated, outdatedByAnswers } from './outdated.mjs';
 import { sectionsOf } from './prompts.mjs';
 import { NO_EARLIER, neededToAsk } from './read.mjs';
 import * as store from './store.mjs';
-import { answerFirst, revisionText, runCode } from './words.mjs';
+import { answerFirst } from './words.mjs';
 
 const REVISION = 'Revision';
 const QUESTIONS = 'Questions';

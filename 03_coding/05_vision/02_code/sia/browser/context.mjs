@@ -3,8 +3,9 @@ import { ask } from '../../../../00_foundation/02_code/packages/browser/api.mjs'
 import { html } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
 import { loadPage } from '../../../../00_foundation/02_code/packages/browser/load.mjs';
 import { statusName } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
+import { numberOf } from '../../../../00_foundation/02_code/packages/browser/words.mjs';
 import { notFound, noticesAbove } from '../../../../02_run/02_code/sia/browser/pages.mjs';
-import { apiOf, backToCanvas, chunkAddress, crumbsBehindCanvas, numberOf, questionAddress } from './places.mjs';
+import { apiOf, backToCanvas, chunkAddress, crumbsBehindCanvas, questionAddress } from './places.mjs';
 
 const TITLE = 'For the next stage';
 const crumbs = (code, run) => crumbsBehindCanvas(code, run, TITLE);

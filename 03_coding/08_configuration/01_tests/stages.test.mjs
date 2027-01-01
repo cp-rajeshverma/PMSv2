@@ -10,7 +10,7 @@ import { activityService } from '../../03_activity-log/02_code/sia/server/servic
 import { mistakesIn } from '../02_code/sia/server/check.mjs';
 import deliveredLibrary from '../02_code/sia/server/library.json' with { type: 'json' };
 import { libraryService, previewText } from '../02_code/sia/server/service.mjs';
-import { libraryOf, newRule, next, packOf, small, withStage } from './place.mjs';
+import { libraryOf, newRule, next, packOf, small, withItems, withStage } from './place.mjs';
 
 const NOW = new Date('2026-12-27T10:00:00Z');
 const REASON = 'Decided by the platform admin';
@@ -26,6 +26,45 @@ test('BR-CFG-02: questions and a template without a mistake pass, also with seve
   template(more).chunks[0].tables = { goals: { section: '2', id: 'OBJ', columns: ['Id', 'Objective'] } };
   assert.deepEqual(mistakesIn(more, NOW), []);
   assert.deepEqual(mistakesIn({ ...small(), templates: small(withStage).templates }, NOW), []); // a stage without questions
+});
+
+test('BR-CFG-02, DIS-02: a stage whose answer is a list has no chunks and no prompt for what is missing', () => {
+  assert.deepEqual(mistakesIn(small(withItems), NOW), []);
+  const edited = (edit) => {
+    const library = small(withItems);
+    edit(template(library));
+    return mistakesIn(library, NOW);
+  };
+  const place = 'Template expectations';
+  for (const [edit, wanted] of [
+    [(one) => Object.assign(one, { missing: 'x' }), `${place}, missing: this stage never asks what is missing`],
+    [
+      (one) => one.chunks.push(small(withStage).templates[0].chunks[0]),
+      `${place}, chunks: an answer that is a list has no chunks`,
+    ],
+    [
+      (one) => Object.assign(one, { draft: one.draft.replace('{{VISION}}', '') }),
+      `${place}, draft: {{VISION}} is missing`,
+    ],
+    [
+      (one) => Object.assign(one, { draft: one.draft.replace('{{VISION}}', '{{VISION}} {{ANSWERS}}') }),
+      `${place}, draft: SIA does not fill in "{{ANSWERS}}" here`,
+    ],
+    [
+      (one) => Object.assign(one, { draft: one.draft.replace('SIA ITEMS', 'SIA TEXT') }),
+      `${place}, draft: "=== SIA ITEMS ===", "=== SIA QUESTIONS ===", "=== SIA END ===" have to be there once, each in a line of its own and in this order`,
+    ],
+    [(one) => Object.assign(one, { id: 'others' }), 'Template others: no stage makes a prompt with it'],
+    [(one) => Object.assign(one, { answer: 'x' }), `${place}, answer: "x" is not one of text, items`],
+  ])
+    assert.ok(edited(edit).includes(wanted), `${wanted}\n${edited(edit).join('\n')}`);
+  // The vision needs both.
+  const vision = small(withStage);
+  delete template(vision).missing;
+  assert.deepEqual(mistakesIn(vision, NOW), ['Template vision: missing is missing']);
+  const empty = small(withStage);
+  Object.assign(template(empty), { chunks: [] });
+  assert.ok(mistakesIn(empty, NOW).includes('Template vision, chunks: is an empty list'));
 });
 
 const WRONG = [
@@ -470,7 +509,10 @@ test('RULE-CFG-13, RULE-CFG-14: the command brings version 2 into an installatio
 
   const preview = await command(env, 'library.mjs');
   assert.equal(preview.code, 0, preview.stderr);
-  assert.match(preview.stdout, /New +Questions Vision canvas\n +Template Vision\nUnchanged +106 items/);
+  assert.match(
+    preview.stdout,
+    /New +Questions Vision canvas\n +Template Expectations\n +Template Vision\nUnchanged +106 items/,
+  );
   assert.equal((await command(env, 'library.mjs', '--import')).code, 1); // without a reason
   const done = await command(env, 'library.mjs', '--import', '--reason', REASON);
   assert.deepEqual([done.code, done.stderr], [0, ''], done.stderr);

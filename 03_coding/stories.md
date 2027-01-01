@@ -153,8 +153,8 @@ A real call needs a key and costs money. Session 2 makes one only after Rajesh V
 
 | No. | Story | Needed for | State |
 |---|---|---|---|
-| 52 | Before anything else, `check:changed` judges a contract of a capability without code as a document, with a test. Then what two stages share, from `05_vision` into the foundation, without another behaviour: reading tables and sections, dividing lines, names of AI tools, hashes of inputs. Then tables, expectations in revisions, conflict and repeat, the prompt and the answer of a translation with all checks, confirming, correcting, changes with what differs, new features with their locked feature, taking over. Library version 3: the template `expectations`, and templates without a prompt for what is missing, with answers of their own form and placeholders. The prompt for "SIA asks a model" and for trying a draft. In `02_run`: `countChange`, and who changed it in the message of a refused publish. First in the contract of `08_configuration`: a template without `missing`. Counting in `06_usage`. Another customer, deleting and the nightly look for the new tables. Server | DIS-01 to DIS-05, BR-DIS-01 to 06, 13, 15, RULE-DIS-01 to 21, 38, 40, 43, 46 | – |
-| 53 | Expectations, translation, cards with "Is this what you meant?", today and proposed side by side, the decision of the product owner, taking over, menu and address of the active run. Unsaved text, conflict, no active run, a role that only reads, a vision without features. Pages | The same, for the pages | – |
+| 52 | Before anything else, `check:changed` judges a contract of a capability without code as a document, with a test. Then what two stages share, from `05_vision` into the foundation, without another behaviour: reading tables and sections, dividing lines, names of AI tools, hashes of inputs. Then tables, expectations in revisions, conflict and repeat, the prompt and the answer of a translation with all checks, confirming, correcting, changes with what differs, new features with their locked feature, taking over. Library version 3: the template `expectations`, and templates without a prompt for what is missing, with answers of their own form and placeholders. The prompt for "SIA asks a model" and for trying a draft. In `02_run`: `countChange`, and who changed it in the message of a refused publish. First in the contract of `08_configuration`: a template without `missing`. Counting in `06_usage`. Another customer, deleting and the nightly look for the new tables. Server | DIS-01 to DIS-05, BR-DIS-01 to 06, 13, 15, RULE-DIS-01 to 21, 38, 40, 43, 46 | Done, `b3254ae` |
+| 53 | Expectations, translation, cards with "Is this what you meant?", today and proposed side by side, the decision of the product owner, taking over, menu and address of the active run. Unsaved text, conflict, no active run, a role that only reads, a vision without features. Pages | The same, for the pages | Done, `b3254ae` |
 | 54 | First in `02_run` the list of chunks that can change: `chunks` in `saveChunk`, `setChunks`, `document_outline`, and `is_active` in every query of chunks. With a test that removes the file of an earlier revision and lets the nightly job write it again. Then requirement packs with their part of a publish, plan, journeys, all checks, "Needs regeneration" from requirements, plan and vision, answers to questions about a chunk, `requirementPacks`, `journeysOf` and `onRequirementChange` for later stages. In `05_vision`: `onNamesChange`. Library version 4: the template `journeys`. Server | DIS-06, DIS-07, BR-DIS-02, 05, 07 to 10, 13, 14, RULE-DIS-14, 22 to 32, 38 to 43, 45 | – |
 | 55 | Requirement packs, overview of journeys and screens, plan, journey, what saving the plan changes, the affected journeys on the card of a change. Pages | The same, for the pages | – |
 | 56 | First the two walls, each tested without the other, in both browsers: what a mockup may have, and `readMockupPage` with its headers. In the foundation: an answer that is a page, and `frame-src` only in SIA. Then the prompt, checks, preview, "Needs regeneration" of mockups, library version 5 with the template `mockups`, and the time of a publish with 100 mockups, also in RAM. Then the page of a mockup and the walk through. Server and pages | DIS-08, BR-DIS-02, 11 to 14, RULE-DIS-25, 33 to 40, 42, 44, 45 | – |
@@ -190,6 +190,20 @@ No feature. Agreed by Rajesh Verma on 1 January 2027, to be done before the next
 **First trial, 1 January 2027:** `check:changed -- --faster` failed after 19 minutes, 14.5 of them for 22 browser test files. Four tests in Edge waited too long for a page, three of `01_project` and one of `05_vision`. Two tests without a browser failed too, before the first browser started, and passed when their files were repeated. So the computer was probably slow during the run. Whether three files at a time add to it is not known.
 
 **The same check without `--faster`, the same day:** 17 minutes, and the same 22 browser test files passed. One test without a browser, which kills SIA during a publish, ran into its limit of 150 seconds. Repeated alone, all 1,682 tests without a browser passed, and it needed 23 seconds. Rajesh Verma agreed to push with this result. So `--faster` has shown no gain yet, and stays a trial.
+
+**With session 2 of `09_discovery`, 1 and 2 January 2027:** all 42 browser test files in both ways, one after the other on the same computer, on mains power and awake. The second run has one corrected line more.
+
+| | With `--faster` | Without |
+|---|---|---|
+| Whole check | 28 min 30 s | 27 min 0 s |
+| Browser tests alone | 24 min 37 s | 22 min 52 s |
+| Results in Edge and Chrome, with the 42 groups | 942 | 942 |
+| Different names of browser tests | 442 | 442, the same ones |
+| Failed browser tests | 4 | 14 |
+
+- **With `--faster`** two of the four were one real mistake, in both browsers, and two waited too long for a page in Chrome. One test without a browser, which kills SIA during a publish, ran into its limit of 150 seconds.
+- **Without it** all of these passed, after the mistake was corrected. The 14 are 7 tests in both browsers that expect "today", and the run crossed midnight. Their 6 files were repeated alone, and passed.
+- **So `--faster` was not faster here,** and waited too long three times more. It stays a trial. Mistakes that are put in on purpose are still open, and come with session 4.
 
 ## After the foundation
 
@@ -599,6 +613,29 @@ On 1 January 2027, with the design of `09_discovery`. Details are in its [design
 | 56 | The document of journeys is `<code>-UXJ-001`, that of mockups `<code>-MOCKUP-001`. The mockups of SIA and RAM were changed to this. Examples of earlier contracts keep `SIARAM-UXJ-PROJECT`, which is a valid code too |
 | Documents | The branch was pushed without browser tests. `check:changed` wanted all of them, because a contract of a capability without code is unknown to it. Rajesh Verma granted this once as an exception to S10-2 (S01-7), for this push only. No code of SIA or RAM was changed, and everything without a browser passed |
 
+Decided while stories 52 and 53 were built, on 1 January 2027, and reported to Rajesh Verma with them. Details are in the [design](../02_design/09_discovery/01_solution/solution.md).
+
+| Story | Decided |
+|---|---|
+| 52 | A template that is tried can have the prompt `next`. Approved by Rajesh Verma, because it changes the contract of `08_configuration` |
+| 52 | The page behind an entry of the menu for the active run is in `02_run` and not in the foundation, which may not use another module |
+| 52 | `check:changed`: the contract of a capability without code runs only the browser tests that read it |
+| 52 | In the models part a translation counts as a draft without a chunk, so the rules for drafts choose its model |
+| 52 | Who explains an expectation again also closes its open question |
+| 52 | An expectation has at most 40 answers, so a prompt stays a prompt |
+| 52 | Deciding about a new feature does not disturb somebody who confirms the rest of the card. Another wording does, because nobody explains away a wording that they did not see |
+| 52 | Two requirements with the same words are never in force. Found by the review: one answer could bring the same twice |
+| 52 | In the prompt every further line of a person begins with ">", so a wish of several lines cannot look like the next one. Found by the review |
+| 53 | The design makes a changed expectation a warning, and RULE-DIS-05 refuses a save on an outdated state. Both hold: the page checks the answer again before it is taken over, and shows a new warning first. The server alone takes it over with the warning. Open: whether it should refuse |
+| 53 | Only the text that was read can be taken over. After a change of the pasted answer the button is off until it is read again. Found by the review |
+| 52 | The entries of the log name expectations and requirements in their sentence. Its items are only projects and documents |
+| 52 | Which journeys a change affects is empty until story 54 brings them |
+| 53 | What stands in the fields when somebody saves is saved too, without "Add" |
+| 53 | After a conflict "Keep my text" makes a new expectation where the words cannot change any more (RULE-DIS-03), and the page says so before |
+| 53 | "Translate" is offered also when it is not possible now, because its page says what is missing and leads there |
+| 53 | Links to the requirement packs and to journeys come with story 55 |
+| 53 | "Declined" has a neutral look. The mockup shows a green tick, but nothing went well |
+
 ## Open points
 
 | Point | Decide with |
@@ -631,6 +668,8 @@ On 1 January 2027, with the design of `09_discovery`. Details are in its [design
 | The computer sometimes becomes five times slower for a minute, without a visible program that causes it. On 31 December 2026 two page tests of `05_vision` that open a second tab failed because of it, in two runs: a request took longer than the 15 seconds after which a page gives up. Repeated 12 times each they passed, with this code and with that before it. The tests now give a request more time, the application does not | When it happens again |
 | Twice a browser of the tests stopped answering, in several files at the same moment, and the same files passed in the next run. The cause was not found. A third time, on 31 December 2026, the computer was in standby, the browsers were gone, and the check waited for 13 hours. Since story 44 every open question to a browser fails when its connection closes, so a check ends. The computer still has to stay awake during it: a result from a time in standby says nothing. On 1 January 2027 it happened in a full check, awake and on mains power: two files of `05_vision`, one in each browser, stood still at the same moment, and passed when they were repeated | When it happens again |
 | A real call to the provider. It was agreed on 1 January 2027, but no key was set, so nothing was sent. Everything was tested against a server of the tests. How to make it is in the [README](README.md#keys-of-model-providers) | When Rajesh Verma has entered a key |
+| Seven page tests of `02_run` and `05_vision` expect "today", and fail when a check crosses midnight (S09-7). The page is right then | Within a week (S09-8), with the next change of these tests |
+| `saveTranslation` takes an answer over with a warning when somebody changed the words since the prompt. The page shows that before, the server alone does not refuse it. RULE-DIS-05 and the table of checks in the design say different things | Rajesh Verma, before story 54 |
 
 ## Approval
 

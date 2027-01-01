@@ -176,7 +176,7 @@
                             "questions",
                             "draft"
                           ],
-                          "description": "Questions: what is missing. Draft: the text of a chunk"
+                          "description": "Questions: what is missing. Draft: the text of a chunk, or the requirements for expectations"
                         },
                         {
                           "type": "null"
@@ -400,7 +400,7 @@
                             "questions",
                             "draft"
                           ],
-                          "description": "Questions: what is missing. Draft: the text of a chunk"
+                          "description": "Questions: what is missing. Draft: the text of a chunk, or the requirements for expectations"
                         },
                         {
                           "type": "null"
@@ -480,7 +480,7 @@
               "questions",
               "draft"
             ],
-            "description": "Questions: what is missing. Draft: the text of a chunk"
+            "description": "Questions: what is missing. Draft: the text of a chunk, or the requirements for expectations"
           },
           "stage": {
             "type": "integer",

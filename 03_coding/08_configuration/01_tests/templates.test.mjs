@@ -1,7 +1,7 @@
 // Templates on pages, through the API: what stays fixed, one draft for questions and template, putting into use, and trying a draft.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { held, libraryPagesOf, meera, paul, REASON, rajesh, said, tom } from './library-place.mjs';
+import { held, libraryPagesOf, meera, paul, REASON, rajesh, said, tom, visionIn } from './library-place.mjs';
 
 const MORE = 'Be brief in this part.';
 const chunk = ({ chunks }, code = 'A') => chunks.find((one) => one.code === code);
@@ -16,7 +16,11 @@ const answerOf = (text) => `=== SIA TEXT ===\n${text}\n=== SIA QUESTIONS ===\n[]
 test('BR-CFG-20, CFG-01: a template is read with its questions, chunks, prompts and what stays fixed', async (t) => {
   const { templates, template, good, refused } = await libraryPagesOf(t);
   const row = { id: 'vision', name: 'Vision', stage: 0, chunks: 5, questions: 20, revision: 'r0.1', is_own: false };
-  assert.deepEqual((await good(templates())).data, [{ ...row, has_draft: false }]);
+  const list = { id: 'expectations', name: 'Expectations', stage: 1, chunks: 0, questions: 0 };
+  assert.deepEqual((await good(templates())).data, [
+    { ...row, has_draft: false },
+    { ...row, ...list, has_draft: false },
+  ]);
   const { data, can } = await good(template());
   assert.deepEqual([data.content.questions.length, data.content.chunks.length, can.change], [20, 5, { ok: true }]);
   assert.deepEqual(data.sections[1].used_by_questions, ['Q05', 'Q07', 'Q08', 'Q09']);
@@ -114,6 +118,26 @@ test('RULE-CFG-47: chunks, sections, tables, placeholders and dividing lines sta
     assert.equal((await refused(() => putTemplate(body(edit))))[1], 'RULE-CFG-47');
 });
 
+test('RULE-CFG-47, DIS-02: a template whose answer is a list has one prompt, and never gets another one', async (t) => {
+  const { go, good, refused } = await libraryPagesOf(t);
+  const address = '/templates/expectations';
+  const { data } = await good(go('GET', address, { by: meera }));
+  assert.deepEqual([data.sections, data.content.chunks, data.content.questions], [[], [], []]);
+  assert.equal(data.content.missing, null);
+  const put = (content, seen = null) =>
+    go('PUT', `${address}/draft`, { by: meera, body: { seen, begun_from: 'r0.1', content } });
+  assert.equal((await refused(() => put({ ...data.content, missing: 'Ask.' })))[1], 'RULE-CFG-47');
+  const draft = data.content.draft.replace('Invent nothing.', 'Never invent anything.');
+  const saved = await good(put({ ...data.content, draft }));
+  assert.deepEqual([saved.data.draft.mistakes, saved.data.draft.content.missing], [[], null]);
+  const wrong = await good(put({ ...data.content, draft: draft.replace('{{VISION}}', 'The vision') }, 1));
+  assert.deepEqual(mistakesOf(wrong), ['Prompt for a draft: {{VISION}} is missing.']);
+  const vision = (await good(go('GET', '/templates/vision', { by: meera }))).data.content;
+  const body = { seen: null, begun_from: 'r0.1', content: { ...vision, missing: null } };
+  const without = () => go('PUT', '/templates/vision/draft', { by: meera, body });
+  assert.equal((await refused(without))[1], 'RULE-CFG-47');
+});
+
 test('RULE-CFG-44, AD-9: the draft of a template is one for everybody, and is discarded as a whole', async (t) => {
   const { draftTemplate, putTemplate, template, useTemplate, dropTemplate, good, refused, rows } =
     await libraryPagesOf(t);
@@ -164,7 +188,7 @@ test('RULE-CFG-49, RULE-CFG-45: a template that is newer than its draft is said 
   const { draftTemplate, delivered, useTemplate, refused } = await libraryPagesOf(t);
   await draftTemplate(brief);
   delivered((library) => {
-    library.templates[0].draft += '\nOf the file.';
+    visionIn(library).draft += '\nOf the file.';
   }).importLibrary({ reason: REASON });
   assert.deepEqual((await refused(() => useTemplate({ version: 1, reason: REASON }))).slice(0, 2), [
     409,

@@ -91,7 +91,7 @@ A capability that shows a part of a publish registers it with `register` of the 
 
 The domains, regions, kinds of data and compliance packs that projects choose from, and the questions, templates and prompts of the stages. How it works is in the [design](../02_design/08_configuration/01_solution/solution.md).
 
-**A stage** has a folder in `library/templates/`: `questions.yaml`, `template.yaml`, the text of each chunk in `<code>.md`, and the prompts `missing.md` and `draft.md`. Until version 2 is imported, the pages of the vision say that the questions are not loaded yet. Everything else works.
+**A stage** has a folder in `library/templates/`: `template.yaml`, the prompt `draft.md`, and where it needs them `questions.yaml`, the prompt `missing.md` and the text of each chunk in `<code>.md`. What SIA fills into the prompts of a template is listed in `check-templates.mjs`, so a new template begins there. Until version 2 is imported, the pages of the vision say that the questions are not loaded yet, and until version 3 expectations can be written but not translated. Everything else works.
 
 **To change it:** edit the files in `library/`, raise `version` in `library.yaml`, run `npm run library-file`, and commit both. The command names every mistake, also compared with the branch `main`. Run `git fetch` before, because it compares with the `main` that this computer knows.
 
@@ -305,7 +305,7 @@ database.change((transaction) => { ...; jobs.start(transaction, 'run_publish', {
 | Code, contract or example of a capability, and `library/` for `08_configuration` | Of the capability and of those that use it, in Edge and Chrome |
 | The foundation, `04_user-access`, the theme in the mockup, the contracts of the foundation | Of the owner in both, of the others in Edge. In Chrome when Edge is not installed |
 | A test helper | Those that import it. In its own capability both browsers, elsewhere one |
-| Documents, checks, tools, tests without a browser | None. `installed.mjs` and `built-pages.mjs` of the check count as shared code, because the browser tests use them |
+| Documents, checks, tools, tests without a browser, and the contract of a capability that has no code yet | None. `installed.mjs` and `built-pages.mjs` of the check count as shared code, because the browser tests use them |
 | Anything else, for example `package.json` or a helper that is gone | All |
 
 **A capability uses another one** when its code imports it, when `modules.mjs` of SIA or RAM hands something of it over, or when its browser tests import or name it, for example to read an example of a contract. That a test starts all of SIA does not count. Only direct use counts: what else could go wrong is found by the full check.

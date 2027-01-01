@@ -15,7 +15,7 @@ import {
   writeFiles,
 } from '../02_code/library-file.mjs';
 import deliveredLibrary from '../02_code/sia/server/library.json' with { type: 'json' };
-import { next, packOf, small, withStage } from './place.mjs';
+import { next, packOf, small, withItems, withStage } from './place.mjs';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
 const NOW = new Date('2026-12-27T10:00:00Z');
@@ -26,7 +26,7 @@ function filesOfTemplate({ missing, draft, chunks, ...template }) {
   const fields = { ...template, chunks: chunks.map(({ text: _, ...chunk }) => chunk) };
   const files = {
     'template.yaml': stringify(fields),
-    'missing.md': `${missing}\n`,
+    ...(missing === undefined ? {} : { 'missing.md': `${missing}\n` }),
     'draft.md': `${draft}\n`,
     ...Object.fromEntries(chunks.map(({ code, text }) => [`${code}.md`, `${text}\n`])),
   };
@@ -301,6 +301,14 @@ test('the questions and the template of a stage come from their folder, each tex
   files['library/templates/vision/A.md'] = files['library/templates/vision/A.md'].replaceAll('\n', '\r\n');
   const { library: read, problems } = readLibrary(rootWith(t, files));
   assert.deepEqual([read, problems], [library, []]);
+});
+
+test('BR-CFG-02, DIS-02: a stage that never asks what is missing has no file for it, and the vision needs one', (t) => {
+  const library = small((one) => [withItems, withStage].forEach((add) => void add(one)));
+  const { library: read, problems } = readLibrary(rootWith(t, filesOf(library)));
+  assert.deepEqual([read, problems], [library, []]);
+  const { 'library/templates/vision/missing.md': _, ...others } = filesOf(small(withStage));
+  assert.deepEqual(problemsOf(rootWith(t, others)), ['Template vision: missing is missing']);
 });
 
 test('BR-CFG-02: every mistake in the folder of a stage is named with its file', (t) => {

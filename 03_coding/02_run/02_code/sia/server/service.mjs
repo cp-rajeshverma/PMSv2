@@ -5,6 +5,7 @@ import contract from './contract.json' with { type: 'json' };
 import { DELETE_ACTIONS, deleting } from './delete.mjs';
 import { deletedFiles } from './deleted-files.mjs';
 import { documentFiles } from './document-files.mjs';
+import { countChange } from './document-store.mjs';
 import { featuresOf } from './features.mjs';
 import { laterModules } from './later-modules.mjs';
 import { PUBLISH_ACTIONS, publishing as publishingOf } from './publish.mjs';
@@ -53,7 +54,7 @@ export function runService({
   const files = documentFiles({ database, now, projects, folders, jobs });
   const publishing = publishingOf({
     ...{ database, now, activity, access, projects, exchange, jobs, log },
-    ...{ parts, published, switching, reading, partsNow },
+    ...{ parts, later, published, switching, reading, partsNow },
   });
   const removal = deletedFiles({ database, now, projects, folders, exchange, jobs, log, inTurn: files.inTurn });
   const saves = saving({ database, now, activity, access, projects, files });
@@ -75,6 +76,12 @@ export function runService({
     whyNoDeletion: published.whyNoDeletion, // only for tests
     ...saves, // for the stages: requireActive, change, configurationMarks, chunkStates, readChunk, saveChunk, setStatus
     ...questions, // listQuestions, updateQuestion. For the stages: addQuestions, questionsOf
+
+    /**
+     * For a later module, inside a change of something that a publish has: the run can be published again (RULE-RUN-15). run: its
+     * id. The module registers "lastChange" too.
+     */
+    countChange,
 
     /** For the nightly look of a module that keeps something for a run: whether there is one with this id. */
     hasRun: (id) => store.findRunById(database, id)?.deleted_at === null,

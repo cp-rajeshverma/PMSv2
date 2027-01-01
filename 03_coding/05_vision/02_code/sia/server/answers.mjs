@@ -1,14 +1,16 @@
 // The answers of a run: how they are cleaned, compared and counted. Pure functions, without a database.
 // content: as it is stored, { answers: { Q01: { text, does_not_apply } }, volumes: [{ id, what, who, normal, busiest,
 // when }], growth, later: [{ id, section, question, answer }] }. set: the questions of the library.
+import {
+  LONGEST_ANSWER as LONGEST_LATER,
+  LONGEST_QUESTION,
+} from '../../../../00_foundation/02_code/packages/answer.mjs';
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
 import { cleanLine, cleanText, problemOf } from '../../../../00_foundation/02_code/packages/text.mjs';
 
 // The same limits as in the contract. Cleaning can make a text longer than what the contract has counted.
 const LONGEST_ANSWER = 4000;
 const LONGEST_LINE = 200;
-export const LONGEST_QUESTION = 500;
-export const LONGEST_LATER = 2000;
 const MOST_LATER = 40;
 const HIGHEST_NUMBER = 999; // of a row or an answer given later, because their ids have at most three digits
 const LINES = ['what', 'who', 'when'];

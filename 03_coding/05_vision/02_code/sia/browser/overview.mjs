@@ -4,6 +4,7 @@ import { html } from '../../../../00_foundation/02_code/packages/browser/html.mj
 import { loadPage } from '../../../../00_foundation/02_code/packages/browser/load.mjs';
 import { badge } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
+import { listOf } from '../../../../00_foundation/02_code/packages/browser/words.mjs';
 import { askApproved } from '../../../../01_project/02_code/sia/browser/pages.mjs';
 import {
   askFirst,
@@ -20,7 +21,6 @@ import {
   chunkAddress,
   contextAddress,
   crumbsOf,
-  listOf,
   missingAddress,
   noticesOf,
   questionAddress,

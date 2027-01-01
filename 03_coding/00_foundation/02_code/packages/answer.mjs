@@ -1,32 +1,27 @@
-// Reading what an assistant answered (RULE-VIS-11, 12, 14), and a text that a person corrected. Pure functions. An answer is only text: nothing in it starts
-// an action, and nothing of it is saved without a person.
-import {
-  cleanLine,
-  cleanText,
-  saysSomething,
-  withoutHidden,
-} from '../../../../00_foundation/02_code/packages/text.mjs';
-import { LONGEST_LATER, LONGEST_QUESTION } from './answers.mjs';
+// Reading what an assistant answered to the prompt of a stage, and a text that a person corrected. Pure functions. An answer is
+// only text: nothing in it starts an action, and nothing of it is saved without a person.
+import { cleanLine, cleanText, saysSomething, withoutHidden } from './text.mjs';
 
-const TEXT = '=== SIA TEXT ===';
-const QUESTIONS = '=== SIA QUESTIONS ===';
-const END = '=== SIA END ===';
+export const TEXT = '=== SIA TEXT ===';
+export const ITEMS = '=== SIA ITEMS ===';
+export const QUESTIONS = '=== SIA QUESTIONS ===';
+export const END = '=== SIA END ===';
 const DIVIDING = [TEXT, QUESTIONS, END];
 
-const MOST = 4; // RULE-VIS-11
-const INTRODUCTION = '2';
-const NOT_COMPLETE =
+/** As in the contracts of the stages. */
+export const LONGEST_QUESTION = 500;
+export const LONGEST_ANSWER = 2000;
+const MOST = 4; // questions that one answer can bring
+export const NOT_COMPLETE =
   'The answer is not complete. Copy it again with the copy button of the code block, from the first line to the last.';
-const OTHER_PROMPT =
-  'This answers the prompt of a chunk. Paste the answer to the prompt that asks for what is missing.';
 export const NO_MARKS = 'The headings have no "#", so the page of the assistant was copied and not its code block.';
-const NOT_READ = 'The questions could not be read. Copy the answer again, or ask the assistant to repeat it.';
+export const NOT_READ = 'The questions could not be read. Copy the answer again, or ask the assistant to repeat it.';
 
-const blocking = (text) => ({ questions: [], checks: [{ result: 'blocking', text }] });
-const linesOf = (content) =>
+/** The lines of an answer whose inside is not kept as it is. */
+export const linesOf = (content) =>
   withoutHidden(content.replace(/\r\n?|[\v\f\u0085\u2028\u2029]/g, '\n').replaceAll('\t', ' ')).split('\n');
 /** One line of a frame that some assistants put around a part. It is never a part of the answer. */
-const isFrame = (line) => /^\s*```\w*\s*$/.test(line);
+export const isFrame = (line) => /^\s*```\w*\s*$/.test(line);
 
 /** A text as the run module keeps it, so what is checked is exactly what is saved. Without empty lines around it. */
 export function cleanDraft(content) {
@@ -63,7 +58,9 @@ export function readDraft(content, sections) {
   const [start, middle, end] = places;
   const numbers = sections.map(({ number }) => number);
   const list = lines.slice(middle + 1, end).filter((line) => !isFrame(line));
-  const { questions, warnings, isUnreadable } = questionsIn(list.join('\n'), numbers, numbers[0]);
+  const { questions, warnings, isUnreadable } = questionsIn(list.join('\n'), ({ section }) => ({
+    section: sectionIn(section, numbers, numbers[0]),
+  }));
   return {
     text: withoutFrame(lines.slice(start + 1, middle)),
     questions,
@@ -79,28 +76,10 @@ function withoutFrame(lines) {
 }
 
 /**
- * The answer to the prompt for what is missing: { questions: [{ section, question, why, recommended }], checks: [{ result,
- * text }] }. sections: the numbers that the template has.
+ * The list of questions in an answer: { questions: [{ ...its place, question, why, recommended }], warnings, isUnreadable }.
+ * placeOf(one): what a question is about, for example { section: '5' }.
  */
-export function readMissing(content, sections) {
-  const lines = linesOf(content);
-  const names = lines.map((line) => line.trim());
-  const places = names.flatMap((name, index) => (DIVIDING.includes(name) ? [index] : []));
-  if (places.some((place) => names[place] === TEXT)) return blocking(OTHER_PROMPT);
-  const [from, to] = places;
-  if (places.length !== 2 || names[from] !== QUESTIONS || names[to] !== END) return blocking(NOT_COMPLETE);
-  const inside = lines.slice(from + 1, to).filter((line) => !isFrame(line));
-  const { questions, warnings, isUnreadable } = questionsIn(inside.join('\n'), sections, INTRODUCTION);
-  if (isUnreadable) return blocking(NOT_READ); // otherwise it would look as if nothing is missing
-  const checks = [
-    ...warnings.map((warning) => ({ result: 'warning', text: warning })),
-    { result: 'passed', text: 'The answer is complete.' },
-  ];
-  return { questions, checks };
-}
-
-/** { questions, warnings, isUnreadable }. other: the section of a question whose own section is not among these. */
-function questionsIn(text, sections, other) {
+export function questionsIn(text, placeOf) {
   const list = parsed(text);
   const usable = Array.isArray(list) ? list.filter((one) => saysSomething(textIn(one?.question))) : [];
   if (!Array.isArray(list) || (usable.length === 0 && list.length > 0))
@@ -112,11 +91,11 @@ function questionsIn(text, sections, other) {
     isCut = true;
     return letters.slice(0, longest).join('').trimEnd();
   };
-  const questions = usable.slice(0, MOST).map(({ section, question, why, recommended }) => ({
-    section: sectionIn(section, sections, other),
-    question: cut(oneLine(question), LONGEST_QUESTION),
-    why: cut(oneLine(why), LONGEST_QUESTION),
-    recommended: cut(cleanText(textIn(recommended)), LONGEST_LATER),
+  const questions = usable.slice(0, MOST).map((one) => ({
+    ...placeOf(one),
+    question: cut(oneLine(one.question), LONGEST_QUESTION),
+    why: cut(oneLine(one.why), LONGEST_QUESTION),
+    recommended: cut(cleanText(textIn(one.recommended)), LONGEST_ANSWER),
   }));
   const warnings = [
     usable.length < list.length && 'A question without a text was left out.',
@@ -138,7 +117,7 @@ const textIn = (value) => (['string', 'number'].includes(typeof value) ? String(
 const oneLine = (value) => cleanLine(cleanText(textIn(value)).replaceAll('\n', ' '));
 
 /** "§5", 5 and "5. Objectives" are section 5, and 12.2 is a part of 12. An unknown one becomes the other. */
-function sectionIn(value, sections, other) {
+export function sectionIn(value, sections, other) {
   const number = /^(?:§\s*)?0?(\d{1,2})(?!\d)/.exec(textIn(value).trimStart())?.[1];
   return sections.includes(number) ? number : other;
 }

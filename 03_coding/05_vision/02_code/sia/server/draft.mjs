@@ -1,11 +1,13 @@
 // The draft of a run as it is saved. Its texts belong to the run module (ADR-007): this file asks for them and says what a
 // chunk needs before it can be drafted.
+import { changedTemplate } from '../../../../00_foundation/02_code/packages/prompt.mjs';
+import { together } from '../../../../00_foundation/02_code/packages/words.mjs';
 import { progressOf } from './answers.mjs';
 import { checksOf } from './checks.mjs';
 import { earlierTables, withRows } from './named.mjs';
-import { changedTemplate, changesSince } from './outdated.mjs';
+import { changesSince } from './outdated.mjs';
 import { inputsOfChunk } from './prompts.mjs';
-import { answerFirst, together } from './words.mjs';
+import { answerFirst } from './words.mjs';
 
 export const documentOf = (code) => `${code}-VISION-001`;
 /** What the run module makes with the first saved chunk. */

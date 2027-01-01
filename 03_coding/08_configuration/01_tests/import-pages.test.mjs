@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { previewText } from '../02_code/sia/server/service.mjs';
-import { libraryPagesOf, newRule, pack, REASON } from './library-place.mjs';
+import { libraryPagesOf, newRule, pack, REASON, visionIn } from './library-place.mjs';
 
 const scope = (text) => (one) => {
   one.scope = text;
@@ -191,7 +191,7 @@ test('RULE-CFG-49, BR-CFG-20: questions and their template are decided together,
   });
   const service = delivered((library) => {
     edit('Once more?')(library);
-    library.templates[0].chunks[0].instructions = 'From the file.';
+    visionIn(library).chunks[0].instructions = 'From the file.';
   });
   assert.deepEqual(service.previewLibrary().toDecide, ['template/vision']);
   service.importLibrary({ reason: REASON, take: ['template/vision'] });
@@ -211,7 +211,7 @@ test('RULE-CFG-49: a decision about the questions counts for the template too, a
   const before = (await good(template())).data.content;
   const service = delivered((library) => {
     library.question_sets[0].steps[0].questions[0].text = 'From the file?';
-    library.templates[0].chunks[0].instructions = 'From the file.';
+    visionIn(library).chunks[0].instructions = 'From the file.';
   });
   service.importLibrary({ reason: REASON, keep: ['template/vision'] });
   assert.deepEqual((await good(template())).data.content, before);

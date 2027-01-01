@@ -1,27 +1,17 @@
-// The way from a prompt to its answer, the same for what is missing and for a chunk: the prompt is copied and its answer is
+// The way from a prompt to its answer, the same in every stage: the prompt is copied and its answer is
 // pasted, or SIA asks a model, see "useAnswerWays". Everything after it is the same.
-// work: { view, code, run, state, madeFrom, keep(), reload(problem) }. madeFrom: of the prompt that the page shows.
+// work: { view, state, madeFrom, keep(), reload(problem) }. madeFrom: of the prompt that the page shows.
 // state: { copied, pasted, made_from, call }. copied: the marks of the prompt that was copied last. made_from: those of the prompt
 // that the pasted answer belongs to. call: the call of SIA that gave this answer, or undefined when the
 // person changed it. from: the same, also after a change: its answer is not needed any more once this one is saved. keep(): stores the state, with every change.
-import { ask } from '../../../../00_foundation/02_code/packages/browser/api.mjs';
-import { choice, field, noticePlace, startForm } from '../../../../00_foundation/02_code/packages/browser/form.mjs';
-import { html } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
-import { keepSetting, setting } from '../../../../00_foundation/02_code/packages/browser/keep.mjs';
-import { say } from '../../../../00_foundation/02_code/packages/browser/message.mjs';
-import { badge } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
-import { answersText, canvasOf, placeOfPart } from './canvas.mjs';
-import { apiOf, listOf, numberOf, questionAddress } from './places.mjs';
+import { ask } from './api.mjs';
+import { choice, field, noticePlace, startForm } from './form.mjs';
+import { html } from './html.mjs';
+import { keepSetting, setting } from './keep.mjs';
+import { say } from './message.mjs';
+import { badge } from './status.mjs';
+import { numberOf } from './words.mjs';
 
-/** The prompt is made from what is saved, so typed answers would be missing in it. answer: of readVision. */
-export function typedAnswers(code, answer) {
-  const { run } = answer.data;
-  const text = answersText(code, run);
-  return canvasOf({ code, run, answer, text, typed: text.earlier?.value });
-}
-export const saveFirst = ({ code, run }, parts, data) => html`<div class="state"><h2>Save your answers first</h2>
-  <p>The prompt is made from your saved answers. Not saved yet: ${listOf(parts)}.</p>
-  <a class="btn primary" href="${questionAddress(code, run, placeOfPart(parts[0], data))}">Open the questions</a></div>`;
 export const KEPT = html`<p class="small muted under" data-kept>What you pasted and typed on this page is kept in this browser for 7 days.</p>`;
 
 /* ---- SIA asks a model ---- */
@@ -30,19 +20,19 @@ let answerWays;
 export const useAnswerWays = (given) => {
   answerWays = given;
 };
-/** name: as for readPrompt. Gives the prompt with { ways }, which can be undefined. */
-export async function readPromptWithWays(code, run, name) {
-  const [prompt, ways] = await Promise.all([
-    readPrompt(code, run, name),
-    answerWays?.({ code, run, prompt: `vision/${name}` }),
-  ]);
+/**
+ * address: of the prompt in the API of its stage. prompt: its name for a call, for example vision/B. Gives the prompt with
+ * { ways }, which can be undefined.
+ */
+export async function readPromptWithWays({ code, run, prompt: name, address }) {
+  const [prompt, ways] = await Promise.all([readPrompt(address), answerWays?.({ code, run, prompt: name })]);
   return { ...prompt, ways };
 }
 
 /* ---- 1. Prompt ---- */
-/** The prompt, or why there is none: it can have changed between two requests. name: missing, or the code of a chunk. */
-const readPrompt = (code, run, name) =>
-  ask(`${apiOf(code, run)}/prompts/${name}`).catch((error) => {
+/** The prompt, or why there is none: it can have changed between two requests. */
+const readPrompt = (address) =>
+  ask(address).catch((error) => {
     if (![403, 422].includes(error.status)) throw error;
     return { refused: error.message };
   });
@@ -101,11 +91,11 @@ const pastedForm = (pasted, models) =>
   })}<button>Read the answer</button></form>`;
 
 /**
- * name: as for readPrompt. found(answer): what the server read, while the page is still there. hasTyped(): whether the person
+ * address: of the prompt, as for readPromptWithWays. more: what its check needs beside the answer. found(answer): what the server read, while the page is still there. hasTyped(): whether the person
  * would lose something when an answer came by itself. dropped(): the answer of a call is not wanted any more.
  */
-export function startReading(work, { name, found, hasTyped, dropped, ways }) {
-  const { view, code, run, state, madeFrom, keep, reload } = work;
+export function startReading(work, { address, more, found, hasTyped, dropped, ways }) {
+  const { view, state, madeFrom, keep, reload } = work;
   const card = view.querySelector('[data-card=answer]');
   const input = card.querySelector('#pasted');
   input.oninput = ({ inputType }) => {
@@ -122,10 +112,10 @@ export function startReading(work, { name, found, hasTyped, dropped, ways }) {
   /** For both ways: the same reading and the same checks (RULE-CFG-30). */
   const readNow = async (model, undo = () => {}) => {
     const { pasted: content, made_from, call } = state;
-    const body = { kind: 'answer', content, made_from, ...(call ? { call } : { model: model || null }) };
+    const body = { ...more, content, made_from, ...(call ? { call } : { model: model || null }) };
     let answer;
     try {
-      answer = await ask(`${apiOf(code, run)}/prompts/${name}/check`, body);
+      answer = await ask(`${address}/check`, body);
     } catch (error) {
       undo();
       if (error.fields?.content) error.fields = { pasted: error.fields.content };

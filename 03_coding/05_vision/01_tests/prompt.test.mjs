@@ -7,7 +7,7 @@ import { CHUNKS, draftsOf, GOAL_ROWS, goalsText, TEXTS } from './drafting.mjs';
 import { answersOf, example, formOf, MARK, row, STAFFDESK } from './place.mjs';
 
 const [set] = deliveredLibrary.question_sets;
-const [template] = deliveredLibrary.templates;
+const template = deliveredLibrary.templates.find(({ id }) => id === 'vision');
 const questions = set.steps.flatMap((step) => step.questions);
 const NEEDS_FIRST = 'Answer Q01, Q02, Q04, Q09, Q10, Q12 and Q13 first.';
 

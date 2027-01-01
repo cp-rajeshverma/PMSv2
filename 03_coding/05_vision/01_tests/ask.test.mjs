@@ -8,7 +8,7 @@ import { answersOf, example, MARK, row, STAFFDESK, visionOf } from './place.mjs'
 
 const { rajesh } = PEOPLE;
 const [set] = deliveredLibrary.question_sets;
-const [template] = deliveredLibrary.templates;
+const template = deliveredLibrary.templates.find(({ id }) => id === 'vision');
 /** What is stored after somebody saved this form. */
 const contentOf = ({ answers, volumes, growth }) => ({
   ...{ volumes, growth, later: [] },

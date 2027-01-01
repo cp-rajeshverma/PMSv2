@@ -123,10 +123,18 @@ function effectOf(file, about) {
   if (lane === '03_coding' && folder === '01_tests') return ofTest(file, capability, about);
   if (lane === '02_design' && capability === FOUNDATION && folder === '05_contracts')
     return shared('a contract that all others use', FOUNDATION);
-  if (lane === '02_design' && folder === '02_contracts' && !file.endsWith('.md'))
-    return ofCapability(capability, 'server', about);
+  if (lane === '02_design' && folder === '02_contracts' && !file.endsWith('.md')) return ofContract(capability, about);
   const [, why] = NO_BROWSER.find(([pattern]) => pattern.test(file)) ?? [];
   return why ? nothing(why) : everything('a file that this check does not know');
+}
+
+/** Before the first code of its capability a contract is a document: no page can use it, only a test that reads its examples. */
+function ofContract(capability, about) {
+  if (about.code.capabilities.has(capability)) return ofCapability(capability, 'server', about);
+  return {
+    why: 'a contract of a capability without code is a document, so no browser, except for tests that read it',
+    amount: ({ names }) => (names.has(capability) ? BOTH : 0),
+  };
 }
 
 function ofCode(file, capability, about) {

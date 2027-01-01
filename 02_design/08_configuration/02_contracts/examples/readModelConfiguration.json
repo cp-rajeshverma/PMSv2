@@ -148,6 +148,11 @@
             "D",
             "E"
           ]
+        },
+        {
+          "stage": 1,
+          "name": "Discovery & UX",
+          "chunks": []
         }
       ]
     }

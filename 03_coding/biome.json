@@ -19,7 +19,7 @@
   "javascript": { "formatter": { "quoteStyle": "single" } },
   "linter": {
     "rules": {
-      "correctness": { "noUnusedVariables": "error", "noUnusedImports": "error" }
+      "correctness": { "noUnusedVariables": "error", "noUnusedImports": "error", "noUndeclaredVariables": "error" }
     }
   },
   "overrides": [
