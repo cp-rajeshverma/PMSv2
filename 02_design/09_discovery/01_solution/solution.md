@@ -165,10 +165,11 @@ All rules are in the service. Each rule that forbids something has a test that s
 | Two requirements of this answer have the same text | Blocking |
 | A new feature is among them | Warning |
 | An AI tool is named, as in the vision | Warning |
-| Expectations, vision or requirements changed since the prompt | Warning, with what |
+| The words of an expectation, its name or an answer to it changed since the prompt | Blocking: the prompt has to be made again (RULE-DIS-05). `saveTranslation` refuses with 409 and names who |
+| Vision or requirements changed since the prompt | Warning, with what |
 | What was checked and is right | Passed |
 
-- **Right before taking over, the page checks the same answer again.** When something has changed since the person read it, the page shows the new warning first. So nobody takes over an answer to words that are others by now without knowing it.
+- **Right before taking over, the page checks the same answer again.** When something has changed since the person read it, the page shows the new warning first. When the words of an expectation are others by now, the server refuses.
 - **`saveTranslation`** gets the answer again and repeats every check, so nobody can add a requirement that the page did not show. Changed meanwhile: an expectation that is no draft any more is refused with 409.
 - **In one change:** numbers, requirements with `to_confirm`, map rows, `understood`, one entry. `same` and `end` bring no requirement, only a map row that is not confirmed.
 - **Questions:** each names its expectation. `answerExpectation` keeps the used answers in `expectation_answer`, and answers an open question by its text. An expectation with a question and no requirement keeps the question open, and its entry in the list shows it. Who shows the requirements for confirmation without using an answer accepts what was recommended, because the requirements assume it. The page says so.

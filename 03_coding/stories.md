@@ -626,7 +626,7 @@ Decided while stories 52 and 53 were built, on 1 January 2027, and reported to R
 | 52 | Deciding about a new feature does not disturb somebody who confirms the rest of the card. Another wording does, because nobody explains away a wording that they did not see |
 | 52 | Two requirements with the same words are never in force. Found by the review: one answer could bring the same twice |
 | 52 | In the prompt every further line of a person begins with ">", so a wish of several lines cannot look like the next one. Found by the review |
-| 53 | The design makes a changed expectation a warning, and RULE-DIS-05 refuses a save on an outdated state. Both hold: the page checks the answer again before it is taken over, and shows a new warning first. The server alone takes it over with the warning. Open: whether it should refuse |
+| 52, 53 | When the words of an expectation, its name or an answer to it changed since the prompt, the server refuses to take the answer over (RULE-DIS-05). Another vision or another confirmed requirement stays a warning, and the page shows a new one before anything is taken over. Decided by Rajesh Verma on 2 January 2027 |
 | 53 | Only the text that was read can be taken over. After a change of the pasted answer the button is off until it is read again. Found by the review |
 | 52 | The entries of the log name expectations and requirements in their sentence. Its items are only projects and documents |
 | 52 | Which journeys a change affects is empty until story 54 brings them |
@@ -669,7 +669,6 @@ Decided while stories 52 and 53 were built, on 1 January 2027, and reported to R
 | Twice a browser of the tests stopped answering, in several files at the same moment, and the same files passed in the next run. The cause was not found. A third time, on 31 December 2026, the computer was in standby, the browsers were gone, and the check waited for 13 hours. Since story 44 every open question to a browser fails when its connection closes, so a check ends. The computer still has to stay awake during it: a result from a time in standby says nothing. On 1 January 2027 it happened in a full check, awake and on mains power: two files of `05_vision`, one in each browser, stood still at the same moment, and passed when they were repeated | When it happens again |
 | A real call to the provider. It was agreed on 1 January 2027, but no key was set, so nothing was sent. Everything was tested against a server of the tests. How to make it is in the [README](README.md#keys-of-model-providers) | When Rajesh Verma has entered a key |
 | Seven page tests of `02_run` and `05_vision` expect "today", and fail when a check crosses midnight (S09-7). The page is right then | Within a week (S09-8), with the next change of these tests |
-| `saveTranslation` takes an answer over with a warning when somebody changed the words since the prompt. The page shows that before, the server alone does not refuse it. RULE-DIS-05 and the table of checks in the design say different things | Rajesh Verma, before story 54 |
 
 ## Approval
 

@@ -75,8 +75,8 @@ The page has the steps of a chunk: prompt, answer, check, questions.
 
 | Result | Example |
 |---|---|
-| Blocking | An expectation has neither a requirement nor a question. A requirement names a feature that the vision does not have. It changes a requirement that is not in force. The end of the answer is missing |
-| Warning | An AI tool is named. The expectations or the vision changed after the prompt was made. A new feature is among them |
+| Blocking | An expectation has neither a requirement nor a question. A requirement names a feature that the vision does not have. It changes a requirement that is not in force. The end of the answer is missing. An expectation changed after the prompt was made |
+| Warning | An AI tool is named. The vision or a confirmed requirement changed after the prompt was made. A new feature is among them |
 | Passed | All 4 expectations are answered. 5 of 6 requirements belong to a feature of the vision |
 
 **Before the first translation** the vision needs its users and features, chunk C. Without it nobody could say what is new. The page names the chunk and links to it.
