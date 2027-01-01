@@ -16,7 +16,15 @@ const PLACEHOLDERS = {
     instructions: [], // they are filled in themselves, and nothing is looked for in them
   },
   expectations: { draft: ['MARK', 'PROJECT', 'VISION', 'REQUIREMENTS', 'EXPECTATIONS', 'PACK_RULES'] },
+  journeys: {
+    draft: [
+      ...['MARK', 'PROJECT', 'USERS', 'PLAN', 'THIS_ONE', 'REQUIREMENTS', 'OTHER_SCREENS', 'ANSWERS', 'OPEN_QUESTIONS'],
+      ...['PACK_RULES', 'INSTRUCTIONS', 'TEMPLATE'],
+    ],
+  },
 };
+/** The stages that have one chunk for the whole, and behind it one that stands for each of many: [the value of for_each]. */
+const FOR_EACH = { journeys: 'journey' };
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 // The form can be wrong too, and the schema says it.
@@ -65,6 +73,7 @@ function wrongTemplate(template) {
   return [
     ...wrongParts(template, known, place),
     ...twice(codes).map((code) => `${place}, chunk ${code}: the code is there twice`),
+    ...wrongForEach(chunks, FOR_EACH[template.id], place),
     ...['missing', 'draft']
       .filter((field) => known[field])
       .flatMap((field) => wrongPrompt(template[field], { field, known, isList }, `${place}, ${field}`)),
@@ -91,6 +100,15 @@ function wrongParts({ missing, answer, chunks }, known, place) {
     answer === 'items' && !isEmpty && `${place}, chunks: an answer that is a list has no chunks`,
     answer !== 'items' && isEmpty && `${place}, chunks: is an empty list`,
   ].filter(Boolean);
+}
+
+/** The stage finds its two chunks by this, whatever their codes are. each: of FOR_EACH, or undefined. */
+function wrongForEach(chunks, each, place) {
+  const found = chunks.map(({ for_each: one }) => one);
+  if (each === undefined)
+    return found.some((one) => one !== undefined) ? [`${place}: no chunk of it can have for_each`] : [];
+  if (found.length === 2 && found[0] === undefined && found[1] === each) return [];
+  return [`${place}: it needs exactly two chunks, and only the second one has for_each: ${each}`];
 }
 
 /** How an answer is divided. The stages read it, see answer.mjs of the foundation. */

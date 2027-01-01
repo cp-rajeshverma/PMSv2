@@ -16,6 +16,7 @@
       {
         "chunk": "A",
         "title": "§1–§4",
+        "for_each": null,
         "used_by_questions": [
           "Q01",
           "Q02",
@@ -28,6 +29,7 @@
       {
         "chunk": "B",
         "title": "§5–§7",
+        "for_each": null,
         "used_by_questions": [
           "Q05",
           "Q07",
@@ -38,6 +40,7 @@
       {
         "chunk": "C",
         "title": "§8–§9",
+        "for_each": null,
         "used_by_questions": [
           "Q02",
           "Q10",
@@ -49,6 +52,7 @@
       {
         "chunk": "D",
         "title": "§10",
+        "for_each": null,
         "used_by_questions": [
           "Q13",
           "Q14",
@@ -60,6 +64,7 @@
       {
         "chunk": "E",
         "title": "§11–§16",
+        "for_each": null,
         "used_by_questions": [
           "Q06",
           "Q09",

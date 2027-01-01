@@ -175,9 +175,10 @@ export function configuration({ database, now, activity, access, usage, sender, 
             .map(({ model, full_name: name, provider, prices: rows }) => ({
               ...{ model, name, provider, has_price: rows.length > 0 },
             })),
-          stages: stages()
-            .toSorted((a, b) => a.stage - b.stage)
-            .map(({ stage, chunks }) => ({ stage, name: STAGES[stage], chunks: chunks() })),
+          // Several templates can belong to one stage. Who writes a rule chooses the stage once.
+          stages: [...Map.groupBy(stages(), ({ stage }) => stage)]
+            .sort(([a], [b]) => a - b)
+            .map(([stage, list]) => ({ stage, name: STAGES[stage], chunks: list.flatMap(({ chunks }) => chunks()) })),
         },
       },
       can: {

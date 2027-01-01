@@ -14,16 +14,24 @@ const brief = (content) => {
 const answerOf = (text) => `=== SIA TEXT ===\n${text}\n=== SIA QUESTIONS ===\n[]\n=== SIA END ===`;
 
 test('BR-CFG-20, CFG-01: a template is read with its questions, chunks, prompts and what stays fixed', async (t) => {
-  const { templates, template, good, refused } = await libraryPagesOf(t);
+  const { go, templates, template, good, refused } = await libraryPagesOf(t);
   const row = { id: 'vision', name: 'Vision', stage: 0, chunks: 5, questions: 20, revision: 'r0.1', is_own: false };
   const list = { id: 'expectations', name: 'Expectations', stage: 1, chunks: 0, questions: 0 };
+  const journeys = { id: 'journeys', name: 'Journeys and screens', stage: 1, chunks: 2, questions: 0 };
   assert.deepEqual((await good(templates())).data, [
     { ...row, has_draft: false },
     { ...row, ...list, has_draft: false },
+    { ...row, ...journeys, has_draft: false },
   ]);
   const { data, can } = await good(template());
   assert.deepEqual([data.content.questions.length, data.content.chunks.length, can.change], [20, 5, { ok: true }]);
   assert.deepEqual(data.sections[1].used_by_questions, ['Q05', 'Q07', 'Q08', 'Q09']);
+  // Which chunk stands for every journey of a run, so a page can ask for one of them.
+  const ofJourneys = (await good(go('GET', '/templates/journeys'))).data;
+  assert.deepEqual(
+    [...data.sections.map((one) => one.for_each), ...ofJourneys.sections.map((one) => `${one.chunk} ${one.for_each}`)],
+    [null, null, null, null, null, 'PLAN null', 'JOURNEY journey'],
+  );
   // A project admin reads them, and everybody else does not: they hold the prompts.
   assert.equal((await good(template('', { by: rajesh }))).can.change.ok, false);
   for (const read of [template, templates])

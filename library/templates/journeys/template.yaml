@@ -1,0 +1,28 @@
+# Journeys and screens, stage 1. The plan is the first chunk, and says which journeys and screens there are. JOURNEY stands for
+# every journey of the plan: each of them is a chunk with its own code, such as UJ-01, with these sections and this text.
+# The columns of the tables are read by SIA, so they have to stay as they are.
+id: journeys
+name: Journeys and screens
+stage: 1
+artifact: ux
+chunks:
+  - code: PLAN
+    title: Journeys and screens
+    sections: [Journeys, Screens, Requirements without a journey]
+    instructions: >-
+      Write the plan: which journeys there are, and which screens they need. A journey is one thing that one user wants to
+      reach, from its beginning to its end. Give each an id from UJ-01 on, in the order in which people would meet them, and
+      each screen an id from SCR-01 on. When the information has a plan already, keep the ids of what stays the same, and never
+      give the id of something else again. Use the same screen in several journeys where people see the same page.
+      Put every requirement into at least one journey, or into section 3 with a reason, for example "Happens in the background".
+      "Who" is one id of a user. Separate several ids in a cell with a comma.
+  - code: JOURNEY
+    title: One journey
+    for_each: journey
+    sections: [The journey, Steps, When something goes wrong, Screens]
+    instructions: >-
+      Write the one journey that the information names under THIS PART. At least one step names each requirement of this journey.
+      A step without a screen has "Background" as its screen. Describe each screen that THIS PART gives to this journey: its
+      purpose, fields, actions and states. Each action says to which screen it leads, or "Stays". For a screen that another
+      journey describes, write the heading with "In addition" instead of its name, for example "### SCR-01 In addition", and only
+      what this journey needs there. When it needs nothing more, leave that screen out. Separate several ids in a cell with a comma.

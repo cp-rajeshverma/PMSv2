@@ -136,7 +136,9 @@ export function templates({ database, now, access, parts, projects, stages }) {
         ...{ is_own: ofProject !== undefined, platform_revision: revisionText(platform.template.revision) },
         begun_from: ofProject ? revisionText(begunFrom) : null,
         saved: created(isInUse || isEarlier ? shown.revision : row),
-        sections: template.chunks.map(({ code, title }) => ({ chunk: code, title, used_by_questions: usedIn(code) })),
+        sections: template.chunks.map(({ code, title, for_each = null }) => ({
+          ...{ chunk: code, title, for_each, used_by_questions: usedIn(code) },
+        })),
         content: shownTemplate(shown.content),
         revisions: pages
           .revisionsOf(source, row.id)
