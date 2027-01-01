@@ -1,6 +1,6 @@
 // What later parts name by its id: goals, users, features and technical givens. The template says in which chunk and in which
 // table each of them stands. Pure functions.
-import { partsIn, readTable } from './tables.mjs';
+import { partsIn, readTable } from '../../../../00_foundation/02_code/packages/tables.mjs';
 
 const NAMES = {
   goals: { title: 'Goals', one: 'goal' },

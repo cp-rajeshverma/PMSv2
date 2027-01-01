@@ -1,12 +1,21 @@
 // The checks of a draft (BR-VIS-07, RULE-VIS-15 to 18). One function for a pasted answer, a corrected text and the save, so
 // saving never accepts what the page refused. Pure functions, which go through the text a few times and never nested.
+import { toolsIn } from '../../../../00_foundation/02_code/packages/ai-tools.mjs';
+import { dividingLineIn, hasPlainHeadings, NO_MARKS } from '../../../../00_foundation/02_code/packages/answer.mjs';
+import {
+  hasColumns,
+  headingsOf,
+  linesUnder,
+  partsIn,
+  readTable,
+  short,
+  tablesIn,
+} from '../../../../00_foundation/02_code/packages/tables.mjs';
 import { cleanLine, keyOf, saysSomething } from '../../../../00_foundation/02_code/packages/text.mjs';
+import { someOf } from '../../../../00_foundation/02_code/packages/words.mjs';
 import { FEATURES, GOALS, tablesOf, USERS } from './named.mjs';
 import { hasVolumes, sectionsIn } from './prompts.mjs';
-import { dividingLineIn, hasPlainHeadings, NO_MARKS } from './read-answer.mjs';
-import { hasColumns, headingsOf, linesUnder, partsIn, readTable, short, tablesIn } from './tables.mjs';
 import { firstYear, NO_FIGURES, yearsOf } from './volumes.mjs';
-import { someOf } from './words.mjs';
 
 const LONGEST = 60_000; // as in the contract
 const MOST_DIFFERENCES = 12;
@@ -219,24 +228,9 @@ function volumeChecks(parts, { volumes, growth }) {
   };
 }
 
-const TOOLS =
-  /(?<![\p{L}\p{N}])(?:ChatGPT|GPT[- ]?\d(?:[\w.]*\w)?|Claude|Copilot|Gemini|OpenAI|Anthropic|Llama|Mistral|language models?|LLMs?|as an AI|AI assistants?)(?![\p{L}])/giu;
-/** "GPT-4" and "GPT 5" are the same tool, and so are one and several language models. */
-const toolOf = (word) =>
-  word
-    .toLowerCase()
-    .replace(/^gpt.*$/, 'gpt')
-    .replace(/s$/, '');
-
-/** RULE-VIS-17: always a warning, and not when the answers use the word: then the application is about it. */
-function toolsIn(text, { answers, later }) {
-  const own = [...Object.values(answers).map((one) => one.text), ...later.map(({ answer }) => answer)].join('\n');
-  const known = new Set([...own.matchAll(TOOLS)].map(([word]) => toolOf(word)));
-  const named = new Map([...text.matchAll(TOOLS)].map(([word]) => [toolOf(word), word]));
-  const found = [...named].filter(([tool]) => !known.has(tool)).map(([, word]) => `"${word}"`);
-  if (found.length === 0) return [];
-  return [`An AI tool is named: ${someOf(found)}. Take it out if the document is not about it.`];
-}
+/** RULE-VIS-17: always a warning. What the answers name is no mistake. */
+const ownWords = ({ answers, later }) =>
+  [...Object.values(answers).map((one) => one.text), ...later.map(({ answer }) => answer)].join('\n');
 
 function leftFromTemplate(text, chunk) {
   const left = once(chunk.text.match(/<[^<>\n]+>/g) ?? []).filter((place) => text.includes(place));
@@ -298,7 +292,7 @@ export function checksOf({ text, template, chunk, content, earlier, changes = []
       'There is text before the first section. Take it out if it does not belong to the document.',
     ...looseFeatures(Object.fromEntries(known.map((table) => [table.part, table]))),
     ...leftFromTemplate(text, chunk),
-    ...toolsIn(text, content),
+    ...toolsIn(text, ownWords(content)),
     ...assumedIn(text),
   ].filter(Boolean);
   const [first] = sections;

@@ -1,6 +1,6 @@
-// Reading the text of a chunk: its headings, and the tables under them. Pure functions. Each one goes through the text once,
+// The text of a chunk: its headings, and reading and writing the tables under them. Pure functions. Each one goes through the text once,
 // because a pasted answer can have 200,000 characters.
-import { cleanLine, keyOf } from '../../../../00_foundation/02_code/packages/text.mjs';
+import { cleanLine, keyOf } from './text.mjs';
 
 const HEADING = /^ {0,3}(#{1,6})(?=\s|$)/;
 const NUMBER = /^(\d{1,2}(?:\.\d{1,2})?)\.?(?=\s|$)/;
@@ -170,3 +170,11 @@ export function readTable(parts, { section, columns }, { mayBeNone = false } = {
   if (rows.length === 0 && !mayBeNone) return { problem: `The table in section ${section} has no row.` };
   return { rows };
 }
+
+/** A text of a person cannot end its cell, also not with a backslash of its own before the line. */
+const cell = (value) => String(value ?? '').replace(/[\\|]/g, '\\$&');
+const line = (cells) => `|${cells.map((value) => (cell(value) === '' ? ' ' : ` ${cell(value)} `)).join('|')}|`;
+
+/** A table as Markdown, whose cells can hold any text. */
+export const tableText = ({ columns, rows }) =>
+  [line(columns), line(columns.map(() => '---')), ...rows.map(line)].join('\n');

@@ -1,21 +1,13 @@
 // The prompts, filled with what is saved now (BR-VIS-08). Pure functions.
 // content, set: see answers.mjs. template: of the library. project: of describe in 01_project.
-import { createHash } from 'node:crypto';
+import { fill, hashOf, projectText, rulesText } from '../../../../00_foundation/02_code/packages/prompt.mjs';
+import { tableText } from '../../../../00_foundation/02_code/packages/tables.mjs';
 import { isInVolumes, isLeftOut, questionsOf } from './answers.mjs';
-import { tableOfFirstYear, tableOfFiveYears, tableText } from './volumes.mjs';
+import { tableOfFirstYear, tableOfFiveYears } from './volumes.mjs';
 
 const LEFT_OUT = 'Does not apply';
 const NOT_ANSWERED = 'Not answered';
-const NOT_STATED = 'Not stated';
 const NONE = 'None';
-
-/** One pass, so what a person wrote is never searched for a placeholder. A name without a value is a mistake of ours. */
-function fill(text, values) {
-  return text.replace(/\{\{(\w+)\}\}/g, (_found, name) => {
-    if (!Object.hasOwn(values, name)) throw new Error(`Nothing is known for the placeholder ${name}`);
-    return values[name];
-  });
-}
 
 /** [{ number: '5', title }] of one chunk. */
 export const sectionsIn = ({ first = 1, sections }) =>
@@ -28,21 +20,6 @@ export const hasVolumes = ({ text }) => text.includes('{{VOLUMES_FIRST_YEAR}}');
 /** The answers given later that belong to these sections. */
 const laterIn = (sections, { later }) =>
   later.filter(({ section }) => sections.some(({ number }) => number === section));
-
-function projectText({ title, description, customer, domains, regions, data_types, packs }) {
-  const lines = {
-    Title: title,
-    Description: description,
-    Customer: customer,
-    Domains: domains.join(', '),
-    Regions: regions.join(', '),
-    'Sensitive data': data_types.join(', '),
-    'Compliance packs': packs.map(({ short_name }) => short_name).join(', '),
-  };
-  return Object.entries(lines)
-    .map(([name, value]) => `${name}: ${value || NOT_STATED}`)
-    .join('\n');
-}
 
 function answerText(question, content) {
   if (isLeftOut(question, content)) return LEFT_OUT;
@@ -57,8 +34,6 @@ const answersText = (questions, content) =>
 
 const clarificationsText = (later) =>
   later.map(({ section, question, answer }) => `Section ${section}: ${question}\n${answer}`).join('\n\n') || NONE;
-
-const hashOf = (text) => createHash('sha256').update(text).digest('hex');
 
 const byId = ([a], [b]) => (a < b ? -1 : 1); // their order says nothing
 
@@ -129,12 +104,6 @@ const questionsText = (questions) =>
     .map(({ question, section, state, text, answer }) =>
       [`${question}, section ${section}, ${state}: ${text}`, answer || NOT_ANSWERED].join('\n'),
     )
-    .join('\n\n') || NONE;
-
-/** rules: of rulesFor of the library. */
-const rulesText = (rules) =>
-  rules
-    .map((pack) => [pack.short_name, ...pack.rules.map(({ id, title, text }) => `${id} ${title}: ${text}`)].join('\n'))
     .join('\n\n') || NONE;
 
 /** The prompt that drafts one chunk. earlier: see inputsOfChunk, each with title, section and columns. */

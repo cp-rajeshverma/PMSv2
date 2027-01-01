@@ -1,11 +1,12 @@
 // The vision of one run as the pages get it, and what this person may do now (AD-3).
+import { revisionText, runCode } from '../../../../00_foundation/02_code/packages/words.mjs';
 import { isInVolumes, isLeftOut, preparedContent, progressOf } from './answers.mjs';
 import { documentOf, statesOf, statusIn, withText } from './draft.mjs';
 import { SAVE_FEATURE } from './features.mjs';
 import { hasVolumes, sectionsIn } from './prompts.mjs';
 import * as store from './store.mjs';
 import { fiveYears } from './volumes.mjs';
-import { answerFirst, revisionText, runCode } from './words.mjs';
+import { answerFirst } from './words.mjs';
 
 /** The id of the questions and of the template in the library. */
 export const VISION = 'vision';

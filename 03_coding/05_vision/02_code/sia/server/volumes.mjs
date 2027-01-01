@@ -1,4 +1,6 @@
 // How big the application will be, and what that means in five years (BR-VIS-02). Pure functions.
+import { tableText } from '../../../../00_foundation/02_code/packages/tables.mjs';
+
 const YEARS = [1, 2, 3, 4, 5];
 export const NO_FIGURES = 'No figures were given.';
 
@@ -15,13 +17,6 @@ export function fiveYears(figure, growth) {
   });
 }
 
-/** A text of a person cannot end its cell, also not with a backslash of its own before the line. */
-const cell = (value) => String(value ?? '').replace(/[\\|]/g, '\\$&');
-const line = (cells) => `|${cells.map((value) => (cell(value) === '' ? ' ' : ` ${cell(value)} `)).join('|')}|`;
-
-/** A table as Markdown, whose cells can hold any text. */
-export const tableText = ({ columns, rows }) =>
-  [line(columns), line(columns.map(() => '---')), ...rows.map(line)].join('\n');
 const orNoFigures = (table) => (table.rows.length === 0 ? NO_FIGURES : tableText(table));
 
 /**
