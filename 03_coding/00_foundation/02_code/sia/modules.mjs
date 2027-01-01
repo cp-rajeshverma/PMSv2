@@ -6,6 +6,7 @@ import { accessService } from '../../../04_user-access/02_code/packages/server/s
 import { visionService } from '../../../05_vision/02_code/sia/server/service.mjs';
 import { usageService } from '../../../06_usage/02_code/sia/server/service.mjs';
 import { libraryService, modelSender, modelService } from '../../../08_configuration/02_code/sia/server/service.mjs';
+import { discoveryService } from '../../../09_discovery/02_code/sia/server/service.mjs';
 
 const randomMark = () => randomBytes(12).toString('base64url');
 
@@ -52,13 +53,13 @@ export function modulesOf({
       overviewOf: (ids) => projects.overviewOf(ids),
       describe: (code) => projects.describe(code),
     },
-    stages: () => [vision.prompts],
+    stages: () => [vision.prompts, discovery.prompts],
   });
   projects = projectService({
     ...{ database, now, activity, access, folders, exchange, jobs },
     ...{ library: library.current, customerChanged: library.changeCustomer },
   });
-  // The run service and the vision get functions of the models, which are built after them.
+  // The run service and the stages get functions of the models, which are built after them.
   let models;
   const runs = runService({
     ...{ database, now, activity, access, projects, folders, exchange, jobs, log },
@@ -75,9 +76,18 @@ export function modulesOf({
     },
     isAnswerOf: (...given) => models.isAnswerOf(...given),
   });
+  const discovery = discoveryService({
+    ...{ database, now, activity, access, projects, runs, vision, newMark },
+    usage: { countAnswer, modelChoices, requireOffered },
+    library: {
+      ...{ template: library.template, hadTemplate: library.hadTemplate },
+      ...{ draftOf: library.draftOf, mayTry: library.mayTry },
+    },
+    isAnswerOf: (...given) => models.isAnswerOf(...given),
+  });
   models = modelService({
     ...{ database, now, activity, access, projects, runs, usage, sender, jobs, log, pause },
-    stages: () => [vision.prompts],
+    stages: () => [vision.prompts, discovery.prompts],
   });
-  return { access, projects, library, runs, usage, vision, models };
+  return { access, projects, library, runs, usage, vision, discovery, models };
 }

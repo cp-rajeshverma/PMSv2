@@ -36,12 +36,12 @@ const NO_JOB = 'The server ended before the file was written.';
 const NOTHING_TO_DO = new Error('This run is published already');
 
 /**
- * parts: of publish-parts.mjs. published: of published.mjs. switching, reading: the parts of the run service with these
+ * parts: of publish-parts.mjs. later: of later-modules.mjs. published: of published.mjs. switching, reading: the parts of the run service with these
  * names. exchange, jobs, log: only the server has them. A command publishes nothing.
  */
 export function publishing(given) {
   const { database, now, activity, access, projects, exchange, jobs, log } = given;
-  const { parts, published, switching, reading, partsNow } = given;
+  const { parts, later, published, switching, reading, partsNow } = given;
 
   const conflict = (text, at, by) =>
     new Refusal(409, 'changed', `${text} in the meantime, ${NOTHING}`, at ? { changed: { at, by } } : {});
@@ -50,16 +50,17 @@ export function publishing(given) {
     return { name, who: id === person.id ? 'You' : name };
   };
 
-  /** BR-RUN-10: somebody saved a chunk, changed its status or changed an open question since the dialog was opened. */
+  /** BR-RUN-10: somebody saved a chunk, changed its status, an open question or something of a later module since the dialog was opened. */
   const savedSince = (row, person) => {
-    const chunk = publishes.lastChunkChange(database, row.id);
-    if (!chunk) return conflict(`${runCode(row.number)} changed`);
-    const question = lastQuestionChange(database, row.id);
-    const isQuestion = question !== undefined && question.changed_at >= chunk.changed_at;
-    const last = isQuestion ? question : chunk;
-    const { name, who } = whoDid(last.changed_by, person);
-    const what = isQuestion ? 'an open question' : 'a chunk';
-    return conflict(`${who} changed ${what} of ${runCode(row.number)}`, last.changed_at, name);
+    const own = [
+      [publishes.lastChunkChange(database, row.id), 'a chunk'],
+      [lastQuestionChange(database, row.id), 'an open question'],
+    ].flatMap(([change, text]) => (change ? [{ at: change.changed_at, by: change.changed_by, text }] : []));
+    // The newest one. With the same time the later one of this list, because times have whole seconds.
+    const [last] = [...own, ...later.changesOf(row.id)].reverse().sort((a, b) => (a.at > b.at ? -1 : +(a.at < b.at)));
+    if (!last) return conflict(`${runCode(row.number)} changed`);
+    const { name, who } = whoDid(last.by, person);
+    return conflict(`${who} changed ${last.text} of ${runCode(row.number)}`, last.at, name);
   };
 
   /** Another publish since the dialog was opened: RAM shows it, or it is on its way. shown: of the store, or undefined. */

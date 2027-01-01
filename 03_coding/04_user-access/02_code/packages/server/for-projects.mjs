@@ -34,6 +34,13 @@ export function forProjects({ database, now, activity, accounts, features, proje
     /** The same for a button or a part of a page: yes or no. */
     mayUse: (person, feature, project) => roleWith(person, feature, project) !== undefined,
 
+    /** Whom somebody without this feature can ask: the names of those who have it in this project. Platform admins are not among them. */
+    namesWith(feature, project) {
+      if (!features.has(feature)) throw new Error(`No module declared the feature ${feature}`);
+      checkPlace(project);
+      return store.namesWith(database, { project: project.id, feature });
+    },
+
     /**
      * Whether this person may see tokens and cost (RULE-ACC-11, BR-ACC-14). Beside the feature, because a project admin of a
      * customer has that too. project: { id, org_id }. Without it a role in any project counts.

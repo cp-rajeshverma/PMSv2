@@ -1,0 +1,863 @@
+{
+  "source": "02_design/09_discovery/02_contracts/api-expectations.yaml",
+  "operations": {
+    "readExpectations": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/runs/:run/expectations",
+      "feature": "run.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "default": 100
+          }
+        }
+      }
+    },
+    "saveExpectations": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/runs/:run/expectations",
+      "feature": "expectation.save",
+      "status": 201,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "requestKey": {
+        "type": "string",
+        "minLength": 16,
+        "maxLength": 64
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "as",
+          "seen",
+          "added",
+          "changed",
+          "removed"
+        ],
+        "properties": {
+          "as": {
+            "enum": [
+              "update",
+              "revision"
+            ],
+            "description": "The button: Save, or Save as revision"
+          },
+          "seen": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "Version of the list that the page saw. Null: there was none. Compared only for \"revision\""
+          },
+          "added": {
+            "type": "array",
+            "maxItems": 40,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "text",
+                "raised_by"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000,
+                  "x-text": "Write what is wanted, in up to 2,000 characters."
+                },
+                "raised_by": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "x-text": "Write a name of up to 80 characters."
+                }
+              }
+            }
+          },
+          "changed": {
+            "type": "array",
+            "maxItems": 40,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "version",
+                "text",
+                "raised_by"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^EXP-[0-9]{3,4}$"
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The version the page saw (AD-9)"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000,
+                  "x-text": "Write what is wanted, in up to 2,000 characters."
+                },
+                "raised_by": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "x-text": "Write a name of up to 80 characters."
+                }
+              }
+            }
+          },
+          "removed": {
+            "type": "array",
+            "maxItems": 40,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "version"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^EXP-[0-9]{3,4}$"
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The version the page saw (AD-9)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "takeOverExpectations": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/runs/:run/expectations/take-over",
+      "feature": "expectation.save",
+      "status": 201,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "requestKey": {
+        "type": "string",
+        "minLength": 16,
+        "maxLength": 64
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$",
+            "description": "The run that the question named. 409 when it is another one by now"
+          }
+        }
+      }
+    },
+    "readTranslationPrompt": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/runs/:run/expectations/prompt",
+      "feature": "expectation.save",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "checkTranslation": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/runs/:run/expectations/prompt/check",
+      "feature": "expectation.save",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "content",
+          "made_from"
+        ],
+        "properties": {
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200000,
+            "x-text": "Paste the answer first. It can have up to 200,000 characters."
+          },
+          "made_from": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "What a prompt was made from. The page hands it back with the answer",
+            "required": [
+              "inputs",
+              "template",
+              "template_of",
+              "configuration"
+            ],
+            "properties": {
+              "inputs": {
+                "type": "object",
+                "maxProperties": 1100,
+                "propertyNames": {
+                  "pattern": "^(EXP-[0-9]{3,4}|(NT|T)-[0-9]{4}|vision|users|features|plan|summary|answers)$"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "description": "A hash for each thing that the prompt used"
+              },
+              "template": {
+                "type": "string",
+                "pattern": "^r0\\.[1-9][0-9]*$"
+              },
+              "template_of": {
+                "enum": [
+                  "platform",
+                  "project"
+                ]
+              },
+              "configuration": {
+                "type": "object",
+                "minProperties": 1,
+                "maxProperties": 5,
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "description": "Marks of the run module"
+              },
+              "at": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$",
+                "description": "When SIA made the prompt. Only for counting: that of a saved text has none"
+              }
+            }
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9.-]{0,79}$",
+                "x-text": "Enter the name that the provider uses in its API, for example claude-opus-5-6."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Which model gave the answer. Null or missing: not stated"
+          },
+          "call": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^CALL-[0-9]{4,}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The own call of SIA that gave the answer. Null or missing: pasted"
+          }
+        }
+      }
+    },
+    "saveTranslation": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/runs/:run/expectations/translation",
+      "feature": "expectation.save",
+      "status": 201,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "requestKey": {
+        "type": "string",
+        "minLength": 16,
+        "maxLength": 64
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "content",
+          "made_from"
+        ],
+        "properties": {
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200000,
+            "x-text": "Paste the answer first. It can have up to 200,000 characters."
+          },
+          "made_from": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "What a prompt was made from. The page hands it back with the answer",
+            "required": [
+              "inputs",
+              "template",
+              "template_of",
+              "configuration"
+            ],
+            "properties": {
+              "inputs": {
+                "type": "object",
+                "maxProperties": 1100,
+                "propertyNames": {
+                  "pattern": "^(EXP-[0-9]{3,4}|(NT|T)-[0-9]{4}|vision|users|features|plan|summary|answers)$"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "description": "A hash for each thing that the prompt used"
+              },
+              "template": {
+                "type": "string",
+                "pattern": "^r0\\.[1-9][0-9]*$"
+              },
+              "template_of": {
+                "enum": [
+                  "platform",
+                  "project"
+                ]
+              },
+              "configuration": {
+                "type": "object",
+                "minProperties": 1,
+                "maxProperties": 5,
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "description": "Marks of the run module"
+              },
+              "at": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$",
+                "description": "When SIA made the prompt. Only for counting: that of a saved text has none"
+              }
+            }
+          },
+          "call": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^CALL-[0-9]{4,}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The own call of SIA that gave the answer. Null or missing: pasted"
+          }
+        }
+      }
+    },
+    "answerExpectation": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/runs/:run/expectations/:expectation/answers",
+      "feature": "expectation.save",
+      "status": 201,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run",
+          "expectation"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "expectation": {
+            "type": "string",
+            "pattern": "^EXP-[0-9]{3,4}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "requestKey": {
+        "type": "string",
+        "minLength": 16,
+        "maxLength": 64
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "explanation",
+          "answers"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          },
+          "explanation": {
+            "type": "string",
+            "maxLength": 2000,
+            "x-text": "Write up to 2,000 characters.",
+            "description": "In own words. Empty: only answers to questions, and nothing is dropped. One of the two is needed"
+          },
+          "answers": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "question",
+                "answer"
+              ],
+              "properties": {
+                "question": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                },
+                "answer": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000,
+                  "x-text": "Write an answer of up to 2,000 characters."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "confirmExpectation": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/runs/:run/expectations/:expectation/confirm",
+      "feature": "requirement.confirm",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run",
+          "expectation"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "expectation": {
+            "type": "string",
+            "pattern": "^EXP-[0-9]{3,4}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "requirements",
+          "on_behalf_of"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Of the expectation"
+          },
+          "requirements": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "version"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^(NT|T)-[0-9]{4}$",
+                  "description": "NT: business. T: technical"
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The version the page saw (AD-9)"
+                }
+              }
+            },
+            "description": "What the page showed, without new features. 409 when something else waits by now"
+          },
+          "on_behalf_of": {
+            "type": "string",
+            "maxLength": 80,
+            "x-text": "Write a name of up to 80 characters.",
+            "description": "Empty: for oneself"
+          }
+        }
+      }
+    },
+    "readRequirements": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/runs/:run/requirements",
+      "feature": "run.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "business",
+              "technical"
+            ]
+          },
+          "which": {
+            "enum": [
+              "in_force",
+              "all"
+            ],
+            "default": "in_force"
+          },
+          "after": {
+            "type": "string",
+            "pattern": "^(NT|T)-[0-9]{4}$",
+            "description": "NT: business. T: technical"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "default": 100
+          }
+        }
+      }
+    },
+    "changeRequirement": {
+      "method": "PUT",
+      "address": "/api/v1/projects/:code/runs/:run/requirements/:requirement",
+      "feature": "expectation.save",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run",
+          "requirement"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "requirement": {
+            "type": "string",
+            "pattern": "^(NT|T)-[0-9]{4}$",
+            "description": "NT: business. T: technical"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "text"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "x-text": "Write what is required, in up to 500 characters."
+          }
+        }
+      }
+    },
+    "decideFeature": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/runs/:run/requirements/:requirement/decide",
+      "feature": "requirement.confirm_feature",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run",
+          "requirement"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "requirement": {
+            "type": "string",
+            "pattern": "^(NT|T)-[0-9]{4}$",
+            "description": "NT: business. T: technical"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "decision",
+          "reason"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version the page saw (AD-9)"
+          },
+          "decision": {
+            "enum": [
+              "confirm",
+              "decline"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "x-text": "Write up to 500 characters.",
+            "description": "Needed for decline"
+          }
+        }
+      }
+    }
+  }
+}
