@@ -293,7 +293,7 @@ function whenLookedAt(work) {
     if (!hasTyped(state)) return reload();
     // The page was opened while nothing could be saved, so it has no prompt yet. Each step shows the page again, with it.
     if (answer.can.prompt.ok && page.loaded.unsaved.length === 0 && !page.loaded.prompt) {
-      const prompt = await readPromptWithWays(code, run, chunk).catch(() => undefined);
+      const prompt = await readPromptOf(code, run, chunk).catch(() => undefined);
       if (!prompt || !isShown() || isBusy()) return; // the next look asks again
       page.loaded = { ...page.loaded, prompt };
     }
