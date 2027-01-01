@@ -86,6 +86,12 @@ async function keyFlow(t, { browser, folder, look }) {
     await ready();
   };
   const isChecked = () => until("document.activeElement.id === 'check'");
+  /** SIA goes on to the next chunk by itself, which also closes the menu on a phone. */
+  const saved = async () => {
+    await said('Chunk B saved in r0.1.');
+    await until("document.querySelector('h1').textContent.startsWith('Chunk C:')");
+    await ready();
+  };
   const written = () => read("document.querySelector('#text').value");
   const checks = () => texts('.checks li');
   await toChunk();
@@ -108,14 +114,14 @@ async function keyFlow(t, { browser, folder, look }) {
   await rajesh.look('the answer, checked');
 
   // 4: a word is corrected, and the text saved. A model saves nothing by itself.
-  const saved =
+  const textNow =
     "fetch('/api/v1/projects/SDC/runs/RUN-001/vision/chunks/B').then((one) => one.json()).then(({ data }) => data.text)";
-  assert.equal(await read(saved), null);
+  assert.equal(await read(textNow), null);
   const corrected = (await written()).replace(TARGET[0], TARGET[1]);
   assert.ok(corrected.includes(TARGET[1]));
   await fill('text', corrected);
   await use('[data-save=update]');
-  await said('Chunk B saved in r0.1.');
+  await saved();
 
   // 5: what it has cost, as the provider reported it.
   await fromMenu(`${PROJECT}/usage`, 'Usage');
@@ -182,7 +188,7 @@ async function keyFlow(t, { browser, folder, look }) {
   assert.match(await text('[data-answered]'), /^The last answer came from Claude Sonnet 5\.6\./);
   await rajesh.look('the second model');
   await use('[data-save=update]');
-  await said('Chunk B saved in r0.1.');
+  await saved();
   assert.deepEqual([...meera.problems, ...rajesh.problems], []);
   await stop(sia);
   left(env, { link, lines: sia.lines });
