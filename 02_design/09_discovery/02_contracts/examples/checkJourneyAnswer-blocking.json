@@ -1,0 +1,24 @@
+{
+  "data": {
+    "text": "## 1. Journeys\n\n| Id | Journey | Who | Requirements | Screens |\n| --- | --- | --- | --- | --- |\n| UJ-01 | Apply for leave | PER-01 | NT-0001 | SCR-01, SCR-02 |\n| UJ-02 | Decide about a request | PER-02 | NT-0002 | SCR-01, SCR-03 |\n\n## 2. Screens\n\n| Id | Screen | What it is for |\n| --- | --- | --- |\n| SCR-01 | My requests | See what was asked for, and its state |\n| SCR-02 | New request | Ask for days off |\n| SCR-03 | One request | Decide about a request |\n\n## 3. Requirements without a journey\n\n| Requirement | Why |\n| --- | --- |\n",
+    "checks": [
+      {
+        "result": "blocking",
+        "text": "NT-0003 is in no journey. Add it to one, or to section 3 with a reason."
+      },
+      {
+        "result": "passed",
+        "text": "All 3 screens are used by a journey."
+      }
+    ],
+    "questions": [],
+    "changes": [],
+    "preview": null
+  },
+  "can": {
+    "save": {
+      "ok": false,
+      "why": "Correct 1 blocking problem before saving."
+    }
+  }
+}

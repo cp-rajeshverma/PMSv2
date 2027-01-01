@@ -1,0 +1,59 @@
+{
+  "to_confirm": 2,
+  "packs": [
+    {
+      "kind": "business",
+      "requirements": [
+        {
+          "code": "NT-0001",
+          "text": "An employee can apply for leave and sees the days that are left.",
+          "place": "feature",
+          "feature": "FEAT-01",
+          "user": "PER-01",
+          "replaces": "",
+          "confirmed_at": "2027-01-04T09:10:00Z",
+          "confirmed_by": "Priya Nair",
+          "confirmed_role": "Business analyst"
+        },
+        {
+          "code": "NT-0002",
+          "text": "A manager approves or refuses a request.",
+          "place": "feature",
+          "feature": "FEAT-02",
+          "user": "PER-02",
+          "replaces": "",
+          "confirmed_at": "2027-01-04T09:12:00Z",
+          "confirmed_by": "Priya Nair",
+          "confirmed_role": "Business analyst"
+        },
+        {
+          "code": "NT-0003",
+          "text": "It is always known who approved a request, and when.",
+          "place": "application",
+          "feature": "",
+          "user": "",
+          "replaces": "",
+          "confirmed_at": "2027-01-04T09:12:00Z",
+          "confirmed_by": "Priya Nair",
+          "confirmed_role": "Business analyst"
+        }
+      ]
+    },
+    {
+      "kind": "technical",
+      "requirements": [
+        {
+          "code": "T-0001",
+          "text": "People sign in with the account of the company.",
+          "place": "none",
+          "feature": "",
+          "user": "",
+          "replaces": "",
+          "confirmed_at": "2027-01-04T09:10:00Z",
+          "confirmed_by": "Priya Nair",
+          "confirmed_role": "Business analyst"
+        }
+      ]
+    }
+  ]
+}

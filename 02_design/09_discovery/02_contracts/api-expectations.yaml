@@ -1,0 +1,429 @@
+openapi: 3.1.0
+x-only: sia
+info:
+  title: SIA, expectations and requirements
+  version: 0.1.0
+  description: >-
+    First contract of the capability 09_discovery: what people expect, what SIA understood, and what was confirmed.
+    Answers have `data` and `can`. An example of every answer is in `examples/`. Every route needs a signed-in person.
+    A run that this person may not see answers 404 on every route. Plan, journeys and mockups are in api-journeys.yaml.
+servers:
+  - url: /api/v1
+security:
+  - session: []
+paths:
+  /projects/{code}/runs/{run}/expectations:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+      - { $ref: '#/components/parameters/Run' }
+    get:
+      operationId: readExpectations
+      summary: The expectations with what SIA understood, those that wait for an answer first. Also of an inactive run
+      x-feature: run.read
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
+      responses:
+        '200': { $ref: '#/components/responses/Expectations' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: saveExpectations
+      summary: Save what was added, changed and removed. All of it or nothing
+      x-feature: expectation.save
+      parameters:
+        - { $ref: '#/components/parameters/RequestKey' }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SaveExpectations' } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Expectations' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /projects/{code}/runs/{run}/expectations/take-over:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+      - { $ref: '#/components/parameters/Run' }
+    post:
+      operationId: takeOverExpectations
+      summary: Copy expectations, requirements and confirmations of an earlier run into this one, which has none yet
+      x-feature: expectation.save
+      parameters:
+        - { $ref: '#/components/parameters/RequestKey' }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TakeOver' } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Expectations' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /projects/{code}/runs/{run}/expectations/prompt:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+      - { $ref: '#/components/parameters/Run' }
+    get:
+      operationId: readTranslationPrompt
+      summary: The prompt that translates the oldest drafts, at most 10. It is not stored
+      x-feature: expectation.save
+      responses:
+        '200': { description: The prompt, content: { application/json: { schema: { $ref: '#/components/schemas/PromptAnswer' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /projects/{code}/runs/{run}/expectations/prompt/check:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+      - { $ref: '#/components/parameters/Run' }
+    post:
+      operationId: checkTranslation
+      summary: Read and check an answer. Saves nothing. A pasted answer is counted in `06_usage`, one of a call was counted already
+      x-feature: expectation.save
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CheckTranslation' } } } }
+      responses:
+        '200': { description: What was found, content: { application/json: { schema: { $ref: '#/components/schemas/CheckedTranslation' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /projects/{code}/runs/{run}/expectations/translation:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+      - { $ref: '#/components/parameters/Run' }
+    post:
+      operationId: saveTranslation
+      summary: Take the requirements of an answer over, to be confirmed. Reads and checks the whole answer again
+      x-feature: expectation.save
+      parameters:
+        - { $ref: '#/components/parameters/RequestKey' }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SaveTranslation' } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Expectations' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /projects/{code}/runs/{run}/expectations/{expectation}/answers:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+      - { $ref: '#/components/parameters/Run' }
+      - { $ref: '#/components/parameters/Expectation' }
+    post:
+      operationId: answerExpectation
+      summary: Answer questions about an expectation, or explain it again. An explanation drops what waits to be confirmed
+      x-feature: expectation.save
+      parameters:
+        - { $ref: '#/components/parameters/RequestKey' }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AnswerExpectation' } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Expectations' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /projects/{code}/runs/{run}/expectations/{expectation}/confirm:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+      - { $ref: '#/components/parameters/Run' }
+      - { $ref: '#/components/parameters/Expectation' }
+    post:
+      operationId: confirmExpectation
+      summary: Yes, this is what was meant. Confirms everything of the expectation that the page showed, without new features
+      x-feature: requirement.confirm
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Confirm' } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Expectations' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /projects/{code}/runs/{run}/requirements:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+      - { $ref: '#/components/parameters/Run' }
+    get:
+      operationId: readRequirements
+      summary: One requirement pack, read from what is confirmed now. Also of an inactive run
+      x-feature: run.read
+      parameters:
+        - { name: kind, in: query, required: true, schema: { $ref: '#/components/schemas/Kind' } }
+        - { name: which, in: query, description: 'in_force: only what counts. all: also replaced, ended and declined ones', schema: { enum: [in_force, all], default: in_force } }
+        - { name: after, in: query, description: 'The last one of the page before', schema: { $ref: '#/components/schemas/RequirementCode' } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
+      responses:
+        '200': { description: The pack, content: { application/json: { schema: { $ref: '#/components/schemas/PackAnswer' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /projects/{code}/runs/{run}/requirements/{requirement}:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+      - { $ref: '#/components/parameters/Run' }
+      - { $ref: '#/components/parameters/Requirement' }
+    put:
+      operationId: changeRequirement
+      summary: Another wording, before it is confirmed
+      x-feature: expectation.save
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ChangeRequirement' } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Expectations' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /projects/{code}/runs/{run}/requirements/{requirement}/decide:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+      - { $ref: '#/components/parameters/Run' }
+      - { $ref: '#/components/parameters/Requirement' }
+    post:
+      operationId: decideFeature
+      summary: Confirm or decline a new feature. Nobody can do it on behalf of the product owner (RULE-DIS-16)
+      x-feature: requirement.confirm_feature
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Decide' } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Expectations' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: __Host-sia_session }
+  parameters:
+    Code: { name: code, in: path, required: true, schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' } }
+    Run: { name: run, in: path, required: true, schema: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/RunCode' } }
+    Expectation: { name: expectation, in: path, required: true, schema: { $ref: '#/components/schemas/ExpectationCode' } }
+    Requirement: { name: requirement, in: path, required: true, schema: { $ref: '#/components/schemas/RequirementCode' } }
+    RequestKey: { name: Request-Key, in: header, required: true, description: 'Made by the page for each new form. A repeat gets the first answer (S03-5).', schema: { type: string, minLength: 16, maxLength: 64 } }
+  responses:
+    Expectations: { description: The expectations as they are now, content: { application/json: { schema: { $ref: '#/components/schemas/ExpectationsAnswer' } } } }
+    Error: { description: 'What is wrong, in plain words', content: { application/json: { schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Error' } } } }
+  schemas:
+    ExpectationCode: { type: string, pattern: '^EXP-[0-9]{3,4}$' }
+    RequirementCode: { type: string, pattern: '^(NT|T)-[0-9]{4}$', description: 'NT: business. T: technical' }
+    FeatureCode: { type: string, pattern: '^FEAT-[0-9]{2,3}$' }
+    Kind: { enum: [business, technical] }
+    Name: { type: string, minLength: 1, maxLength: 80, x-text: 'Write a name of up to 80 characters.' }
+    Words: { type: string, minLength: 1, maxLength: 2000, x-text: 'Write what is wanted, in up to 2,000 characters.' }
+    Statement: { type: string, minLength: 1, maxLength: 500, x-text: 'Write what is required, in up to 500 characters.' }
+    Allowed: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
+    Version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version' }
+    Time: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
+    SaveExpectations:
+      type: object
+      additionalProperties: false
+      required: [as, seen, added, changed, removed]
+      properties:
+        as: { enum: [update, revision], description: 'The button: Save, or Save as revision' }
+        seen: { type: [integer, 'null'], minimum: 1, description: 'Version of the list that the page saw. Null: there was none. Compared only for "revision"' }
+        added: { type: array, maxItems: 40, items: { type: object, additionalProperties: false, required: [text, raised_by], properties: { text: { $ref: '#/components/schemas/Words' }, raised_by: { $ref: '#/components/schemas/Name' } } } }
+        changed: { type: array, maxItems: 40, items: { type: object, additionalProperties: false, required: [id, version, text, raised_by], properties: { id: { $ref: '#/components/schemas/ExpectationCode' }, version: { $ref: '#/components/schemas/Version' }, text: { $ref: '#/components/schemas/Words' }, raised_by: { $ref: '#/components/schemas/Name' } } } }
+        removed: { type: array, maxItems: 40, items: { type: object, additionalProperties: false, required: [id, version], properties: { id: { $ref: '#/components/schemas/ExpectationCode' }, version: { $ref: '#/components/schemas/Version' } } } }
+    TakeOver:
+      type: object
+      additionalProperties: false
+      required: [from]
+      properties:
+        from: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/RunCode', description: The run that the question named. 409 when it is another one by now }
+    AnswerExpectation:
+      type: object
+      additionalProperties: false
+      required: [version, explanation, answers]
+      properties:
+        version: { $ref: '#/components/schemas/Version' }
+        explanation: { type: string, maxLength: 2000, x-text: 'Write up to 2,000 characters.', description: 'In own words. Empty: only answers to questions, and nothing is dropped. One of the two is needed' }
+        answers: { type: array, maxItems: 4, items: { type: object, additionalProperties: false, required: [question, answer], properties: { question: { type: string, minLength: 1, maxLength: 500 }, answer: { type: string, minLength: 1, maxLength: 2000, x-text: 'Write an answer of up to 2,000 characters.' } } } }
+    Confirm:
+      type: object
+      additionalProperties: false
+      required: [version, requirements, on_behalf_of]
+      properties:
+        version: { $ref: '#/components/schemas/Version', description: Of the expectation }
+        requirements: { type: array, minItems: 1, maxItems: 20, items: { type: object, additionalProperties: false, required: [id, version], properties: { id: { $ref: '#/components/schemas/RequirementCode' }, version: { $ref: '#/components/schemas/Version' } } }, description: 'What the page showed, without new features. 409 when something else waits by now' }
+        on_behalf_of: { type: string, maxLength: 80, x-text: 'Write a name of up to 80 characters.', description: 'Empty: for oneself' }
+    ChangeRequirement:
+      type: object
+      additionalProperties: false
+      required: [version, text]
+      properties:
+        version: { $ref: '#/components/schemas/Version' }
+        text: { $ref: '#/components/schemas/Statement' }
+    Decide:
+      type: object
+      additionalProperties: false
+      required: [version, decision, reason]
+      properties:
+        version: { $ref: '#/components/schemas/Version' }
+        decision: { enum: [confirm, decline] }
+        reason: { type: string, maxLength: 500, x-text: 'Write up to 500 characters.', description: Needed for decline }
+    MadeFrom:
+      type: object
+      additionalProperties: false
+      description: What a prompt was made from. The page hands it back with the answer
+      required: [inputs, template, template_of, configuration]
+      properties:
+        inputs: { type: object, maxProperties: 1100, propertyNames: { pattern: '^(EXP-[0-9]{3,4}|(NT|T)-[0-9]{4}|vision|users|features|plan|summary|answers)$' }, additionalProperties: { type: string, pattern: '^[0-9a-f]{64}$' }, description: A hash for each thing that the prompt used }
+        template: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Revision' }
+        template_of: { enum: [platform, project] }
+        configuration: { type: object, minProperties: 1, maxProperties: 5, additionalProperties: { type: string, pattern: '^[0-9a-f]{64}$' }, description: Marks of the run module }
+        at: { $ref: '#/components/schemas/Time', description: 'When SIA made the prompt. Only for counting: that of a saved text has none' }
+    PromptAnswer:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [expectations, waiting, text, characters, packs, models, made_from]
+          properties:
+            expectations: { type: array, minItems: 1, maxItems: 10, items: { $ref: '#/components/schemas/ExpectationCode' } }
+            waiting: { type: integer, minimum: 0, description: Drafts that come with the next prompt }
+            text: { type: string }
+            characters: { type: integer, minimum: 1 }
+            packs: { type: array, items: { type: string }, description: 'Always empty today: no rule of a pack is about expectations' }
+            models: { $ref: '#/components/schemas/Models' }
+            made_from: { $ref: '#/components/schemas/MadeFrom' }
+    Models: { type: array, items: { type: object, additionalProperties: false, required: [model, name], properties: { model: { $ref: '../../06_usage/02_contracts/api-sia.yaml#/components/schemas/ModelCode' }, name: { type: string } } }, description: 'Those that can be named with the answer, by name' }
+    WholeAnswer: { type: string, minLength: 1, maxLength: 200000, x-text: 'Paste the answer first. It can have up to 200,000 characters.' }
+    ModelOrNone: { anyOf: [{ $ref: '../../06_usage/02_contracts/api-sia.yaml#/components/schemas/ModelCode' }, { type: 'null' }], description: 'Which model gave the answer. Null or missing: not stated' }
+    CallOrNone: { anyOf: [{ $ref: '../../08_configuration/02_contracts/api-models.yaml#/components/schemas/CallCode' }, { type: 'null' }], description: 'The own call of SIA that gave the answer. Null or missing: pasted' }
+    CheckTranslation:
+      type: object
+      additionalProperties: false
+      required: [content, made_from]
+      properties:
+        content: { $ref: '#/components/schemas/WholeAnswer' }
+        made_from: { $ref: '#/components/schemas/MadeFrom' }
+        model: { $ref: '#/components/schemas/ModelOrNone' }
+        call: { $ref: '#/components/schemas/CallOrNone' }
+    SaveTranslation:
+      type: object
+      additionalProperties: false
+      required: [content, made_from]
+      properties:
+        content: { $ref: '#/components/schemas/WholeAnswer' }
+        made_from: { $ref: '#/components/schemas/MadeFrom' }
+        call: { $ref: '#/components/schemas/CallOrNone' }
+    Place: { enum: [feature, application, new_feature, none], description: 'none: a technical requirement' }
+    Question: { type: object, additionalProperties: false, required: [expectation, question, why, recommended], properties: { expectation: { $ref: '#/components/schemas/ExpectationCode' }, question: { type: string }, why: { type: string }, recommended: { type: string } } }
+    CheckedTranslation:
+      type: object
+      additionalProperties: false
+      required: [data, can]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [checks, items, questions]
+          properties:
+            checks: { $ref: '../../05_vision/02_contracts/api.yaml#/components/schemas/Checks' }
+            items:
+              type: array
+              description: 'Empty when the answer could not be read'
+              items:
+                type: object
+                additionalProperties: false
+                required: [expectation, understood, requirements]
+                properties:
+                  expectation: { $ref: '#/components/schemas/ExpectationCode' }
+                  understood: { type: string }
+                  requirements: { type: array, items: { type: object, additionalProperties: false, required: [action, of, kind, text, place, feature, user], properties: { action: { enum: [new, replace, end, same] }, of: { type: string }, kind: { $ref: '#/components/schemas/Kind' }, text: { type: string }, place: { $ref: '#/components/schemas/Place' }, feature: { type: string, description: 'For example "FEAT-01 Set up a project", or empty' }, user: { type: string, description: 'For example "PER-01 Project admin", or empty' } } } }
+            questions: { type: array, maxItems: 4, items: { $ref: '#/components/schemas/Question' } }
+        can: { type: object, additionalProperties: false, required: [save], properties: { save: { $ref: '#/components/schemas/Allowed' } } }
+    Confirmed: { anyOf: [{ type: 'null' }, { type: object, additionalProperties: false, required: [at, by, role, on_behalf_of], properties: { at: { $ref: '#/components/schemas/Time' }, by: { type: string }, role: { type: string }, on_behalf_of: { type: string } } }], description: 'Null: nobody confirmed it' }
+    Requirement:
+      type: object
+      additionalProperties: false
+      required: [id, kind, text, state, place, feature, feature_is_gone, user, confirmed, ended, reason, version]
+      properties:
+        id: { $ref: '#/components/schemas/RequirementCode' }
+        kind: { $ref: '#/components/schemas/Kind' }
+        text: { type: string }
+        state: { enum: [to_confirm, confirmed, replaced, ended, declined] }
+        place: { $ref: '#/components/schemas/Place' }
+        feature: { type: string, description: 'For example "FEAT-01 Set up a project", or empty' }
+        feature_is_gone: { type: boolean, description: 'The vision does not have this feature any more, or calls it differently (RULE-DIS-43)' }
+        user: { type: string, description: 'For example "PER-01 Project admin", or empty' }
+        confirmed: { $ref: '#/components/schemas/Confirmed' }
+        ended: { $ref: '#/components/schemas/Confirmed', description: 'Who confirmed that it is no longer wanted. Null: it was not ended' }
+        reason: { type: string, description: 'Why it was declined, or what replaced it' }
+        version: { $ref: '#/components/schemas/Version' }
+    Link:
+      type: object
+      additionalProperties: false
+      description: A requirement of an expectation, with what a change of something confirmed means
+      required: [relation, waits, requirement, today, affects, blocked, can]
+      properties:
+        relation: { enum: [brings, covers, ends] }
+        waits: { type: boolean, description: It is to be confirmed }
+        requirement: { $ref: '#/components/schemas/Requirement' }
+        today:
+          description: 'The confirmed one that it would replace, for side by side (RULE-DIS-19). Null: it replaces none'
+          anyOf:
+            - type: 'null'
+            - type: object
+              additionalProperties: false
+              required: [id, text, confirmed, differs]
+              properties:
+                id: { $ref: '#/components/schemas/RequirementCode' }
+                text: { type: string }
+                confirmed: { $ref: '#/components/schemas/Confirmed' }
+                differs: { type: array, items: { type: object, additionalProperties: false, required: [text, same], properties: { text: { type: string }, same: { type: boolean } } }, description: The proposed text in pieces. Together they are the whole text }
+        affects: { type: array, items: { $ref: 'api-journeys.yaml#/components/schemas/ChunkCode' }, description: Chunks that need regeneration when it is confirmed }
+        blocked: { type: string, description: 'Why it cannot be confirmed any more (RULE-DIS-20), or empty' }
+        can: { type: object, additionalProperties: false, required: [confirm, decide, change], properties: { confirm: { $ref: '#/components/schemas/Allowed' }, decide: { $ref: '#/components/schemas/Allowed', description: A new feature }, change: { $ref: '#/components/schemas/Allowed' } } }
+    Expectation:
+      type: object
+      additionalProperties: false
+      required: [id, text, raised_by, status, understood, answers, requirements, version, can]
+      properties:
+        id: { $ref: '#/components/schemas/ExpectationCode' }
+        text: { type: string }
+        raised_by: { type: string }
+        status: { enum: [draft, to_confirm, confirmed, declined] }
+        understood: { type: string, description: 'What SIA plays back. Empty for one that was never translated' }
+        answers: { type: array, items: { type: object, additionalProperties: false, required: [question, answer], properties: { question: { type: string, description: 'Empty: an explanation in own words' }, answer: { type: string, description: 'Empty: the question is still open, and the next prompt leaves the expectation out' } } } }
+        requirements: { type: array, items: { $ref: '#/components/schemas/Link' } }
+        version: { $ref: '#/components/schemas/Version' }
+        can: { type: object, additionalProperties: false, required: [change, confirm, explain], properties: { change: { $ref: '#/components/schemas/Allowed', description: Also removing }, confirm: { $ref: '#/components/schemas/Allowed' }, explain: { $ref: '#/components/schemas/Allowed' } } }
+    ExpectationsAnswer:
+      type: object
+      additionalProperties: false
+      required: [data, more, can]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [run, revision, version, count, expectations, take_over, notices]
+          properties:
+            run: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/RunCode' }
+            revision: { $ref: '../../05_vision/02_contracts/api.yaml#/components/schemas/RevisionOrNone', description: 'Null: nothing is saved yet' }
+            version: { $ref: '../../05_vision/02_contracts/api.yaml#/components/schemas/VersionOrNone' }
+            count: { type: object, additionalProperties: false, required: [draft, to_confirm, confirmed, declined], properties: { draft: { type: integer, minimum: 0 }, to_confirm: { type: integer, minimum: 0 }, confirmed: { type: integer, minimum: 0 }, declined: { type: integer, minimum: 0 } } }
+            expectations: { type: array, items: { $ref: '#/components/schemas/Expectation' } }
+            take_over: { anyOf: [{ type: 'null' }, { type: object, additionalProperties: false, required: [run, expectations, requirements], properties: { run: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/RunCode' }, expectations: { type: integer, minimum: 1 }, requirements: { type: integer, minimum: 0 } } }] }
+            notices: { $ref: '../../05_vision/02_contracts/api.yaml#/components/schemas/Notices' }
+        more: { type: boolean }
+        can: { type: object, additionalProperties: false, required: [save, translate, take_over], properties: { save: { $ref: '#/components/schemas/Allowed' }, translate: { $ref: '#/components/schemas/Allowed' }, take_over: { $ref: '#/components/schemas/Allowed' } } }
+    PackAnswer:
+      type: object
+      additionalProperties: false
+      required: [data, more]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [run, kind, in_force, to_confirm, requirements, features_without, notices]
+          properties:
+            run: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/RunCode' }
+            kind: { $ref: '#/components/schemas/Kind' }
+            in_force: { type: integer, minimum: 0 }
+            to_confirm: { type: integer, minimum: 0 }
+            requirements: { type: array, items: { type: object, additionalProperties: false, required: [requirement, expectations], properties: { requirement: { $ref: '#/components/schemas/Requirement' }, expectations: { type: array, items: { $ref: '#/components/schemas/ExpectationCode' } } } } }
+            features_without: { type: array, items: { type: object, additionalProperties: false, required: [feature, name], properties: { feature: { $ref: '#/components/schemas/FeatureCode' }, name: { type: string } } }, description: 'Features of the vision that no requirement in force names. Empty for technical ones' }
+            notices: { $ref: '../../05_vision/02_contracts/api.yaml#/components/schemas/Notices' }
+        more: { type: boolean }

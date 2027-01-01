@@ -1,0 +1,60 @@
+{
+  "data": {
+    "run": "RUN-003",
+    "document": "SDC-MOCKUP-001",
+    "status": "draft",
+    "reason": "",
+    "answers": [],
+    "answers_version": 0,
+    "leads_to": [
+      {
+        "action": "Send",
+        "who": "PER-01",
+        "screen": "SCR-01"
+      },
+      {
+        "action": "Cancel",
+        "who": "PER-01",
+        "screen": "SCR-01"
+      }
+    ],
+    "notices": [],
+    "saves": {
+      "update": "r0.1",
+      "revision": "r0.2",
+      "locked": false
+    },
+    "chunk": "SCR-02",
+    "name": "New request",
+    "text": "The screen for asking for days off, with a request of three days.\n\n```html\n<h1>New request</h1>\n<p class=\"notice ok\">Days left this year: 12</p>\n<label>First day <input type=\"date\" value=\"2027-02-08\"></label>\n<label>Last day <input type=\"date\" value=\"2027-02-10\"></label>\n<p class=\"hint\">3 working days. 9 days are left afterwards.</p>\n<div class=\"row\"><button class=\"main\">Send</button><button>Cancel</button></div>\n```\n",
+    "seen": {
+      "revision": "r0.1",
+      "version": 2
+    },
+    "made_from": {
+      "inputs": {
+        "NT-0001": "e3abeac9443c192d69cbd5e0dd7c5a9ceb9bffde1b18442371189bfdce31658e",
+        "summary": "a4235297d42184604a983430796a6e55fedc56a6428bc1c535aa9e7271ed1877"
+      },
+      "template": "r0.1",
+      "template_of": "platform",
+      "configuration": {
+        "profile": "f44c52dfd7b1933434ecf7ee8bf20e07d435179c09288a536d8397a94a595568",
+        "packs": "40c12bce2ab7f8e2d16195a98dd5fbc1c073d68281409173ce3e800f43102141"
+      }
+    },
+    "before": {
+      "chunk": "UJ-01",
+      "status": "draft"
+    },
+    "next": "SCR-03"
+  },
+  "can": {
+    "prompt": {
+      "ok": true
+    },
+    "save": {
+      "ok": true
+    }
+  }
+}

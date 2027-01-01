@@ -1,0 +1,23 @@
+{
+  "data": {
+    "text": "The screen for asking for days off, with a request of three days.\n\n```html\n<h1>New request</h1>\n<p class=\"notice ok\">Days left this year: 12</p>\n<label>First day <input type=\"date\" value=\"2027-02-08\"></label>\n<label>Last day <input type=\"date\" value=\"2027-02-10\"></label>\n<p class=\"hint\">3 working days. 9 days are left afterwards.</p>\n<div class=\"row\"><button class=\"main\">Send</button><button>Cancel</button></div>\n```\n",
+    "checks": [
+      {
+        "result": "passed",
+        "text": "It only shows: nothing in it can run, be loaded or be sent."
+      },
+      {
+        "result": "passed",
+        "text": "All 3 fields and 2 actions of the UX summary are there."
+      }
+    ],
+    "questions": [],
+    "changes": [],
+    "preview": "q7Zk2_vN8sXw4LhT0bYc5RmA1dJfGe3U"
+  },
+  "can": {
+    "save": {
+      "ok": true
+    }
+  }
+}

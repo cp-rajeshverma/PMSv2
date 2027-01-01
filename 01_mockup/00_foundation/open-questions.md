@@ -28,9 +28,9 @@ What came up while the early pages of SIA and RAM were drawn. Each capability an
 
 | No. | Capability | Question | Recommendation |
 |---|---|---|---|
-| 1 | `09_discovery` | Do confirmed requirements belong to the project or to one run? RUN-003 started after stage 1 was completed, and it uses requirements from before | To the project. A run records which revision it used. Otherwise every new run has to confirm them again. Then stage 1 can also be "Completed" while new requirements wait, as in SIA and RAM today |
-| 2 | `09_discovery` | Who confirms a requirement: the person who asked for it, or a role? | The person who asked, or somebody on their behalf. New features only the product owner (DIS-05) |
-| 3 | `09_discovery` | May somebody enter the confirmation of a new feature on behalf of the product owner? | No. This is the one decision that nobody enters for another person |
+| 1 | `09_discovery` | Do confirmed requirements belong to the project or to one run? RUN-003 started after stage 1 was completed, and it uses requirements from before | **Decided by Rajesh Verma on 1 January 2027:** to the run, because features belong to the vision of a run. A new run can take them over with their confirmations, see [discovery](../09_discovery/01_ux/EXPERIENCE.md#a-new-run) |
+| 2 | `09_discovery` | Who confirms a requirement: the person who asked for it, or a role? | **Answered with the design:** the person who asked, or somebody on their behalf. Both names are kept. New features only the product owner (DIS-05) |
+| 3 | `09_discovery` | May somebody enter the confirmation of a new feature on behalf of the product owner? | **Answered with the design:** no. This is the one decision that nobody enters for another person |
 | 4 | `10_review` | How does a draft get to "In review"? The chunk page has no button for it, but the activity log has an entry "sent for review" | A button "Send for review" next to the save pair, on every chunk page. Not in the mockup, because the chunk page was drawn before |
 | 5 | `10_review` | May a person validate a chunk that they wrote? In a small team one person has several roles | Yes, but another role has to validate it too. The review says when writer and reviewer are the same person |
 | 6 | `10_review` | What if nobody has a role that has to review, such as module SME, DBA or QA? | Somebody reviews on behalf of the role, and the page says that the role is not filled. Project setup shows the missing roles early |
@@ -53,7 +53,7 @@ What came up while the early pages of SIA and RAM were drawn. Each capability an
 | 23 | `22_operation` | May a small change pass over some of the 10 steps? | No step is left out, but one sentence is enough where nothing changes |
 | 24 | `22_operation` | Who may enter a change request? Users of the application have no account in SIA | A person of the project enters it and names who asked. The same holds for the compliance owner, who has no account either. A form for users belongs to `26_feedback` |
 | 25 | `17_decision-risk` | "Record a decision or risk" is planned on every stage page, but the vision page and the page of BRD chunk B have no such button | Add it to the frame, so that no capability has to think of it |
-| 26 | `09_discovery` | No step of journey UJ-02 brings an archived project back, although the requirement NT-0017 names it | A third journey, or one more step in UJ-02. SIA should check steps, not only ids |
+| 26 | `09_discovery` | No step of journey UJ-02 brings an archived project back, although the requirement NT-0017 names it | **Corrected.** UJ-02 has a step for it, and SIA checks steps and not only ids |
 | 27 | `12_solution` | Can the architecture of the whole application start before the BRD of the whole application? | Yes, with the vision and the first BRD. The sections that need more stay drafts |
 
 ### RAM
@@ -88,7 +88,7 @@ The pages of the capabilities stay as they are. These points are for the next ch
 |---|---|---|---|
 | A | [Runs](../02_run/01_ux/EXPERIENCE.md), [vision](../05_vision/01_ux/EXPERIENCE.md) | The run shows the vision in r0.4 with all 5 chunks validated. The vision page shows r0.3 with drafts, and chunk B needs regeneration | Show the validated vision as the main state of the vision page |
 | B | [Activity](../03_activity-log/01_ux/EXPERIENCE.md) | A chunk that was sent back gets "Needs regeneration". The status list has "Rework" for this | "Rework" after sending back, "Needs regeneration" only after a changed input |
-| C | [Activity](../03_activity-log/01_ux/EXPERIENCE.md), [usage](../06_usage/01_ux/EXPERIENCE.md) | Neither has an entry for expectations or confirmed requirements | Add them when `09_discovery` is designed |
+| C | [Activity](../03_activity-log/01_ux/EXPERIENCE.md), [usage](../06_usage/01_ux/EXPERIENCE.md) | Neither has an entry for expectations or confirmed requirements | **Partly corrected.** The [list of recorded actions](../03_activity-log/02_brd/BRD.md#recorded-actions) has them. The two mockups get an entry with their next change |
 | D | [Runs](../02_run/01_ux/EXPERIENCE.md) | All chunks of the BRD open the page of chunk B | Open the chunk that was selected |
 | E | [RAM overview](mockups/ram/index.html), BRD chunk B in SIA | "How many letters may a project code have?" is an open question on both, but was decided on 23 Dec 2026 | **Corrected.** Both now ask "May a project have a second business area?", which waits for an answer in the expectations. The old question is in Reviews and gaps, with its answer |
 | F | [Activity](../03_activity-log/01_ux/EXPERIENCE.md), [usage](../06_usage/01_ux/EXPERIENCE.md) | Vision chunk E was validated on 19 Dec 2026, but drafted on 20 Dec 2026 | Correct the day in the usage |
@@ -107,7 +107,7 @@ The following is missing or only hinted at:
 | Features | What is missing |
 |---|---|
 | GEN-01 to GEN-09 | The five steps of a chunk and the save pair are shown for the BRD and the vision, not again for stages 3 to 8 |
-| DIS-07, DIS-08 | The short text for each screen, and a mockup of its own for archiving |
+| DIS-07, DIS-08 | The plan and the mockups are not on the page of the run yet: it shows only the two journeys |
 | REV-03 | A validation that is refused. The page only says so |
 | REQ-04, REQ-05 | A real comparison, and the content of the other BRDs |
 | SOL-01, SOL-02, SOL-04 | The text of a section, the reason for each single practice, and the text of a rule |

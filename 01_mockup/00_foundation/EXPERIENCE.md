@@ -1,7 +1,7 @@
 ---
 name: SIARAM
 status: final
-updated: 2026-12-31
+updated: 2027-01-01
 sources:
   - ../../docs/feature-list.md
 ---
@@ -53,7 +53,7 @@ Both applications have the same frame (GEN-12):
 | | Activity | `03_activity-log` |
 | | Usage (internal roles only) | `06_usage` |
 | Stage 0 | Vision canvas | `05_vision` |
-| Stage 1 | Expectations; journeys and screens | `09_discovery` |
+| Stage 1 | Expectations, with requirement packs; journeys and screens, with mockups | `09_discovery` |
 | Stage 2 | BRD | `11_requirement` |
 | Stage 3 | Architecture; principles and patterns; ADRs; standards; solution design; data model; API and event contracts | `12_solution` |
 | Stage 4 | Epics and stories | `18_planning` |
@@ -151,6 +151,8 @@ One list for both applications. A screen does not invent another word.
 | Stage | Not started, In progress, Completed |
 | Score | Pass, Conditional, Fail, Not reviewed, No rubric yet, Not applicable |
 | Gate | Awaiting decision, Go, No-go |
+| Expectation | Draft, To confirm, Confirmed, Declined |
+| Requirement | To confirm, Confirmed, Replaced, No longer wanted, Declined |
 | Check of a draft | Blocking, Warning, Passed |
 | Metric without a value | Not measured yet |
 | Usage | Measured, Estimated. Without a price: No price |

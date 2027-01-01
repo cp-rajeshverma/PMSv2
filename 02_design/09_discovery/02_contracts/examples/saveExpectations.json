@@ -1,0 +1,309 @@
+{
+  "data": {
+    "run": "RUN-003",
+    "revision": "r0.2",
+    "version": 4,
+    "count": {
+      "draft": 3,
+      "to_confirm": 0,
+      "confirmed": 2,
+      "declined": 0
+    },
+    "expectations": [
+      {
+        "id": "EXP-003",
+        "text": "I am often not at my desk. I want to approve on my phone.",
+        "raised_by": "Meera Shah",
+        "status": "draft",
+        "understood": "",
+        "answers": [],
+        "requirements": [],
+        "version": 1,
+        "can": {
+          "change": {
+            "ok": true
+          },
+          "confirm": {
+            "ok": false,
+            "why": "It is not translated yet."
+          },
+          "explain": {
+            "ok": false,
+            "why": "It is not translated yet."
+          }
+        }
+      },
+      {
+        "id": "EXP-004",
+        "text": "We often swap days among ourselves. That should be possible without asking anybody.",
+        "raised_by": "Elena Rossi",
+        "status": "draft",
+        "understood": "",
+        "answers": [],
+        "requirements": [],
+        "version": 1,
+        "can": {
+          "change": {
+            "ok": true
+          },
+          "confirm": {
+            "ok": false,
+            "why": "It is not translated yet."
+          },
+          "explain": {
+            "ok": false,
+            "why": "It is not translated yet."
+          }
+        }
+      },
+      {
+        "id": "EXP-005",
+        "text": "I want to see on one page who is away next week.",
+        "raised_by": "Meera Shah",
+        "status": "draft",
+        "understood": "",
+        "answers": [],
+        "requirements": [],
+        "version": 1,
+        "can": {
+          "change": {
+            "ok": true
+          },
+          "confirm": {
+            "ok": false,
+            "why": "It is not translated yet."
+          },
+          "explain": {
+            "ok": false,
+            "why": "It is not translated yet."
+          }
+        }
+      },
+      {
+        "id": "EXP-001",
+        "text": "I want to ask for days off without paper, and see what I have left. And please not another password.",
+        "raised_by": "Tom Berg",
+        "status": "confirmed",
+        "understood": "You apply for leave in the application, see the days that are left, and sign in as everywhere in the company.",
+        "answers": [],
+        "requirements": [
+          {
+            "relation": "brings",
+            "waits": false,
+            "requirement": {
+              "id": "NT-0001",
+              "kind": "business",
+              "text": "An employee can apply for leave and sees the days that are left.",
+              "state": "confirmed",
+              "place": "feature",
+              "feature": "FEAT-01 Apply for leave",
+              "feature_is_gone": false,
+              "user": "PER-01 Employee",
+              "confirmed": {
+                "at": "2027-01-04T09:10:00Z",
+                "by": "Priya Nair",
+                "role": "Business analyst",
+                "on_behalf_of": "Tom Berg"
+              },
+              "ended": null,
+              "reason": "",
+              "version": 2
+            },
+            "today": null,
+            "affects": [],
+            "blocked": "",
+            "can": {
+              "confirm": {
+                "ok": false,
+                "why": "It is confirmed already."
+              },
+              "decide": {
+                "ok": false,
+                "why": "It is confirmed already."
+              },
+              "change": {
+                "ok": false,
+                "why": "It is confirmed already."
+              }
+            }
+          },
+          {
+            "relation": "brings",
+            "waits": false,
+            "requirement": {
+              "id": "T-0001",
+              "kind": "technical",
+              "text": "People sign in with the account of the company.",
+              "state": "confirmed",
+              "place": "none",
+              "feature": "",
+              "feature_is_gone": false,
+              "user": "",
+              "confirmed": {
+                "at": "2027-01-04T09:10:00Z",
+                "by": "Priya Nair",
+                "role": "Business analyst",
+                "on_behalf_of": "Tom Berg"
+              },
+              "ended": null,
+              "reason": "",
+              "version": 2
+            },
+            "today": null,
+            "affects": [],
+            "blocked": "",
+            "can": {
+              "confirm": {
+                "ok": false,
+                "why": "It is confirmed already."
+              },
+              "decide": {
+                "ok": false,
+                "why": "It is confirmed already."
+              },
+              "change": {
+                "ok": false,
+                "why": "It is confirmed already."
+              }
+            }
+          }
+        ],
+        "version": 3,
+        "can": {
+          "change": {
+            "ok": false,
+            "why": "It has been translated. Write another expectation for what is different."
+          },
+          "confirm": {
+            "ok": false,
+            "why": "Everything is confirmed."
+          },
+          "explain": {
+            "ok": false,
+            "why": "Everything is confirmed."
+          }
+        }
+      },
+      {
+        "id": "EXP-002",
+        "text": "My team waits for me too often. I need to see and decide everything quickly, and later somebody asks who said yes.",
+        "raised_by": "Meera Shah",
+        "status": "confirmed",
+        "understood": "You decide about requests in one place, and it is kept who decided.",
+        "answers": [],
+        "requirements": [
+          {
+            "relation": "brings",
+            "waits": false,
+            "requirement": {
+              "id": "NT-0002",
+              "kind": "business",
+              "text": "A manager approves or refuses a request.",
+              "state": "confirmed",
+              "place": "feature",
+              "feature": "FEAT-02 Approve leave",
+              "feature_is_gone": false,
+              "user": "PER-02 Manager",
+              "confirmed": {
+                "at": "2027-01-04T09:12:00Z",
+                "by": "Priya Nair",
+                "role": "Business analyst",
+                "on_behalf_of": "Meera Shah"
+              },
+              "ended": null,
+              "reason": "",
+              "version": 2
+            },
+            "today": null,
+            "affects": [],
+            "blocked": "",
+            "can": {
+              "confirm": {
+                "ok": false,
+                "why": "It is confirmed already."
+              },
+              "decide": {
+                "ok": false,
+                "why": "It is confirmed already."
+              },
+              "change": {
+                "ok": false,
+                "why": "It is confirmed already."
+              }
+            }
+          },
+          {
+            "relation": "brings",
+            "waits": false,
+            "requirement": {
+              "id": "NT-0003",
+              "kind": "business",
+              "text": "It is always known who approved a request, and when.",
+              "state": "confirmed",
+              "place": "application",
+              "feature": "",
+              "feature_is_gone": false,
+              "user": "",
+              "confirmed": {
+                "at": "2027-01-04T09:12:00Z",
+                "by": "Priya Nair",
+                "role": "Business analyst",
+                "on_behalf_of": "Meera Shah"
+              },
+              "ended": null,
+              "reason": "",
+              "version": 2
+            },
+            "today": null,
+            "affects": [],
+            "blocked": "",
+            "can": {
+              "confirm": {
+                "ok": false,
+                "why": "It is confirmed already."
+              },
+              "decide": {
+                "ok": false,
+                "why": "It is confirmed already."
+              },
+              "change": {
+                "ok": false,
+                "why": "It is confirmed already."
+              }
+            }
+          }
+        ],
+        "version": 3,
+        "can": {
+          "change": {
+            "ok": false,
+            "why": "It has been translated. Write another expectation for what is different."
+          },
+          "confirm": {
+            "ok": false,
+            "why": "Everything is confirmed."
+          },
+          "explain": {
+            "ok": false,
+            "why": "Everything is confirmed."
+          }
+        }
+      }
+    ],
+    "take_over": null,
+    "notices": []
+  },
+  "more": false,
+  "can": {
+    "save": {
+      "ok": true
+    },
+    "translate": {
+      "ok": true
+    },
+    "take_over": {
+      "ok": false,
+      "why": "This run has expectations already."
+    }
+  }
+}

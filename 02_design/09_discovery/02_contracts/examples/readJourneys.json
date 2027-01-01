@@ -1,0 +1,192 @@
+{
+  "data": {
+    "run": "RUN-003",
+    "documents": {
+      "journeys": {
+        "code": "SDC-UXJ-001",
+        "revision": "r0.1"
+      },
+      "mockups": {
+        "code": "SDC-MOCKUP-001",
+        "revision": "r0.1"
+      }
+    },
+    "plan": {
+      "status": "needs_regeneration",
+      "reason": "NT-0004 replaced NT-0002 after this was drafted."
+    },
+    "journeys": [
+      {
+        "id": "UJ-01",
+        "name": "Apply for leave",
+        "who": "PER-01 Employee",
+        "requirements": [
+          "NT-0001"
+        ],
+        "screens": [
+          "SCR-01",
+          "SCR-02"
+        ],
+        "status": "draft",
+        "reason": "",
+        "steps": [
+          {
+            "person": "Opens the list of own requests",
+            "application": "Shows each with its state",
+            "screen": "SCR-01",
+            "requirements": [
+              "NT-0001"
+            ]
+          },
+          {
+            "person": "Chooses the first and the last day",
+            "application": "Shows at once how many days are left",
+            "screen": "SCR-02",
+            "requirements": [
+              "NT-0001"
+            ]
+          },
+          {
+            "person": "Sends the request",
+            "application": "Shows it in the list as waiting, and tells the manager",
+            "screen": "SCR-01",
+            "requirements": [
+              "NT-0001"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "UJ-02",
+        "name": "Decide about a request",
+        "who": "PER-02 Manager",
+        "requirements": [
+          "NT-0002"
+        ],
+        "screens": [
+          "SCR-01",
+          "SCR-03"
+        ],
+        "status": "not_started",
+        "reason": "",
+        "steps": []
+      }
+    ],
+    "screens": [
+      {
+        "id": "SCR-01",
+        "name": "My requests",
+        "described_in": "UJ-01",
+        "summary": {
+          "journey": "UJ-01",
+          "purpose": "See what was asked for, and its state.",
+          "fields": [
+            {
+              "field": "Show earlier years",
+              "control": "Tick box",
+              "needed": "No",
+              "comes_from": "The person"
+            }
+          ],
+          "actions": [
+            {
+              "action": "New request",
+              "who": "PER-01",
+              "screen": "SCR-02"
+            },
+            {
+              "action": "Open a request",
+              "who": "PER-01, PER-02",
+              "screen": "SCR-03"
+            }
+          ],
+          "states": "No request yet, loading, load error"
+        },
+        "additions": [],
+        "mockup": {
+          "status": "not_started",
+          "reason": ""
+        }
+      },
+      {
+        "id": "SCR-02",
+        "name": "New request",
+        "described_in": "UJ-01",
+        "summary": {
+          "journey": "UJ-01",
+          "purpose": "Ask for days off.",
+          "fields": [
+            {
+              "field": "First day",
+              "control": "Date",
+              "needed": "Yes",
+              "comes_from": "The person"
+            },
+            {
+              "field": "Last day",
+              "control": "Date",
+              "needed": "Yes",
+              "comes_from": "The person"
+            },
+            {
+              "field": "Days left",
+              "control": "Text",
+              "needed": "Shown",
+              "comes_from": "The application"
+            }
+          ],
+          "actions": [
+            {
+              "action": "Send",
+              "who": "PER-01",
+              "screen": "SCR-01"
+            },
+            {
+              "action": "Cancel",
+              "who": "PER-01",
+              "screen": "SCR-01"
+            }
+          ],
+          "states": "Not enough days left, sending failed"
+        },
+        "additions": [],
+        "mockup": {
+          "status": "draft",
+          "reason": ""
+        }
+      },
+      {
+        "id": "SCR-03",
+        "name": "One request",
+        "described_in": "UJ-02",
+        "summary": null,
+        "additions": [],
+        "mockup": {
+          "status": "not_started",
+          "reason": ""
+        }
+      }
+    ],
+    "without_journey": [
+      {
+        "requirement": "NT-0003",
+        "text": "It is always known who approved a request, and when.",
+        "why": "Happens in the background, with every decision"
+      }
+    ],
+    "not_planned": [
+      "NT-0004"
+    ],
+    "notices": [
+      {
+        "kind": "warn",
+        "text": "1 confirmed requirement is in no journey yet: NT-0004. Draft the plan again."
+      }
+    ]
+  },
+  "can": {
+    "draft": {
+      "ok": true
+    }
+  }
+}

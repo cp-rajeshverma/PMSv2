@@ -1,0 +1,33 @@
+{
+  "data": {
+    "run": "RUN-003",
+    "revision": null,
+    "version": null,
+    "count": {
+      "draft": 0,
+      "to_confirm": 0,
+      "confirmed": 0,
+      "declined": 0
+    },
+    "expectations": [],
+    "take_over": {
+      "run": "RUN-002",
+      "expectations": 4,
+      "requirements": 6
+    },
+    "notices": []
+  },
+  "more": false,
+  "can": {
+    "save": {
+      "ok": true
+    },
+    "translate": {
+      "ok": false,
+      "why": "There is no expectation yet."
+    },
+    "take_over": {
+      "ok": true
+    }
+  }
+}

@@ -24,7 +24,7 @@
 
   /* ---- What changed, in the week before the publish ---- */
   const CHANGED = [
-    ['24 Dec 2026', 'Journeys and 3 mockups were approved', '#/artifacts/SIARAM-UXJ-PROJECT'], ['24 Dec 2026', 'The gap score from stage 1 to 2 rose from 70 to 76', '#/quality/GS-002'], ['23 Dec 2026', 'BRD chunk A was sent for review', '#/artifacts/SIARAM-BRD-PROJECT'],
+    ['24 Dec 2026', 'Journeys and 3 mockups were approved', '#/artifacts/SIARAM-UXJ-001'], ['24 Dec 2026', 'The gap score from stage 1 to 2 rose from 70 to 76', '#/quality/GS-002'], ['23 Dec 2026', 'BRD chunk A was sent for review', '#/artifacts/SIARAM-BRD-PROJECT'],
     ['23 Dec 2026', 'Decided: a project code has three to six letters', '#/decisions'], ['19 Dec 2026', 'The vision was approved in r0.4', '#/artifacts/SIARAM-VISION-001'], ['18 Dec 2026', 'RUN-003 was started', '#/runs']
   ];
   const changed = () => `<ul class="list small">${CHANGED.map(([on, what, href]) => `<li><span class="muted">${on}</span> <a href="${href}">${what}</a></li>`).join('')}</ul><p class="small" style="margin-top:8px"><a href="#/activity">All activity</a></p>`;

@@ -144,7 +144,7 @@
   /* ---- The order of the pages, for "Back" and "Next" ---- */
   const PATH = [['/vision', 'Vision canvas'], ['/expectations', 'Expectations'], ['/journeys', 'Journeys and screens'], ['/brd', 'BRD'], ['/review', 'Section review'], ['/architecture', 'Architecture'], ['/principles', 'Principles and patterns'], ['/adr', 'ADRs'], ['/standards', 'Standards'], ['/solution', 'Solution design'], ['/data-model', 'Data model'], ['/contracts', 'API and event contracts'], ['/planning', 'Epics and stories'], ['/build', 'Stories in build'], ['/testing', 'Tests and defects'], ['/release', 'Release checklist'], ['/go-live', 'Go-live checklist'], ['/changes', 'Change requests'], ['/runs', 'Runs']];
   /* The matching page of RAM. Planning, build and change requests have a link of their own in the text */
-  const IN_RAM = { '/expectations': '/stage/1', '/journeys': '/artifacts/SIARAM-UXJ-PROJECT', '/brd': '/gaps', '/review': '/runs', '/architecture': '/stage/3', '/principles': '/stage/3', '/adr': '/decisions', '/standards': '/stage/3', '/solution': '/stage/3', '/data-model': '/stage/3', '/contracts': '/stage/3', '/testing': '/stage/6', '/release': '/stage/7', '/go-live': '/stage/8' };
+  const IN_RAM = { '/expectations': '/stage/1', '/journeys': '/artifacts/SIARAM-UXJ-001', '/brd': '/gaps', '/review': '/runs', '/architecture': '/stage/3', '/principles': '/stage/3', '/adr': '/decisions', '/standards': '/stage/3', '/solution': '/stage/3', '/data-model': '/stage/3', '/contracts': '/stage/3', '/testing': '/stage/6', '/release': '/stage/7', '/go-live': '/stage/8' };
   const DAY = { 3: '20 Jan 2027', 4: '29 Jan 2027', 5: '12 Feb 2027', 6: '10 Mar 2027', 7: '24 Mar 2027', 8: '8 Apr 2027' };
 
   /* ---- Parts. Cells and bodies are trusted markup, written here. What a person types goes through esc ---- */
@@ -224,9 +224,9 @@
   const ARTIFACTS = [
     { id: 'SIARAM-PROFILE', name: 'Project profile', type: 'Profile', module: MODULES[2], stage: 0, status: 'Approved', rev: 'r0.2', on: '30 Nov 2026', by: 'Meera Shah, platform admin', sia: '#/setup/SIARAM', from: [], versions: [['r0.2', '22 Dec 2026', 'The pack ISO 27001 was added. A later change needs no new approval'], ['r0.1', '30 Nov 2026', 'Approved by Meera Shah, platform admin']] },
     { id: 'SIARAM-VISION-001', name: 'Vision', type: 'Vision', module: MODULES[2], stage: 0, status: 'Approved', rev: 'r0.4', on: '19 Dec 2026', by: 'Ravi Menon, product owner', sia: '#/runs/RUN-003/read/SIARAM-VISION-001', from: ['SIARAM-PROFILE'], versions: [['r0.4', '19 Dec 2026', 'RUN-003. All 5 chunks validated'], ['r0.3', '12 Dec 2026', 'RUN-002. All 5 chunks validated'], ['r0.1', '3 Dec 2026', 'RUN-001. 2 of 5 chunks validated']] },
-    { id: 'SIARAM-UXJ-PROJECT', name: 'Journeys and screens', type: 'Journeys', module: MODULES[0], stage: 1, status: 'Approved', rev: 'r0.2', on: '24 Dec 2026', by: 'Ravi Menon, product owner', sia: '#/journeys', from: ['SIARAM-VISION-001'], versions: [['r0.2', '24 Dec 2026', 'RUN-003. Both journeys validated'], ['r0.1', '11 Dec 2026', 'RUN-002. 1 journey in review, 1 draft']] },
-    ...[['01', 'List of projects'], ['02', 'Setup of one project'], ['03', 'Archive a project']].map(([n, name]) => ({ id: `SCR-PROJECT-${n}`, name: `Mockup: ${name}`, type: 'Mockup', module: MODULES[0], stage: 1, status: 'Approved', rev: 'r0.1', on: '24 Dec 2026', by: 'Ravi Menon, product owner', sia: '#/journeys', from: ['SIARAM-UXJ-PROJECT'], versions: [['r0.1', '24 Dec 2026', 'Approved together with the journeys']] })),
-    { id: 'SIARAM-BRD-PROJECT', name: 'BRD for Project setup', type: 'BRD', module: MODULES[0], stage: 2, status: 'Draft', rev: 'r0.3', on: '24 Dec 2026', by: 'Rajesh V, business analyst', sia: '#/brd', from: ['SIARAM-UXJ-PROJECT', 'SCR-PROJECT-01', 'SCR-PROJECT-02', 'SCR-PROJECT-03'], versions: [['r0.3', '24 Dec 2026', 'Chunks A and C in review, chunk B a draft'], ['r0.2', '23 Dec 2026', 'Chunk A corrected and sent for review'], ['r0.1', '22 Dec 2026', 'First draft of chunk A']] },
+    { id: 'SIARAM-UXJ-001', name: 'Journeys and screens', type: 'Journeys', module: MODULES[0], stage: 1, status: 'Approved', rev: 'r0.2', on: '24 Dec 2026', by: 'Ravi Menon, product owner', sia: '#/journeys', from: ['SIARAM-VISION-001'], versions: [['r0.2', '24 Dec 2026', 'RUN-003. Both journeys validated'], ['r0.1', '11 Dec 2026', 'RUN-002. 1 journey in review, 1 draft']] },
+    ...[['01', 'List of projects'], ['02', 'Setup of one project'], ['03', 'Archive a project']].map(([n, name]) => ({ id: `SCR-${n}`, name: `Mockup: ${name}`, type: 'Mockup', module: MODULES[0], stage: 1, status: 'Approved', rev: 'r0.1', on: '24 Dec 2026', by: 'Ravi Menon, product owner', sia: '#/journeys', from: ['SIARAM-UXJ-001'], versions: [['r0.1', '24 Dec 2026', 'Approved together with the journeys']] })),
+    { id: 'SIARAM-BRD-PROJECT', name: 'BRD for Project setup', type: 'BRD', module: MODULES[0], stage: 2, status: 'Draft', rev: 'r0.3', on: '24 Dec 2026', by: 'Rajesh V, business analyst', sia: '#/brd', from: ['SIARAM-UXJ-001', 'SCR-01', 'SCR-02', 'SCR-03'], versions: [['r0.3', '24 Dec 2026', 'Chunks A and C in review, chunk B a draft'], ['r0.2', '23 Dec 2026', 'Chunk A corrected and sent for review'], ['r0.1', '22 Dec 2026', 'First draft of chunk A']] },
     { id: 'SIARAM-BRD-ACCESS', name: 'BRD for Signing in and roles', type: 'BRD', module: MODULES[1], stage: 2, status: 'Not started', rev: '', on: '', by: '', sia: '#/brd', from: ['SIARAM-VISION-001'], versions: [] },
     { id: 'SIARAM-BRD-APP', name: 'BRD for the whole application', type: 'BRD', module: MODULES[2], stage: 2, status: 'Not started', rev: '', on: '', by: '', sia: '#/brd', from: ['SIARAM-VISION-001'], versions: [] }
   ];
@@ -235,7 +235,7 @@
   /* The run as it was published. In SIA chunk C was sent back one day later */
   const RUN = { id: 'RUN-003', purpose: 'BRD with one use case per chunk', started: '18 Dec 2026', docs: [
     ['Vision', 'SIARAM-VISION-001', 'r0.4', ['A', 'B', 'C', 'D', 'E'].map((c, i) => [c, ['§1–§4', '§5–§7', '§8–§9', '§10', '§11–§16'][i], 'Validated'])],
-    ['Journeys and screens', 'SIARAM-UXJ-PROJECT', 'r0.2', [['UJ-01', 'Set up a project', 'Validated'], ['UJ-02', 'Archive a project', 'Validated']]],
+    ['Journeys and screens', 'SIARAM-UXJ-001', 'r0.2', [['UJ-01', 'Set up a project', 'Validated'], ['UJ-02', 'Archive a project', 'Validated']]],
     ['BRD', 'SIARAM-BRD-PROJECT', 'r0.3', [['A', '§1–§6', 'In review'], ['B', '§7 Set up a project', 'Draft'], ['C', '§7 Archive a project', 'In review'], ['D', '§8–§17', 'Not started']]]
   ] };
   const CHUNKS = RUN.docs.flatMap(d => d[3]);
@@ -256,16 +256,16 @@
 
   /* id, what, kind, how bad, between, owner, due, status */
   const ITEMS = [
-    { id: 'OI-006', text: 'Two confirmed requirements are not covered by the BRD: NT-0010 and NT-0018.', kind: 'Missing', severity: 'High', between: ['SIARAM-UXJ-PROJECT', 'SIARAM-BRD-PROJECT'], owner: 'Rajesh V', due: '29 Dec 2026', open: 1 },
+    { id: 'OI-006', text: 'Two confirmed requirements are not covered by the BRD: NT-0010 and NT-0018.', kind: 'Missing', severity: 'High', between: ['SIARAM-UXJ-001', 'SIARAM-BRD-PROJECT'], owner: 'Rajesh V', due: '29 Dec 2026', open: 1 },
     { id: 'OI-005', text: 'The rule BR-PROJECT-04 is written down, but no requirement uses it.', kind: 'Does not fit', severity: 'Medium', between: ['SIARAM-BRD-PROJECT'], owner: 'Rajesh V', due: '4 Jan 2027', open: 1 },
     { id: 'OI-004', text: 'The BRD changed after it was scored. The score is out of date.', kind: 'Out of date', severity: 'Medium', between: ['SIARAM-BRD-PROJECT'], owner: 'Ravi Menon', due: '4 Jan 2027', open: 1 },
-    { id: 'OI-003', text: 'NT-0018 is in no journey. It happens in the background.', kind: 'Missing', severity: 'Low', between: ['SIARAM-UXJ-PROJECT'], owner: 'Ravi Menon', due: '4 Jan 2027', open: 1 },
-    { id: 'OI-002', text: 'The journeys had too many steps.', kind: 'Unclear', severity: 'Medium', between: ['SIARAM-UXJ-PROJECT'], owner: 'Ravi Menon', due: '21 Dec 2026', open: 0, closed: '21 Dec 2026' },
+    { id: 'OI-003', text: 'NT-0018 is in no journey. It happens in the background.', kind: 'Missing', severity: 'Low', between: ['SIARAM-UXJ-001'], owner: 'Ravi Menon', due: '4 Jan 2027', open: 1 },
+    { id: 'OI-002', text: 'The journeys had too many steps.', kind: 'Unclear', severity: 'Medium', between: ['SIARAM-UXJ-001'], owner: 'Ravi Menon', due: '21 Dec 2026', open: 0, closed: '21 Dec 2026' },
     { id: 'OI-001', text: 'The vision named only 10 projects. It has to say how many are really expected.', kind: 'Missing', severity: 'High', between: ['SIARAM-VISION-001'], owner: 'Rajesh V', due: '19 Dec 2026', open: 0, closed: '19 Dec 2026' }
   ];
   /* day, what, artifact, who, result, comment */
   const REVIEWS = [
-    ['24 Dec 2026', 'Journey UJ-02', 'SIARAM-UXJ-PROJECT', 'Ravi Menon, product owner', 'Validated', ''], ['24 Dec 2026', 'Journey UJ-01', 'SIARAM-UXJ-PROJECT', 'Ravi Menon, product owner', 'Validated', ''],
+    ['24 Dec 2026', 'Journey UJ-02', 'SIARAM-UXJ-001', 'Ravi Menon, product owner', 'Validated', ''], ['24 Dec 2026', 'Journey UJ-01', 'SIARAM-UXJ-001', 'Ravi Menon, product owner', 'Validated', ''],
     ['19 Dec 2026', 'Vision, chunks A to E', 'SIARAM-VISION-001', 'Ravi Menon, product owner', 'Validated', ''], ['15 Dec 2026', 'Stage 1, exit gate', '', 'Ravi Menon, product owner', 'Go', 'Two journeys are enough to begin. Both are written again in the next run.'], ['4 Dec 2026', 'Stage 0, exit gate', '', 'Ravi Menon, product owner', 'Go', 'The idea is clear enough. Volumes and risks follow in the next run.'],
     ['30 Nov 2026', 'Project profile', 'SIARAM-PROFILE', 'Meera Shah, platform admin', 'Approved', '']
   ];
@@ -273,9 +273,9 @@
   /* id, decision, area, stage, day, who, artifact it is written in */
   const DECISIONS = [
     ['DEC-014', 'A project code has three to six letters', 'Requirements', 2, '23 Dec 2026', 'Rajesh V', 'SIARAM-BRD-PROJECT'], ['DEC-013', 'Each BRD chunk covers one use case', 'Way of working', 2, '18 Dec 2026', 'Rajesh V', 'SIARAM-BRD-PROJECT'],
-    ['DEC-012', 'The BRD follows the template r0.4', 'Way of working', 2, '15 Dec 2026', 'Meera Shah', 'SIARAM-BRD-PROJECT'], ['DEC-011', 'Archiving gets a journey of its own', 'Experience', 1, '11 Dec 2026', 'Ravi Menon', 'SIARAM-UXJ-PROJECT'],
-    ['DEC-010', 'Tom Berg reviews as architect and as dev lead', 'Way of working', 1, '11 Dec 2026', 'Rajesh V', 'SIARAM-PROFILE'], ['DEC-009', 'A phone is for reading and short actions', 'Experience', 1, '10 Dec 2026', 'Ravi Menon', 'SIARAM-UXJ-PROJECT'],
-    ['DEC-008', 'A journey has as few steps as possible', 'Experience', 1, '9 Dec 2026', 'Ravi Menon', 'SIARAM-UXJ-PROJECT'], ['DEC-007', 'SIA and RAM are installed separately', 'Scope', 1, '7 Dec 2026', 'Tom Berg', 'SIARAM-VISION-001'],
+    ['DEC-012', 'The BRD follows the template r0.4', 'Way of working', 2, '15 Dec 2026', 'Meera Shah', 'SIARAM-BRD-PROJECT'], ['DEC-011', 'Archiving gets a journey of its own', 'Experience', 1, '11 Dec 2026', 'Ravi Menon', 'SIARAM-UXJ-001'],
+    ['DEC-010', 'Tom Berg reviews as architect and as dev lead', 'Way of working', 1, '11 Dec 2026', 'Rajesh V', 'SIARAM-PROFILE'], ['DEC-009', 'A phone is for reading and short actions', 'Experience', 1, '10 Dec 2026', 'Ravi Menon', 'SIARAM-UXJ-001'],
+    ['DEC-008', 'A journey has as few steps as possible', 'Experience', 1, '9 Dec 2026', 'Ravi Menon', 'SIARAM-UXJ-001'], ['DEC-007', 'SIA and RAM are installed separately', 'Scope', 1, '7 Dec 2026', 'Tom Berg', 'SIARAM-VISION-001'],
     ['DEC-006', 'Volumes and risks are written in the next run', 'Scope', 0, '4 Dec 2026', 'Ravi Menon', 'SIARAM-VISION-001'], ['DEC-005', 'Every requirement needs a test', 'Quality', 0, '3 Dec 2026', 'Ravi Menon', 'SIARAM-VISION-001'],
     ['DEC-004', 'The first function is Project setup', 'Scope', 0, '1 Dec 2026', 'Ravi Menon', 'SIARAM-VISION-001'], ['DEC-003', 'The rules of DPDP apply, because names of people are kept', 'Compliance', 0, '30 Nov 2026', 'Priya Das, entered by Rajesh V', 'SIARAM-PROFILE'],
     ['DEC-002', 'One person can have more than one role', 'Way of working', 0, '30 Nov 2026', 'Meera Shah', 'SIARAM-PROFILE'], ['DEC-001', 'The project has the code SIARAM', 'Scope', 0, '28 Nov 2026', 'Rajesh V', 'SIARAM-PROFILE']
@@ -294,12 +294,12 @@
   /* ---- Scores. The pass mark is 75 for quality and 85 for a gap ---- */
   /* id, artifact or pair, revision, day, score, confirmed by. The newest one of each counts */
   const SCORES = [
-    { id: 'GS-002', gap: 1, doc: 'SIARAM-BRD-PROJECT', from: 'SIARAM-UXJ-PROJECT', name: 'Discovery & UX to Business Requirements', stage: 2, rev: 'r0.3', on: '24 Dec 2026', score: 76, by: '', rules: [['Requirements that the BRD names', 50, 40, '8 of 10. NT-0010 and NT-0018 are missing', 1], ['BRD items with a source', 20, 18, 'One rule has no requirement', 0], ['Both say the same', 20, 12, 'The second business area is not decided', 0], ['Open items between the two', 10, 6, '1 high item', 0]] },
-    { id: 'QS-006', doc: 'SIARAM-UXJ-PROJECT', name: 'Journeys and screens', stage: 1, rev: 'r0.2', on: '24 Dec 2026', score: 79, by: 'Ravi Menon, product owner', rules: [['Every journey names its requirements', 30, 25, 'NT-0018 is in no journey', 1], ['Every step is on a screen', 25, 20, 'Bringing back is only named', 0], ['Errors are described', 25, 16, 'Only for the setup of a project', 0], ['It can be read without help', 20, 18, 'Short sentences', 0]] },
+    { id: 'GS-002', gap: 1, doc: 'SIARAM-BRD-PROJECT', from: 'SIARAM-UXJ-001', name: 'Discovery & UX to Business Requirements', stage: 2, rev: 'r0.3', on: '24 Dec 2026', score: 76, by: '', rules: [['Requirements that the BRD names', 50, 40, '8 of 10. NT-0010 and NT-0018 are missing', 1], ['BRD items with a source', 20, 18, 'One rule has no requirement', 0], ['Both say the same', 20, 12, 'The second business area is not decided', 0], ['Open items between the two', 10, 6, '1 high item', 0]] },
+    { id: 'QS-006', doc: 'SIARAM-UXJ-001', name: 'Journeys and screens', stage: 1, rev: 'r0.2', on: '24 Dec 2026', score: 79, by: 'Ravi Menon, product owner', rules: [['Every journey names its requirements', 30, 25, 'NT-0018 is in no journey', 1], ['Every step is on a screen', 25, 20, 'Bringing back is only named', 0], ['Errors are described', 25, 16, 'Only for the setup of a project', 0], ['It can be read without help', 20, 18, 'Short sentences', 0]] },
     { id: 'QS-005', doc: 'SIARAM-BRD-PROJECT', name: 'BRD for Project setup', stage: 2, rev: 'r0.2', on: '23 Dec 2026', score: 68, by: '', old: 1, rules: [['Every requirement names its source', 30, 26, 'Chunk A only', 1], ['Every requirement can be tested', 30, 18, 'No limits for speed yet', 1], ['All sections are there', 25, 12, '1 of 4 chunks written', 0], ['It can be read without help', 15, 12, 'Two terms are not explained', 0]] },
     { id: 'QS-003', doc: 'SIARAM-VISION-001', name: 'Vision', stage: 0, rev: 'r0.4', on: '19 Dec 2026', score: 82, by: 'Ravi Menon, product owner', rules: [['Goals can be measured', 30, 26, 'Two goals have a number', 1], ['Users and features fit together', 25, 21, 'Every feature names a user', 0], ['Volumes are stated', 25, 20, 'Estimates for five years', 0], ['Risks have a next step', 20, 15, 'One risk has none', 0]] }
   ];
-  const FORMER = [['GS-001', 'gap', 'r0.1', '22 Dec 2026', 70], ['QS-004', 'SIARAM-BRD-PROJECT', 'r0.1', '22 Dec 2026', 61], ['QS-002', 'SIARAM-UXJ-PROJECT', 'r0.1', '15 Dec 2026', 74], ['QS-001', 'SIARAM-VISION-001', 'r0.3', '12 Dec 2026', 77]];
+  const FORMER = [['GS-001', 'gap', 'r0.1', '22 Dec 2026', 70], ['QS-004', 'SIARAM-BRD-PROJECT', 'r0.1', '22 Dec 2026', 61], ['QS-002', 'SIARAM-UXJ-001', 'r0.1', '15 Dec 2026', 74], ['QS-001', 'SIARAM-VISION-001', 'r0.3', '12 Dec 2026', 77]];
   const formerOf = s => FORMER.filter(f => f[1] === (s.gap ? 'gap' : s.doc));
   const goal = gap => gap ? 85 : 75;
   const band = (score, gap) => score >= goal(gap) ? 'Pass' : score >= goal(gap) - 15 ? 'Conditional' : 'Fail';

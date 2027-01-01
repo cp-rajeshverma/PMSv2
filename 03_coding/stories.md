@@ -147,6 +147,29 @@ The rest of `08_configuration`, for SIA. It follows the designs of the [models](
 
 A real call needs a key and costs money. Session 2 makes one only after Rajesh Verma has entered the key on the server and agreed.
 
+## Discovery
+
+`09_discovery`, for SIA. It follows the [order of building](../02_design/09_discovery/01_solution/solution.md#order-of-building). Every story that changes something also serves BR-DIS-16 and BR-DIS-17. Pages are tested in Edge and Chrome, wide and on a phone, in light and dark.
+
+| No. | Story | Needed for | State |
+|---|---|---|---|
+| 52 | First what two stages share, from `05_vision` into the foundation, without another behaviour: reading tables and sections, dividing lines, names of AI tools, hashes of inputs. Then tables, expectations in revisions, conflict and repeat, the prompt and the answer of a translation with all checks, confirming, correcting, changes with what differs, new features with their locked feature, taking over. Library version 3: the template `expectations`, and templates without a prompt for what is missing, with answers of their own form and placeholders. The prompt for "SIA asks a model" and for trying a draft. In `02_run`: `countChange`, and who changed it in the message of a refused publish. First in the contract of `08_configuration`: a template without `missing`. Counting in `06_usage`. Another customer, deleting and the nightly look for the new tables. Server | DIS-01 to DIS-05, BR-DIS-01 to 06, 13, 15, RULE-DIS-01 to 21, 38, 40, 43, 46 | – |
+| 53 | Expectations, translation, cards with "Is this what you meant?", today and proposed side by side, the decision of the product owner, taking over, menu and address of the active run. Unsaved text, conflict, no active run, a role that only reads, a vision without features. Pages | The same, for the pages | – |
+| 54 | First in `02_run` the list of chunks that can change: `chunks` in `saveChunk`, `setChunks`, `document_outline`, and `is_active` in every query of chunks. With a test that removes the file of an earlier revision and lets the nightly job write it again. Then requirement packs with their part of a publish, plan, journeys, all checks, "Needs regeneration" from requirements, plan and vision, answers to questions about a chunk, `requirementPacks`, `journeysOf` and `onRequirementChange` for later stages. In `05_vision`: `onNamesChange`. Library version 4: the template `journeys`. Server | DIS-06, DIS-07, BR-DIS-02, 05, 07 to 10, 13, 14, RULE-DIS-14, 22 to 32, 38 to 43, 45 | – |
+| 55 | Requirement packs, overview of journeys and screens, plan, journey, what saving the plan changes, the affected journeys on the card of a change. Pages | The same, for the pages | – |
+| 56 | First the two walls, each tested without the other, in both browsers: what a mockup may have, and `readMockupPage` with its headers. In the foundation: an answer that is a page, and `frame-src` only in SIA. Then the prompt, checks, preview, "Needs regeneration" of mockups, library version 5 with the template `mockups`, and the time of a publish with 100 mockups, also in RAM. Then the page of a mockup and the walk through. Server and pages | DIS-08, BR-DIS-02, 11 to 14, RULE-DIS-25, 33 to 40, 42, 44, 45 | – |
+| 57 | Key flow from a wish to the walk through, with a product owner as a second person, a refused mockup, and a changed requirement that is followed through. Every requirement and rule with its test. `09_discovery` joins the complete capabilities in `00_foundation/02_code/check/requirements.mjs`. Full check | S09-2, S09-3, S10-2 | – |
+
+**Order**, as Rajesh Verma planned the sessions on 1 January 2027. Session 1 made the documents:
+
+| Session | Stories | Side by side | At the end a person can |
+|---|---|---|---|
+| 2 | 52 and 53 | One is server, the other is pages. The contract and its examples are the border. What moves to the foundation comes first | Write down wishes, see what SIA understood, and confirm it |
+| 3 | 54 and 55 | The same. The list of chunks comes first | Read the requirement packs, and draft the plan and the journeys |
+| 4 | 56 and 57 | No. The two walls come first, the key flow last | Walk through a journey with mockups. The capability is complete |
+
+**Story 51 meanwhile:** when it is merged, sessions 2 to 4 run `check:changed` with `-- --faster` and write down time, number and names of the tests. Session 4 compares both ways, with mistakes put in on purpose, one of them in a page. Until Rajesh Verma accepts story 51, the full check that completes the capability runs without `--faster`.
+
 ## Faster full check
 
 No feature. Agreed by Rajesh Verma on 1 January 2027, to be done before the next capability, on a branch of its own. Only the tools that run the tests change: the same tests run in Edge and Chrome, and no standard changes.
@@ -550,6 +573,19 @@ Decided while stories 49 and 50 were built, on 1 January 2027, and reported to R
 | 49 | "This project" and "All projects" lead from one list to the other, as on "Calls by SIA". The menu leads to those of all projects, as before |
 | 50 | In the key flow the prompt is changed by a project admin in an own template. A server of the test stands at the address of the provider |
 | 50 | Rules 02 and 06 have a test for what code can see: known names, addresses, quotations, length. The rest stays with the reviewer |
+
+On 1 January 2027, with the design of `09_discovery`. Details are in its [design](../02_design/09_discovery/01_solution/solution.md).
+
+| Story | Agreed |
+|---|---|
+| 52 to 57 | Expectations and requirements belong to the run. A new run can take them over with their confirmations. Decided by Rajesh Verma, together with the entities and operations |
+| 52 | A confirmed requirement never changes. A change is a new one that replaces it |
+| 52 | Only a person with the role product owner confirms a new feature, never on behalf. No admin can change that |
+| 52 | Stage 1 has no set of questions in the library |
+| 54 | The plan is the first chunk of the document, and saving it makes, switches off and brings back the chunks of journeys and mockups |
+| 52, 54 | Additions after the independent review, approved by Rajesh Verma: `document_outline` in `02_run`, who confirmed in `expectation_requirement_map`, `is_to_translate`, and `saveChunkAnswers` with a column in `discovery_draft` |
+| 56 | A mockup is the inside of a page with the style of SIA. It has no script, no style of its own and no link, and is shown with a policy of its own in a frame |
+| 56 | The document of journeys is `<code>-UXJ-001`, that of mockups `<code>-MOCKUP-001`. The mockups of SIA and RAM were changed to this. Examples of earlier contracts keep `SIARAM-UXJ-PROJECT`, which is a valid code too |
 
 ## Open points
 

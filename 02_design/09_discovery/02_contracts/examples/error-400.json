@@ -1,0 +1,8 @@
+{
+  "code": "wrong_input",
+  "message": "Something is missing or wrong.",
+  "fields": {
+    "added.0.raised_by": "Write a name of up to 80 characters."
+  },
+  "request": "req-5201"
+}

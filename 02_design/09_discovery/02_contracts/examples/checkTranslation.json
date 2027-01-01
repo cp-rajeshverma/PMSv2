@@ -1,0 +1,63 @@
+{
+  "data": {
+    "checks": [
+      {
+        "result": "warning",
+        "text": "EXP-004 brings a new feature. Only the product owner can confirm it."
+      },
+      {
+        "result": "passed",
+        "text": "Both expectations have a requirement."
+      },
+      {
+        "result": "passed",
+        "text": "Every feature and user that is named is in the vision."
+      }
+    ],
+    "items": [
+      {
+        "expectation": "EXP-003",
+        "understood": "You approve requests on your phone. When you forget one, the application reminds you after two days.",
+        "requirements": [
+          {
+            "action": "replace",
+            "of": "NT-0002",
+            "kind": "business",
+            "text": "A manager approves or refuses a request on a phone too. The application reminds the manager after two days.",
+            "place": "feature",
+            "feature": "FEAT-02 Approve leave",
+            "user": "PER-02 Manager"
+          }
+        ]
+      },
+      {
+        "expectation": "EXP-004",
+        "understood": "Two employees swap a day, and nobody has to approve it.",
+        "requirements": [
+          {
+            "action": "new",
+            "of": "",
+            "kind": "business",
+            "text": "An employee can swap a day with a colleague.",
+            "place": "new_feature",
+            "feature": "",
+            "user": "PER-01 Employee"
+          }
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "expectation": "EXP-003",
+        "question": "After how long should the application remind you?",
+        "why": "A forgotten request would wait for ever.",
+        "recommended": "Two days"
+      }
+    ]
+  },
+  "can": {
+    "save": {
+      "ok": true
+    }
+  }
+}

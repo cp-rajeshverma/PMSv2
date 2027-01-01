@@ -1,0 +1,22 @@
+{
+  "data": {
+    "checks": [
+      {
+        "result": "blocking",
+        "text": "EXP-003 names the feature FEAT-09, which the vision does not have. Ask again."
+      },
+      {
+        "result": "blocking",
+        "text": "EXP-004 is missing in the answer. Ask again."
+      }
+    ],
+    "items": [],
+    "questions": []
+  },
+  "can": {
+    "save": {
+      "ok": false,
+      "why": "Correct 2 blocking problems first."
+    }
+  }
+}

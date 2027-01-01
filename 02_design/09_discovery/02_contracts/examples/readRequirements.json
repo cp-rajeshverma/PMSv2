@@ -1,0 +1,95 @@
+{
+  "data": {
+    "run": "RUN-003",
+    "kind": "business",
+    "in_force": 3,
+    "to_confirm": 2,
+    "requirements": [
+      {
+        "requirement": {
+          "id": "NT-0001",
+          "kind": "business",
+          "text": "An employee can apply for leave and sees the days that are left.",
+          "state": "confirmed",
+          "place": "feature",
+          "feature": "FEAT-01 Apply for leave",
+          "feature_is_gone": false,
+          "user": "PER-01 Employee",
+          "confirmed": {
+            "at": "2027-01-04T09:10:00Z",
+            "by": "Priya Nair",
+            "role": "Business analyst",
+            "on_behalf_of": "Tom Berg"
+          },
+          "ended": null,
+          "reason": "",
+          "version": 2
+        },
+        "expectations": [
+          "EXP-001"
+        ]
+      },
+      {
+        "requirement": {
+          "id": "NT-0002",
+          "kind": "business",
+          "text": "A manager approves or refuses a request.",
+          "state": "confirmed",
+          "place": "feature",
+          "feature": "FEAT-02 Approve leave",
+          "feature_is_gone": false,
+          "user": "PER-02 Manager",
+          "confirmed": {
+            "at": "2027-01-04T09:12:00Z",
+            "by": "Priya Nair",
+            "role": "Business analyst",
+            "on_behalf_of": "Meera Shah"
+          },
+          "ended": null,
+          "reason": "",
+          "version": 2
+        },
+        "expectations": [
+          "EXP-002"
+        ]
+      },
+      {
+        "requirement": {
+          "id": "NT-0003",
+          "kind": "business",
+          "text": "It is always known who approved a request, and when.",
+          "state": "confirmed",
+          "place": "application",
+          "feature": "",
+          "feature_is_gone": false,
+          "user": "",
+          "confirmed": {
+            "at": "2027-01-04T09:12:00Z",
+            "by": "Priya Nair",
+            "role": "Business analyst",
+            "on_behalf_of": "Meera Shah"
+          },
+          "ended": null,
+          "reason": "",
+          "version": 2
+        },
+        "expectations": [
+          "EXP-002"
+        ]
+      }
+    ],
+    "features_without": [
+      {
+        "feature": "FEAT-03",
+        "name": "Get a payslip"
+      }
+    ],
+    "notices": [
+      {
+        "kind": "info",
+        "text": "2 requirements are still to confirm. They are not in this pack."
+      }
+    ]
+  },
+  "more": false
+}

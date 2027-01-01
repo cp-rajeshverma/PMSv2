@@ -11,7 +11,7 @@
 
   const RAJESH = ['Rajesh V', 'project admin'], RAJESH_BA = ['Rajesh V', 'business analyst'], MEERA = ['Meera Shah', 'platform admin'], RAVI = ['Ravi Menon', 'product owner'], TOM = ['Tom Berg', 'dev lead'], SELF = ['SIA', 'by itself'];
   const SETUP = 'Project setup', RUNS = 'Runs', PEOPLE = 'People and roles', PLATFORM = 'Templates, packs and models', S0 = '0 Initiation & Governance', S1 = '1 Discovery & UX', S2 = '2 Business Requirements';
-  const BRD = 'SIARAM-BRD-PROJECT', UXJ = 'SIARAM-UXJ-PROJECT', VIS = 'SIARAM-VISION-001';
+  const BRD = 'SIARAM-BRD-PROJECT', UXJ = 'SIARAM-UXJ-001', VIS = 'SIARAM-VISION-001';
 
   /* [time, [person, role], what, area, { project, run, doc or href, diff: [[field, before, after]], conf, about }]. No project: the whole platform. about: the person whose access changed */
   const P = { project: 'SIARAM' }, R3 = { ...P, run: 'RUN-003' }, R2 = { ...P, run: 'RUN-002' }, R1 = { ...P, run: 'RUN-001' };
