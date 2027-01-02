@@ -12,7 +12,7 @@ CREATE TABLE review_request (
   run_id         INTEGER NOT NULL,                       -- run, of 02_run
   document_code  TEXT NOT NULL,                          -- SIARAM-VISION-001
   chunk_code     TEXT NOT NULL,                          -- A, UJ-01 or SCR-01
-  revision       INTEGER NOT NULL,                       -- of the document when it was sent: 2 is shown as r0.2
+  revision       INTEGER NOT NULL,                       -- in which this text was saved, as RAM gets it with the text: 2 is shown as r0.2. The document can be further
   roles          TEXT NOT NULL,                          -- JSON list of the codes of the roles that have to decide
   is_active      INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
   created_at     TEXT NOT NULL,

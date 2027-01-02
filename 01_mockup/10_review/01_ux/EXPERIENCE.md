@@ -85,9 +85,10 @@ From top to bottom:
 1. **Three figures:** what waits for me, all that waits, and how many chunks of the run are validated. The first two count reviews and requirements to confirm.
 2. **Waiting for you:** chunks that one of my own roles still has to decide.
 3. **Waiting for others:** the same for every other role, with who has it. A reviewer can open them too and enter a decision.
-4. **Requirements to confirm,** from the [expectations](../../09_discovery/01_ux/EXPERIENCE.md#is-this-what-you-meant). They are decided there, so each line only leads to them.
+4. **Requirements to confirm,** the first 20, from the [expectations](../../09_discovery/01_ux/EXPERIENCE.md#is-this-what-you-meant). They are decided there, so each line only leads to them.
 5. **Not ready for a review:** drafts, chunks that were sent back, with the comment, and those that need regeneration, with the reason.
-6. **Decided so far,** the newest first, 50 on a page. Nothing is ever taken out of it.
+6. **Documents** with their status, which follows from their chunks.
+7. **Decided so far,** the newest first, 50 on a page. Nothing is ever taken out of it.
 
 A chunk that has no text yet is not listed. The page of the [run](../../02_run/01_ux/EXPERIENCE.md#run-page) has it.
 
@@ -105,8 +106,8 @@ Below stand the earlier decisions about this chunk, also those about an earlier 
 
 ### The form
 
-- **"Decide as"** has the roles that still have to decide. My own role is chosen.
-- **Another role:** the field "Who decided?" appears, filled in with the person who has the role. It can be changed, because that person does not need an account. It is needed.
+- **"Decide as"** has all deciding roles. My own role is chosen, if it has not decided yet. A role that has validated can only send back, and the page says so.
+- **Another role:** the field "Who decided?" appears, filled in with the person who has the role. It can be changed, because that person does not need an account. It is needed, and the own name is refused.
 - **The comment** is needed for "Send back" and optional for "Validate".
 - **"You also wrote this text"** stands there when it is so. The person can decide, and everybody can see it.
 - **"Validate" is off** while a check fails. The problem stands above, and "Send back" works.
@@ -119,7 +120,7 @@ A typed comment comes back after a reload, as every typed text in SIA.
 - **Validated, and another role still has to:** the chunk stays In review. The message names who is left.
 - **Validated by all:** the status is Validated, and the text is locked. The next save starts a new revision.
 - **Sent back:** the status is Rework at once. Nobody else has to decide any more. The comment stands on the page of the chunk.
-- **A validated chunk can be sent back too,** by one of its roles, with "Send it back after all". Its text stays as it was validated until somebody saves.
+- **A validated chunk can be sent back too,** with the same form without "Validate", also for another role. Its text stays as it was validated until somebody saves.
 
 ## When something changes meanwhile
 
@@ -155,7 +156,7 @@ The bar at the bottom of the mockup switches between them.
 | Changed by someone else | "Ravi Menon saved this chunk in the meantime, so nothing was done." The typed comment stays |
 | The same role was decided meanwhile | "Ravi Menon validated this as product owner in the meantime." The page shows the new state. Not drawn in the mockup |
 | Not in review | The text and the decisions, and why nobody can decide now, with a link to the page of the chunk |
-| The chunk left its document | "This chunk is not in the document any more", with a link to Section review. It happens when a journey leaves the plan. Not drawn in the mockup |
+| The chunk left its document, or does not exist | "This chunk does not exist, or you cannot open it", with a link to Section review. It also happens when a journey left the plan. Its decisions stay in the list |
 | The checks cannot be made | For example because the library is not loaded. The notice says it, and "Validate" is off. Not drawn in the mockup |
 
 ## Phone and keyboard
@@ -176,7 +177,7 @@ The bar at the bottom of the mockup switches between them.
 7. Later Rajesh saves chunk D. The notice "Chunk C is not validated yet" is gone.
 8. The mockup of a screen needs the experience designer, who has no account. Ravi enters the decision and names Nina Park. Everybody can read both names.
 
-If it fails: a requirement is confirmed while a journey waits for its review. The journey gets "Needs regeneration" and leaves the list, with the reason. Nobody validates an outdated text.
+If it fails: a requirement that a journey names is replaced while the journey waits for its review. The journey gets "Needs regeneration" and leaves the list, with the reason. Nobody validates an outdated text.
 
 ## Decisions
 

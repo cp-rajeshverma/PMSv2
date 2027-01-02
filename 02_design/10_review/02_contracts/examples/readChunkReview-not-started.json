@@ -1,0 +1,51 @@
+{
+  "data": {
+    "run": "RUN-003",
+    "document": "SDC-VISION-001",
+    "type": "vision",
+    "chunk": "E",
+    "title": "Vision chunk E",
+    "name": "§11–§16",
+    "revision": "r0.1",
+    "version": 1,
+    "status": "not_started",
+    "reason": "",
+    "text": null,
+    "page": "#/projects/SDC/runs/RUN-003/vision/E",
+    "saved": null,
+    "sent": null,
+    "checks": [],
+    "roles": [
+      {
+        "role": "product_owner",
+        "name": "Product owner",
+        "is_mine": true,
+        "people": [
+          "Ravi Menon"
+        ],
+        "review": null
+      }
+    ],
+    "earlier": [],
+    "questions": [],
+    "notices": []
+  },
+  "can": {
+    "send": {
+      "ok": false,
+      "why": "This chunk has no text yet."
+    },
+    "validate": {
+      "ok": false,
+      "why": "This chunk has no text yet."
+    },
+    "send_back": {
+      "ok": false,
+      "why": "This chunk has no text yet."
+    },
+    "enter_for_others": {
+      "ok": false,
+      "why": "This chunk has no text yet."
+    }
+  }
+}

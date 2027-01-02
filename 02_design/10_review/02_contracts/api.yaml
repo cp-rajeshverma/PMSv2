@@ -57,7 +57,7 @@ paths:
       - { $ref: '#/components/parameters/Chunk' }
     get:
       operationId: readChunkReview
-      summary: One chunk with its text, what SIA checks now, and who decided. Also of an inactive run
+      summary: One chunk with its text, what SIA checks now, and who decided. Also of an inactive run. 404 while the run does not have the document yet
       x-feature: run.read
       responses:
         '200': { $ref: '#/components/responses/ChunkReview' }
@@ -116,13 +116,14 @@ components:
     Review:
       type: object
       additionalProperties: false
-      required: [version, role, decision, comment, decided_by]
+      required: [version, role, seen, decision, comment, decided_by]
       properties:
         version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version', description: Of the chunk that the page saw }
         role: { $ref: '#/components/schemas/RoleCode', description: The one for which it is decided }
-        decision: { $ref: '#/components/schemas/Decision' }
+        seen: { type: [integer, 'null'], minimum: 1, description: 'Number of the decision of this role that the page showed, or null. 409 when it is another one by now (RULE-REV-11)' }
+        decision: { $ref: '#/components/schemas/Decision', description: 'After validated of the same role only sent_back is possible' }
         comment: { type: string, maxLength: 1000, x-text: 'Write a comment of up to 1,000 characters.', description: Needed for sent_back }
-        decided_by: { type: string, maxLength: 60, x-text: 'Write a name of up to 60 characters.', description: 'Name of somebody else who decided. Empty: the person who sends this, who then needs this role' }
+        decided_by: { type: string, maxLength: 60, x-text: 'Write a name of up to 60 characters.', description: 'Name of somebody else who decided. Empty: the person who sends this, who then needs this role. The own name without the role is refused' }
     WaitingAnswer:
       type: object
       additionalProperties: false
@@ -168,7 +169,7 @@ components:
         document: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/DocumentCode' }
         chunk: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/ChunkCode' }
         title: { type: string, description: 'Of the chunk, for people: Vision chunk C' }
-        revision: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Revision' }
+        revision: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Revision', description: In which the text was saved }
         role: { type: string, description: 'Name of the role: Product owner' }
         decision: { $ref: '#/components/schemas/Decision' }
         decided_by: { type: string }
@@ -188,7 +189,27 @@ components:
           properties:
             run: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/RunCode' }
             reviews: { $ref: '#/components/schemas/Waiting', description: Roles without a decision }
-            requirements: { $ref: '#/components/schemas/Waiting', description: 'Requirements to confirm, which belong to 09_discovery' }
+            requirements:
+              type: object
+              description: 'To confirm. They belong to 09_discovery and are decided there'
+              additionalProperties: false
+              required: [mine, all, first]
+              properties:
+                mine: { $ref: '#/components/schemas/Count' }
+                all: { $ref: '#/components/schemas/Count' }
+                first:
+                  type: array
+                  maxItems: 20
+                  description: 'Those that this person may confirm come first. The others are on the page of the expectations'
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [id, text, is_new_feature, is_mine]
+                    properties:
+                      id: { type: string, pattern: '^(NT|T)-[0-9]{4}$' }
+                      text: { type: string }
+                      is_new_feature: { type: boolean, description: Only a product owner decides about it }
+                      is_mine: { type: boolean }
             chunks:
               type: array
               description: 'In review. Those that wait for the person who asks come first, then the ones that wait longest'
@@ -250,7 +271,7 @@ components:
           properties:
             run: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/RunCode' }
             document: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/DocumentCode' }
-            type: { type: string, description: 'Of the document: vision, journeys, mockups. A mockup is shown in its frame' }
+            type: { type: string, description: 'Of the document: vision, journeys, mockups. For a mockup the page also asks readMockup of 09_discovery, for its frame and where its actions lead' }
             chunk: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/ChunkCode' }
             title: { type: string, description: 'Vision chunk C' }
             name: { type: string, description: 'What the chunk is about: §8–§9' }
@@ -293,8 +314,8 @@ components:
           required: [send, validate, send_back, enter_for_others]
           properties:
             send: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
-            validate: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed', description: 'For a role that has not decided. Off while a check fails' }
-            send_back: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
+            validate: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed', description: 'For a role that has not decided. Off while a check fails or cannot be made' }
+            send_back: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed', description: 'In review or validated, for each role in "roles", also one that has validated' }
             enter_for_others: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed', description: RULE-REV-07. For everybody with a reviewer role }
     Saved:
       type: object

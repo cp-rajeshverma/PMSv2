@@ -135,14 +135,14 @@ Owner: the product owner for rules 04 to 15; the platform admin for rules 08, 19
 - **RULE-REV-04 — Deciding roles:** the stage names for each chunk the roles that have to decide, at least one of the ten [reviewer roles](../../04_user-access/02_brd/BRD.md#business-rules). Vision, plan and journeys: product owner. Mockups: product owner and experience designer. The roles of the moment in which the chunk was sent count until it was decided.
 - **RULE-REV-05 — All, or one:** the chunk is validated when every deciding role has validated it. It is sent back as soon as one of them does so.
 - **RULE-REV-06 — Own role:** a person decides in a role that they have in this project at that moment.
-- **RULE-REV-07 — For another role:** whoever has at least one reviewer role in the project can enter the decision of another deciding role, and names the person who decided. Both names, the role and the time are kept and always shown together.
+- **RULE-REV-07 — For another role:** whoever has at least one reviewer role in the project can enter the decision of another deciding role, and names the person who decided, never themselves. Both names, the role and the time are kept and always shown together.
 - **RULE-REV-08 — Admins:** project admin and platform admin are no reviewer roles. Without one, an admin decides nothing and enters nothing.
 - **RULE-REV-09 — Own text:** a person may decide about a text that they wrote. It is shown with the decision.
 
 **Deciding**
 
-- **RULE-REV-10 — When:** only a chunk in review can be validated. In review or validated, it can be sent back by a deciding role.
-- **RULE-REV-11 — What the person saw:** a decision based on an outdated state is not carried out. The person sees who changed the chunk or decided before, and when. The comment is not lost.
+- **RULE-REV-10 — When:** only a chunk in review can be validated. In review or validated, it can be sent back for a deciding role, also one that has validated it.
+- **RULE-REV-11 — What the person saw:** a decision based on an outdated state is not carried out. The person sees who changed the chunk or decided for the same role meanwhile, and when. The comment is not lost.
 - **RULE-REV-12 — Comment:** needed for sending back, possible for validating, up to 1,000 characters.
 - **RULE-REV-13 — No validation while a check fails:** SIA repeats the checks of the stage with every decision, against what is saved and confirmed at that moment. When they cannot be made, nothing is validated. Sending back is possible in both cases.
 - **RULE-REV-14 — Once for each role:** a role decides once about a text that was sent. Only a validation can be followed by sending back.

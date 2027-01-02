@@ -49,7 +49,7 @@ flowchart LR
 | `rolesOf(chunk)` | The codes of the roles that have to decide (RULE-REV-04) |
 | `checksOf({ code, run, chunk })` | The checks of the saved text now: `[{ result, text }]`, as its own page shows them |
 
-- **`waitingOf(person, code, run)`** of `09_discovery` gives how many requirements wait, and how many this person may confirm.
+- **`waitingOf(person, code, run)`** of `09_discovery` gives how many requirements wait, how many this person may confirm, and the first 20 with id and text.
 
 A later stage only adds its own object. `11_requirement` puts the coverage of confirmed requirements into `checksOf`, and REV-03 holds for it without another line here.
 
@@ -65,7 +65,7 @@ The lines show meaning. They are not foreign keys.
 
 | Entity | One row is | Its own columns |
 |---|---|---|
-| `review_request` | A chunk that somebody sent for review | `run_id`, `document_code`, `chunk_code`, `revision`, `roles`: the codes of the roles that have to decide, as a JSON list. `created_by` sent it |
+| `review_request` | A chunk that somebody sent for review | `run_id`, `document_code`, `chunk_code`, `revision` in which the text was saved, as in the file for RAM, `roles`: the codes of the roles that have to decide, as a JSON list. `created_by` sent it |
 | `review` | A decision for one role | `request_id`, `role`, `decision`: `validated` or `sent_back`, `decided_by`: the name of somebody else who decided, or empty, `comment`, `is_own_text`: 1 when who entered it also wrote the text. `created_by` entered it |
 
 - **Both have the common columns** of S04-4, and no `version`: nobody ever changes a row.
@@ -96,7 +96,7 @@ So a save, "Needs regeneration" and a chunk that leaves the plan need no call to
 | `sendForReview` | `POST …/documents/{document}/chunks/{chunk}/send-for-review` | `chunk.send_for_review` | Draft becomes In review |
 | `reviewChunk` | `POST …/documents/{document}/chunks/{chunk}/review` | `chunk.review` | One decision for one role |
 
-- **`sendForReview` gets** `version`. **`reviewChunk` gets** `version`, `role`, `decision`, `comment` and `decided_by`. Both answer as `readChunkReview`.
+- **`sendForReview` gets** `version`. **`reviewChunk` gets** `version`, `role`, `seen` (the decision of this role that the page showed, or null), `decision`, `comment` and `decided_by`. Both answer as `readChunkReview`.
 - **No request key:** both are recognized as a repeat by person, version and content, as confirming a requirement is.
 - **The checks are not in `readSectionReview`,** because they read every text. A chunk that cannot be validated now is named on its own page.
 
@@ -124,7 +124,7 @@ All rules are in the service (ADR-010). Each rule that forbids something has a t
 | 06, 07, 08 In which role | `reviewRoles` inside the change. Not the own one: `decided_by` is needed | `reviewChunk` |
 | 09 Own text | The run module says who saved the text | `reviewChunk`, `is_own_text` |
 | 10 When | Status of the chunk | `reviewChunk` |
-| 11 What the person saw | `version` of the chunk, and whether the role decided meanwhile | `requireChunk`, `reviewChunk` |
+| 11 What the person saw | `version` of the chunk, and `seen`, the decision of the role | `requireChunk`, `reviewChunk` |
 | 12 Comment | Length in the contract, needed for `sent_back` | Contract, `reviewChunk` |
 | 14 Once for each role | The decisions of the newest request | `reviewChunk` |
 | 15 One after the other | The address names one chunk | Contract |
@@ -152,8 +152,8 @@ In one change, in this order:
 2. **A repeat:** the same person entered exactly this decision about the newest request already. The saved state is the answer.
 3. **The chunk** has the version that the page saw. Otherwise 409 with who changed it and when.
 4. **The status:** In review, or Validated for sending back. Otherwise 422.
-5. **The role** is one of the request. When it decided meanwhile, 409 says who and when.
-6. **In which role:** the person has it, or names somebody in `decided_by`. Somebody who has the role may name another person too.
+5. **The role** is one of the request, and its newest decision is the one in `seen`. Otherwise 409 says who decided and when. After "validated" of this role only "sent back" is possible, also while other roles still decide.
+6. **In which role:** the person has it, or names somebody in `decided_by`. Somebody who has the role may name another person too. Who does not have it and types the own name is refused with 400, without regard to spaces and capital letters.
 7. **The comment,** and for a validation the [checks](#checks).
 8. The row of `review`. Then, when it was the last role or a sending back, `setStatus`. Otherwise an entry and `countChange`.
 
@@ -171,13 +171,14 @@ In one change, in this order:
 | The library is not loaded | Refused: "The checks cannot be made." | The same | Possible |
 | Warning, passed | Shown | Shown | Shown |
 
-**Can a check fail for a chunk in review at all?** Most changes of an input mark the chunk, and then it is not in review any more. What stays: another template after an import, and a requirement that is confirmed while the plan is in review without naming it. Later stages bring more, above all the coverage of the BRD.
+**Can a check fail for a chunk in review at all?** Most changes of an input mark the chunk, and then it is not in review any more. A new requirement marks the plan too (RULE-DIS-41). What stays is another template after an import or a change on its page. Later stages bring more, above all the coverage of the BRD.
 
 ### What waits
 
 - **`all`** is the sum of the roles without a decision, over all chunks in review whose stage is known, and of the requirements to confirm. **`mine`** counts those of my own roles, and the requirements that I may confirm now. A new feature counts only for a product owner.
 - **Entering for somebody else** never counts as mine.
 - **Not ready** are chunks with the status Draft, Rework or Needs regeneration, with their reason and the address of their page.
+- **The page of a chunk does not ask** while the chunk has no text. It knows that from its own answer, and the run may not have the document yet.
 - **The status of a document** is calculated from its chunks (RULE-REV-23) and is in `readSectionReview` only.
 - **The page asks** for the number when SIA is opened, when somebody comes back to the tab, and after each save or decision. Nothing asks in between. It asks by itself, so it does not keep the session alive.
 
@@ -194,20 +195,20 @@ A reviewer without technical knowledge cannot read a table written with `|`. So 
 - It reads headings, tables and code blocks with the code that the checks use (`tables.mjs`). So what a person sees as a table is what the next stage reads as one.
 - **Nothing gets lost:** a test compares the words before and after for every example text of the stages.
 - "Show the text as it was saved" stands below it.
-- **A mockup** is shown with the frame of `09_discovery`, with both of its [walls](../../09_discovery/01_solution/solution.md#showing-a-mockup-safely).
+- **For a mockup** the page also asks `readMockup` of `09_discovery`, which has the name of the screen and where its actions lead. It is shown with the frame of `09_discovery`, with both of its [walls](../../09_discovery/01_solution/solution.md#showing-a-mockup-safely).
 
 ### Activity
 
 | Action | Sentence | In RAM |
 |---|---|---|
 | `chunk_send_for_review`, of the run service | "sent Vision chunk C for review" | Status change |
-| `chunk_validate`, of the run service: the last role | "validated Mockups chunk SCR-01 as experience designer" | Review: "Mockups chunk SCR-01 was validated" |
+| `chunk_validate`, of the run service: the last role | "validated Mockups chunk SCR-01 as experience designer" | Review: "Mockups chunk SCR-01 was validated by the experience designer" |
 | `review_validate`, new: every other role | The same sentence | Review: "Mockups chunk SCR-01 was validated by the product owner" |
-| `chunk_send_back`, of the run service | "sent Vision chunk C back as product owner", with the comment as reason | Review |
+| `chunk_send_back`, of the run service | "sent Vision chunk C back as product owner", with the comment as reason | Review: "Vision chunk C was sent back by the product owner" |
 
-- **For another role** the sentence ends with "for the experience designer, Nina Park". The entry has the person who entered it, with the own role that allowed it (RULE-ACT-04). The sentence for RAM never has the name.
+- **For another role** the sentence ends with "for the experience designer, Nina Park". The entry has the person who entered it, with the own role that allowed it (RULE-ACT-04). The sentence for RAM then ends with "for the experience designer" and has no name. Otherwise it would look like a decision in the own role.
 - **One action, one entry** (RULE-ACT-01): the last role has the entry of the run service and no second one.
-- A name has at most 60 characters here, so the longest sentence stays below the 300 of the log.
+- A name has at most 60 characters here, and a title of a template at most 80, so the longest sentence stays below the 300 of the log.
 
 ### In a publish
 
@@ -226,11 +227,13 @@ Comments are not in it. The one for sending back is the reason of the chunk in t
 
 | Where | Change | Story |
 |---|---|---|
-| `02_run`, service | New `documentsIn(code, run)`: documents with their chunks, status, reason, version and address, without texts | 59 |
-| `02_run`, service | New `requireChunk(transaction, person, code, { run, document, chunk, version })`: the chunk as it is, or the refusal that `setStatus` gives. For a decision that is not the last one | 59 |
-| `02_run`, service | `readChunk` also gives `saved_at` and `saved_by`. One test compares the whole answer and changes with it | 59 |
-| `02_run`, service | `setStatus` takes words for the end of its sentence: "as product owner". Without them everything stays as it is | 59 |
+| `02_run`, service | New `documentsIn(code, run)`: documents with code, type, title, stage and revision, and their chunks with title, status, reason, version and address, without texts | 59 |
+| `02_run`, service | New `requireChunk(transaction, person, code, { run, document, chunk, version })`: the chunk as `readChunk` gives it, with type, title and stage of its document, and the run with id, number and project, as the entry and `countChange` need them. Or the refusal that `setStatus` gives. For a decision that is not the last one | 59 |
+| `02_run`, service | `readChunk` also gives `saved_at`, `saved_by` as an id, and `text_revision`. One test compares the whole answer and changes with it | 59 |
+| `02_run`, service | `setStatus` takes words for the end of both sentences, the one in SIA and the one for RAM: "as product owner", "by the product owner". Without them everything stays as it is | 59 |
 | `02_run`, pages | The page of a chunk gets the card "Review", handed over by the start as the ways to an answer are. A text that was sent back can be saved as it is. Today this works only for "Needs regeneration" | 60 |
+| `02_run` and `09_discovery`, pages | After a save, and after a requirement was confirmed, declined or explained again, the number in the navigation is asked for again. The start hands the function over, because neither may use this module (S01-4) | 60 |
+| `02_run`, design | The table of its functions gets the new ones, with the story that builds them | 59 |
 | `04_user-access`, service | `reviewRoles(user, project)`, which its design has and no code, and `namesWithRole(role, project)` | 59 |
 | `04_user-access`, BRD | BR-ACC-04 gets the exception that Rajesh Verma decided on 2 January 2027 | Done with this document |
 | `05_vision`, `09_discovery`, service | The object for reviews with roles and checks. `09_discovery` also `waitingOf` | 59 |
@@ -239,6 +242,7 @@ Comments are not in it. The one for sending back is the reason of the chunk in t
 | `03_activity-log` | The list of recorded actions. "Approve a document" leaves it, because nobody does it (RULE-REV-23) | Done with this document |
 | Foundation, `packages/browser/` | Showing a text as a document | 60 |
 | Foundation, navigation | The number behind an entry can be "2 of 4". Today only a whole number above 0 is shown | 60 |
+| Foundation, `contract-files.mjs` | The contract and the schema for RAM, so that `npm run contracts` copies them | 59 |
 | Foundation, `modules.mjs`, `start.mjs`, `application.mjs` | The new service, its routes, its nightly look, its pages and its entry in the navigation | 59, 60 |
 | `06_usage`, `07_dashboard`, `08_configuration`, `01_project` | Nothing | – |
 

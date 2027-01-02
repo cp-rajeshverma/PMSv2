@@ -15,7 +15,7 @@
         "properties": {
           "document": { "type": "string" },
           "chunk": { "type": "string" },
-          "revision": { "type": "string", "pattern": "^r0\\.[1-9][0-9]*$" },
+          "revision": { "type": "string", "pattern": "^r0\\.[1-9][0-9]*$", "description": "In which the text was saved that was decided about. The same as the one of the chunk in the file, as long as nobody saved another text" },
           "role": { "type": "string", "description": "Name of the role: Product owner" },
           "decision": { "enum": ["validated", "sent_back"] },
           "decided_by": { "type": "string" },

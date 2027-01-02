@@ -7,7 +7,21 @@
     },
     "requirements": {
       "mine": 1,
-      "all": 2
+      "all": 2,
+      "first": [
+        {
+          "id": "NT-0005",
+          "text": "An employee can swap a day with a colleague.",
+          "is_new_feature": true,
+          "is_mine": true
+        },
+        {
+          "id": "NT-0006",
+          "text": "A manager sees who is away this week.",
+          "is_new_feature": false,
+          "is_mine": false
+        }
+      ]
     },
     "chunks": [
       {
