@@ -106,6 +106,8 @@ async function keyFlow(t, { browser, folder, look }) {
   // 3: the prompt is sent. He goes to the questions, and finds the answer when he comes back.
   await use('[data-send]');
   await provider.arrived(1);
+  // The page moves the keyboard when it knows that the model writes. Only then does he go on with it.
+  await until("document.activeElement.matches('[data-writing], #check')");
   await fromMenu(`${PROJECT}/vision`, 'Vision canvas');
   await toChunk();
   await isChecked();

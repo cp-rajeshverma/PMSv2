@@ -53,6 +53,7 @@ const tests = [
         'Usage',
         CANVAS,
         'Expectations',
+        'Journeys and screens',
         'Project setup',
         'Calls by SIA',
         'Model prices',
