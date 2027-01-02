@@ -47,7 +47,7 @@ async function readReview(place, asking) {
   const answer = await asking(`${apiOfChunk(place)}/review`);
   const { type, text, chunk: screen } = answer.data;
   if (type !== 'mockups' || text === null) return { answer };
-  return { answer, mockup: await readSavedMockup({ code: place.code, run: place.run, screen }) };
+  return { answer, mockup: await readSavedMockup({ code: place.code, run: place.run, screen }, asking) };
 }
 
 /** It also happens when a journey left the plan. Its decisions stay in the list. */
@@ -144,7 +144,7 @@ const readCard = ({ text, saved, sent, questions }, mockup) =>
   }${
     text === null
       ? html`<p class="muted">No text yet</p>`
-      : html`${mockup ? savedMockup(mockup) : html`<div data-as-document>${documentView(text)}</div>`}
+      : html`${mockup ? html`<div class="under">${savedMockup(mockup)}</div>` : html`<div data-as-document>${documentView(text)}</div>`}
         <details class="under" data-as-saved><summary>${mockup ? 'Show the code as it was saved' : 'Show the text as it was saved'}</summary><div data-text class="mono small">${text}</div></details>`
   }${questions.length > 0 && html`<h3 class="above">Open questions of this chunk</h3>${questionsTable(questions)}`}</section>`;
 

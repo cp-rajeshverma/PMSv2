@@ -91,6 +91,7 @@ export async function sendAnswers(work, as = 'update') {
     }
     const places = placesOfFields(error.fields ?? {}, body);
     if (places.length > 0) return showWrong(work, places);
+    askWhatWaits(); // somebody else was faster
     return showNow(work, error);
   }
 }

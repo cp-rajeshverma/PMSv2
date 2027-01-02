@@ -44,7 +44,7 @@ const openedPage = (place, answer) => {
   return {
     title: TITLE,
     crumbs: crumbsBehind('Work', code, TITLE),
-    intro: html`Nothing counts before people have read it. Here is what waits, and what was decided. <span class="mono">${run}</span>`,
+    intro: html`Nothing counts before people have read it. Here is what waits, and what was decided. <span class="tag mono">${run}</span>`,
     content: html`<div data-section>${contentOf(place, answer)}</div>`,
     after(view) {
       const section = view.querySelector('[data-section]');

@@ -105,16 +105,20 @@ test('RULE-REV-02, BR-REV-04: the checks of the stage are made again, and while 
 });
 
 test('S03-4, RULE-REV-11: a repeat by the same person gets the saved state, and somebody else reads who was faster', async (t) => {
-  const { postSend, versionOf, everything, refused, breakText, reviewRows } = await reviewsOf(t, { hasMockup: false });
+  const { postSend, versionOf, everything, refused, breakText, reviewRows, entries } = await reviewsOf(t, {
+    hasMockup: false,
+  });
   const version = versionOf('C');
   const first = await postSend('C', { version });
+  const count = entries().length;
   const before = everything();
   assert.deepEqual(await postSend('C', { version }), first);
+  assert.deepEqual(everything(), before);
   breakText('C'); // also when a check fails by now
   const again = await postSend('C', { version });
   assert.deepEqual([again.status, again.body.data.status], [200, 'in_review']);
   assert.equal(reviewRows('review_request').length, 1);
-  assert.equal(everything().length, before.length);
+  assert.equal(entries().length, count);
   const [status, code, message, changed] = await refused(() => postSend('C', { version }, { by: rajesh }));
   assert.deepEqual([status, code, changed.by], [409, 'changed', 'Tom Berg']);
   assert.equal(message, 'Tom Berg changed this chunk in the meantime, so nothing was done.');

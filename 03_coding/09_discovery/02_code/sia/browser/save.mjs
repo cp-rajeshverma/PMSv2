@@ -83,6 +83,7 @@ export async function sendExpectations(work, as = 'update') {
     const stays = { ...page, notice: `${textOfRefusal(error)} What you typed is still on this page.` };
     if (error.status === 401 || error.code === 'other_person' || isUnclear(error))
       return work.show(stays, `[data-save="${as}"]`);
+    askWhatWaits(); // somebody else was faster
     await showNow(work, error, stays, as);
   }
 }

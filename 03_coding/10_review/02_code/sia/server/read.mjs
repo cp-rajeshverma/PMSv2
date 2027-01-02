@@ -127,14 +127,16 @@ export function reading({ database, access, runs, stageOf, requirementsFor }) {
   };
 
   return {
-    ...{ waitingIn, roleNames },
+    roleNames,
 
     /** RULE-REV-22, for the navigation. Reads no text. Entering for somebody else is never "mine". */
     readWaiting(person, code) {
       const run = runs.activeRun(code);
       if (run === null) return { data: { run, mine: 0, all: 0 } };
       const place = runs.placeOf(code, run);
-      const mine = new Set(access.reviewRoles(person.id, projectOf(place)).map(({ role }) => role));
+      // In an archived project nobody can decide, so nothing waits for anybody in person.
+      const own = place.why ? [] : access.reviewRoles(person.id, projectOf(place));
+      const mine = new Set(own.map(({ role }) => role));
       const roles = waitingIn(database, place.id, runs.documentsIn(code, run)).flatMap((one) => one.roles);
       const requirements = requirementsFor(person, code, run);
       return {
@@ -150,12 +152,13 @@ export function reading({ database, access, runs, stageOf, requirementsFor }) {
       const place = runs.placeOf(code, run); // also says that there is no such run
       const documents = runs.documentsIn(code, run);
       const who = peopleOf(person, projectOf(place));
+      const canDecide = place.why === undefined; // RULE-REV-22: only the active run counts
       const waiting = waitingIn(database, place.id, documents).map(({ document, chunk, request, roles }) => {
         const waits_for = roles.map(who);
         return {
           ...{ document: document.code, chunk: chunk.code, title: titleOf(document, chunk.code), name: chunk.title },
           ...{ revision: revisionText(request.revision), sent: sentOf(request), waits_for },
-          is_mine: waits_for.some(({ is_mine }) => is_mine),
+          is_mine: canDecide && waits_for.some(({ is_mine }) => is_mine),
         };
       });
       const roles = waiting.flatMap(({ waits_for }) => waits_for);
@@ -163,7 +166,7 @@ export function reading({ database, access, runs, stageOf, requirementsFor }) {
       return {
         data: {
           run,
-          reviews: { mine: roles.filter(({ is_mine }) => is_mine).length, all: roles.length },
+          reviews: { mine: canDecide ? roles.filter(({ is_mine }) => is_mine).length : 0, all: roles.length },
           requirements: requirementsFor(person, code, run),
           chunks: [...waiting.filter(({ is_mine }) => is_mine), ...waiting.filter(({ is_mine }) => !is_mine)],
           not_ready: documents

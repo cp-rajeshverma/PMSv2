@@ -164,13 +164,12 @@ export function reading({ database, access, runs, vision, library }) {
 
     /** See service.mjs. One whose earlier requirement is gone cannot be confirmed: it waits until somebody explains it again. */
     waitingOf(person, code, run) {
-      const { id, project_id, org_id } = runs.placeOf(code, run);
-      const project = { id: project_id, org_id };
-      const [mayConfirm, mayDecide] = [CONFIRM_FEATURE, DECIDE_FEATURE].map((feature) =>
-        access.mayUse(person.id, feature, project),
+      const place = runs.placeOf(code, run);
+      const [mayConfirm, mayDecide] = [CONFIRM_FEATURE, DECIDE_FEATURE].map(
+        (feature) => whyNot(person, place, feature) === undefined,
       );
       const found = new Map();
-      for (const link of stateOf(database, id).expectations.flatMap(({ links }) => links)) {
+      for (const link of stateOf(database, place.id).expectations.flatMap(({ links }) => links)) {
         if (!link.waits) continue;
         const name = requirementCode(link.requirement);
         const isMine = (link.isNew ? mayDecide : mayConfirm) && !lostTarget(link);

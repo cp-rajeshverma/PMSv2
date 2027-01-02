@@ -135,6 +135,6 @@ async function decide(work, decision) {
   }
   page.text.drop();
   askWhatWaits();
-  say(saidAfter(next.data, decision));
+  say(saidAfter(next.data, decision, role.role));
   if (isShown()) showAnswer(next);
 }

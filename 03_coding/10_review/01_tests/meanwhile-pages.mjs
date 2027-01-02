@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   CHUNK_C,
   elena,
+  MOCKUPS,
   PO,
   PROJECT,
   paul,
@@ -185,6 +186,46 @@ export const meanwhilePageTests = (site) => [
       await look();
       await until("document.querySelector('[data-card=review]')?.textContent.includes('It was sent back')");
       assert.equal(await read("document.querySelector('#text').value"), 'Mine');
+    },
+  ],
+  [
+    'BR-REV-06, RULE-REV-11: a colleague saved another text while something was pasted, and nobody sends a text that the page does not show',
+    async (t) => {
+      const place = await site(t, { id: tom, part: `${RUN}/vision/C`, title: CHUNK_C });
+      const { type, saveOtherAs, look, until, isOff, text, typedIn, reviewNow, reload, press, said, titled, problems } =
+        place;
+      await type('pasted', 'An answer that is not read yet');
+      await saveOtherAs(rajesh);
+      await look();
+      await until(
+        "document.querySelector('#send-why')?.textContent.startsWith('Somebody saved another text meanwhile.')",
+      );
+      assert.equal(await isOff('[data-send-review]'), true);
+      assert.equal(await typedIn('pasted'), 'An answer that is not read yet');
+      assert.equal((await reviewNow(VISION, 'C')).status, 'draft');
+      await reload(CHUNK_C);
+      await titled(CHUNK_C);
+      assert.equal(await isOff('[data-send-review]'), false);
+      assert.match(await text('[data-form=text]'), /In short\./);
+      await press('[data-send-review]');
+      await said('Sent for review.');
+      assert.deepEqual(problems, []);
+    },
+  ],
+  [
+    'BR-REV-08, RULE-REV-11: coming back to the review of a mockup asks by itself, and shows that somebody decided',
+    async (t) => {
+      const place = await site(t, {
+        ...{ hasMockup: true, part: reviewOf(MOCKUPS, 'SCR-01'), title: 'Mockups chunk SCR-01: My requests' },
+        before: (tools) => tools.sendForReviewAs(rajesh, MOCKUPS, 'SCR-01'),
+      });
+      const { reviewAs, look, until, sentTo, role } = place;
+      const before = await sentTo('', 'GET');
+      await reviewAs(paul, MOCKUPS, 'SCR-01', { decided_by: 'Ravi Menon' });
+      await look();
+      await until("document.querySelector('[data-other]') !== null");
+      assert.match(await role(PO), /Ravi Menon, product owner, .*, entered by Paul Weber\.$/);
+      assert.deepEqual(await sentTo('', 'GET'), before); // so it does not keep the session alive, also not with the mockup
     },
   ],
 ];

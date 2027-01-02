@@ -4,7 +4,9 @@
 import { partsIn, tablesIn } from '../tables.mjs';
 import { html } from './html.mjs';
 
-const ITEM = /^(\s*)(?:[-*+]|(\d{1,9})[.)])(?:\s+(.*))?$/;
+const ITEM = /^(\s*)(?:[-*+]|([1-9]\d{0,8}|0)\.)(?:\s+(.*))?$/;
+/** "- - -" divides, and is no list. It keeps its signs. */
+const DIVIDES = /^\s*([-*_])(?:\s*\1){2,}\s*$/;
 const LEVELS = 3; // of a list. What is deeper keeps its signs
 const TAB = '    ';
 
@@ -94,7 +96,7 @@ function flow() {
         isApart = true;
         return;
       }
-      const found = ITEM.exec(line);
+      const found = DIVIDES.test(line) ? null : ITEM.exec(line);
       const wasApart = isApart;
       isApart = false;
       if (found && addItem(found)) return;
@@ -113,7 +115,10 @@ export function documentView(text) {
   const { lines, blocks, headings } = partsIn(text);
   const written = text.split('\n');
   const at = new Map([
-    ...headings.map((one) => [one.index, { to: one.index, part: headingOf(one) }]),
+    // One without words keeps its signs: a screen reader would read nothing.
+    ...headings
+      .filter(({ name }) => name.trim() !== '')
+      .map((one) => [one.index, { to: one.index, part: headingOf(one) }]),
     ...tablesIn(lines).map((one) => [one.start, { to: one.start + 1 + one.rows.length, part: tableOf(one) }]),
     ...blocks.map(({ from, to }) => [
       from,

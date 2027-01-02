@@ -43,7 +43,7 @@ export function problemsOf({ decision, isMine, person, comment }) {
   const wrong = {};
   if (!isMine && person.trim() === '') wrong.decided_by = 'Name the person who decided.';
   else if (!isMine && isTooLong(person.trim(), LONGEST_NAME)) wrong.decided_by = 'Write a name of up to 60 characters.';
-  if (decision === 'sent_back' && comment.trim() === '') wrong.comment = 'Say what has to change.';
+  if (decision === 'sent_back' && !/[\p{L}\p{N}]/u.test(comment)) wrong.comment = 'Say what has to change.';
   else if (isTooLong(comment.trim(), LONGEST_COMMENT)) wrong.comment = 'Write a comment of up to 1,000 characters.';
   return wrong;
 }
@@ -54,8 +54,14 @@ export const bodyOf = ({ version }, { role, decision, person, comment }) => ({
   ...{ comment: comment.trim(), decided_by: role.is_mine ? '' : person.trim() },
 });
 
-/** data: as it is after the decision. */
-export function saidAfter({ title, roles }, decision) {
+const LATE = 'Your decision was saved. The chunk was changed since, so it does not count any more.';
+/**
+ * data: as it is after the decision. role: the code of the one for which it was made. When an answer was lost and the same is sent again, the
+ * chunk can be another one by now.
+ */
+export function saidAfter({ title, roles, status }, decision, role) {
+  const isMade = roles.find((one) => one.role === role)?.review?.decision === decision;
+  if (decision === 'sent_back' ? status !== 'rework' : !isMade) return LATE;
   if (decision === 'sent_back')
     return 'Sent back. Everybody who can write reads your comment on the page of the chunk.';
   const left = roles.filter(({ review }) => review === null).map(({ name }) => name);

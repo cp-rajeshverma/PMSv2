@@ -8,12 +8,12 @@ import { apiOfRun } from '../places.mjs';
 
 const SAVED = { is: 'saved' };
 
-/** place: { code, run, screen }. Gives { place, name, actions } for the other two. */
-export async function readSavedMockup(place) {
+/** place: { code, run, screen }. asking: when the page asks by itself. Gives { place, name, actions } for the other two. */
+export async function readSavedMockup(place, asking = ask) {
   const { code, run, screen } = place;
   const [{ data }, journeys] = await Promise.all([
-    ask(`${apiOfRun(code, run)}/mockups/${screen}`),
-    readJourneys(code, run),
+    asking(`${apiOfRun(code, run)}/mockups/${screen}`),
+    readJourneys(code, run, asking),
   ]);
   return { place, name: data.name, actions: data.leads_to.map((one) => leadsToText(one, journeys.data.screens)) };
 }

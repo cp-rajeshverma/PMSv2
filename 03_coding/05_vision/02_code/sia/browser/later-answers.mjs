@@ -33,6 +33,7 @@ export async function addAnswers(work, answers, isShown) {
 async function afterProblem({ code, run, state, keep }, error, answers, isShown) {
   if (isUnclear(error) || error.status === 401) return error; // the same can be sent again, with the same key
   state.isSent = false;
+  askWhatWaits(); // somebody else can have been faster
   const wrong = Object.entries(error.fields ?? {}).map(([name, text]) => {
     const [, index] = name.split('.');
     return [answers[index]?.name, text];

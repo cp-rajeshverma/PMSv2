@@ -41,18 +41,21 @@ test('roles are named as in a sentence', () => {
 
 test('BR-REV-01, RULE-REV-02: why a chunk cannot be sent: first what is not saved, then what the server says', () => {
   const draft = example('readChunkReview-draft');
-  assert.equal(whyNotSent(draft, false), undefined);
-  assert.equal(whyNotSent(draft, true), 'Save the text first.');
+  assert.equal(whyNotSent(draft, {}), undefined);
+  assert.equal(whyNotSent(draft, { isUnsaved: true }), 'Save the text first.');
+  const isOther = 'Somebody saved another text meanwhile. Load the page again to see it.';
+  assert.equal(whyNotSent(draft, { isOther: true }), isOther); // RULE-REV-11
   const no = (why, checks = draft.data.checks) => ({
     data: { ...draft.data, checks },
     can: { ...draft.can, send: { ok: false, why } },
   });
   // The role or the run: saving would not help.
-  assert.equal(whyNotSent(no('You only read.'), true), 'You only read.');
+  assert.equal(whyNotSent(no('You only read.'), { isUnsaved: true }), 'You only read.');
+  assert.equal(whyNotSent(no('You only read.'), { isOther: true }), 'You only read.');
   // A check that fails now says nothing about a text that is not saved yet.
   const fails = no('Section 9 is missing.', [{ result: 'blocking', text: 'Section 9 is missing.' }]);
-  assert.equal(whyNotSent(fails, true), 'Save the text first.');
-  assert.equal(whyNotSent(fails, false), 'Section 9 is missing.');
+  assert.equal(whyNotSent(fails, { isUnsaved: true }), 'Save the text first.');
+  assert.equal(whyNotSent(fails, {}), 'Section 9 is missing.');
 });
 
 test('RULE-REV-06, RULE-REV-07, RULE-REV-14: the form begins with my own role, and then with one that has not decided', () => {
@@ -99,11 +102,24 @@ test('RULE-REV-11: a decision says which version and which earlier decision of t
 
 test('BR-REV-02: the message after a decision says who is left', () => {
   assert.equal(
-    saidAfter(example('reviewChunk-first-role').data, 'validated'),
+    saidAfter(example('reviewChunk-first-role').data, 'validated', 'product_owner'),
     'Validated. Experience designer still has to decide.',
   );
-  assert.equal(saidAfter(example('reviewChunk').data, 'validated'), 'Mockups chunk SCR-01 is validated.');
-  assert.match(saidAfter(example('reviewChunk-sent-back').data, 'sent_back'), /^Sent back\. /);
+  assert.equal(
+    saidAfter(example('reviewChunk').data, 'validated', 'experience_designer'),
+    'Mockups chunk SCR-01 is validated.',
+  );
+  assert.match(saidAfter(example('reviewChunk-sent-back').data, 'sent_back', 'product_owner'), /^Sent back\. /);
+  // RULE-REV-11, RULE-REV-17: the first answer was lost, and when the same is sent again the chunk is another one.
+  const late = 'Your decision was saved. The chunk was changed since, so it does not count any more.';
+  for (const [name, decision] of [
+    ['readChunkReview-draft', 'validated'],
+    ['reviewChunk-sent-back', 'validated'],
+    ['readChunkReview', 'validated'], // sent once more, and nobody has decided yet
+    ['readChunkReview-draft', 'sent_back'],
+    ['readChunkReview', 'sent_back'],
+  ])
+    assert.equal(saidAfter(example(name).data, decision, 'product_owner'), late, name);
 });
 
 test('BR-REV-08: the figures count reviews and requirements together, and say how many of each', () => {

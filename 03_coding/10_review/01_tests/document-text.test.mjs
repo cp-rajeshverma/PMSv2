@@ -91,6 +91,10 @@ test('BR-REV-07: lists have up to three levels, keep their numbers, and what is 
   assert.equal(shown('- One\n\nAfter it'), '<ul><li>One</li></ul><p>After it</p>');
   // A year at the beginning of a line is no list.
   assert.equal(shown('We begin in\n2027. That is late.'), '<p>We begin in<br>2027. That is late.</p>');
+  // What would lose a sign, or say nothing to a screen reader, keeps its signs.
+  for (const text of ['- - -', '* * *', '2) Two', '007. Bond', '##', '##\u00a0'])
+    assert.equal(readIn(shown(text)).trim(), text.trim(), text);
+  assert.deepEqual(elementsIn(shown('##')), ['p']);
   assert.equal(shown('* a\n+ b\n-c'), '<ul><li>a</li><li>b<br>-c</li></ul>');
 });
 
@@ -160,10 +164,10 @@ test('BR-REV-07: a text of 60,000 characters that is made to be slow is read in 
     ],
     ...['- ', '- a\n', '  - a\n', '1. ', '1', '1. a\n\n', '```\n', '~~~', '``` `', '\\', '\\|', '<', 'a'],
   ];
-  for (const part of parts) {
+  for (const part of [...parts, `-${' '.repeat(59_000)}x`, `${'- '.repeat(29_000)}x`]) {
     const before = performance.now();
     shown(most(part));
     const time = performance.now() - before;
-    assert.ok(time < 1000, `${JSON.stringify(part)} took ${Math.round(time)} ms`);
+    assert.ok(time < 1000, `${JSON.stringify(part.slice(0, 20))} took ${Math.round(time)} ms`);
   }
 });

@@ -121,10 +121,18 @@ test('BR-REV-08: what is not ready stands there with its reason and its page, an
       ['Journeys and screens chunk UJ-02', 'draft', '', page('UJ-02', 'journeys')],
     ],
   );
+  await sent('UJ-01');
   await started('Attempt 2', 'RUN-001');
   const after = (await good200(readSection())).data;
-  assert.ok(after.not_ready.length === 5 && after.not_ready.every(({ page: at }) => at === undefined));
+  assert.ok(after.not_ready.length === 4 && after.not_ready.every(({ page: at }) => at === undefined));
   assert.equal(after.notices.length, 1);
+  // RULE-REV-22: only the active run counts, so here nothing waits for anybody in person.
+  const { chunks, reviews, requirements } = (await good200(readSection({ by: elena }))).data;
+  assert.deepEqual(
+    [chunks.map(({ chunk, is_mine }) => [chunk, is_mine]), reviews],
+    [[['UJ-01', false]], { mine: 0, all: 1 }],
+  );
+  assert.equal(requirements.mine, 0);
 });
 
 test('RULE-REV-23: the status of a document follows from its chunks', async (t) => {
@@ -227,6 +235,11 @@ test('BR-REV-12, RULE-REV-24: a publish has every decision of the run and who st
   assert.deepEqual((await publishNow()).parts.reviews, { reviews: [], waiting: [] });
   await sent('C');
   await back('C', 'A secret comment');
+  // While the chunk is in Rework its comment is there as the reason, and only there.
+  const between = await publishNow();
+  const reasonOf = ({ documents }) => documents.flatMap(({ chunks }) => chunks).find(({ code }) => code === 'C').reason;
+  assert.equal(reasonOf(between), 'A secret comment');
+  assert.doesNotMatch(JSON.stringify(between.parts), /secret/);
   await saveAgain('C');
   later(1);
   await sent('C');

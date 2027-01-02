@@ -48,7 +48,7 @@ test('BR-REV-04: what changed since the text was made is a warning, and stops no
 });
 
 test('RULE-REV-22: the requirements to confirm, each once, those of this person first, and at most 20 in the list', async (t) => {
-  const { discovery, person, say, translate, yes, answer, good } = await reviewsOf(t, { hasMockup: false });
+  const { discovery, person, say, translate, yes, answer, good, started } = await reviewsOf(t, { hasMockup: false });
   const waiting = (by) => discovery.waitingOf(person(by), 'SDC', 'RUN-001');
   assert.deepEqual(waiting(elena), { mine: 0, all: 0, first: [] });
   const [first, second] = await say(['Many', 'More']);
@@ -99,4 +99,7 @@ test('RULE-REV-22: the requirements to confirm, each once, those of this person 
   );
   await good(answer(two[1], { version: 2, explanation: 'Forget it' }));
   assert.equal(waiting(tom).all, 1);
+  // In a run that is not active nobody can confirm.
+  await started('Attempt 2', 'RUN-001');
+  assert.deepEqual([waiting(elena).mine, waiting(elena).all], [0, 1]);
 });

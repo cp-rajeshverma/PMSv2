@@ -345,6 +345,7 @@ async function takeOver(work, button) {
       button.removeAttribute('aria-disabled');
       return refusedNote(work, `${error.message} What you pasted is still here.`);
     }
+    askWhatWaits();
     // Something is another one by now, so the same answer has to be read again. The pasted text stays.
     Object.assign(state, withoutFound(state));
     work.keep();

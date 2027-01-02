@@ -7,8 +7,8 @@ import { isUnclear, textOf } from './switch.mjs';
 
 let ways;
 /**
- * given: { read(place, asking): the review of a chunk with a text, card(review, isUnsaved): the card, send(review): sends the chunk for
- * review }. place: { code, run, document, chunk }.
+ * given: { read(place, asking): the review of a chunk with a text, card(review, { isUnsaved, isOther }): the card, send(review,
+ * version): sends the chunk for review, as the page has seen it }. place: { code, run, document, chunk }.
  */
 export const useReviews = (given) => {
   ways = given;
@@ -25,7 +25,14 @@ export async function withReview({ code, run }, loaded, asking) {
 export const isOtherReview = ({ review: now }, { review: before }) =>
   now !== undefined && !now.problem && JSON.stringify(now) !== JSON.stringify(before);
 
-const inside = ({ review }, { draft }) => ways.card(review, draft !== undefined);
+/**
+ * RULE-REV-11: somebody saved another text, and the page still shows the one of before, because something is typed in it. Nobody sends a
+ * text that they did not see.
+ */
+const isOtherText = ({ review, answer }) =>
+  review !== undefined && !review.problem && review.data.version !== answer.data.seen?.version;
+const inside = (loaded, { draft }) =>
+  ways.card(loaded.review, { isUnsaved: draft !== undefined, isOther: isOtherText(loaded) });
 export const reviewCard = ({ loaded }, state) => ways && html`<div data-review>${inside(loaded, state)}</div>`;
 
 /** work: see chunk-page.mjs. */
@@ -46,7 +53,7 @@ export function startReview(work) {
     if (!target.closest('[data-send-review]') || isSending) return;
     isSending = true;
     try {
-      await ways.send(page.loaded.review);
+      await ways.send(page.loaded.review, page.loaded.answer.data.seen.version);
       askWhatWaits();
       if (isShown()) reload();
     } catch (error) {

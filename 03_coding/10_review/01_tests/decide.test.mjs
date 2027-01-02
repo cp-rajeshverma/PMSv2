@@ -46,7 +46,7 @@ test('RULE-REV-05, RULE-REV-12, BR-REV-05: one role sends it back, with a commen
   give(paul, XD);
   await sent('SCR-02');
   await decided('SCR-02');
-  for (const comment of ['', '  \n ']) {
+  for (const comment of ['', '  \n ', '. -']) {
     const body = await decisionFor('SCR-02', { role: XD, decision: 'sent_back', comment });
     assert.deepEqual(await refused(() => postReview('SCR-02', body, { by: paul })), [
       ...[400, 'wrong_input', 'Some fields are not filled in correctly.', { comment: 'Say what has to change.' }],
@@ -131,7 +131,7 @@ test('RULE-REV-06, RULE-REV-07: without the role somebody has to be named, and n
   const tryIt = async (decided_by, by = paul) =>
     (await refused(async () => postReview('C', await decisionFor('C', { decided_by }), { by })))[3].decided_by;
   assert.equal(await tryIt(''), 'Name the person who decided.');
-  for (const name of ['Paul Weber', ' paul  WEBER '])
+  for (const name of ['Paul Weber', ' paul  WEBER ', 'Pa\u200cul Weber'])
     assert.equal(await tryIt(name), 'You do not have this role. Name the person who decided.');
   // Who has the role is the same person with the own name, and may name somebody else too.
   await decided('C', { decided_by: 'elena rossi' });

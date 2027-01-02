@@ -15,8 +15,9 @@ export const numberText = ({ mine, all }) => (all > 0 ? `${mine} of ${all}` : ''
  * Why a chunk cannot be sent for review now, or undefined. review: of readChunkReview. A check that fails looks at the saved text, so a
  * text that somebody corrects has to be saved first.
  */
-export function whyNotSent({ data: { checks }, can: { send } }, isUnsaved) {
+export function whyNotSent({ data: { checks }, can: { send } }, { isUnsaved, isOther }) {
   const isAboutText = send.ok || checks.some(({ result }) => result === 'blocking');
   if (isUnsaved && isAboutText) return 'Save the text first.';
+  if (isOther && send.ok) return 'Somebody saved another text meanwhile. Load the page again to see it.';
   return send.ok ? undefined : send.why;
 }

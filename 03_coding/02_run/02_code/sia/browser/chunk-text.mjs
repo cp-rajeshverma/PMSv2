@@ -183,6 +183,7 @@ const NOT_SAVED = 'Nothing was saved, because the text has a problem. It is name
 async function showRefusal(work, error) {
   const { of, state, isShown, showState, reload } = work;
   if (error.fields?.text) throw error;
+  askWhatWaits(); // somebody else can have been faster
   if (of.isWrongText(error)) {
     // The text was changed since the last check. The page shows what is wrong with it, and where.
     const answer = await checkOf(work).catch(() => undefined);

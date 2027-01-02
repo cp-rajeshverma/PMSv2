@@ -2,7 +2,13 @@
 // text. This module decides when, and keeps who decided what.
 import { timeText } from '../../../../00_foundation/02_code/packages/database.mjs';
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
-import { cleanLine, cleanText, keyOf, problemOf } from '../../../../00_foundation/02_code/packages/text.mjs';
+import {
+  cleanLine,
+  cleanText,
+  keyOf,
+  problemOf,
+  saysSomething,
+} from '../../../../00_foundation/02_code/packages/text.mjs';
 import { inSentence, revisionNumber } from '../../../../00_foundation/02_code/packages/words.mjs';
 import { REVIEW_FEATURE, SEND_FEATURE } from './features.mjs';
 import { notThere } from './read.mjs';
@@ -25,6 +31,11 @@ const DONE_ALREADY = new Error('This was decided already');
 
 const wrongInput = (fields) => {
   throw new Refusal(400, 'wrong_input', 'Some fields are not filled in correctly.', { fields });
+};
+/** Whether it is the own name, whatever the capital letters, and also with a sign in it that nobody can see. */
+const isName = (name, person) => {
+  const [one, other] = [name, person.name].map((text) => keyOf(text.replace(/[\u200c\u200d]/g, '')));
+  return one === other;
 };
 const refuse = (code, message) => {
   throw new Refusal(422, code, message);
@@ -70,7 +81,7 @@ export function deciding({ now, activity, access, projects, runs, stageOf, readi
   const readDecision = ({ comment: typed, decided_by: name, decision }) => {
     const [comment, decidedBy] = [cleanText(typed), cleanLine(name)];
     const wrong = {};
-    if (decision === SENT_BACK && comment === '') wrong.comment = 'Say what has to change.'; // RULE-REV-12
+    if (decision === SENT_BACK && !saysSomething(comment)) wrong.comment = 'Say what has to change.'; // RULE-REV-12
     if ([...comment].length > LONGEST_COMMENT) wrong.comment = 'Write a comment of up to 1,000 characters.';
     const problem = decidedBy && problemOf(decidedBy, LONGEST_NAME);
     if (problem) wrong.decided_by = `This ${problem}.`;
@@ -85,7 +96,7 @@ export function deciding({ now, activity, access, projects, runs, stageOf, readi
   const whoDecides = (person, project, { role, decidedBy }) => {
     const mine = access.reviewRoles(person.id, project);
     const own = mine.find((one) => one.role === role);
-    const isMe = keyOf(decidedBy) === keyOf(person.name);
+    const isMe = isName(decidedBy, person);
     if (own && (decidedBy === '' || isMe)) return { role: own.name, decidedBy: '' };
     if (decidedBy === '') wrongInput({ decided_by: 'Name the person who decided.' });
     if (isMe) wrongInput({ decided_by: 'You do not have this role. Name the person who decided.' });
@@ -98,7 +109,7 @@ export function deciding({ now, activity, access, projects, runs, stageOf, readi
 
   /** Whether this person entered exactly this already, as the last decision of this role, and only the answer was lost (S03-4). */
   const isSame = (row, { decision, comment, decidedBy, person }) => {
-    const isMe = decidedBy === '' || keyOf(decidedBy) === keyOf(person.name);
+    const isMe = decidedBy === '' || isName(decidedBy, person);
     const isSamePerson = row.decided_by === decidedBy || (row.decided_by === '' && isMe);
     return row.created_by === person.id && row.decision === decision && row.comment === comment && isSamePerson;
   };

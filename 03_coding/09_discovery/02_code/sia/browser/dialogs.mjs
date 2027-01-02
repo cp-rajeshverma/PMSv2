@@ -89,7 +89,7 @@ async function decide(
   });
   // Another address: the text stays in the browser, and is there again in the same dialog.
   if (kept && (isDone || location.hash === address)) remember('');
-  if (isDone) askWhatWaits();
+  if (isDone || isOld) askWhatWaits();
   if (!work.isShown()) return;
   if (!isDone) return isOld && work.reload(problem);
   return work.showAnswer(await whole(code, run, result).catch(() => result), done);

@@ -177,6 +177,7 @@ In one change, in this order:
 
 - **`all`** is the sum of the roles without a decision, over all chunks in review whose stage is known, and of the requirements to confirm. **`mine`** counts those of my own roles, and the requirements that I may confirm now. A new feature counts only for a product owner.
 - **Entering for somebody else** never counts as mine.
+- **In a run that is not active, and in an archived project,** nothing counts as mine: everything waits for others, because nobody can decide there.
 - **Not ready** are chunks with the status Draft, Rework or Needs regeneration, with their reason and the address of their page.
 - **The page of a chunk does not ask** while the chunk has no text. It knows that from its own answer, and the run may not have the document yet.
 - **The status of a document** is calculated from its chunks (RULE-REV-23) and is in `readSectionReview` only.
@@ -251,7 +252,7 @@ Comments are not in it. The one for sending back is the reason of the chunk in t
 
 ### What the comparison with the code found
 
-- **The pages are almost full.** The largest page of SIA has 196,393 of 200,000 bytes (S07-5), measured on 2 January 2027 with the build. It is the one of the expectations. The one of the vision is next, with 193,573. The card and the entry of the navigation would not fit. So story 60 begins with dividing both later parts, without another behaviour. After that the largest page had 186,992 bytes, and with the pages of the reviews 188,331.
+- **The pages are almost full.** The largest page of SIA has 196,393 of 200,000 bytes (S07-5), measured on 2 January 2027 with the build. It is the one of the expectations. The one of the vision is next, with 193,573. The card and the entry of the navigation would not fit. So story 60 begins with dividing both later parts, without another behaviour. After that the largest page had 186,992 bytes, and with the pages of the reviews 188,944.
 - **`setStatus` allows "Validated" from Draft.** The tests of `02_run` use it. This module validates only what is in review (RULE-REV-10), so nothing has to change there.
 - **The lock, the reason of "Rework" and the notice about the chunk before** exist and work: `locked`, `reason` and `before` are in the answers of both stages. They have been tested with a validation that only the tests could set.
 - **`setStatus` counts as the one action of a person in a change.** Each decision calls it once at most, so this fits.
