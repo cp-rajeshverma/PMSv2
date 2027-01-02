@@ -180,7 +180,7 @@ In one change, in this order:
 - **Not ready** are chunks with the status Draft, Rework or Needs regeneration, with their reason and the address of their page.
 - **The page of a chunk does not ask** while the chunk has no text. It knows that from its own answer, and the run may not have the document yet.
 - **The status of a document** is calculated from its chunks (RULE-REV-23) and is in `readSectionReview` only.
-- **The page asks** for the number when SIA is opened, when somebody comes back to the tab, and after each save or decision. Nothing asks in between. It asks by itself, so it does not keep the session alive.
+- **The page asks** for the number when SIA is opened, when somebody comes back to the tab or chooses another project, and after each save, decision or change of the active run, also when it was refused. Nothing asks in between. It asks by itself, so it does not keep the session alive.
 
 ### Showing a text as a document
 
@@ -239,10 +239,11 @@ Comments are not in it. The one for sending back is the reason of the chunk in t
 | `04_user-access`, BRD | BR-ACC-04 gets the exception that Rajesh Verma decided on 2 January 2027 | Done with this document |
 | `05_vision`, `09_discovery`, service | The object for reviews with roles and checks. `09_discovery` also `waitingOf` | 59 |
 | `05_vision`, pages | Its later part is divided into two: questions, and chunks. See below | 60, first |
-| `09_discovery`, pages | Translating becomes a part of its own, for the same reason | 60, first |
+| `09_discovery`, pages | Translating becomes a part of its own, for the same reason, and later the requirement packs too | 60 |
 | `09_discovery`, pages | The frame of a mockup is offered to this module | 60 |
 | `03_activity-log` | The list of recorded actions. "Approve a document" leaves it, because nobody does it (RULE-REV-23) | Done with this document |
 | Foundation, `packages/browser/` | Showing a text as a document | 60 |
+| Foundation, check of browser code | `tables.mjs` and `text.mjs` may be used in the browser too. They use nothing but each other, and the check looks for that (AD-3) | 60 |
 | Foundation, navigation | The number behind an entry can be "2 of 4". Today only a whole number above 0 is shown | 60 |
 | Foundation, `contract-files.mjs` | The contract and the schema for RAM, so that `npm run contracts` copies them | 59 |
 | Foundation, `modules.mjs`, `start.mjs`, `application.mjs` | The new service, its routes, its nightly look, its pages and its entry in the navigation | 59, 60 |
@@ -250,7 +251,7 @@ Comments are not in it. The one for sending back is the reason of the chunk in t
 
 ### What the comparison with the code found
 
-- **The pages are almost full.** The largest page of SIA has 196,393 of 200,000 bytes (S07-5), measured on 2 January 2027 with the build. It is the one of the expectations. The one of the vision is next, with 193,573. The card and the entry of the navigation would not fit. So story 60 begins with dividing both later parts, without another behaviour. After that the largest page had 186,992 bytes.
+- **The pages are almost full.** The largest page of SIA has 196,393 of 200,000 bytes (S07-5), measured on 2 January 2027 with the build. It is the one of the expectations. The one of the vision is next, with 193,573. The card and the entry of the navigation would not fit. So story 60 begins with dividing both later parts, without another behaviour. After that the largest page had 186,992 bytes, and with the pages of the reviews 188,331.
 - **`setStatus` allows "Validated" from Draft.** The tests of `02_run` use it. This module validates only what is in review (RULE-REV-10), so nothing has to change there.
 - **The lock, the reason of "Rework" and the notice about the chunk before** exist and work: `locked`, `reason` and `before` are in the answers of both stages. They have been tested with a validation that only the tests could set.
 - **`setStatus` counts as the one action of a person in a change.** Each decision calls it once at most, so this fits.
