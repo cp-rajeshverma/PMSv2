@@ -128,6 +128,15 @@ test('RULE-DIS-25, RULE-DIS-14: without a confirmed business requirement there i
   assert.deepEqual((await all()).can.draft, { ok: false, why: message });
 });
 
+test('RULE-DIS-26: the first plan says which journeys are new, and does not name itself', async (t) => {
+  const { check, madeBy, good } = await planningOf(t);
+  const given = { content: textAnswer(planText()), made_from: await madeBy('PLAN') };
+  assert.deepEqual((await good(check('PLAN', given))).data.changes, [
+    { chunk: 'UJ-01', change: 'new' },
+    { chunk: 'UJ-02', change: 'new' },
+  ]);
+});
+
 test('RULE-DIS-26, RULE-DIS-27: a journey that leaves the plan leaves the document, and comes back with its text', async (t) => {
   const { written, plan, states, check, madeBy, one, readOne, good } = await planningOf(t);
   await written();

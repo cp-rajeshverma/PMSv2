@@ -30,6 +30,7 @@ let browser;
 let pages;
 const site = (t, given) => journeySiteOf(t, { browser, pages, ...given });
 const SAVES_IN = 'Save updates r0.1. Save as revision keeps r0.1 and starts r0.2.';
+const BOTH = 'When the check says that a new revision starts, both buttons start it.'; // only for the plan
 const CHANGES = 'Saving changes the journeys. ';
 const UJ3 = ['UJ-03', 'See who swaps', 'NT-0002', 'SCR-04'];
 const HREF = "one.getAttribute('href')";
@@ -225,7 +226,7 @@ const tests = [
       await again('PLAN');
       await type('text', planText());
       assert.equal(await changes(), 'Saving the plan can change the journeys. Check the text to see what it changes.');
-      assert.deepEqual(await pair(), [SAVES_IN, false]);
+      assert.deepEqual(await pair(), [`${SAVES_IN} ${BOTH}`, false]);
       await press('[data-save=update]');
       await isFocused('[data-changes]');
       assert.match(

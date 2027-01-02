@@ -173,7 +173,8 @@ export function journeys(given) {
   /** What saving this text would do to other chunks, as in the contract. */
   const changesBy = (found, text, plan) => {
     const { state, part } = found;
-    const lists = part.isPlan ? followed(found, plan).flatMap(({ changes }) => changes) : [];
+    const listed = part.isPlan ? followed(found, plan).flatMap(({ changes }) => changes) : [];
+    const lists = listed.filter(({ chunk }) => chunk !== part.name); // the first save adds the plan itself too
     const moved = new Set(lists.map(({ chunk }) => chunk));
     const after = {
       plan: plan ?? state.plan,
