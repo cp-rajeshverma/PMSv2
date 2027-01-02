@@ -315,6 +315,8 @@ RULE-DIS-05, as Rajesh Verma decided it on 2 January 2027 for translations: an a
 | The template is the other one, of the platform or the project | Warning | As in the vision (RULE-CFG-52) |
 | A saved text is corrected by hand | Warning, whatever changed | RULE-DIS-39: it keeps what it was made with. `made_from` of a saved text has no `at`, and that of a prompt has one, so the two cannot be mixed up |
 
+**For a mockup** the same holds, with one difference: another UX summary of its screen is only a warning, because [needs regeneration](#needs-regeneration) marks the mockup for it (RULE-DIS-44). Other answers about the mockup are refused.
+
 - **The saved plan is no input of its own prompt.** Saving it would make it look outdated at once. Who was faster is seen by its version.
 - **A repeat is looked for first** (`endRepeat` of the run service, S03-4), because what a text is checked against can change after it was saved.
 - **`changed_by` of `discovery_draft`** is about the answers once there are any, so a conflict names the right person. Who saved the text is in the run module.
@@ -323,7 +325,7 @@ RULE-DIS-05, as Rajesh Verma decided it on 2 January 2027 for translations: an a
 
 A mockup is the **inside of a page**: what stands between `<body>` and `</body>`. SIA adds the rest, with its own style. So all mockups look alike, follow light and dark, and a model has nothing to decide about safety.
 
-`mockupIn(text)` reads it with a small reader of its own. It does not repair anything as a browser does: what it does not understand is refused. A browser can still place an element differently than SIA read it, when the nesting is unusual. So the nesting is checked too. This is only for the checks of fields and labels: safety does not depend on it.
+`mockupIn(text)` reads it with a small reader of its own. It does not repair anything as a browser does: what it does not understand is refused. Every mistake names its line, counted in the code block, and one that is there many times is named once. A browser can still place an element differently than SIA read it, when the nesting is unusual. So the nesting is checked too. This is only for the checks of fields and labels: safety does not depend on it.
 
 | Allowed | |
 |---|---|
@@ -332,12 +334,14 @@ A mockup is the **inside of a page**: what stands between `<body>` and `</body>`
 | Classes | `main`, `hint`, `tick`, `row`, `two`, `card`, `tag`, `notice`, `ok`, `warn`, `bad`, `picture` (a grey place for a picture) |
 | Types of `input` | `text`, `number`, `date`, `time`, `email`, `tel`, `search`, `checkbox`, `radio` |
 | Form | Values in double quotes. `checked`, `selected`, `disabled` and `open` have no value. Each element is closed in the right order, and `br`, `hr` and `input` have no end. `&`, `<` and `>` in a text only as `&amp;`, `&lt;` and `&gt;` |
-| Nesting | `p`, `h1` to `h4`, `span`, `strong`, `em`, `small`, `button`, `label`, `legend` and `summary` hold only text and elements that stand in a line. `table`, `tr`, `ul`, `ol`, `dl` and `select` hold only their own parts |
+| Values | `rows`, `size`, `colspan` and `rowspan` are numbers from 1 to 99. `scope` is `row`, `col`, `rowgroup` or `colgroup`. `type` of a `button` is `button`. Everything else with a type is refused |
+| Nesting | `p`, `h1` to `h4`, `caption`, `span`, `strong`, `em`, `small`, `button`, `label`, `legend` and `summary` hold only text and elements that stand in a line. No button stands in another one. `table`, `tr`, `ul`, `ol`, `dl` and `select` hold only their own parts |
 
 | Check | Result |
 |---|---|
 | Anything that is not in the list above. The message names it, its line, and what to do | Blocking |
 | No code block, more than one, or an empty one. A line in it that ends the code block | Blocking |
+| A hidden character, or more than 50 elements inside each other | Blocking |
 | A field or an action of the UX summary whose name is in no text of the mockup | Warning |
 | A field without a label | Warning |
 | An email address that does not end with `example.com`, `example.org` or `example.net` | Warning |
@@ -365,12 +369,12 @@ Cache-Control: no-store
 | `frame-ancestors 'self'` | No other site can show it |
 | In a header and not only as an attribute | It also holds when somebody opens the address directly |
 
-- **The frame** in the page of SIA has `sandbox` without a value, a title, and the address of `readMockupPage`. The policy of the pages gets `frame-src 'self'`, only in SIA.
+- **The frame** in the page of SIA has `sandbox` without a value, a title, and the address of `readMockupPage`. The policy of the page after sign-in gets `frame-src 'self'`, and only where a module shows a page: so only in SIA.
 - **Only for a frame:** the route refuses a request whose `Sec-Fetch-Dest` is not `iframe`. So nobody is sent a link that opens a mockup as if it were a page of SIA.
 - **It is a route like every other:** feature `run.read`, project and run in the address, 404 for everybody else. The frame sends the cookie of the session, because the page of SIA asks for it. What is inside cannot use it.
 - **Errors of this route** are a small page with the same headers, which says in plain words what is wrong, also for 401. The usual JSON would show as an error of the browser. The page of SIA cannot look into the frame, so it does not know whether it worked. "Show it again" therefore always stands beside a mockup.
-- **Light, dark and colours** come as `theme` and `palette` in the address. Each of the eight styles has its hash, made at the start.
-- **Before it is saved,** a mockup has to be shown too. A frame cannot get a text from the page without opening a door in the policy. So `checkMockupAnswer` keeps the text in memory and gives a random key of 32 characters. `readMockupPage?preview=<key>` shows it only to the same person, for one hour, and only the last one of each person. After a restart the page says "Check the text again". It is shown only when the list above has no objection.
+- **Light, dark and colours** come as `theme` and `palette` in the address, and are written at the page as in SIA. So one style has all eight looks, and one hash, made at the start. Its colours are those of the theme: `npm run theme` writes them for the server too, because a build has no files of the browser.
+- **Before it is saved,** a mockup has to be shown too. A frame cannot get a text from the page without opening a door in the policy. So `checkMockupAnswer` keeps the text in memory and gives a random key of 32 characters. `readMockupPage?preview=<key>` shows it only to the same person, for one hour, and only the last one of each person. After a restart the page says "Check the text again". It is shown only when the list above has no objection. The same text keeps its key for another hour, so two tabs do not disturb each other.
 - **Other ways were looked at:** `srcdoc`, `blob:` and `data:` inherit the policy of the page around them, so the style would be blocked, and `srcdoc` is forbidden in pages (S05-6). A second host name would be a wall too, but every installation would need it. Cleaning the HTML with a package would be one wall with one more package.
 
 **Tried on 1 January 2027** with Edge and Chrome, outside the repository, with a page that attacks with scripts in two forms, handlers of events, pictures, styles, frames, objects, a form, and links to leave.
@@ -385,6 +389,8 @@ Cache-Control: no-store
 Clicks were sent into the process of the frame: a form, leaving the page, a new tab and another site did nothing. A plain link inside the frame was followed, but without the session. That is why no link is allowed.
 
 Not tried: Firefox, which is not installed on the development computer.
+
+**Tested since 2 January 2027** in Edge and Chrome, in every check: 35 attacks in the second wall alone, then the same ones without it, so the test proves that it can see them, and all of them in SIA with a text that got into the database past the first wall. Nothing got out, and the page around the frame stayed as it was. The first wall refuses each of the 35 alone.
 
 ### Needs regeneration
 
@@ -510,10 +516,12 @@ Each operation has to stay below 200 ms (S07-1), with 300 expectations, 1,000 re
 
 Two things need attention:
 
-- **A publish with 100 mockups** has 6 MB more. Freezing 9 MB took about 0.3 seconds. Story 56 measures it, and also how long RAM needs to take it over.
+- **A publish with 100 mockups** has 6 MB more, see below.
 - **Saving the plan** can mark 50 journeys and 100 mockups, each with an entry.
 
 **Measured with story 54 on 2 January 2027,** with 50 journeys of 55,000 characters and 100 screens, through the API: reading all journeys 55 ms, saving a plan that marks all 50 journeys 31 ms, confirming a change that marks them 36 ms, and the expectations with one change that waits 7 ms. Each text is searched once for the requirements that it names, however many changes wait.
+
+**Measured with story 56 on 2 January 2027,** with 50 journeys and 100 mockups of almost 60,000 characters: saving a mockup 34 ms, checking one 13 ms, its page 2 ms, its prompt 6 ms, and the overview 14 ms. Publishing 6 MB took 0.7 seconds from the request to the file, and RAM took it over in 50 ms, because it shows nothing of the documents yet.
 
 ## Order of building
 
@@ -554,7 +562,19 @@ Decided while story 54 was built, on 2 January 2027:
 |---|---|
 | What is refused and what is only a warning when something changed since the prompt | [Other words](#other-words-since-the-prompt) |
 | Two more checks of a journey, so no screen is lost | [Checks](#checks) |
-| Answers about a mockup are refused with 404 until story 56 brings the mockups. The contract has them already | [Prompts](#prompts) |
+| Answers about a mockup were refused with 404 until story 56 brought the mockups | [Prompts](#prompts) |
+
+Decided while stories 56 and 57 were built, on 2 January 2027. The names of the prompts and every change of a contract were approved by Rajesh Verma before they were made:
+
+| Decision | Described in |
+|---|---|
+| The prompts are called `mockups/SCR-01`, and for the rules that choose a model `SCREEN` | [Prompts](#prompts) |
+| `x-page` in a contract says that the answer is a page. The check lets only `readMockupPage` have it | [What changes elsewhere](#what-changes-elsewhere) |
+| Another UX summary since the prompt is a warning for a mockup, other answers are refused | [Other words](#other-words-since-the-prompt) |
+| One style with all eight looks instead of eight styles | [Showing a mockup safely](#showing-a-mockup-safely) |
+| The prompt asks for a code block with four backticks, because a mockup has a code block inside. Without them it can be read too | [Prompts](#prompts) |
+| What the plan, a journey and a mockup do in the same way is in one file, `drafting.mjs`, and what each does in its own way in `kinds.mjs` | [Parts](#parts) |
+| Trying a draft of the template shows no mockup, only its checks, as the contract has it | [Library](#library) |
 
 ## Open questions
 

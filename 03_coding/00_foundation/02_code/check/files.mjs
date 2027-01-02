@@ -36,8 +36,9 @@ const WRITES =
 /** The only file that knows the package of a model provider and the network. */
 const SENDER = '03_coding/08_configuration/02_code/sia/server/send.mjs';
 const BROWSER = /\/browser\//; // pages ask their own server, see browser.mjs
+// "sec-fetch-dest" is what a browser says about its request, see api.mjs.
 const ASKS =
-  /\bfetch\b|\bnew\s+WebSocket\b|\bEventSource\b|(['"`])(?:node:)?(?:https?|http2|tls|dgram)\1|(['"`])(?:undici|@anthropic-ai\/[^'"`]+)\2/;
+  /(?<!\bsec-)\bfetch\b|\bnew\s+WebSocket\b|\bEventSource\b|(['"`])(?:node:)?(?:https?|http2|tls|dgram)\1|(['"`])(?:undici|@anthropic-ai\/[^'"`]+)\2/;
 
 export function networkAccess({ root, files }) {
   return files

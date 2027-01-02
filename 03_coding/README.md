@@ -21,7 +21,7 @@ Node.js 26.15.1 is needed (`.nvmrc`). Run the commands in this folder.
 | `npm run sia:token-log` | Shows what a token log would add to the usage of a project, and loads it, see [below](#token-log) |
 | `npm run contracts` | Writes `contract.json` next to the code, from the approved contracts, and copies the schemas of exchanged files. Run it after a contract changed |
 | `npm run library-file` | Checks the files in `library/` and writes them into `library.json` next to the code, with their schema. Run it after a file there changed |
-| `npm run theme` | Copies the theme from the mockup, without the parts that only the mockup needs. Run it after the theme changed |
+| `npm run theme` | Copies the theme from the mockup, without the parts that only the mockup needs, and its colours for the pages that the server makes. Run it after the theme changed |
 | `npm run format` | Corrects the format |
 | `npm run build` | Writes `dist/sia` and `dist/ram`. `npm run build -- sia` builds only one |
 | `npm run audit` | Looks for known weaknesses in packages. Needs the network. Run it before each release |
@@ -91,7 +91,7 @@ A capability that shows a part of a publish registers it with `register` of the 
 
 The domains, regions, kinds of data and compliance packs that projects choose from, and the questions, templates and prompts of the stages. How it works is in the [design](../02_design/08_configuration/01_solution/solution.md).
 
-**A stage** has a folder in `library/templates/`: `template.yaml`, the prompt `draft.md`, and where it needs them `questions.yaml`, the prompt `missing.md` and the text of each chunk in `<code>.md`. What SIA fills into the prompts of a template is listed in `check-templates.mjs`, so a new template begins there. Until version 2 is imported, the pages of the vision say that the questions are not loaded yet, until version 3 expectations can be written but not translated, and until version 4 the plan and the journeys cannot be drafted. Everything else works.
+**A stage** has a folder in `library/templates/`: `template.yaml`, the prompt `draft.md`, and where it needs them `questions.yaml`, the prompt `missing.md` and the text of each chunk in `<code>.md`. What SIA fills into the prompts of a template is listed in `check-templates.mjs`, so a new template begins there. Until version 2 is imported, the pages of the vision say that the questions are not loaded yet, until version 3 expectations can be written but not translated, until version 4 the plan and the journeys cannot be drafted, and until version 5 the mockups. Everything else works.
 
 **To change it:** edit the files in `library/`, raise `version` in `library.yaml`, run `npm run library-file`, and commit both. The command names every mistake, also compared with the branch `main`. Run `git fetch` before, because it compares with the `main` that this computer knows.
 
@@ -246,6 +246,7 @@ Browser code is in a folder `browser` of each part. `pages.mjs` makes the pages 
 | Messages | `say` of `message.mjs`, only for something that went well |
 | A page of a capability | In its `browser/pages.mjs`, the only file that others import there |
 | Addresses | Nothing from another address (S11-9) |
+| A frame | Only with a mockup, see `mockups/frame.mjs` of `09_discovery`. The page sees nothing of its inside, so a test asks the browser with `insideFrames` of `browser.mjs` |
 
 `npm run check` looks for all of this. Tests in Edge and Chrome use `01_tests/browser.mjs`. A browser that is not installed is left out.
 
@@ -269,6 +270,7 @@ createServer({ ..., check, features, apis: [{ contract, handlers: { createProjec
 | Name of a wrong field | Its own name: `title`. In a list with its place, `roles.0.level`. Deeper than two levels with the whole path, `price.rates.input`, because a name can be there more than once |
 | Saying no | `throw new Refusal(422, 'RULE-PRJ-01', 'Another project already has this title.')` |
 | Request key | The handler also gets `change`. It is `change` of the database, and what it gives inside is the answer. Rules that read the database belong inside, so a repeat gets the first answer and not a refusal |
+| A page as the answer | Only a mockup: `x-page: true` in the contract. Its handler is `{ answer, problem }`, and both give `{ html, headers }`. Every error of the route is such a page too. Its headers take the place of the usual ones. The check refuses `x-page` for every other operation |
 | Not built yet | An operation without a handler answers 404. A handler without an operation stops the start |
 | Who is asking | `check` of `04_user-access`, in both applications. A project that a person may not open answers 404, like one that does not exist. Without it every route that needs a person answers 401. `person` in the input is `{ id, name, role }`, as an activity entry needs it. Without a project in the address the role can come from any project, so a change in a project finds it again for that project, with `roleWith`. The check runs before the content arrives, so every change asks again inside its transaction (RULE-ACC-10). A list takes its projects from `projectsOf` |
 | Features | A module declares its features with `declareFeatures`, each with the roles that have it at first. `saveFeatures` writes them once every module has declared its own. A contract that names a feature nobody declared stops the start |

@@ -129,14 +129,14 @@ test('BR-DIS-17: who drafted, what was marked and who answered has an entry with
 test('S06-4: a mockup, its prompt and its preview are in no line of the server log, and in no entry', async (t) => {
   const place = await mockupsOf(t);
   const { look, keepMockup, page, refused, putMockup, mockupBody, lines, database } = place;
-  const secret = '<h1>Secret</h1>';
-  const { data } = await look('SCR-02', secret);
+  const code = '<h1>Secret</h1>';
+  const { data } = await look('SCR-02', code);
   await page('SCR-02', `?preview=${data.preview}`);
   await page('SCR-02', `?preview=${'x'.repeat(32)}`);
-  await keepMockup('SCR-02', mockupText(secret), {
+  await keepMockup('SCR-02', mockupText(code), {
     questions: [{ section: '', question: 'Secret?', answer: 'Secret' }],
   });
-  await refused(async () => putMockup('SCR-02', await mockupBody('SCR-02', mockupText(`${secret}<script>`))));
+  await refused(async () => putMockup('SCR-02', await mockupBody('SCR-02', mockupText(`${code}<script>`))));
   const all = lines.join('\n');
   assert.ok(all.includes('/mockups/:screen/page') && !all.includes('Secret') && !all.includes(data.preview));
   assert.ok(!JSON.stringify(database.all('SELECT * FROM activity')).includes('Secret'));

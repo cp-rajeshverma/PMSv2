@@ -149,17 +149,17 @@ One journey is one chunk, with four sections:
 - After "Read the answer" the mockup appears above its text, before it is saved. "Wide" and "Phone" change its width, and it follows light and dark.
 - It is a picture to try, not an application: fields can be filled in and parts unfolded, nothing is saved or sent. A line above it says "Mockup with invented data".
 - **Where an action leads** stands beside the mockup, as links of SIA. Links inside a mockup do nothing.
-- "Show the code" opens the text for a correction by hand.
+- "Show the code" opens the text for a correction by hand. It is open already when something in it has to be corrected. After a change the page says that the mockup above is the earlier one, until the text is checked again.
 
 | Result | Example |
 |---|---|
-| Blocking | It has a script. It loads something from another address. It has a style of its own. It has more than one page |
-| Warning | The field "Customer" of the UX summary is not there. It has an email address that is not an example |
+| Blocking | It has a script. It loads something from another address. It has a style of its own. It has more than one page. Anything else that is not on the list of what a mockup can have |
+| Warning | The field "Customer" of the UX summary is not there. A field has no label. It has an email address that is not an example |
 | Passed | All 5 fields and 3 actions are there |
 
 ### Walk through
 
-The steps of a journey stand on the left, the mockup of the current step on the right. On a phone the step stands above the mockup. "Next step" and "Back" move on. A step in the background, or a screen without a mockup, shows its text instead. It is for showing the idea to others, and changes nothing.
+The steps of a journey stand on the left, the mockup of the current step on the right. On a phone the step stands above the mockup. "Next step" and "Back" move on. A step in the background, or a screen without a mockup, shows its text instead. It is for showing the idea to others, and changes nothing. "Walk through" stands beside each journey of the overview that has steps.
 
 ## When something changes
 
