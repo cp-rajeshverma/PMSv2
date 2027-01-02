@@ -2,6 +2,7 @@
 import { ask } from '../../../../00_foundation/02_code/packages/browser/api.mjs';
 import { html, show } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
 import { say } from '../../../../00_foundation/02_code/packages/browser/message.mjs';
+import { askWhatWaits } from '../../../../00_foundation/02_code/packages/browser/waits.mjs';
 import { listOf } from '../../../../00_foundation/02_code/packages/browser/words.mjs';
 import { isUnclear, textOfRefusal } from '../../../../02_run/02_code/sia/browser/pages.mjs';
 import { canvasOf, changedKeys, keep, withoutTyped } from './canvas.mjs';
@@ -72,6 +73,7 @@ export async function sendAnswers(work, as = 'update') {
   try {
     const answer = await ask(`${apiOf(code, run)}/answers`, body, 'PUT');
     text.drop();
+    askWhatWaits(); // a chunk that was in review can need regeneration now
     const { revision } = answer.data;
     const isNext = canvas.seen !== null && revision !== canvas.seen.revision;
     say(`Answers saved ${isNext ? 'as' : 'in'} ${revision}.`);

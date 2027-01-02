@@ -50,6 +50,7 @@ const tests = [
       const ENTRY = `.side a[href="${PROJECT}/vision"]`;
       assert.deepEqual(await texts('.side a .t'), [
         'Runs',
+        'Section review',
         'Usage',
         CANVAS,
         'Expectations',

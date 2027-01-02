@@ -83,6 +83,7 @@ const tests = [
       await signedIn(meera);
       assert.deepEqual(await menu(), [
         'Runs',
+        'Section review',
         'Usage',
         'Vision canvas',
         'Expectations',
@@ -152,6 +153,7 @@ const tests = [
       await signedIn(tom, 'Runs');
       assert.deepEqual(await menu(), [
         'Runs',
+        'Section review',
         'Usage',
         'Vision canvas',
         'Expectations',

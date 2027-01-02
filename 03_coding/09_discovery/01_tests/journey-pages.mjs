@@ -44,7 +44,7 @@ const tests = [
       const { atJourney, readAnswer, checksOf, changes, pair, said, journeysNow, stored } = place;
       await size(1280);
       const ENTRY = `.side a[href="${PROJECT}/journeys"]`;
-      assert.deepEqual((await texts('.side ul a .t')).slice(2, 5), ['Vision canvas', 'Expectations', OVERVIEW]);
+      assert.deepEqual((await texts('.side ul a .t')).slice(3, 6), ['Vision canvas', 'Expectations', OVERVIEW]);
       await press(ENTRY);
       await titled(OVERVIEW);
       await ready();

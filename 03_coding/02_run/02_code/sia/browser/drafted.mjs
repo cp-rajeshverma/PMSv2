@@ -19,7 +19,8 @@ const LONGEST_TEXT = 60_000; // as in the contract
 const LONGEST_OPEN = 1000;
 const LONGEST_ADDED = 2000;
 const MOST_OPEN = 4;
-const NEEDS = 'needs_regeneration';
+/** A chunk with one of these can be saved with the text that it has (RULE-VIS-23, RULE-REV-18). */
+const SAVED_AS_IT_IS = ['needs_regeneration', 'rework'];
 
 /* ---- What the browser keeps ---- */
 const isText = (value) => typeof value === 'string';
@@ -135,8 +136,10 @@ export const afterAdding = (state) => ({
 /** The text that a save would write, with its marks, or undefined when there is nothing to save. */
 function textToSave({ draft }, chunk) {
   if (draft) return { text: draft.text, made_from: draft.made_from };
-  // RULE-VIS-23: a text that is still right can be saved as it is, which ends the mark.
-  return chunk.status === NEEDS && chunk.text !== null ? { text: chunk.text, made_from: chunk.made_from } : undefined;
+  // A text that is still right can be saved as it is, which ends the mark.
+  return SAVED_AS_IT_IS.includes(chunk.status) && chunk.text !== null
+    ? { text: chunk.text, made_from: chunk.made_from }
+    : undefined;
 }
 
 /** Why the save pair is off although this person could save, or undefined. */

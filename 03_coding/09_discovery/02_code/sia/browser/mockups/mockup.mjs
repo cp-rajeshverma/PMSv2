@@ -9,7 +9,7 @@ import { backTo, belowCheck, notInPlan, noticesOfChunk, startNewPrompt, stateOf 
 import { apiOfJourneys, readJourneys } from '../journeys/read.mjs';
 import { whyNotRead } from '../journeys/values.mjs';
 import { apiOfRun, crumbsOf, JOURNEYS, journeyAddress, journeysAddress } from '../places.mjs';
-import { mockupPart, startMockup } from './frame.mjs';
+import { leadsPart, mockupPart, startMockup } from './frame.mjs';
 import { isOlder, leadsToText, previewOf, shownMockup } from './values.mjs';
 
 export function mockupPage(code, run, screen) {
@@ -100,13 +100,7 @@ function mockupCard(place, state, { journeys, answer: { data } }) {
     title
       ? html`<p data-not-shown><b>${title}</b> ${text}</p>`
       : html`<p class="small" data-older role="status" hidden>The code was changed since. Check the text to see it.</p>${mockupPart(place, data.name, shown)}`
-  }${
-    actions.length > 0 &&
-    html`<h3 class="above">Where the actions lead</h3><ul class="list" data-leads-to>${actions.map(
-      ({ action, screen, words }) =>
-        html`<li>${action}: ${screen === null ? words : html`<a href="${journeyAddress(place.code, place.run, screen)}">${words}</a>`}</li>`,
-    )}</ul>`
-  }</section>`;
+  }${leadsPart(place, actions)}</section>`;
 }
 
 /** Why there is no prompt, and what comes first. refused: what the server said when it was asked for the prompt. */

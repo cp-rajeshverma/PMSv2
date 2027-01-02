@@ -414,6 +414,7 @@ const tests = [
       assert.deepEqual(await admin.texts('.side a .t'), [
         ...[
           'Runs',
+          'Section review',
           'Usage',
           'Vision canvas',
           'Expectations',

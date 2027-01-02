@@ -2,6 +2,7 @@
 import { ask } from '../../../../00_foundation/02_code/packages/browser/api.mjs';
 import { noticeOf } from '../../../../00_foundation/02_code/packages/browser/form.mjs';
 import { html, show } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
+import { askWhatWaits } from '../../../../00_foundation/02_code/packages/browser/waits.mjs';
 import { isUnclear, textOfRefusal } from '../../../../02_run/02_code/sia/browser/pages.mjs';
 import { apiOf, questionAddress, readVision } from './places.mjs';
 
@@ -22,6 +23,7 @@ export async function addAnswers(work, answers, isShown) {
   const body = { version: state.version, answers: answers.map(({ name: _name, ...one }) => one) };
   try {
     await ask(`${apiOf(code, run)}/later-answers`, body, 'POST', { 'request-key': state.key });
+    askWhatWaits(); // a chunk that was in review can need regeneration now
   } catch (error) {
     throw await afterProblem(work, error, answers, isShown);
   }

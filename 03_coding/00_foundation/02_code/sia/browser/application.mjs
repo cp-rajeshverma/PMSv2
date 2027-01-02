@@ -44,18 +44,27 @@ import {
   isJourneys,
   journeysHome,
 } from '../../../../09_discovery/02_code/sia/browser/pages.mjs';
+import {
+  askReviews,
+  askReviewsOfOther,
+  isReview,
+  reviewHome,
+  reviewWays,
+} from '../../../../10_review/02_code/sia/browser/pages.mjs';
 import { goHome, openFrame, refreshNavigation } from '../../packages/browser/frame.mjs';
 import { html } from '../../packages/browser/html.mjs';
 import { laterPage } from '../../packages/browser/load.mjs';
 import { leaving } from '../../packages/browser/unsaved.mjs';
+import { whenSomethingWaits } from '../../packages/browser/waits.mjs';
 
 /** Pages that come when somebody opens one, so that the first script stays small (S07-5). pageOf(module): one of them. */
 const usagePages = (title, pageOf) =>
   laterPage({ title, crumbs: [title] }, () => import('../../../../06_usage/02_code/sia/browser/later.mjs'), pageOf);
-/** With the ways to an answer of an AI tool, which 08_configuration has. */
+/** With the ways to an answer of an AI tool, which 08_configuration has, and the card of a chunk, which 10_review has. */
 const withWays = (title, load, pageOf) =>
   laterPage({ title, crumbs: [title] }, load, (all) => {
     all.useAnswerWays(answerWays);
+    all.useReviews?.(reviewWays);
     return pageOf(all);
   });
 const visionPages = (title, pageOf) =>
@@ -64,12 +73,20 @@ const visionChunkPages = (title, pageOf) =>
   withWays(title, () => import('../../../../05_vision/02_code/sia/browser/chunks/later.mjs'), pageOf);
 const discoveryPages = (title, pageOf) =>
   laterPage({ title, crumbs: [title] }, () => import('../../../../09_discovery/02_code/sia/browser/later.mjs'), pageOf);
+const packPages = (title, pageOf) =>
+  laterPage(
+    { title, crumbs: [title] },
+    () => import('../../../../09_discovery/02_code/sia/browser/packs/later.mjs'),
+    pageOf,
+  );
 const translatePages = (title, pageOf) =>
   withWays(title, () => import('../../../../09_discovery/02_code/sia/browser/translate/later.mjs'), pageOf);
 const journeyPages = (title, pageOf) =>
   withWays(title, () => import('../../../../09_discovery/02_code/sia/browser/journeys/later.mjs'), pageOf);
 const mockupPages = (title, pageOf) =>
   withWays(title, () => import('../../../../09_discovery/02_code/sia/browser/mockups/later.mjs'), pageOf);
+const reviewPages = (title, pageOf) =>
+  laterPage({ title, crumbs: [title] }, () => import('../../../../10_review/02_code/sia/browser/later.mjs'), pageOf);
 const modelPages = (title, pageOf) =>
   laterPage(
     { title, crumbs: [title] },
@@ -104,6 +121,7 @@ await openSignedIn(SIA, {
   comeBack({ data, can }) {
     if (can.setup.ok) askWaiting();
     if (hasRole(data)) askApproved();
+    askReviews();
   },
   open,
 });
@@ -111,6 +129,7 @@ await openSignedIn(SIA, {
 async function open(account) {
   const { data, can } = account;
   startSelector(data.user);
+  whenSomethingWaits(askReviews);
   if (hasRole(data)) await loadApproved();
   const links = [{ href: '#/account', label: 'Your account' }];
   const setup = { href: '#/setup', label: 'Project setup' };
@@ -142,7 +161,9 @@ async function open(account) {
   });
   // RULE-USE-19: people of a customer have no entry that names tokens or cost.
   const usage = () => (can.cost.ok ? [{ href: usageHome(), label: 'Usage', isHere: isUsage }] : []);
-  const work = () => (runsHome() ? [{ label: 'Work', items: [{ href: runsHome(), label: 'Runs' }, ...usage()] }] : []);
+  const reviews = () => ({ href: reviewHome(), label: 'Section review', isHere: isReview });
+  const work = () =>
+    runsHome() ? [{ label: 'Work', items: [{ href: runsHome(), label: 'Runs' }, reviews(), ...usage()] }] : [];
   const stages = () =>
     visionHome()
       ? [
@@ -159,12 +180,15 @@ async function open(account) {
   openFrame({
     ...SIA,
     user: { name: data.name, role: roleOf(data) },
-    nav: () => [
-      ...work(),
-      ...stages(),
-      ...(configuration().length > 0 ? [{ label: 'Configuration', items: configuration() }] : []),
-      { label: 'You', items: links },
-    ],
+    nav() {
+      askReviewsOfOther();
+      return [
+        ...work(),
+        ...stages(),
+        ...(configuration().length > 0 ? [{ label: 'Configuration', items: configuration() }] : []),
+        { label: 'You', items: links },
+      ];
+    },
     selector: projectSelector,
     account: { links, signOut },
     ...{ home, leaving },
@@ -173,6 +197,18 @@ async function open(account) {
       [/^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})$/, runPage],
       [/^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/read\/([A-Z]{3,6}(?:-[A-Z0-9]+)+)$/, documentPage],
       [/^\/projects\/([A-Z]{3,6})\/runs\/compare\/(RUN-\d{3,})\/(RUN-\d{3,})$/, comparePage],
+      [
+        /^\/projects\/([A-Z]{3,6})\/review$/,
+        (...found) => reviewPages('Section review', (all) => all.activeReviewPage(...found)),
+      ],
+      [
+        /^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/review$/,
+        (...found) => reviewPages('Section review', (all) => all.sectionReviewPage(...found)),
+      ],
+      [
+        /^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/review\/([A-Z]{3,6}(?:-[A-Z0-9]+)+)\/([A-Z0-9][A-Z0-9-]{0,19})$/,
+        (...found) => reviewPages('Review', (all) => all.chunkReviewPage(...found)),
+      ],
       [
         /^\/projects\/([A-Z]{3,6})\/vision$/,
         (...found) => visionPages('Vision canvas', (all) => all.activeVisionPage(...found)),
@@ -212,7 +248,7 @@ async function open(account) {
       ],
       [
         /^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/expectations\/packs$/,
-        (...found) => discoveryPages('Requirement packs', (all) => all.packsPage(...found)),
+        (...found) => packPages('Requirement packs', (all) => all.packsPage(...found)),
       ],
       [
         /^\/projects\/([A-Z]{3,6})\/journeys$/,
