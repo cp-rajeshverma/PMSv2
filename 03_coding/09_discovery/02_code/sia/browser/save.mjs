@@ -3,6 +3,7 @@
 import { ask } from '../../../../00_foundation/02_code/packages/browser/api.mjs';
 import { html, show } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
 import { say } from '../../../../00_foundation/02_code/packages/browser/message.mjs';
+import { askWhatWaits } from '../../../../00_foundation/02_code/packages/browser/waits.mjs';
 import { listOf } from '../../../../00_foundation/02_code/packages/browser/words.mjs';
 import { isUnclear, textOfRefusal } from '../../../../02_run/02_code/sia/browser/pages.mjs';
 import { apiOf, readAll, whole } from './places.mjs';
@@ -75,6 +76,7 @@ export async function sendExpectations(work, as = 'update') {
     page.typed = { ...nothingTyped(name), next, dialogs };
     work.keep();
     say(`Expectations saved in ${saved.data.revision}.`);
+    askWhatWaits(); // what was removed does not wait any more
     if (work.isShown()) work.show({ answer: saved }, '#list');
   } catch (error) {
     if (!work.isShown()) throw error; // the person has left, and gave the text up

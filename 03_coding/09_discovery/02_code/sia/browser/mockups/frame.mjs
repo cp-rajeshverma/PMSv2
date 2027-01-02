@@ -1,6 +1,7 @@
 // The frame with a mockup. It has no script and an origin of its own, so the page sees nothing of it: not whether it worked, and not how high it
 // is. That is why "Show it again" always stands beside it.
 import { html, show } from '../../../../../00_foundation/02_code/packages/browser/html.mjs';
+import { journeyAddress } from '../places.mjs';
 import { frameAddress } from './values.mjs';
 
 /** Chosen once for all mockups, until SIA is opened again. */
@@ -25,6 +26,14 @@ export const mockupPart = (place, name, shown) => html`<div data-mockup="${place
   <button type="button" class="quiet" data-skip>Skip the mockup</button>
   <p class="small muted">Mockup with invented data. Nothing is saved or sent.</p>
   <div class="mockup${!isWide && ' phone'}" data-frame>${frameOf(place, name, shown)}</div><span data-behind tabindex="-1" class="sr">End of the mockup</span></div>`;
+
+/** Where the actions lead: no link works inside of the mockup. actions: of leadsToText. */
+export const leadsPart = ({ code, run }, actions) =>
+  actions.length > 0 &&
+  html`<h3 class="above">Where the actions lead</h3><ul class="list" data-leads-to>${actions.map(
+    ({ action, screen, words }) =>
+      html`<li>${action}: ${screen === null ? words : html`<a href="${journeyAddress(code, run, screen)}">${words}</a>`}</li>`,
+  )}</ul>`;
 
 /** view: with one mockupPart in it. The same values as for it. */
 export function startMockup(view, place, name, shown) {

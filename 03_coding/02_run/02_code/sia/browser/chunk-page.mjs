@@ -17,6 +17,7 @@ import { badge } from '../../../../00_foundation/02_code/packages/browser/status
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
 import { textOf } from '../../../../00_foundation/02_code/packages/browser/unsaved.mjs';
 import { questionsCard, startQuestions } from './chunk-questions.mjs';
+import { isOtherReview, startReview, withReview } from './chunk-review.mjs';
 import { conflictCard, startConflict, startText, textCard } from './chunk-text.mjs';
 import { emptyState, hasTyped, mayLose, ontoSaved, stateFrom, withAnswer } from './drafted.mjs';
 import { notFound } from './places.mjs';
@@ -49,7 +50,7 @@ export const chunkPage = (of, { problem, isChanged, state } = {}) =>
   loadPage({
     title: of.name,
     crumbs: of.crumbs,
-    load: of.load,
+    load: async () => withReview(of, await of.load()),
     page(loaded) {
       if (!loaded.answer) return of.notThere(loaded, problem);
       const text = textOf(of.item); // read now, because another tab can have changed it
@@ -120,6 +121,7 @@ function openedPage(page, state) {
         });
       }
       startQuestions(work);
+      startReview(work);
       startText(work);
       of.start?.(work);
       whenLookedAt(work);
@@ -191,7 +193,10 @@ const REASONS = {
     'This chunk needs regeneration.',
     'Its text stays until you save another one. Draft it again, or save the text as it is when it is still right.',
   ],
-  rework: ['This chunk was sent back.', 'Its text stays until you save another one.'],
+  rework: [
+    'This chunk was sent back.',
+    'Its text stays until you save another one. Correct it, or save it as it is when it is still right.',
+  ],
 };
 const reasonNotice = ({ status, reason }) => {
   const [title, what] = REASONS[status] ?? [];
@@ -228,14 +233,16 @@ function whenLookedAt(work) {
   const look = async () => {
     if (!isShown()) return document.removeEventListener('visibilitychange', look);
     if (document.hidden) return;
-    const now = await of.look(askAgain).catch(
-      () => undefined, // any other problem is said when the person does something
-    );
+    const now = await of
+      .look(askAgain)
+      .then((found) => withReview(of, found, askAgain))
+      .catch(() => undefined); // any other problem is said when the person does something
     if (!now || !isShown() || isBusy()) return;
     const { answer } = now;
     const isOther =
       answer.can.save.ok !== work.can.save.ok ||
       JSON.stringify(answer.data.seen) !== JSON.stringify(work.data.seen) ||
+      isOtherReview(now, page.loaded) ||
       of.isOther(now, page.loaded);
     if (!isOther) return;
     if (!hasTyped(state)) return reload();
@@ -249,6 +256,7 @@ function whenLookedAt(work) {
     page.loaded = {
       ...of.brought(page.loaded, now),
       answer: { can: answer.can, data: { ...work.data, notices: answer.data.notices } },
+      review: now.review?.problem ? page.loaded.review : now.review,
     };
     work.can = answer.can;
     work.text.mayWait = mayWait(work.can, state);

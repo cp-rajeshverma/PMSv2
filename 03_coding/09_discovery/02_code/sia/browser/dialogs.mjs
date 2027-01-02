@@ -6,6 +6,7 @@ import { ask } from '../../../../00_foundation/02_code/packages/browser/api.mjs'
 import { openDialog } from '../../../../00_foundation/02_code/packages/browser/dialog.mjs';
 import { field } from '../../../../00_foundation/02_code/packages/browser/form.mjs';
 import { html, show } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
+import { askWhatWaits } from '../../../../00_foundation/02_code/packages/browser/waits.mjs';
 import { isUnclear, textOfRefusal } from '../../../../02_run/02_code/sia/browser/pages.mjs';
 import { apiOf, apiOfRun, readAll, whole } from './places.mjs';
 import { problemsOf, withDialog } from './typed.mjs';
@@ -88,6 +89,7 @@ async function decide(
   });
   // Another address: the text stays in the browser, and is there again in the same dialog.
   if (kept && (isDone || location.hash === address)) remember('');
+  if (isDone) askWhatWaits();
   if (!work.isShown()) return;
   if (!isDone) return isOld && work.reload(problem);
   return work.showAnswer(await whole(code, run, result).catch(() => result), done);

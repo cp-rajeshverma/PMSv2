@@ -16,6 +16,7 @@ import {
 } from '../../../../00_foundation/02_code/packages/browser/prompt.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
 import { textOf } from '../../../../00_foundation/02_code/packages/browser/unsaved.mjs';
+import { askWhatWaits } from '../../../../00_foundation/02_code/packages/browser/waits.mjs';
 import { isUnclear, notFound, textOfRefusal } from '../../../../02_run/02_code/sia/browser/pages.mjs';
 import {
   apiOf,
@@ -352,5 +353,6 @@ async function takeOver(work, button) {
   await forgetCall(work);
   work.text.drop();
   say('Please confirm what SIA understood.');
+  askWhatWaits();
   if (button.isConnected) location.hash = expectationsAddress(code, run);
 }

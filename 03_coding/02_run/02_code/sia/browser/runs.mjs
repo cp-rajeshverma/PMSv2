@@ -8,6 +8,7 @@ import { loadPage } from '../../../../00_foundation/02_code/packages/browser/loa
 import { say } from '../../../../00_foundation/02_code/packages/browser/message.mjs';
 import { badge } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
+import { askWhatWaits } from '../../../../00_foundation/02_code/packages/browser/waits.mjs';
 import { askApproved } from '../../../../01_project/02_code/sia/browser/pages.mjs';
 import { deleteButton, startDeleting, takeLeft, whyNoDelete } from './delete.mjs';
 import { compareAddress, crumbsOf, noticesAbove, progressText, runAddress, RUNS as TITLE } from './places.mjs';
@@ -181,6 +182,7 @@ async function startRun({ code, answer, reload, update }) {
   if (isDone) {
     purposes.delete(code);
     say(`${started} started.`);
+    askWhatWaits(); // only the active run counts
   }
   if (isDone || isOld) reload();
   else if (isShown) document.querySelector('#view h1').focus(); // the button that had the focus was replaced

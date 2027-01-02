@@ -4,6 +4,8 @@ import { ask } from '../../../../00_foundation/02_code/packages/browser/api.mjs'
 import { noticeOf, noticePlace, startForm } from '../../../../00_foundation/02_code/packages/browser/form.mjs';
 import { html, show } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
 import { say } from '../../../../00_foundation/02_code/packages/browser/message.mjs';
+import { askWhatWaits } from '../../../../00_foundation/02_code/packages/browser/waits.mjs';
+import { reviewCard } from './chunk-review.mjs';
 import { afterSave, bodyOf, problemOfText, whyNotYet, withCheck, withMine, withSent, withText } from './drafted.mjs';
 import { isUnclear, textOf } from './switch.mjs';
 
@@ -11,8 +13,9 @@ import { isUnclear, textOf } from './switch.mjs';
 const textNow = (state, data) => state.draft?.text ?? data.text;
 
 /** page: see chunk-page.mjs. A text that is typed already can be typed on while nothing can be saved (RULE-RUN-08). */
-export function textCard({ of, loaded: { answer } }, state, step) {
-  const { data, can } = answer;
+export function textCard(page, state, step) {
+  const { of, loaded } = page;
+  const { data, can } = loaded.answer;
   const text = textNow(state, data);
   const isFixed = !can.save.ok && !state.draft;
   return html`<div data-form="text"><form novalidate>${
@@ -26,7 +29,7 @@ export function textCard({ of, loaded: { answer } }, state, step) {
         html`<div class="row"><button type="button" data-check-text>Check the text</button><span class="small muted" role="status" data-checking></span></div>`
       }`,
     )
-  }${noticePlace}<div data-save-pair>${savePair(of, state, data, can)}</div></form></div>`;
+  }${reviewCard(page, state)}${noticePlace}<div data-save-pair>${savePair(of, state, data, can)}</div></form></div>`;
 }
 /** A folded text is open when something in it has to be corrected, or while somebody corrects it. */
 const cardOf = ({ foldedAs }, { isBlocked, isUntouched, draft }, step, inside) =>
@@ -64,6 +67,7 @@ export function startText(work) {
   const pair = place.querySelector('[data-save-pair]');
   let shown = String(savePair(of, state, data, work.can));
   work.showPair = () => {
+    work.showReview?.(); // a text that is not saved cannot be sent for review
     const next = savePair(of, state, data, work.can);
     if (String(next) === shown) return; // a screen reader reads every change
     shown = String(next);
@@ -165,6 +169,7 @@ async function sendText(work, as) {
   const revision = saved.seen.revision;
   const isNext = data.seen !== null && revision !== data.seen.revision;
   say(`${of.saved} saved ${isNext ? 'as' : 'in'} ${revision}. Not published yet.`);
+  askWhatWaits(); // a chunk that was in review is a draft again
   work.forgetCall(); // when it does not arrive, the answer goes after 7 days
   if (!isShown()) return text.drop();
   keep(afterSave(state));

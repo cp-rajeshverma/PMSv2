@@ -158,6 +158,7 @@ const tests = [
       assert.deepEqual(await texts('.crumb li'), ['Work', SDC, 'Runs']);
       assert.deepEqual(await menu(), [
         'Runs',
+        'Section review',
         'Usage',
         'Vision canvas',
         'Expectations',
@@ -492,6 +493,7 @@ const tests = [
       await listed(...TWO);
       assert.deepEqual(await menu(), [
         'Runs',
+        'Section review',
         'Usage',
         'Vision canvas',
         'Expectations',

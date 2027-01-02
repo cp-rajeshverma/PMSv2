@@ -59,6 +59,17 @@ test('AD-3: the server uses no browser code, and a page style has no colour of i
   }
 });
 
+test('AD-3, BR-REV-07: a page may read a text with the two files of the checks, and these use nothing but each other', (t) => {
+  const shared = (name) => `03_coding/00_foundation/02_code/packages/${name}.mjs`;
+  const page = `${OURS}page.mjs`;
+  const use = (name) => ({ [page]: `import x from '../${name}.mjs';` });
+  for (const name of ['tables', 'text']) assert.deepEqual(problemsOf(t, use(name)), [], name);
+  assert.match(problemsOf(t, use('chunk-text')).join(), /AD-3/);
+  assert.deepEqual(problemsOf(t, { [shared('tables')]: "import x from './text.mjs';" }), []);
+  for (const other of ['./chunk-text.mjs', './browser/html.mjs', 'node:fs', 'fastify'])
+    assert.match(problemsOf(t, { [shared('tables')]: `import x from '${other}';` }).join(), /AD-3/, other);
+});
+
 test('S11-3: a copy of the theme that differs from the mockup is found', (t) => {
   const [mockup, copy] = ['01_mockup/00_foundation/theme/', OURS];
   const both = (text) => ({ 'tokens.css': ':root {}', 'layout.css': text });

@@ -138,6 +138,43 @@ form[aria-busy="true"] .primary {
   overflow-wrap: anywhere;
 }
 
+/* A saved text that is shown as a document, see document-view.mjs */
+[data-as-document] > * {
+  margin-top: var(--s3);
+  overflow-wrap: anywhere;
+}
+[data-as-document] > :is(h3, h4, h5, h6) {
+  margin-top: var(--s5);
+  margin-bottom: 0;
+  font-size: var(--fs-body);
+}
+[data-as-document] > h3 {
+  font-size: var(--fs-section);
+}
+[data-as-document] :is(ul, ol) {
+  padding-left: var(--s5);
+}
+[data-as-document] td {
+  min-width: 90px;
+}
+.code {
+  margin-bottom: 0;
+  padding: var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  font-family: var(--mono);
+  font-size: var(--fs-small);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A comment of a review: its line breaks have a meaning */
+[data-comment] {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* The two texts of a conflict: a difference in line breaks is one too */
 [data-differs] td {
   min-width: 110px;

@@ -35,7 +35,7 @@ const tests = [
       const { pair, entryNow, expectationsNow, add, typedIn, openIn, confirm, noDialog, stored, problems } = place;
       await size(1280);
       const ENTRY = `.side a[href="${PROJECT}/expectations"]`;
-      assert.deepEqual(await texts('.side ul a .t').then((all) => all.slice(2, 4)), ['Vision canvas', TITLE]);
+      assert.deepEqual(await texts('.side ul a .t').then((all) => all.slice(3, 5)), ['Vision canvas', TITLE]);
       await read(`document.querySelector('${ENTRY}').focus()`);
       await key('Enter');
       await titled(TITLE);
