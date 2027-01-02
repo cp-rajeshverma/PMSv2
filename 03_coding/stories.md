@@ -155,8 +155,8 @@ A real call needs a key and costs money. Session 2 makes one only after Rajesh V
 |---|---|---|---|
 | 52 | Before anything else, `check:changed` judges a contract of a capability without code as a document, with a test. Then what two stages share, from `05_vision` into the foundation, without another behaviour: reading tables and sections, dividing lines, names of AI tools, hashes of inputs. Then tables, expectations in revisions, conflict and repeat, the prompt and the answer of a translation with all checks, confirming, correcting, changes with what differs, new features with their locked feature, taking over. Library version 3: the template `expectations`, and templates without a prompt for what is missing, with answers of their own form and placeholders. The prompt for "SIA asks a model" and for trying a draft. In `02_run`: `countChange`, and who changed it in the message of a refused publish. First in the contract of `08_configuration`: a template without `missing`. Counting in `06_usage`. Another customer, deleting and the nightly look for the new tables. Server | DIS-01 to DIS-05, BR-DIS-01 to 06, 13, 15, RULE-DIS-01 to 21, 38, 40, 43, 46 | Done, `b3254ae` |
 | 53 | Expectations, translation, cards with "Is this what you meant?", today and proposed side by side, the decision of the product owner, taking over, menu and address of the active run. Unsaved text, conflict, no active run, a role that only reads, a vision without features. Pages | The same, for the pages | Done, `b3254ae` |
-| 54 | First in `02_run` the list of chunks that can change: `chunks` in `saveChunk`, `setChunks`, `document_outline`, and `is_active` in every query of chunks. With a test that removes the file of an earlier revision and lets the nightly job write it again. Then requirement packs with their part of a publish, plan, journeys, all checks, "Needs regeneration" from requirements, plan and vision, answers to questions about a chunk, `requirementPacks`, `journeysOf` and `onRequirementChange` for later stages. In `05_vision`: `onNamesChange`. Library version 4: the template `journeys`. Server | DIS-06, DIS-07, BR-DIS-02, 05, 07 to 10, 13, 14, RULE-DIS-14, 22 to 32, 38 to 43, 45 | – |
-| 55 | Requirement packs, overview of journeys and screens, plan, journey, what saving the plan changes, the affected journeys on the card of a change. Pages | The same, for the pages | – |
+| 54 | First in `02_run` the list of chunks that can change: `chunks` in `saveChunk`, `setChunks`, `document_outline`, and `is_active` in every query of chunks. With a test that removes the file of an earlier revision and lets the nightly job write it again. Then requirement packs with their part of a publish, plan, journeys, all checks, "Needs regeneration" from requirements, plan and vision, answers to questions about a chunk, `requirementPacks`, `journeysOf` and `onRequirementChange` for later stages. In `05_vision`: `onNamesChange`. Library version 4: the template `journeys`. Server | DIS-06, DIS-07, BR-DIS-02, 05, 07 to 10, 13, 14, RULE-DIS-14, 22 to 32, 38 to 43, 45 | Done, `2a36ea5`, after the review `f338578` |
+| 55 | Requirement packs, overview of journeys and screens, plan, journey, what saving the plan changes, the affected journeys on the card of a change. Pages | The same, for the pages | Done, `2a36ea5`, after the review `f338578` |
 | 56 | First the two walls, each tested without the other, in both browsers: what a mockup may have, and `readMockupPage` with its headers. In the foundation: an answer that is a page, and `frame-src` only in SIA. Then the prompt, checks, preview, "Needs regeneration" of mockups, library version 5 with the template `mockups`, and the time of a publish with 100 mockups, also in RAM. Then the page of a mockup and the walk through. Server and pages | DIS-08, BR-DIS-02, 11 to 14, RULE-DIS-25, 33 to 40, 42, 44, 45 | – |
 | 57 | Key flow from a wish to the walk through, with a product owner as a second person, a refused mockup, and a changed requirement that is followed through. Every requirement and rule with its test. `09_discovery` joins the complete capabilities in `00_foundation/02_code/check/requirements.mjs`. Full check | S09-2, S09-3, S10-2 | – |
 
@@ -204,6 +204,22 @@ No feature. Agreed by Rajesh Verma on 1 January 2027, to be done before the next
 - **With `--faster`** two of the four were one real mistake, in both browsers, and two waited too long for a page in Chrome. One test without a browser, which kills SIA during a publish, ran into its limit of 150 seconds.
 - **Without it** all of these passed, after the mistake was corrected. The 14 are 7 tests in both browsers that expect "today", and the run crossed midnight. Their 6 files were repeated alone, and passed.
 - **So `--faster` was not faster here,** and waited too long three times more. It stays a trial. Mistakes that are put in on purpose are still open, and come with session 4.
+
+**With session 3 of `09_discovery`, 2 January 2027:** 43 of 44 browser test files in both ways, one after the other on the same computer, on mains power and awake. Between them three tests were corrected, and no code of the application.
+
+| | With `--faster` | Without |
+|---|---|---|
+| Whole check | 27 min 34 s | 32 min 0 s |
+| Browser tests alone | 23 min 37 s | 27 min 45 s |
+| Results in Edge and Chrome, with the 43 groups | 961 | 961 |
+| Different names of browser tests | 461 | 461, the same ones |
+| Failed browser tests | 5 | 1 |
+| Tests without a browser | 1,897, all passed | 1,897, all passed |
+
+- **With `--faster`** two of the five were one test in both browsers that did not know the new entry of the menu. Two were faster than the page: one in `01_project`, one in the key flow of `08_configuration`. In the last one, two tabs of `05_vision` in Chrome, a save took longer than 20 seconds.
+- **Without it** one test of `08_configuration` in Edge was faster than the page.
+- **After the corrections** the files of all failed tests were repeated, and passed. No run of everything was green in one go.
+- **So `--faster` was 4 minutes faster here,** for the first time. Three of its failures need a slow moment of the computer, against one without it. It stays a trial.
 
 ## After the foundation
 
@@ -636,6 +652,23 @@ Decided while stories 52 and 53 were built, on 1 January 2027, and reported to R
 | 53 | Links to the requirement packs and to journeys come with story 55 |
 | 53 | "Declined" has a neutral look. The mockup shows a green tick, but nothing went well |
 
+Decided while stories 54 and 55 were built, on 2 January 2027, and reported to Rajesh Verma with them. Details are in the [design](../02_design/09_discovery/01_solution/solution.md).
+
+| Story | Decided |
+|---|---|
+| 54 | Names of the prompts that are tried: `PLAN` and `UJ-01` with the template `journeys`. Approved by Rajesh Verma with the other changes in the contract of `08_configuration`, before SQL was written |
+| 54 | An answer for the plan or a journey is refused when the answers about this part changed since the prompt, or what an earlier journey says about a screen of this one (RULE-DIS-05) |
+| 54 | Only a warning, because the approved design says "Needs regeneration": another requirement, another id or name of a user or feature, what the plan says about the journey, the other template, and a saved text that is corrected by hand |
+| 54 | Also blocking: a screen in section 4 that is not of this journey, "In addition" for a screen that is described here, a user that the vision does not know, a row apart from its table, an action without a name, a step in which nobody does anything, more than one user in "Who". Most found by the review |
+| 54 | `setChunks` writes no entry in the log of its own. The save that calls it writes one |
+| 54 | An answer about a mockup gets "not found" until story 56. The marks of mockups (RULE-DIS-42, 44) are built already |
+| 54 | The list of what a save changes never names the part that is saved itself. Found by the tests in a browser |
+| 55 | The page of a chunk moved from `05_vision` to `02_run`, not to the foundation, because it knows runs |
+| 55 | The page checks the text once more right before each save, so nobody changes other chunks without having read it |
+| 55 | What was answered already about a chunk is a card of its own, where it can be changed and removed |
+| 55 | A requirement pack shows 50 requirements at a time |
+| 55 | In "Models and routing" the prompts of a stage are one entry |
+
 ## Open points
 
 | Point | Decide with |
@@ -668,7 +701,8 @@ Decided while stories 52 and 53 were built, on 1 January 2027, and reported to R
 | The computer sometimes becomes five times slower for a minute, without a visible program that causes it. On 31 December 2026 two page tests of `05_vision` that open a second tab failed because of it, in two runs: a request took longer than the 15 seconds after which a page gives up. Repeated 12 times each they passed, with this code and with that before it. The tests now give a request more time, the application does not | When it happens again |
 | Twice a browser of the tests stopped answering, in several files at the same moment, and the same files passed in the next run. The cause was not found. A third time, on 31 December 2026, the computer was in standby, the browsers were gone, and the check waited for 13 hours. Since story 44 every open question to a browser fails when its connection closes, so a check ends. The computer still has to stay awake during it: a result from a time in standby says nothing. On 1 January 2027 it happened in a full check, awake and on mains power: two files of `05_vision`, one in each browser, stood still at the same moment, and passed when they were repeated | When it happens again |
 | A real call to the provider. It was agreed on 1 January 2027, but no key was set, so nothing was sent. Everything was tested against a server of the tests. How to make it is in the [README](README.md#keys-of-model-providers) | When Rajesh Verma has entered a key |
-| Seven page tests of `02_run` and `05_vision` expect "today", and fail when a check crosses midnight (S09-7). The page is right then | Within a week (S09-8), with the next change of these tests |
+| A save in the second of two tabs took longer than 20 seconds once, in Chrome, on 2 January 2027, with three browser files at a time. It passed in the two later runs | When it happens again |
+| A repeated save of a chunk of the vision is checked before SIA sees that it is a repeat. When something else changed meanwhile, the answer says that nothing was saved, although it was. Plan and journeys look for the repeat first | With the next change of saving in `05_vision` |
 
 ## Approval
 
