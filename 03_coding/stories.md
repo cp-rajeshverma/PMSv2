@@ -176,8 +176,8 @@ A real call needs a key and costs money. Session 2 makes one only after Rajesh V
 
 | No. | Story | Needed for | State |
 |---|---|---|---|
-| 59 | In `02_run`: `documentsIn`, `requireChunk`, who saved a text in `readChunk`, and words for the sentence of `setStatus`. In `04_user-access`: `reviewRoles`, `namesWithRole`. In `05_vision` and `09_discovery`: roles and checks of a chunk, and `waitingOf`. Then tables, sending, deciding for one role and for somebody else, what waits, the list of decisions, the part of a publish, `lastChange`. Another customer, deleting and the nightly look for the new tables. Server | REV-01 to REV-05, BR-REV-01 to 06, 08 to 12, RULE-REV-01 to 24, RULE-RUN-07, RULE-RUN-19, BR-ACC-04 | Open |
-| 60 | First the later parts of the pages of `05_vision` and of the expectations in two each, without another behaviour, because 193,573 and 196,393 of 200,000 bytes are used (S07-5). Then showing a text as a document, the number "2 of 4" in the navigation, Section review, the review of a chunk with its form, and the card on the page of every chunk. In `02_run`: a text that was sent back can be saved as it is. Pages | The same, for the pages, and BR-REV-07 | Open |
+| 59 | In `02_run`: `documentsIn`, `requireChunk`, who saved a text in `readChunk`, and words for the sentence of `setStatus`. In `04_user-access`: `reviewRoles`, `namesWithRole`. In `05_vision` and `09_discovery`: roles and checks of a chunk, and `waitingOf`. Then tables, sending, deciding for one role and for somebody else, what waits, the list of decisions, the part of a publish, `lastChange`. Another customer, deleting and the nightly look for the new tables. Server | REV-01 to REV-05, BR-REV-01 to 06, 08 to 12, RULE-REV-01 to 24, RULE-RUN-07, RULE-RUN-19, BR-ACC-04 | Done, `1deeb93`, after the review `4b99dab` |
+| 60 | First the later parts of the pages of `05_vision` and of the expectations in two each, without another behaviour, because 193,573 and 196,393 of 200,000 bytes are used (S07-5). Then showing a text as a document, the number "2 of 4" in the navigation, Section review, the review of a chunk with its form, and the card on the page of every chunk. In `02_run`: a text that was sent back can be saved as it is. Pages | The same, for the pages, and BR-REV-07 | Done, `c2f4747`, after the review `4b99dab` |
 | 61 | Key flow from a draft over a comment to a validated chunk, with a product owner as a second person, and a decision that is entered for an experience designer without an account. Every requirement and rule with its test. `10_review` joins the complete capabilities in `00_foundation/02_code/check/requirements.mjs`. Full check | S09-2, S09-3, S10-2 | Open |
 
 **Order**, as planned on 2 January 2027. Session 1 made the documents:
@@ -740,6 +740,14 @@ On 2 January 2027, with the design of `10_review`. Details are in its [design](.
 | 59 | Only a chunk in review can be validated. A new text needs all decisions again |
 | 59 | The checks of the stage are repeated with each sending and each validation |
 | 60 | A text is shown as a document, with a small function of our own and no package |
+| 59 | The run module also gives the code of the active run, and the ids of all runs of a project: the two tables of the reviews have no column for the project |
+| 59 | In a run that is not active, and in an archived project, nothing waits for anybody in person. Everything stands under "Waiting for others" |
+| 59 | Sending back needs at least one letter or number. The own name counts as the own one also with a sign in it that nobody can see |
+| 60 | Not the vision but the expectations had the largest page, so both were divided. The requirement packs are a part of their own too |
+| 60 | `tables.mjs` and `text.mjs` of the foundation may be used in the browser too, so the check for AD-3 knows them. Otherwise a person could see another table than the checks read |
+| 60 | A text that the page does not show cannot be sent for review: somebody saved another one while something was typed here |
+| 60 | A decision whose answer was lost, and that does not count any more when it is sent again, says so |
+| 60 | Enter in "Who decided?" does nothing. Otherwise it would validate |
 
 ## Open points
 
