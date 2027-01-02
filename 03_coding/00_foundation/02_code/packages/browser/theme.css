@@ -139,22 +139,22 @@ form[aria-busy="true"] .primary {
 }
 
 /* A saved text that is shown as a document, see document-view.mjs */
-[data-document] > * {
+[data-as-document] > * {
   margin-top: var(--s3);
   overflow-wrap: anywhere;
 }
-[data-document] > :is(h3, h4, h5, h6) {
+[data-as-document] > :is(h3, h4, h5, h6) {
   margin-top: var(--s5);
   margin-bottom: 0;
   font-size: var(--fs-body);
 }
-[data-document] > h3 {
+[data-as-document] > h3 {
   font-size: var(--fs-section);
 }
-[data-document] :is(ul, ol) {
+[data-as-document] :is(ul, ol) {
   padding-left: var(--s5);
 }
-[data-document] td {
+[data-as-document] td {
   min-width: 90px;
 }
 .code {

@@ -129,6 +129,7 @@ async function decide(work, decision) {
     // The role was taken away meanwhile, and the form has no field for a name yet.
     const isHere = Object.keys(wrong).some((name) => name === 'comment' || (name === 'decided_by' && !role.is_mine));
     if (isHere) throw error;
+    askWhatWaits(); // somebody else did something
     const said = Object.values(wrong)[0] ?? textOfRefusal(error);
     return reload(typed.comment ? `${said} Your comment is still here.` : said);
   }

@@ -54,7 +54,10 @@ export function startReview(work) {
       isSending = false;
       // Nobody knows whether it was sent. The same again is the same.
       const isOpen = error.status === 401 || error.code === 'other_person' || isUnclear(error);
-      if (!isOpen) return reload(textOf(error));
+      if (!isOpen) {
+        askWhatWaits(); // somebody else did something
+        return reload(textOf(error));
+      }
       show(place.querySelector('[data-not-sent]'), noticeOf(error.message));
     }
   };
