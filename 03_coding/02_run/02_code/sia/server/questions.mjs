@@ -3,6 +3,7 @@
 import { timeText } from '../../../../00_foundation/02_code/packages/database.mjs';
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
 import { cleanLine, cleanText, problemOf } from '../../../../00_foundation/02_code/packages/text.mjs';
+import { inSentence } from '../../../../00_foundation/02_code/packages/words.mjs';
 import { questionCode, questionNumber } from './codes.mjs';
 import { countChange, findDocument } from './document-store.mjs';
 import { QUESTION_FEATURE } from './features.mjs';
@@ -67,9 +68,6 @@ function readRaised(given) {
   if (Object.keys(wrong).length > 0) wrongInput(wrong);
   return read;
 }
-
-/** "Vision" is "vision" in the middle of a sentence, and "BRD" stays as it is. */
-const inSentence = (title) => title.replace(/^\p{Lu}(?=\p{Ll})/u, (letter) => letter.toLowerCase());
 
 /** requireActive: of save.mjs. placeOf: of read.mjs. files: of document-files.mjs. */
 export function questioning({ database, now, activity, access, projects, requireActive, placeOf, files }) {

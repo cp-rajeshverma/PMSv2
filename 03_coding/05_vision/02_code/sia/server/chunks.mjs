@@ -118,6 +118,30 @@ export function chunks({ database, now, access, projects, runs, library, reading
     readVisionChunk,
 
     /**
+     * For 10_review: who decides about a chunk (RULE-REV-04), and the checks of its saved text against everything that is saved now, as
+     * its page shows them: [{ result, text }]. Refuses when they cannot be made. Also inside a change.
+     */
+    forReview: {
+      type: 'vision',
+      rolesOf: () => ['product_owner'],
+      checksOf({ code, run, chunk: name }) {
+        const place = runs.placeOf(code, run);
+        const parts = reading.loaded(place.project_id);
+        if (!parts) refuse('not_loaded', NOT_LOADED);
+        const { set, template } = parts;
+        const chunk = chunkOf(template, name);
+        const state = chunk && runs.readChunk(code, run, documentOf(code), name);
+        if (!state) throw notThere();
+        const content = contentIn(store.findInput(database, place.id), set);
+        const draft = draftIn(runs, { code, run, set, template, content });
+        const why = whyNoDraft(draft, chunk);
+        if (why) refuse(...why);
+        const made_from = madeFrom(store.findDraft(database, place.id, name), state);
+        return checkDraft(draft, chunk, { text: state.text, made_from, isSaved: true });
+      },
+    },
+
+    /**
      * Saves the text of one chunk, and the questions that stay open. given: as in the contract { as: update or revision, seen:
      * { revision, version } or null, text, made_from, open_questions: [{ section, question, answer }] }. Everything is
      * checked again, whatever the page says (RULE-VIS-19).

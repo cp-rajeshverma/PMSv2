@@ -7,6 +7,7 @@ import { visionService } from '../../../05_vision/02_code/sia/server/service.mjs
 import { usageService } from '../../../06_usage/02_code/sia/server/service.mjs';
 import { libraryService, modelSender, modelService } from '../../../08_configuration/02_code/sia/server/service.mjs';
 import { discoveryService } from '../../../09_discovery/02_code/sia/server/service.mjs';
+import { reviewService } from '../../../10_review/02_code/sia/server/service.mjs';
 
 const randomMark = () => randomBytes(12).toString('base64url');
 const randomKey = () => randomBytes(24).toString('base64url');
@@ -90,5 +91,10 @@ export function modulesOf({
     ...{ database, now, activity, access, projects, runs, usage, sender, jobs, log, pause },
     stages: () => [vision.prompts, discovery.prompts, discovery.journeyPrompts, discovery.mockupPrompts],
   });
-  return { access, projects, library, runs, usage, vision, discovery, models };
+  const review = reviewService({
+    ...{ database, now, activity, access, projects, runs },
+    stages: [vision.forReview, discovery.journeysForReview, discovery.mockupsForReview],
+    requirementsFor: discovery.waitingOf,
+  });
+  return { access, projects, library, runs, usage, vision, discovery, models, review };
 }

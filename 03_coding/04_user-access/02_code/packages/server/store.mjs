@@ -346,6 +346,27 @@ export const namesWith = (database, { project, feature }) =>
     )
     .map(({ name }) => name);
 
+/** The reviewer roles of an active user in one project, in their order: [{ role: the code, name }]. */
+export const reviewRolesOf = (database, { user, project }) =>
+  database.all(
+    `SELECT r.code AS role, r.name FROM user_role_map m JOIN role r ON r.id = m.role_id JOIN user u ON u.id = m.user_id
+     WHERE m.user_id = ? AND m.project_id = ? AND r.is_reviewer = 1 AND m.is_active = 1 AND r.is_active = 1
+       AND u.is_active = 1
+     ORDER BY r.sort_order`,
+    [user, project],
+  );
+
+/** The names of everybody who has one role in this project, in alphabetical order. role: its code. */
+export const namesWithRole = (database, { project, role }) =>
+  database
+    .all(
+      `SELECT DISTINCT u.id, u.name FROM user_role_map m JOIN user u ON u.id = m.user_id JOIN role r ON r.id = m.role_id
+       WHERE m.project_id = ? AND r.code = ? AND m.is_active = 1 AND u.is_active = 1 AND r.is_active = 1
+       ORDER BY u.name, u.id`,
+      [project, role],
+    )
+    .map(({ name }) => name);
+
 /** How many people of other customers have a role in a project. organization: its id, or null: then all customers. */
 export const countOtherCustomers = (database, { project, organization }) =>
   database.get(

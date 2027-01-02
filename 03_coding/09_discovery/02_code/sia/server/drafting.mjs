@@ -25,7 +25,7 @@ import { revisionNumber } from '../../../../00_foundation/02_code/packages/words
 import { refuse, STAGE, wrongInput } from './begin.mjs';
 import { JOURNEY_FEATURE } from './features.mjs';
 import { inputsOfPart, warningsOfChange } from './journey-prompts.mjs';
-import { changedSince, notThere } from './journey-read.mjs';
+import { changedSince, madeFromSaved, notThere } from './journey-read.mjs';
 import { allowed } from './read.mjs';
 import * as store from './store.mjs';
 import { countOf } from './words.mjs';
@@ -298,6 +298,18 @@ export function drafting(given, kind) {
         if (error !== SAVED_ALREADY) throw error;
       }
       return read.readChunk(person, code, run, name, kind);
+    },
+
+    /**
+     * For 10_review: the checks of the saved text of one part against everything that is saved now, as its page shows them:
+     * [{ result, text }]. Refuses when they cannot be made. Also inside a change.
+     */
+    checksOf({ code, run, chunk: name }) {
+      const found = withPlace(needed(code, run, name), code, run);
+      const saved = runs.readChunk(code, run, kind.document(code), name);
+      const made_from = saved && madeFromSaved(found.state.drafts.get(name), saved);
+      if (!made_from) throw notThere();
+      return examine(found, { text: saved.text, made_from, answer: 'text' }).checks;
     },
 
     /**

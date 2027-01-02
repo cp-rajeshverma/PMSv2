@@ -8,6 +8,9 @@ const MOST = 8;
 export const someOf = (all) =>
   all.length <= MOST ? together(all) : `${all.slice(0, MOST).join(', ')} and ${all.length - MOST} more`;
 
+/** "Vision" is "vision" in the middle of a sentence, and "BRD" stays as it is. */
+export const inSentence = (title) => title.replace(/^\p{Lu}(?=\p{Ll})/u, (letter) => letter.toLowerCase());
+
 export const revisionText = (number) => `r0.${number}`;
 export const revisionNumber = (text) => Number(text.slice('r0.'.length));
 export const runCode = (number) => `RUN-${String(number).padStart(3, '0')}`;

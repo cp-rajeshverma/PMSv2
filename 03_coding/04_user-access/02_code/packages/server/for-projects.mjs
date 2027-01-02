@@ -2,10 +2,12 @@
 import { timeText } from '../../../../00_foundation/02_code/packages/database.mjs';
 import { cleanLine, keyOf } from '../../../../00_foundation/02_code/packages/text.mjs';
 import { freeCode } from './codes.mjs';
+import { ROLES as ALL_ROLES } from './roles.mjs';
 import * as store from './store.mjs';
 
 const BECOME = 'user_become_project_admin';
 const ROLES = 'Roles';
+const CODES = new Set(ALL_ROLES.map(({ code }) => code));
 export const PROJECT_ACTIONS = [{ action: BECOME, area: 'people', fields: [ROLES] }];
 
 /** Without its ids the roles of all projects, or of another customer, could count. */
@@ -39,6 +41,22 @@ export function forProjects({ database, now, activity, accounts, features, proje
       if (!features.has(feature)) throw new Error(`No module declared the feature ${feature}`);
       checkPlace(project);
       return store.namesWith(database, { project: project.id, feature });
+    },
+
+    /**
+     * RULE-REV-06, RULE-REV-08: the reviewer roles of a person in a project, in their order: [{ role: the code, name }]. An admin has none
+     * because of being one. project: { id, org_id }.
+     */
+    reviewRoles(person, project) {
+      checkPlace(project);
+      return store.reviewRolesOf(database, { user: person, project: project.id });
+    },
+
+    /** The names of those who have this role in the project. role: its code. */
+    namesWithRole(role, project) {
+      if (!CODES.has(role)) throw new Error(`There is no role "${role}"`);
+      checkPlace(project);
+      return store.namesWithRole(database, { project: project.id, role });
     },
 
     /**

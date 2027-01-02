@@ -21,6 +21,7 @@ import { visionApi } from '../../05_vision/02_code/sia/server/service.mjs';
 import { usageApi } from '../../06_usage/02_code/sia/server/service.mjs';
 import { libraryApi, libraryService, modelApi } from '../../08_configuration/02_code/sia/server/service.mjs';
 import { discoveryApi, journeyApi } from '../../09_discovery/02_code/sia/server/service.mjs';
+import { reviewApi } from '../../10_review/02_code/sia/server/service.mjs';
 import { projectApi } from '../02_code/sia/server/service.mjs';
 
 const ADDRESS = 'https://sia.example.com';
@@ -95,7 +96,7 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {}, newMark, 
   const exchange = exchangeOf('sia');
   const settings = { ADDRESS: address, OWN_COMPANY: 'SOFTSMITH' };
   const modules = modulesOf({ folders, database, now, jobs, exchange, settings, log, newMark, sender, pause });
-  const { access, projects, library, runs, usage, vision, discovery, models } = modules;
+  const { access, projects, library, runs, usage, vision, discovery, models, review } = modules;
   const features = access.saveFeatures();
   if (earlierLibrary) {
     const activity = activityService({ now });
@@ -194,6 +195,7 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {}, newMark, 
         visionApi(vision),
         discoveryApi(discovery),
         journeyApi(discovery),
+        reviewApi(review),
         usageApi(usage),
         modelApi(models),
         libraryApi(library),
@@ -248,7 +250,21 @@ export async function siaOf(t, { address = ADDRESS, pages, files = {}, newMark, 
     signIn,
     send,
   };
-  return { ...place, ...tools, access, projects, library, runs, usage, vision, discovery, models, server, lines };
+  return {
+    ...place,
+    ...tools,
+    access,
+    projects,
+    library,
+    runs,
+    usage,
+    vision,
+    discovery,
+    models,
+    review,
+    server,
+    lines,
+  };
 }
 
 /** What a refused action says: [status, code, the wrong fields]. */
