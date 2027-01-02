@@ -20,7 +20,7 @@ export const listDocuments = (database, run) =>
 
 export const listChunks = (database, run) =>
   database.all(
-    `SELECT c.document_id, c.code, c.title, c.status, c.status_reason FROM document_chunk c
+    `SELECT c.document_id, c.code, c.title, c.status, c.status_reason, c.version FROM document_chunk c
      JOIN document d ON d.id = c.document_id WHERE d.run_id = ? AND c.is_active = 1 ORDER BY c.document_id, c.position`,
     [run],
   );
@@ -44,11 +44,12 @@ export const hasDocument = (database, run, code) =>
 /** One chunk with its document and its newest text, or undefined. Without a text, the columns text_... are null. */
 export const findChunk = (database, { run, document, chunk }) =>
   database.get(
-    `SELECT c.id, c.code, c.status, c.status_reason, c.version, c.changed_at, c.changed_by,
-       d.id AS document_id, d.code AS document_code, d.title AS document_title, d.stage, d.revision,
+    `SELECT c.id, c.code, c.title, c.status, c.status_reason, c.version, c.changed_at, c.changed_by,
+       d.id AS document_id, d.code AS document_code, d.type AS document_type, d.title AS document_title, d.stage, d.revision,
        d.created_at AS document_created_at, d.created_by AS document_created_by,
        d.changed_at AS document_changed_at, d.changed_by AS document_changed_by,
-       t.id AS text_id, t.revision AS text_revision, t.text, t.built_with, t.is_locked
+       t.id AS text_id, t.revision AS text_revision, t.text, t.built_with, t.is_locked,
+       t.changed_at AS saved_at, t.changed_by AS saved_by
      FROM document d JOIN document_chunk c ON c.document_id = d.id
      LEFT JOIN chunk_text t ON t.chunk_id = c.id
        AND t.revision = (SELECT max(revision) FROM chunk_text WHERE chunk_id = c.id)

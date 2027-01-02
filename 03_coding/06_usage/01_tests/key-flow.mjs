@@ -117,10 +117,16 @@ async function keyFlow(t, { browser, folder, ramFolder, look }) {
     await until("document.activeElement.id === 'check'");
     return { prompt, answer: [...content].length };
   };
+  /** A save leads to the next chunk. Before that page is there, its arrival would close the menu again. */
+  const atNext = async (chunk) => {
+    await until(`document.querySelector('h1').textContent.startsWith('Chunk ${chunk}:')`);
+    await ready();
+  };
   const b = await pasteAnswer('B', { steps: TO_OPUS });
   await rajesh.look('the chunk with its answer');
   await use('[data-save=update]');
   await said('Chunk B saved in r0.1.');
+  await atNext('C');
   const tokensOfB = tokensOf(b, 2.7);
   const sumOf = (parts) => parts.reduce((sum, one) => sum + one, 0);
   const cost = costOf(tokensOfB);
@@ -153,6 +159,7 @@ async function keyFlow(t, { browser, folder, ramFolder, look }) {
   await until("document.activeElement.id === 'check'");
   await use('[data-save=update]');
   await said('Chunk C saved in r0.1.');
+  await atNext('D');
   const tokensOfC = tokensOf({ prompt: promptOfC, answer: [...answerOfC].length }, 3);
   const all = sumOf([...tokensOfB, ...tokensOfC]);
 

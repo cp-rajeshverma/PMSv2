@@ -48,7 +48,7 @@ export function visionService({
     ...saving({ now, activity, access, projects, runs, reading }), // saveAnswers, takeOverAnswers, addLaterAnswers
     // readPrompt, checkAnswer. For 08_configuration: prompts
     ...asking({ database, now, access, projects, runs, library, usage, isAnswerOf, reading, newMark }),
-    ...chunks({ database, now, access, projects, runs, library, reading, namesChanged }), // readVisionChunk, saveVisionChunk
+    ...chunks({ database, now, access, projects, runs, library, reading, namesChanged }), // readVisionChunk, saveVisionChunk. For 10_review: forReview
     ...contexts({ database, runs, reading }), // visionContext, for later stages too
 
     /**

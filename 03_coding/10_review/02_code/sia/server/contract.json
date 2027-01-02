@@ -1,0 +1,302 @@
+{
+  "source": "02_design/10_review/02_contracts/api.yaml",
+  "operations": {
+    "readWaiting": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/waiting-reviews",
+      "feature": "run.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "readSectionReview": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/runs/:run/review",
+      "feature": "run.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "listReviews": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/runs/:run/reviews",
+      "feature": "run.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "default": 100
+          },
+          "before": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "readChunkReview": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/runs/:run/documents/:document/chunks/:chunk/review",
+      "feature": "run.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run",
+          "document",
+          "chunk"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "document": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}(-[A-Z0-9]+)+$"
+          },
+          "chunk": {
+            "type": "string",
+            "pattern": "^[A-Z0-9][A-Z0-9-]{0,19}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "reviewChunk": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/runs/:run/documents/:document/chunks/:chunk/review",
+      "feature": "chunk.review",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run",
+          "document",
+          "chunk"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "document": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}(-[A-Z0-9]+)+$"
+          },
+          "chunk": {
+            "type": "string",
+            "pattern": "^[A-Z0-9][A-Z0-9-]{0,19}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "role",
+          "seen",
+          "decision",
+          "comment",
+          "decided_by"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Of the chunk that the page saw"
+          },
+          "role": {
+            "enum": [
+              "sponsor",
+              "product_owner",
+              "business_analyst",
+              "stakeholder",
+              "module_sme",
+              "architect",
+              "dev_lead",
+              "dba",
+              "experience_designer",
+              "qa"
+            ],
+            "description": "The one for which it is decided"
+          },
+          "seen": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "Number of the decision of this role that the page showed, or null. 409 when it is another one by now (RULE-REV-11)"
+          },
+          "decision": {
+            "enum": [
+              "validated",
+              "sent_back"
+            ],
+            "description": "After validated of the same role only sent_back is possible"
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 1000,
+            "x-text": "Write a comment of up to 1,000 characters.",
+            "description": "Needed for sent_back"
+          },
+          "decided_by": {
+            "type": "string",
+            "maxLength": 60,
+            "x-text": "Write a name of up to 60 characters.",
+            "description": "Name of somebody else who decided. Empty: the person who sends this, who then needs this role. The own name without the role is refused"
+          }
+        }
+      }
+    },
+    "sendForReview": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/runs/:run/documents/:document/chunks/:chunk/send-for-review",
+      "feature": "chunk.send_for_review",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run",
+          "document",
+          "chunk"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "document": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}(-[A-Z0-9]+)+$"
+          },
+          "chunk": {
+            "type": "string",
+            "pattern": "^[A-Z0-9][A-Z0-9-]{0,19}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Of the chunk that the page saw"
+          }
+        }
+      }
+    }
+  }
+}

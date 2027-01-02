@@ -6,6 +6,11 @@ import { importsOf } from './borders.mjs';
 const BROWSER = /^03_coding\/(\d\d_[^/]+\/02_code\/(?:sia|ram|packages))\/browser\/.*\.(m?js|css|html|svg)$/;
 const OURS = '03_coding/00_foundation/02_code/packages/browser/';
 const THEME = [`${OURS}tokens.css`, `${OURS}layout.css`]; // compared with the mockup
+/**
+ * Pure functions that read a text, for the server and for browsers: what a person sees as a table is what the next stage reads as one
+ * (10_review). They use nothing but each other, and a page gets only the functions that it uses.
+ */
+const SHARED = ['tables.mjs', 'text.mjs'].map((name) => OURS.replace('browser/', name));
 const PACKAGES = { lowdb: `${OURS}keep.mjs` }; // which file may use it (ADR-004)
 // Also behind code. An address has the same sign after a colon.
 const COMMENTS = /\/\*[\s\S]*?\*\/|(?<=^|\s)\/\/.*$/gm;
@@ -51,7 +56,8 @@ export function browserCode({ root, files }) {
     .filter((file) => file.startsWith('03_coding/') && !file.includes('/01_tests/'))
     .flatMap((file) => {
       const text = readFileSync(join(root, file), 'utf8').replace(COMMENTS, '').replaceAll(SVG, '');
-      return BROWSER.test(file) ? problemsIn(file, text) : usesBrowserCode(file, text);
+      if (BROWSER.test(file)) return problemsIn(file, text);
+      return SHARED.includes(file) ? usesMore(file, text) : usesBrowserCode(file, text);
     });
 }
 
@@ -75,7 +81,13 @@ function importProblem(file, name) {
     return PACKAGES[packageName] === file ? undefined : 'ADR-004 this package may not be used here';
   }
   const target = posix.join(posix.dirname(file), name);
-  return BROWSER.test(target) ? undefined : 'AD-3 browser code may use only browser code';
+  return BROWSER.test(target) || SHARED.includes(target) ? undefined : 'AD-3 browser code may use only browser code';
+}
+
+function usesMore(file, text) {
+  return importsOf(text)
+    .filter((name) => !name.startsWith('.') || !SHARED.includes(posix.join(posix.dirname(file), name)))
+    .map((name) => `AD-3 code that browsers get too may use nothing else: ${file} imports ${name}`);
 }
 
 function usesBrowserCode(file, text) {

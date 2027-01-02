@@ -145,9 +145,13 @@ function showSide(markup) {
 const counts = new Map(); // by the address of the entry: { count, words }
 const countOf = (href) => {
   const { count, words } = counts.get(href) ?? {};
-  return count > 0 && html`<span class="count">${count}<span class="sr"> ${words}</span></span>`;
+  const isShown = typeof count === 'string' ? count !== '' : count > 0;
+  return isShown && html`<span class="count">${count}<span class="sr"> ${words}</span></span>`;
 };
-/** Shows how much waits behind an entry of the navigation. words: what it is, after the number. */
+/**
+ * Shows how much waits behind an entry of the navigation. count: a number, and 0 is not shown, or a text such as "2 of 4", and an
+ * empty one is not shown. words: what it is, after the number.
+ */
 export function countInNavigation(href, count, words) {
   counts.set(href, { count, words });
   const place = $(`#side a[href="${href}"] [data-waits]`);

@@ -239,9 +239,9 @@ Browser code is in a folder `browser` of each part. `pages.mjs` makes the pages 
 | Forms | With `form.mjs`: labels, lists (`choice`), ticks (`ticks` with a `hintPlace`), a button beside a field, errors at their field, sending only once, no typing while it is sent. `mark` and `markAll` put errors at fields while somebody types. `dialog.mjs` shows one on top of the page, and `start` makes its own content work |
 | First page and menu | `application.mjs` chooses them by the approved projects and `can` of the own account. Runs is the first page once a project is approved. `home`, `nav` and `selector` of `openFrame` are functions, and `refreshNavigation` shows them as they are now. An entry with `isHere(path)` says itself on which pages it is marked, and is then the only one. An entry of the menu is hidden only when the server also refuses what its page asks for |
 | Approved projects | `approvedProjects` of `01_project`. A page that changes one calls `askApproved` afterwards |
-| Number in the menu | `countInNavigation` of `frame.mjs`, with the address of the entry. A module asks for its own number, as `waiting.mjs` of `01_project` does |
+| Number in the menu | `countInNavigation` of `frame.mjs`, with the address of the entry and a number, or a text such as "2 of 4". A module asks for its own number, as `waiting.mjs` of `01_project` does. Whoever changes something that can wait for a review or a confirmation calls `askWhatWaits` of `waits.mjs`, and the start says who asks |
 | Status | With `badge` of `status.mjs`: colour, symbol and word |
-| Text of a document | In an element with `data-text`, which keeps spaces and line breaks |
+| Text of a document | In an element with `data-text`, which keeps spaces and line breaks. To read it as a document: `documentView` of `document-view.mjs` |
 | Answers of the server | With `ask` of `api.mjs`. It names the person of the page in each request. When the session ended, it lets the person sign in again and repeats the request. When somebody else is signed in, the page is covered. `loadPage` shows grey bars until the answer is there |
 | Messages | `say` of `message.mjs`, only for something that went well |
 | A page of a capability | In its `browser/pages.mjs`, the only file that others import there |

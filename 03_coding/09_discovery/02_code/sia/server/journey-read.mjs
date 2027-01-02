@@ -30,6 +30,15 @@ export const notThere = () => new Refusal(404, 'not_found', 'This chunk does not
 /** What changed since a prompt was made: the ids as in "inputs" of the contract. */
 export const changedSince = (state, part, { inputs }) => changedIn(inputs, inputsOfPart({ ...state, ...part }));
 
+/** What a saved text was made from, as in the contract, or null. row: of discovery_draft, or undefined. */
+export const madeFromSaved = (row, { text, built_with }) =>
+  text !== null && row?.input_marks
+    ? {
+        ...{ inputs: JSON.parse(row.input_marks), template: revisionText(row.template_revision) },
+        ...{ template_of: row.template_of, configuration: built_with },
+      }
+    : null;
+
 /** database, runs, library: see service.mjs. reading: of read.mjs, with visionNow and whyNot. */
 export function journeyReading({ database, runs, library, reading }) {
   /** kind: of kinds.mjs. */
@@ -147,13 +156,7 @@ export function journeyReading({ database, runs, library, reading }) {
       const saved = runs.readChunk(code, run, document, name);
       const { status, reason, text, built_with } = saved ?? NEW;
       const row = state.drafts.get(name);
-      const made_from =
-        text !== null && row?.input_marks
-          ? {
-              ...{ inputs: JSON.parse(row.input_marks), template: revisionText(row.template_revision) },
-              ...{ template_of: row.template_of, configuration: built_with },
-            }
-          : null;
+      const made_from = madeFromSaved(row, { text, built_with });
       const why =
         reading.whyNot(person, place, JOURNEY_FEATURE) ??
         (template ? kind.whyNoPart(state, part)?.[1] : kind.notLoaded);

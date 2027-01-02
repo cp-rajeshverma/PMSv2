@@ -5,6 +5,7 @@ import { openDialog } from '../../../../00_foundation/02_code/packages/browser/d
 import { html } from '../../../../00_foundation/02_code/packages/browser/html.mjs';
 import { say } from '../../../../00_foundation/02_code/packages/browser/message.mjs';
 import { timeOf } from '../../../../00_foundation/02_code/packages/browser/time.mjs';
+import { askWhatWaits } from '../../../../00_foundation/02_code/packages/browser/waits.mjs';
 
 /** AD-9: the server says who was faster. When is added here, in the time zone of the browser. */
 export const textOf = ({ message, changed }) => (changed ? `${message} That was ${timeOf(changed.at)}.` : message);
@@ -92,5 +93,6 @@ export async function askFirst({ title, confirm, content, isDanger, said, send, 
     },
   });
   if (isDone) say(said);
+  if (isDone || isOld) askWhatWaits(); // only the active run counts
   if (isDone || isOld) reload(problem);
 }

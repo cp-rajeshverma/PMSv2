@@ -91,12 +91,16 @@ test('BR-VIS-07: the save pair is off until there is a text to save without a kn
   assert.match(whyNotYet(kept, chunkOf()), /^Correct the blocking problem/);
 });
 
-test('RULE-VIS-23: a text that needs regeneration can be saved as it is, with the marks that it has', () => {
-  const chunk = chunkOf({ status: 'needs_regeneration' });
-  assert.equal(whyNotYet(emptyState(), chunk), undefined);
-  assert.deepEqual(bodyOf(emptyState(), chunk, 'revision'), {
-    ...{ as: 'revision', seen: SEEN, text: 'Saved', made_from: marks(1), open_questions: [] },
-  });
+test('RULE-VIS-23, RULE-REV-18: a text that needs regeneration or was sent back can be saved as it is, with the marks that it has', () => {
+  for (const status of ['needs_regeneration', 'rework']) {
+    const chunk = chunkOf({ status });
+    assert.equal(whyNotYet(emptyState(), chunk), undefined, status);
+    assert.deepEqual(bodyOf(emptyState(), chunk, 'revision'), {
+      ...{ as: 'revision', seen: SEEN, text: 'Saved', made_from: marks(1), open_questions: [] },
+    });
+  }
+  for (const status of ['draft', 'in_review', 'validated'])
+    assert.equal(whyNotYet(emptyState(), chunkOf({ status })), 'Nothing has changed.', status);
 });
 
 test('RULE-VIS-12: while an answer is to be used and was not added, nothing is saved, and only what stays open goes with the text', () => {

@@ -153,3 +153,38 @@ test('RULE-ACC-11, BR-ACC-14: tokens and cost are for platform admins, and for t
   change((transaction) => transaction.run('UPDATE user_role_map SET is_active = 0 WHERE user_id IN (1, 6)'));
   assert.deepEqual([asked(meera), asked(tom)], Array(2).fill([false, false, false]));
 });
+
+test('BR-ACC-04, RULE-REV-06, RULE-REV-08: the reviewer roles of a person in one project, in their order, and being an admin is none', async (t) => {
+  const { newAccess, change, giveRole } = await peopleOf(t);
+  const { reviewRoles, reviewerRoles } = newAccess();
+  const codes = (person, project = SDC) => reviewRoles(person, project).map(({ role }) => role);
+  assert.equal(reviewerRoles.length, 10);
+  giveRole(meera, 'project_admin', SDC.id);
+  assert.deepEqual([codes(meera), codes(rajesh)], [[], []]); // platform admin and project admin
+  for (const role of ['experience_designer', 'team_member', 'product_owner']) giveRole(lena, role, SDC.id);
+  assert.deepEqual(
+    reviewRoles(lena, SDC).map((one) => ({ ...one })),
+    [
+      { role: 'product_owner', name: 'Product owner' },
+      { role: 'experience_designer', name: 'Experience designer' },
+    ],
+  );
+  assert.deepEqual(codes(lena, NEW), []);
+  change((transaction) => transaction.run('UPDATE user SET is_active = 0 WHERE id = ?', [lena]));
+  assert.deepEqual(codes(lena), []); // RULE-ACC-21
+  assert.throws(() => reviewRoles(lena, { id: 2 }), /org_id/);
+});
+
+test('BR-REV-08: who has one role in a project, by name, without people who are inactive', async (t) => {
+  const { newAccess, change, giveRole } = await peopleOf(t);
+  const { namesWithRole } = newAccess();
+  assert.deepEqual(namesWithRole('dba', NEW), []);
+  for (const person of [tom, lena, elena]) giveRole(person, 'dba', NEW.id);
+  const names = namesWithRole('dba', NEW);
+  assert.equal(names.length, 3);
+  assert.deepEqual(names, names.toSorted());
+  change((transaction) => transaction.run('UPDATE user SET is_active = 0 WHERE id = ?', [tom]));
+  assert.equal(namesWithRole('dba', NEW).length, 2);
+  assert.deepEqual(namesWithRole('dba', SDC), []);
+  assert.throws(() => namesWithRole('boss', NEW), /no role "boss"/);
+});

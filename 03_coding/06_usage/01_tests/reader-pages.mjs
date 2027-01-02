@@ -27,6 +27,7 @@ export const readerPageTests = ({ siteOf }) => {
         await size(1280);
         assert.deepEqual(await texts('.side a .t'), [
           'Runs',
+          'Section review',
           'Vision canvas',
           'Expectations',
           'Journeys and screens',

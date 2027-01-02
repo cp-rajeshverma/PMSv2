@@ -176,8 +176,8 @@ A real call needs a key and costs money. Session 2 makes one only after Rajesh V
 
 | No. | Story | Needed for | State |
 |---|---|---|---|
-| 59 | In `02_run`: `documentsIn`, `requireChunk`, who saved a text in `readChunk`, and words for the sentence of `setStatus`. In `04_user-access`: `reviewRoles`, `namesWithRole`. In `05_vision` and `09_discovery`: roles and checks of a chunk, and `waitingOf`. Then tables, sending, deciding for one role and for somebody else, what waits, the list of decisions, the part of a publish, `lastChange`. Another customer, deleting and the nightly look for the new tables. Server | REV-01 to REV-05, BR-REV-01 to 06, 08 to 12, RULE-REV-01 to 24, RULE-RUN-07, RULE-RUN-19, BR-ACC-04 | Open |
-| 60 | First the later part of the pages of `05_vision` in two, without another behaviour, because 196,393 of 200,000 bytes are used (S07-5). Then showing a text as a document, the number "2 of 4" in the navigation, Section review, the review of a chunk with its form, and the card on the page of every chunk. In `02_run`: a text that was sent back can be saved as it is. Pages | The same, for the pages, and BR-REV-07 | Open |
+| 59 | In `02_run`: `documentsIn`, `requireChunk`, who saved a text in `readChunk`, and words for the sentence of `setStatus`. In `04_user-access`: `reviewRoles`, `namesWithRole`. In `05_vision` and `09_discovery`: roles and checks of a chunk, and `waitingOf`. Then tables, sending, deciding for one role and for somebody else, what waits, the list of decisions, the part of a publish, `lastChange`. Another customer, deleting and the nightly look for the new tables. Server | REV-01 to REV-05, BR-REV-01 to 06, 08 to 12, RULE-REV-01 to 24, RULE-RUN-07, RULE-RUN-19, BR-ACC-04 | Done, `1deeb93`, after the review `4b99dab` |
+| 60 | First the later parts of the pages of `05_vision` and of the expectations in two each, without another behaviour, because 193,573 and 196,393 of 200,000 bytes are used (S07-5). Then showing a text as a document, the number "2 of 4" in the navigation, Section review, the review of a chunk with its form, and the card on the page of every chunk. In `02_run`: a text that was sent back can be saved as it is. Pages | The same, for the pages, and BR-REV-07 | Done, `c2f4747`, after the review `4b99dab` |
 | 61 | Key flow from a draft over a comment to a validated chunk, with a product owner as a second person, and a decision that is entered for an experience designer without an account. Every requirement and rule with its test. `10_review` joins the complete capabilities in `00_foundation/02_code/check/requirements.mjs`. Full check | S09-2, S09-3, S10-2 | Open |
 
 **Order**, as planned on 2 January 2027. Session 1 made the documents:
@@ -186,6 +186,20 @@ A real call needs a key and costs money. Session 2 makes one only after Rajesh V
 |---|---|---|---|
 | 2 | 59 and 60 | One is server, the other is pages. The contract and its examples are the border. Dividing the pages of the vision comes first | Send a chunk for review, validate it or send it back, and see what waits |
 | 3 | 61 | No | Use the complete capability |
+
+## Navigation
+
+In the foundation, for SIA and RAM. Agreed by Rajesh Verma on 1 January 2027, in a session of its own after `10_review`, on a branch of its own, and with the mockup first.
+
+| No. | Story | Needed for | State |
+|---|---|---|---|
+| 58 | The areas of the left navigation open and close, see below | The long list in the left navigation gets a structure | Open, after 61 |
+
+- The whole heading of an area is the button, with an arrow. Several areas can be open. Work and Stages are open at first, and Configuration is closed. The area of the current page opens by itself.
+- This browser remembers what is open, for SIA and RAM apart.
+- A closed area shows how much waits in it, as "2 of 4".
+- "You" leaves the panel. "Your account" stays in the menu at the top right.
+- An area with one entry has no arrow. RAM has only such areas today.
 
 ## Faster full check
 
@@ -726,6 +740,14 @@ On 2 January 2027, with the design of `10_review`. Details are in its [design](.
 | 59 | Only a chunk in review can be validated. A new text needs all decisions again |
 | 59 | The checks of the stage are repeated with each sending and each validation |
 | 60 | A text is shown as a document, with a small function of our own and no package |
+| 59 | The run module also gives the code of the active run, and the ids of all runs of a project: the two tables of the reviews have no column for the project |
+| 59 | In a run that is not active, and in an archived project, nothing waits for anybody in person. Everything stands under "Waiting for others" |
+| 59 | Sending back needs at least one letter or number. The own name counts as the own one also with a sign in it that nobody can see |
+| 60 | Not the vision but the expectations had the largest page, so both were divided. The requirement packs are a part of their own too |
+| 60 | `tables.mjs` and `text.mjs` of the foundation may be used in the browser too, so the check for AD-3 knows them. Otherwise a person could see another table than the checks read |
+| 60 | A text that the page does not show cannot be sent for review: somebody saved another one while something was typed here |
+| 60 | A decision whose answer was lost, and that does not count any more when it is sent again, says so |
+| 60 | Enter in "Who decided?" does nothing. Otherwise it would validate |
 
 ## Open points
 
@@ -758,6 +780,7 @@ On 2 January 2027, with the design of `10_review`. Details are in its [design](.
 | The usage of an archived project can be opened only with its address. "All projects" has no links | When somebody misses it |
 | The computer sometimes becomes five times slower for a minute, without a visible program that causes it. On 31 December 2026 two page tests of `05_vision` that open a second tab failed because of it, in two runs: a request took longer than the 15 seconds after which a page gives up. Repeated 12 times each they passed, with this code and with that before it. The tests now give a request more time, the application does not | When it happens again |
 | Twice a browser of the tests stopped answering, in several files at the same moment, and the same files passed in the next run. The cause was not found. A third time, on 31 December 2026, the computer was in standby, the browsers were gone, and the check waited for 13 hours. Since story 44 every open question to a browser fails when its connection closes, so a check ends. The computer still has to stay awake during it: a result from a time in standby says nothing. On 1 January 2027 it happened in a full check, awake and on mains power: two files of `05_vision`, one in each browser, stood still at the same moment, and passed when they were repeated | When it happens again |
+| `check:changed` of stories 59 and 60, 2 January 2027: 37 minutes, all 52 browser files, awake and on mains power. All tests without a browser passed, and 3 of 1,058 results of the browsers failed, each in one browser. Two tests were faster than the page, and wait for it now. One page of `05_vision` in Chrome was complete just after its 20 seconds. The five files were repeated, and all passed. No run of everything was green in one go | The full check of story 61 |
 | Nobody can get a reviewer role on a page yet, so a real team cannot use reviews | Step 2 of user access |
 | A real call to the provider. It was agreed on 1 January 2027, but no key was set, so nothing was sent. Everything was tested against a server of the tests. How to make it is in the [README](README.md#keys-of-model-providers) | When Rajesh Verma has entered a key |
 | A save in the second of two tabs took longer than 20 seconds once, in Chrome, on 2 January 2027, with three browser files at a time. It passed in the two later runs | When it happens again |

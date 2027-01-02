@@ -6,7 +6,7 @@ import { apiOfRun, journeyAddress } from '../places.mjs';
 import { PLAN } from './values.mjs';
 
 export const apiOfJourneys = (code, run) => `${apiOfRun(code, run)}/journeys`;
-export const readJourneys = (code, run) => ask(apiOfJourneys(code, run));
+export const readJourneys = (code, run, asking = ask) => asking(apiOfJourneys(code, run));
 /** How many business requirements are confirmed: only they can be planned (RULE-DIS-14). */
 export const countInForce = async (code, run) =>
   (await ask(`${apiOfRun(code, run)}/requirements?kind=business&limit=1`)).data.in_force;

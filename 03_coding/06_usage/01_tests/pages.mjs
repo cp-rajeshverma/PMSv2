@@ -38,6 +38,7 @@ const tests = [
       await size(1280);
       assert.deepEqual(await texts('.side a .t'), [
         'Runs',
+        'Section review',
         'Usage',
         'Vision canvas',
         'Expectations',

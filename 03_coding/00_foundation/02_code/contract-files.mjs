@@ -108,6 +108,15 @@ const CONTRACTS = [
     source: '02_design/09_discovery/02_contracts/translation-answer.schema.json',
     target: '09_discovery/02_code/sia/server/translation-answer.schema.json',
   },
+  {
+    source: '02_design/10_review/02_contracts/api.yaml',
+    app: 'sia',
+    target: '10_review/02_code/sia/server/contract.json',
+  },
+  {
+    source: '02_design/10_review/02_contracts/reviews.schema.json',
+    target: '10_review/02_code/sia/server/reviews.schema.json',
+  },
   // What RAM reads. SIA has its own copy of both (AD-1).
   {
     source: '02_design/01_project/02_contracts/project-list.schema.json',

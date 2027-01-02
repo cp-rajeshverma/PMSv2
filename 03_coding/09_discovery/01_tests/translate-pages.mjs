@@ -241,6 +241,7 @@ export const translatePageTests = ({ siteOf }) => {
         await until("document.querySelector('[data-show]') !== null");
         await press('[data-show]');
         await titled(TITLE);
+        await until("document.querySelector('.skel') === null"); // the title stands there before the list
         assert.deepEqual((await cards()).sort(), ['EXP-001', 'EXP-002']);
       },
     ],

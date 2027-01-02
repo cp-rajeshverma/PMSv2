@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sdlcpipe/published-run/reviews/1",
+  "title": "Reviews, a part of the published run",
+  "description": "Under parts.reviews of the published run. In every publish, also when it is empty. Comments are not in it: the one after sending back is the reason of the chunk.",
+  "type": "object",
+  "required": [
+    "reviews",
+    "waiting"
+  ],
+  "properties": {
+    "reviews": {
+      "type": "array",
+      "description": "Every decision of the run, the oldest first, also those about an earlier text",
+      "items": {
+        "type": "object",
+        "required": [
+          "document",
+          "chunk",
+          "revision",
+          "role",
+          "decision",
+          "decided_by",
+          "entered_by",
+          "at"
+        ],
+        "properties": {
+          "document": {
+            "type": "string"
+          },
+          "chunk": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^r0\\.[1-9][0-9]*$",
+            "description": "In which the text was saved that was decided about. The same as the one of the chunk in the file, as long as nobody saved another text"
+          },
+          "role": {
+            "type": "string",
+            "description": "Name of the role: Product owner"
+          },
+          "decision": {
+            "enum": [
+              "validated",
+              "sent_back"
+            ]
+          },
+          "decided_by": {
+            "type": "string"
+          },
+          "entered_by": {
+            "type": "string",
+            "description": "Empty when it is the person who decided"
+          },
+          "at": {
+            "$ref": "#/$defs/time"
+          }
+        }
+      }
+    },
+    "waiting": {
+      "type": "array",
+      "description": "Roles that had not decided about a chunk in review when it was published",
+      "items": {
+        "type": "object",
+        "required": [
+          "document",
+          "chunk",
+          "role",
+          "since"
+        ],
+        "properties": {
+          "document": {
+            "type": "string"
+          },
+          "chunk": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "since": {
+            "$ref": "#/$defs/time"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "time": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"
+    }
+  }
+}

@@ -12,9 +12,10 @@ const SHORTEST = 80;
 /** A piece of a pasted text in a message, which can be very long. */
 export const short = (text) => (text.length > SHORTEST ? `${text.slice(0, SHORTEST).trimEnd()}…` : text);
 
-/** The code blocks of a text, which readers show as they are written: { lines, isOpen: whether the last one has no end }. */
+/** The code blocks of a text, which readers show as they are written: { lines, blocks, isOpen: whether the last one has no end }. */
 function withBlocks(written) {
   const lines = [...written];
+  const blocks = [];
   let from;
   let fence;
   written.forEach((line, index) => {
@@ -25,18 +26,19 @@ function withBlocks(written) {
       [from, fence] = [index, marks];
     } else if (marks[0] === fence[0] && marks.length >= fence.length && rest.trim() === '') {
       for (let inside = from + 1; inside < index; inside += 1) lines[inside] = `${IN_BLOCK}${written[inside]}`;
+      blocks.push({ from, to: index });
       fence = undefined;
     }
   });
-  return { lines, isOpen: fence !== undefined };
+  return { lines, blocks, isOpen: fence !== undefined };
 }
 
 /**
- * { lines, isOpen: a code block has no end, headings: [{ index: of its line, level: how many "#", number: '5', '10.1' or
+ * { lines, blocks: [{ from, to }]: the first and the last line of each code block, isOpen: a code block has no end, headings: [{ index: of its line, level: how many "#", number: '5', '10.1' or
  * undefined, title, name: both }] }.
  */
 export function partsIn(text) {
-  const { lines, isOpen } = withBlocks(text.split('\n'));
+  const { lines, blocks, isOpen } = withBlocks(text.split('\n'));
   const headings = lines.flatMap((line, index) => {
     const marks = HEADING.exec(line)?.[1];
     if (!marks) return [];
@@ -44,7 +46,7 @@ export function partsIn(text) {
     const [found = '', number] = NUMBER.exec(name) ?? [];
     return [{ index, level: marks.length, number, title: name.slice(found.length).trim(), name }];
   });
-  return { lines, isOpen, headings };
+  return { lines, blocks, isOpen, headings };
 }
 
 /** Sections have two "#", and parts of them, such as 10.1, three or more. */

@@ -27,21 +27,31 @@ export function progressOf(database, runs) {
   return progress;
 }
 
+/** Every document of a run with its chunks, in the order of the stages. run: its id. */
+export function chunksOfRun(database, run) {
+  const chunks = Map.groupBy(store.listChunks(database, run), (chunk) => chunk.document_id);
+  return store.listDocuments(database, run).map(({ id, code, type, title, stage, revision }) => ({
+    ...{ id, code, type, title, stage, revision: revisionText(revision) },
+    chunks: (chunks.get(id) ?? []).map((chunk) => ({
+      ...{ code: chunk.code, title: chunk.title, status: chunk.status, reason: chunk.status_reason },
+      version: chunk.version,
+    })),
+  }));
+}
+
 /** run: its id. output: the output folder of the project, or null. pageOf(type, chunk): an address, or undefined. */
 export function documentsOf(database, run, output, pageOf) {
   const files = Map.groupBy(filesOfRun(database, run), (file) => file.document_id);
-  const stateOf = (id, revision) =>
+  const stateOf = (id, shown) =>
     fileState(
-      (files.get(id) ?? []).filter((file) => file.revision === revision),
+      (files.get(id) ?? []).filter(({ revision }) => revisionText(revision) === shown),
       output,
     );
-  const chunks = Map.groupBy(store.listChunks(database, run), (chunk) => chunk.document_id);
-  return store.listDocuments(database, run).map(({ id, code, type, title, stage, revision }) => ({
-    ...{ code, type, title, stage, revision: revisionText(revision), file: stateOf(id, revision) },
-    chunks: (chunks.get(id) ?? []).map((chunk) => {
+  return chunksOfRun(database, run).map(({ id, type, chunks, ...document }) => ({
+    ...{ ...document, type, file: stateOf(id, document.revision) },
+    chunks: chunks.map(({ version: _version, ...chunk }) => {
       const page = pageOf(type, chunk.code);
-      const shown = { code: chunk.code, title: chunk.title, status: chunk.status, reason: chunk.status_reason };
-      return page === undefined ? shown : { ...shown, page };
+      return page === undefined ? chunk : { ...chunk, page };
     }),
   }));
 }

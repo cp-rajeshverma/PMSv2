@@ -2,7 +2,7 @@
 import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs';
 import { runCode } from './codes.mjs';
 import { comparedParts, noticesOf } from './configuration.mjs';
-import { documentsOf, notValidated, progressOf } from './documents.mjs';
+import { chunksOfRun, documentsOf, notValidated, progressOf } from './documents.mjs';
 import { DELETE_FEATURE, PUBLISH_FEATURE } from './published.mjs';
 import { START_FEATURE } from './start.mjs';
 import * as store from './store.mjs';
@@ -86,6 +86,9 @@ export function reading({ database, activity, access, projects, published, later
   };
 
   return {
+    /** For a module that looks at the active run: its code, or null. */
+    activeRun: (code) => activeOf(projects.findProject(code)),
+
     /** For modules that keep something about a run after it is gone: [{ number, status: active, inactive or deleted }]. */
     statusesOf: (code) =>
       store.allNumbers(database, projects.findProject(code).id).map((row) => ({
@@ -131,6 +134,24 @@ export function reading({ database, activity, access, projects, published, later
       const active = activeOf(project);
       const place = { id, number, org_id: project.org_id, project_id: project.id };
       return { ...place, why: whyNoSave(code, run, active), notices: noticesOfRun(code, run, active) };
+    },
+
+    /**
+     * For a module that looks at a whole run: every document with its chunks, in the order of the page of the run and without
+     * their texts (S07-3): [{ code, type, title, stage, revision, chunks: [{ code, title, status, reason, version, page: left out
+     * when the run is not active, or the stage has none }] }]. Also of an inactive run.
+     */
+    documentsIn(code, run) {
+      const project = projects.findProject(code);
+      const row = runOf(database, project, run);
+      const isActive = activeOf(project) === run;
+      return chunksOfRun(database, row.id).map(({ id: _id, type, chunks, ...document }) => ({
+        ...{ ...document, type },
+        chunks: chunks.map((chunk) => {
+          const page = isActive ? later.pageOf(type, { code, run, chunk: chunk.code }) : undefined;
+          return page === undefined ? chunk : { ...chunk, page };
+        }),
+      }));
     },
 
     /** One run for this person, also inside the change that made it. run: its code, RUN-003. */

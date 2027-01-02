@@ -22,7 +22,7 @@ export function journeys(given) {
     ].map(([document, chunks]) => runs.chunksAfter(code, run, document, chunks));
   };
 
-  const { readPrompt, checkAnswer, save, saveAnswers, prompts } = drafting(given, {
+  const { readPrompt, checkAnswer, save, saveAnswers, checksOf, prompts } = drafting(given, {
     ...JOURNEY_KIND,
     codes: [PLAN, EACH],
     codeOf: ({ isPlan }) => (isPlan ? PLAN : EACH),
@@ -81,5 +81,6 @@ export function journeys(given) {
     saveJourneyChunk: save,
     saveJourneyAnswers: saveAnswers,
     journeyPrompts: prompts,
+    journeysForReview: { type: 'journeys', rolesOf: () => ['product_owner'], checksOf }, // RULE-REV-04
   };
 }
