@@ -63,7 +63,8 @@ function openedPage(place, journey, crumbs, answer) {
         show(left, stepsCard(place, steps, at));
         for (const button of left.querySelectorAll('[data-go]')) button.onclick = () => go(Number(button.dataset.go));
         const id = step.screen?.id ?? null;
-        if (id !== shown) {
+        // In the background there is no screen that could stay.
+        if (id === null || id !== shown) {
           shown = id;
           show(right, screenCard(place, step, answer.can.draft.ok));
           if (step.shows === 'mockup') startMockup(right, { ...place, screen: id }, step.screen.name, SAVED);

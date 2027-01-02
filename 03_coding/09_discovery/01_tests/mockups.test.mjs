@@ -138,6 +138,13 @@ test('RULE-DIS-36, RULE-DIS-37: a field or an action that is missing, a field wi
   assert.deepEqual([both.blocking.length, both.passed.length], [1, 1]);
 });
 
+test('S07-1: a text that is too long is refused without reading its code', async (t) => {
+  const { look } = await mockupsOf(t);
+  const { blocking, passed, data } = await look('SCR-02', '<p>x</p>'.repeat(10_000));
+  assert.deepEqual([blocking.length, passed, data.preview], [1, [], null]);
+  assert.match(blocking[0], /It can have up to 60,000\.$/);
+});
+
 test('GEN-05, RULE-DIS-12: a question about a mockup has no section, and stays open or gets its answer for the next prompt', async (t) => {
   const { checkMockup, madeForMockup, good, keepMockup, putAnswers, mockupPrompt, mockup, runs } = await mockupsOf(t);
   const made_from = await madeForMockup('SCR-02');

@@ -6,7 +6,7 @@ import { headingsOf, linesUnder, short } from './tables.mjs';
 import { keyOf, saysSomething } from './text.mjs';
 import { revisionNumber, revisionText, someOf } from './words.mjs';
 
-export const LONGEST = 60_000; // as in the contracts of the stages
+const LONGEST = 60_000; // as in the contracts of the stages
 
 /** [{ number: '5', title }] of one chunk of a template. */
 export const sectionsIn = ({ first = 1, sections }) =>

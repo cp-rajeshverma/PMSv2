@@ -5,6 +5,8 @@ import { frameAddress } from './values.mjs';
 
 /** Chosen once for all mockups, until SIA is opened again. */
 let isWide = true;
+/** Looks after the theme for the mockup that is shown. There is only one at a time. */
+let look;
 const lookNow = () => {
   const { theme, palette } = document.documentElement.dataset;
   return { theme, palette };
@@ -39,7 +41,8 @@ export function startMockup(view, place, name, shown) {
       frame.classList.toggle('phone', !isWide);
       for (const one of part.querySelectorAll('[data-width]')) one.setAttribute('aria-pressed', String(one === button));
     };
-  const look = new MutationObserver(() => {
+  look?.disconnect();
+  look = new MutationObserver(() => {
     if (part.isConnected) again();
     else look.disconnect();
   });

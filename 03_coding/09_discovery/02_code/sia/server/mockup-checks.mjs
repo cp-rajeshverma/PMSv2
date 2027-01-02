@@ -4,7 +4,6 @@ import { dividingLineIn } from '../../../../00_foundation/02_code/packages/answe
 import {
   asChecks,
   assumedIn,
-  LONGEST,
   leftFromTemplate,
   quoted,
   tooLong,
@@ -17,6 +16,8 @@ import { countOf } from './words.mjs';
 const EMAIL = /[\p{L}\p{N}._%+-]{1,64}@(?:[\p{L}\p{N}-]{1,63}\.){1,8}[\p{L}\p{N}-]{1,63}/gu;
 const INVENTED = /(?:^|\.)example\.(?:com|org|net)$/i;
 const SHOWS = 'It only shows: nothing in it can run, be loaded or be sent.';
+
+const NOT_READ = { problems: [], says: () => false, unnamed: [], seen: '' };
 
 /** Every name once, whatever its capital letters: another journey can name the same field. */
 const namesOf = (names) => [...new Map(names.filter(saysSomething).map((name) => [keyOf(name), name])).values()];
@@ -46,7 +47,8 @@ export function checksOfMockup({
   warnings = [],
   own = '',
 }) {
-  const mockup = mockupIn(text);
+  const length = tooLong(text);
+  const mockup = length ? NOT_READ : mockupIn(text); // it would only keep everybody waiting
   const all = [summary, ...additions].filter(Boolean);
   const fields = namesOf(all.flatMap((one) => one.fields.map(({ field }) => field)));
   const actions = namesOf(all.flatMap((one) => one.actions.map(({ action }) => action)));
@@ -58,9 +60,10 @@ export function checksOfMockup({
   const blocking = [
     ...isOther,
     dividing && `The line "${dividing}" does not belong into the text. Take it out.`,
-    tooLong(text),
+    length,
     ...mockup.problems,
   ].filter(Boolean);
+  const isHarmless = !length && mockup.problems.length === 0;
   const isRead = mockup.code !== undefined && !mockup.isCut; // otherwise nobody knows what is missing
   const warning = [
     ...changes,
@@ -84,7 +87,7 @@ export function checksOfMockup({
     ...assumedIn(text),
   ];
   const passed = [
-    mockup.problems.length === 0 && SHOWS,
+    isHarmless && SHOWS,
     isRead &&
       noField.length + noAction.length === 0 &&
       fields.length + actions.length > 0 &&
@@ -92,6 +95,6 @@ export function checksOfMockup({
   ].filter(Boolean);
   return {
     checks: asChecks({ blocking, warning, passed }),
-    isHarmless: text.length <= LONGEST * 2 && mockup.problems.length === 0,
+    isHarmless,
   };
 }

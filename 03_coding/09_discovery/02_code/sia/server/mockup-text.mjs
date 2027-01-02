@@ -43,6 +43,8 @@ export const allowedText = [
   )
   .join('\n');
 const WITHOUT_END = ['br', 'hr', 'input'];
+/** Not allowed either, but nobody has to look for their end. */
+const OTHERS_WITHOUT_END = ['img', 'link', 'meta', 'base', 'source', 'embed', 'track', 'wbr', 'col', 'area'];
 const WITHOUT_VALUE = ['checked', 'selected', 'disabled', 'open'];
 const NUMBERS = ['rows', 'size', 'colspan', 'rowspan'];
 const SCOPES = ['row', 'col', 'rowgroup', 'colgroup'];
@@ -141,9 +143,12 @@ function blockOf(text) {
 export const codeOf = (text) => blockOf(text).code;
 
 /* ---- The reader ---- */
-const TAG = /<(\/?)([a-zA-Z][^\s<>/"'=]*)/y;
-const ATTRIBUTE = /\s+([^\s<>/"'=]+)(?:="([^"]*)")?/y;
-const TAG_END = /\s*(\/?)>/y;
+// Only these are spaces for a browser. Another one, for example from a web page, is a part of a name.
+const SPACES = /[ \t\n\f\r]+/;
+const ONLY_SPACES = /^[ \t\n\f\r]*$/;
+const TAG = /<(\/?)([a-zA-Z][^ \t\n\f\r<>/"'=]*)/y;
+const ATTRIBUTE = /[ \t\n\f\r]+([^ \t\n\f\r<>/"'=]+)(?:="([^"]*)")?/y;
+const TAG_END = /[ \t\n\f\r]*(\/?)>/y;
 const WORDS = /[^<]+/y;
 const SIGN = /&(?:[a-zA-Z]{1,20}|#\w{1,8});|[&<>]/g;
 const SIGNS = { '&amp;': '&', '&lt;': '<', '&gt;': '>' };
@@ -196,7 +201,7 @@ function readCode(code) {
     const text = take(WORDS);
     if (text) {
       const parent = open.at(-1)?.name;
-      if (NO_WORDS.includes(parent) && text[0].trim() !== '')
+      if (NO_WORDS.includes(parent) && !ONLY_SPACES.test(text[0]))
         say(`has words directly in "${parent}".`, 'Put them into one of its parts.');
       checkSigns(text[0]);
       words.push(decoded(text[0]));
@@ -240,6 +245,7 @@ function readCode(code) {
       const index = open.findLastIndex((one) => one.name === name);
       if (index < 0) {
         if (ALLOWED.elements.includes(name)) say(`ends "${name}", which is not open.`, 'Take the end out.', begun);
+        else say(`has the end of an element "${written}".`, adviceForElement(name), begun);
         continue;
       }
       const last = open.at(-1);
@@ -260,7 +266,7 @@ function readCode(code) {
     }
     const element = { name, line: begun, attributes, parents: [...open] };
     if (ALLOWED.elements.includes(name)) elements.push(element);
-    if (WITHOUT_END.includes(name)) continue;
+    if (WITHOUT_END.includes(name) || OTHERS_WITHOUT_END.includes(name)) continue;
     if (!ALLOWED.elements.includes(name) && end[1]) continue;
     open.push(element);
     if (open.length > DEEPEST) {
@@ -278,8 +284,9 @@ function readCode(code) {
 
   /** Its inside is no HTML for a browser. That of a field is a text, and the others are refused already. */
   function skipInside(name) {
-    const close = code.toLowerCase().indexOf(`</${name}`, at);
-    const inside = code.slice(at, close < 0 ? code.length : close);
+    const end = new RegExp(`</${name}(?=[ \\t\\n\\f\\r/>]|$)`, 'gi');
+    end.lastIndex = at;
+    const inside = code.slice(at, end.exec(code)?.index ?? code.length);
     if (name === 'textarea') {
       checkSigns(inside);
       words.push(decoded(inside));
@@ -296,7 +303,7 @@ function checkAttribute(element, name, value, say) {
     return value === undefined ? undefined : say(`has a value for "${name}".`, `Write only ${name}.`);
   if (value === undefined) return say(`has "${name}" without a value.`, `Write ${name}="...", or take it out.`);
   if (name === 'class') {
-    const other = value.split(/\s+/).find((one) => one !== '' && !ALLOWED.classes.includes(one));
+    const other = value.split(SPACES).find((one) => one !== '' && !ALLOWED.classes.includes(one));
     if (other !== undefined)
       say(`has the class "${other.slice(0, 40)}".`, `Use only these: ${ALLOWED.classes.join(', ')}.`);
   } else if (name === 'type') {
@@ -328,6 +335,32 @@ function hasWords(all, wanted) {
   return false;
 }
 
+/** What a person reads of the attributes of an element. The value of a tick box or of a paragraph is never shown. */
+function seenValues({ name, attributes }) {
+  const isTyped = name === 'input' && !['checkbox', 'radio'].includes(attributes.get('type'));
+  return [
+    isTyped && attributes.get('value'),
+    (isTyped || name === 'textarea') && attributes.get('placeholder'),
+    attributes.get('aria-label'),
+  ].filter((value) => typeof value === 'string');
+}
+
+/** The fields that no label names, as a browser connects them: by "for" with the first id, or around its first field. */
+function withoutLabel(elements, fields) {
+  const labels = elements.filter((one) => one.name === 'label' && one.says);
+  const named = new Set();
+  const byId = new Map();
+  for (const field of fields) {
+    const id = field.attributes.get('id');
+    if (id !== undefined && !byId.has(id)) byId.set(id, field);
+    const around = field.parents.findLast((one) => one.name === 'label');
+    if (around && !around.attributes.has('for')) around.field ??= field;
+  }
+  for (const label of labels)
+    named.add(label.attributes.has('for') ? byId.get(label.attributes.get('for')) : label.field);
+  return fields.filter((one) => !named.has(one) && !saysSomething(one.attributes.get('aria-label') ?? ''));
+}
+
 /**
  * text: of a chunk. Gives { code: or undefined, problems: in words, says(name): whether a person reads these words somewhere, unnamed:
  * [{ element, line }] of the fields without a label, seen: every text in it, isCut: its end could not be read }.
@@ -337,18 +370,10 @@ export function mockupIn(text) {
   if (problem) return { code, problems: [problem], says: () => false, unnamed: [], seen: '' };
   const { elements, words, problems, isCut = false } = readCode(code);
   if (withoutHidden(code.replaceAll('\t', ' ')) !== code.replaceAll('\t', ' ')) problems.unshift(HIDDEN);
-  const values = elements.flatMap(({ attributes }) =>
-    ['value', 'placeholder', 'aria-label'].map((name) => attributes.get(name)).filter((value) => value !== undefined),
-  );
+  const values = elements.flatMap(seenValues);
   const seen = [words.join(''), ...values.map(decoded)].join('\n');
   const all = [keyOf(words.join('')), ...values.map((value) => keyOf(decoded(value)))].join('\n');
-  const named = new Set(
-    elements.filter((one) => one.name === 'label' && one.says).map(({ attributes }) => attributes.get('for')),
-  );
-  const isNamed = ({ attributes, parents }) =>
-    saysSomething(attributes.get('aria-label') ?? '') ||
-    (attributes.get('id') !== undefined && named.has(attributes.get('id'))) ||
-    parents.some((one) => one.name === 'label' && one.says);
+  const fields = elements.filter((one) => FIELDS.includes(one.name));
   const count = problems.length;
   return {
     code,
@@ -357,9 +382,7 @@ export function mockupIn(text) {
         ? [...problems.slice(0, MOST_PROBLEMS), `The code has ${count - MOST_PROBLEMS} more problems like these.`]
         : problems,
     says: (name) => hasWords(all, keyOf(name)),
-    unnamed: elements
-      .filter((one) => FIELDS.includes(one.name) && !isNamed(one))
-      .map(({ name, line }) => ({ element: name, line })),
+    unnamed: withoutLabel(elements, fields).map(({ name, line }) => ({ element: name, line })),
     ...{ seen, isCut },
   };
 }

@@ -17,7 +17,7 @@ import {
   textsOf,
 } from './journey-state.mjs';
 import { describedIn, screenOf } from './journey-texts.mjs';
-import { JOURNEY_KIND } from './kinds.mjs';
+import { JOURNEY_KIND, MOCKUP_KIND } from './kinds.mjs';
 import { allowed } from './read.mjs';
 import { codesWith, countOf } from './words.mjs';
 
@@ -125,7 +125,10 @@ export function journeyReading({ database, runs, library, reading }) {
           ...data,
           notices: [
             ...place.notices,
-            ...(template ? [] : [notLoadedNotice(JOURNEY_KIND)]),
+            ...[JOURNEY_KIND, MOCKUP_KIND]
+              .filter((kind) => !templateOf(kind, place.project_id))
+              .slice(0, 1) // an import brings both
+              .map(notLoadedNotice),
             ...notPlannedNotices(data.not_planned),
           ],
         },

@@ -112,6 +112,33 @@ test('a field needs a label that says something, around it, by its id or as aria
   );
 });
 
+test('a letter whose small form has two signs moves nothing, and what the reader says about the rest stays right', () => {
+  fine('<p>İstanbul İİİ</p><label>Note <textarea rows="3">İ &amp; x</textarea></label><p>y</p>');
+  only('<textarea>İİ</textarea>\n<b>x</b>', /^Line 2 of the code has the element "b"\./);
+  // What is inside a text field is text, up to its own end.
+  assert.deepEqual(
+    problemsOf('<label>x <textarea>a</textareax></textarea></label>').map((one) => one.slice(0, 27)),
+    ['Line 1 of the code has a "<', 'Line 1 of the code has a ">'],
+  );
+});
+
+test('RULE-DIS-37: a value that nobody sees is no field and no action of the mockup', () => {
+  const { says } = mockupIn(
+    mockupText(
+      '<p value="First day">x</p><input type="checkbox" value="Close" aria-label="q"><p placeholder="Who">y</p>',
+    ),
+  );
+  for (const word of ['First day', 'Close', 'Who']) assert.equal(says(word), false, word);
+});
+
+test('a label counts only for the field that a browser connects with it', () => {
+  const unnamed = (code) => mockupIn(mockupText(code)).unnamed.length;
+  assert.equal(unnamed('<label for="other">Name <input></label>'), 1);
+  assert.equal(unnamed('<label for="a">Name <input id="a"></label>'), 0);
+  assert.equal(unnamed('<label>Both <input><input></label>'), 1);
+  assert.equal(unnamed('<label for="a">Name</label><input id="a"><input id="a">'), 1);
+});
+
 test('S07-1: a very long or nested text is read in one pass', () => {
   const begun = performance.now();
   for (const code of [
@@ -123,8 +150,9 @@ test('S07-1: a very long or nested text is read in one pass', () => {
     ' '.repeat(60_000),
     '<!--'.repeat(15_000),
     '</'.repeat(30_000),
+    `${'<textarea></textarea>'.repeat(9_500)}<b>`,
   ])
     assert.ok(mockupIn(mockupText(code)).problems.length > 0);
   const time = performance.now() - begun;
-  assert.ok(time < 2000, `${time} ms`);
+  assert.ok(time < 1000, `${time} ms`);
 });

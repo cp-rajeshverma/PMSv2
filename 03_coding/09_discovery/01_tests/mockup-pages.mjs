@@ -65,7 +65,7 @@ async function site(t, given) {
 
 const tests = [
   [
-    'BR-DIS-11, RULE-DIS-25, RULE-DIS-34, BR-DIS-13: with the keyboard from the overview to a mockup: an answer with a script is refused, the next one is seen before it is saved, and the overview shows it',
+    'BR-DIS-11, RULE-DIS-25, RULE-DIS-34, RULE-DIS-36, BR-DIS-13: with the keyboard from the overview to a mockup: an answer with a script is refused, the next one is seen before it is saved, and the overview shows it',
     async (t) => {
       const place = await site(t);
       const { size, read, press, titled, ready, texts, text, inPage, has, readAnswer, checksOf, pair, said } = place;
@@ -100,6 +100,7 @@ const tests = [
       assert.equal(path, 'SCR-01/page');
       assert.match(preview, /^[\w-]{32}$/);
       await framed('<h1>Seen before saved</h1>');
+      assert.match(await text('[data-mockup]'), /Mockup with invented data\. Nothing is saved or sent\./);
       assert.deepEqual([(await mockupNow('SCR-01')).data.text, await pair()], [null, ['Saving starts r0.1.', false]]);
       assert.equal(await read("document.querySelector('[data-card=text]').open"), false);
       assert.equal(await read("document.querySelector('iframe').getAttribute('sandbox')"), '');
@@ -187,6 +188,10 @@ const tests = [
       await until("document.activeElement.id === 'check'");
       await framed('<h1>My own title</h1>');
       const { preview } = await source();
+      // Back to the saved text: the frame still has the other one, and the page says so.
+      await type('text', mockupText());
+      await until("document.querySelector('[data-older]').hidden === false");
+      await type('text', mine);
       await reload(SCR1);
       assert.match(await text('[data-back]'), /^What you typed .* is back\./);
       assert.equal((await source()).preview, preview);
@@ -271,7 +276,7 @@ const tests = [
         async before({ mockupAs, draftAs }) {
           const text = firstText().replace(
             /(\| 2 \|[^\n]*\n)/,
-            '$1| 3 |  | Tells the manager | Background |  |\n| 4 | Looks at the list again | Shows it | SCR-01 | NT-0001 |\n',
+            '$1| 3 |  | Tells the manager | Background |  |\n| 4 |  | Writes it down | Background |  |\n| 5 | Looks at the list again | Shows it | SCR-01 | NT-0001 |\n',
           );
           await draftAs(rajesh, 'UJ-01', { text });
           await mockupAs(rajesh, 'SCR-01', mockupCode('The list'));
@@ -300,8 +305,9 @@ const tests = [
       await ready();
       assert.deepEqual((await texts('.crumb li')).slice(-3), [OVERVIEW, 'UJ-01', 'Walk through']);
       assert.match(await text('.head p'), /PER-01 Employee/);
-      assert.deepEqual(await texts('#at'), ['Step 1 of 4']);
+      assert.deepEqual(await texts('#at'), ['Step 1 of 5']);
       assert.match(await text('[data-card=screen] h2'), /^SCR-01 My requests$/);
+      assert.match(await text('[data-mockup]'), /Mockup with invented data\./); // RULE-DIS-36
       await framed('<h1>The list</h1>');
       assert.equal(await text('[data-card=steps] [aria-current=step]'), 'Opens My requests');
       assert.equal(await read('document.querySelector(\'[data-go="-1"]\').disabled'), true);
@@ -315,13 +321,15 @@ const tests = [
       assert.match(await text('[data-background]'), /^Nobody sees a page in this step\. Tells the manager$/);
       assert.equal(await text('#step'), 'The application');
       await press('[data-go="3"]');
+      assert.match(await text('[data-background]'), /Writes it down$/);
+      await press('[data-go="4"]');
       await framed('<h1>The list</h1>');
       assert.deepEqual(await texts('[data-card=steps] a.btn'), ['Done']);
-      await press('[data-go="2"]');
-      await until("document.querySelector('#at').textContent === 'Step 3 of 4'");
+      await press('[data-go="3"]');
+      await until("document.querySelector('#at').textContent === 'Step 4 of 5'");
       // On a phone the step stands above the mockup.
       await size(390);
-      await press('[data-go="3"]');
+      await press('[data-go="4"]');
       const [step, screen] = await inPage('[data-card=steps], [data-card=screen]', 'one.getBoundingClientRect().top');
       assert.ok(step < screen);
       await press('[data-card=steps] a.btn');
@@ -391,6 +399,7 @@ const tests = [
       const earlier = await site(t, { earlierLibrary: { ...library, version: 4, templates } });
       await earlier.openMockup('SCR-01');
       assert.match(await earlier.text('#view'), /The prompts for mockups are not loaded yet\. A platform admin/);
+      assert.deepEqual(await earlier.texts('[data-instead] a'), ['Back to journeys and screens']);
       assert.deepEqual([await earlier.has('#prompt'), (await earlier.pair())[1]], [false, true]);
     },
   ],

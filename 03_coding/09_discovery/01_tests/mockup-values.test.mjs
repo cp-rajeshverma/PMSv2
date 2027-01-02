@@ -3,7 +3,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
-import { frameAddress, leadsToText, previewOf, shownMockup, stepsOf } from '../02_code/sia/browser/mockups/values.mjs';
+import {
+  frameAddress,
+  isOlder,
+  leadsToText,
+  previewOf,
+  shownMockup,
+  stepsOf,
+} from '../02_code/sia/browser/mockups/values.mjs';
 
 const EXAMPLES = resolve(import.meta.dirname, '../../../02_design/09_discovery/02_contracts/examples');
 const example = (name) => JSON.parse(readFileSync(resolve(EXAMPLES, `${name}.json`), 'utf8'));
@@ -23,6 +30,19 @@ test('BR-DIS-11: the page shows the saved mockup, a checked one that is not save
   const refused = example('checkMockupAnswer-blocking');
   const other = { draft: { text: refused.data.text }, ...previewOf(refused, refused.data.text) };
   assert.deepEqual(shownMockup(other, saved), { is: 'refused' });
+});
+
+test('BR-DIS-11: the page knows when its frame shows another text than the one that is written, also after going back to the saved one', () => {
+  const saved = { text: 'Saved' };
+  const key = (text, id) => ({ draft: { text }, preview: { of: text, key: id } });
+  const shownB = shownMockup(key('B', 'b'), saved);
+  assert.equal(isOlder(shownB, key('B', 'b'), saved), false);
+  assert.equal(isOlder(shownB, {}, saved), true); // the draft is gone, because it is the saved text again
+  assert.equal(isOlder(shownB, { ...key('B', 'b'), draft: { text: 'C' } }, saved), true);
+  assert.equal(isOlder({ is: 'saved' }, {}, saved), false);
+  // Half an answer has no text, so what was checked before stays.
+  const half = { data: { text: '', preview: null } };
+  assert.deepEqual({ ...key('B', 'b'), ...previewOf(half, '') }, key('B', 'b'));
 });
 
 test('RULE-DIS-35: the address of the frame has the look of the page, and the key only for a text that is not saved', () => {

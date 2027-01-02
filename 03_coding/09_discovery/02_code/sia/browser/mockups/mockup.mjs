@@ -10,7 +10,7 @@ import { apiOfJourneys, readJourneys } from '../journeys/read.mjs';
 import { whyNotRead } from '../journeys/values.mjs';
 import { apiOfRun, crumbsOf, JOURNEYS, journeyAddress, journeysAddress } from '../places.mjs';
 import { mockupPart, startMockup } from './frame.mjs';
-import { leadsToText, previewOf, shownMockup } from './values.mjs';
+import { isOlder, leadsToText, previewOf, shownMockup } from './values.mjs';
 
 export function mockupPage(code, run, screen) {
   const place = { code, run, screen };
@@ -80,7 +80,7 @@ export function mockupPage(code, run, screen) {
       const isOld = view.querySelector('[data-older]');
       if (isOld)
         view.querySelector('#text')?.addEventListener('input', () => {
-          isOld.hidden = shownMockup(state, data)?.is !== 'unseen';
+          isOld.hidden = !isOlder(shown, state, data);
         });
     },
   });
@@ -118,8 +118,9 @@ function insteadOf({ code, run }, { journeys, answer }, refused) {
       data.text === null && stateOf('This screen has no mockup yet', journeys.can.draft.why, backTo({ code, run }))
     );
   const why = refused ?? can.prompt.why;
-  const home = journeys.data.screens.find(({ id }) => id === data.chunk)?.described_in;
-  // RULE-DIS-25: the journey that describes the screen comes first.
+  // RULE-DIS-25: the journey that describes the screen comes first. Otherwise something else is missing.
+  const screen = journeys.data.screens.find(({ id }) => id === data.chunk);
+  const home = screen?.summary === null && screen.described_in;
   return stateOf(
     'Nothing to draft from yet',
     why,
