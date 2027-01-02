@@ -187,6 +187,20 @@ A real call needs a key and costs money. Session 2 makes one only after Rajesh V
 | 2 | 59 and 60 | One is server, the other is pages. The contract and its examples are the border. Dividing the pages of the vision comes first | Send a chunk for review, validate it or send it back, and see what waits |
 | 3 | 61 | No | Use the complete capability |
 
+## Navigation
+
+In the foundation, for SIA and RAM. Agreed by Rajesh Verma on 1 January 2027, in a session of its own after `10_review`, on a branch of its own, and with the mockup first.
+
+| No. | Story | Needed for | State |
+|---|---|---|---|
+| 58 | The areas of the left navigation open and close, see below | The long list in the left navigation gets a structure | Open, after 61 |
+
+- The whole heading of an area is the button, with an arrow. Several areas can be open. Work and Stages are open at first, and Configuration is closed. The area of the current page opens by itself.
+- This browser remembers what is open, for SIA and RAM apart.
+- A closed area shows how much waits in it, as "2 of 4".
+- "You" leaves the panel. "Your account" stays in the menu at the top right.
+- An area with one entry has no arrow. RAM has only such areas today.
+
 ## Faster full check
 
 No feature. Agreed by Rajesh Verma on 1 January 2027, to be done before the next capability, on a branch of its own. Only the tools that run the tests change: the same tests run in Edge and Chrome, and no standard changes.

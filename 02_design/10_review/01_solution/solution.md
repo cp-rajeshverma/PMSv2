@@ -229,12 +229,13 @@ Comments are not in it. The one for sending back is the reason of the chunk in t
 |---|---|---|
 | `02_run`, service | New `documentsIn(code, run)`: documents with code, type, title, stage and revision, and their chunks with title, status, reason, version and address, without texts | 59 |
 | `02_run`, service | New `requireChunk(transaction, person, code, { run, document, chunk, version })`: the chunk as `readChunk` gives it, with type, title and stage of its document, and the run with id, number and project, as the entry and `countChange` need them. Or the refusal that `setStatus` gives. For a decision that is not the last one | 59 |
+| `02_run`, service | New `activeRun(code)` for the navigation, and `idsOfRuns(project)`: these two tables have no column for the project, so another customer needs it. Found while building | 59 |
 | `02_run`, service | `readChunk` also gives `saved_at`, `saved_by` as an id, and `text_revision`. One test compares the whole answer and changes with it | 59 |
 | `02_run`, service | `setStatus` takes words for the end of both sentences, the one in SIA and the one for RAM: "as product owner", "by the product owner". Without them everything stays as it is | 59 |
 | `02_run`, pages | The page of a chunk gets the card "Review", handed over by the start as the ways to an answer are. A text that was sent back can be saved as it is. Today this works only for "Needs regeneration" | 60 |
 | `02_run` and `09_discovery`, pages | After a save, and after a requirement was confirmed, declined or explained again, the number in the navigation is asked for again. The start hands the function over, because neither may use this module (S01-4) | 60 |
 | `02_run`, design | The table of its functions gets the new ones, with the story that builds them | 59 |
-| `04_user-access`, service | `reviewRoles(user, project)`, which its design has and no code, and `namesWithRole(role, project)` | 59 |
+| `04_user-access`, service | `reviewRoles(user, project)`, which its design has and no code, `namesWithRole(role, project)`, and `reviewerRoles`: the ten with their names, because a role has a name also when nobody has it | 59 |
 | `04_user-access`, BRD | BR-ACC-04 gets the exception that Rajesh Verma decided on 2 January 2027 | Done with this document |
 | `05_vision`, `09_discovery`, service | The object for reviews with roles and checks. `09_discovery` also `waitingOf` | 59 |
 | `05_vision`, pages | Its later part is divided into two: questions, and chunks. See below | 60, first |
@@ -273,7 +274,7 @@ Comments are not in it. The one for sending back is the reason of the chunk in t
 
 ## Speed
 
-Each operation has to stay below 200 ms (S07-1), with 2,000 chunks in a run, 200 of them in review, and 5,000 decisions. `readWaiting` runs most often and reads no text. Story 59 measures it, as story 38 did.
+Each operation has to stay below 200 ms (S07-1), with 2,000 chunks in a run, 200 of them in review, and 5,000 decisions. `readWaiting` runs most often and reads no text. Measured with story 59 at this size on 2 January 2027: reading takes 7 to 33 ms, sending and deciding about 20 ms.
 
 ## Order of building
 

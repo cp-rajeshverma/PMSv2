@@ -43,13 +43,17 @@ flowchart LR
 | Function | Does | First used by |
 |---|---|---|
 | `requireActive(code, run)` | The active run of a project, or an error with RULE-RUN-07. `run` is the one that the page shows, and can be left out | Every stage |
-| `readChunk(code, run, document, chunk)` | Text, status, reason, version of the chunk and revision of the document. Also of an inactive run. `null` when the run does not have the document yet | Every stage |
+| `readChunk(code, run, document, chunk)` | Text, status, reason, version of the chunk and revision of the document. Of the text also when it was saved, by whom and in which revision. Also of an inactive run. `null` when the run does not have the document yet | Every stage |
 | `configurationMarks(code)` | The marks of the configuration of now. The stage keeps them with a prompt and hands them back with the text | Every stage |
 | `change(work)` | The transaction in which a stage saves, together with something of its own, see [Repeats](#repeats-and-archived-projects) | Every stage |
 | `saveChunk(transaction, person, code, {...})` | Saves a text. The first save of a document brings its code, type, title, stage, position and complete chunk list, which the stage owns, see [Saving a chunk](#saving-a-chunk). With `chunks` the list of the document changes, see [A list of chunks that changes](#a-list-of-chunks-that-changes) | Every stage |
 | `setChunks(transaction, code, {...})` | The same for a document whose list another document decides, in the change in which that one is saved | `09_discovery` |
 | `chunksAfter(code, run, document, chunks)` | For a page before a save: which chunks another list would bring, take away or bring back, and whether it starts the next revision | `09_discovery` |
-| `setStatus(transaction, person, code, {...})` | Changes the status and counts the change. "Validated" locks the text. See [Status of a chunk](#status-of-a-chunk) | `10_review`, stages |
+| `setStatus(transaction, person, code, {...})` | Changes the status and counts the change. "Validated" locks the text. With `ending` the two sentences about it end with the role, "as product owner". See [Status of a chunk](#status-of-a-chunk) | `10_review`, stages |
+| `requireChunk(transaction, person, code, {...})` | For a decision that leaves the status as it is: the chunk with its document and its run, or the refusal that `setStatus` would give | `10_review` |
+| `documentsIn(code, run)` | Every document of a run with its chunks: title, status, reason, version and the address of the page, without texts. Also of an inactive run | `10_review` |
+| `activeRun(code)` | The code of the active run, or `null` | `10_review` |
+| `idsOfRuns(project)` | The ids of all runs of a project, for a module that keeps only the id of a run, when the project gets another customer | `10_review` |
 | `placeOf(code, run)` | `{ id, number, org_id, project_id, why, notices }`. `why`: why nothing can be saved into this run now, or undefined. `notices`: those of its page about the project and the active run. Also of an inactive run | `05_vision` |
 | `hasRun(id)` | Whether there is a run with this id that is not deleted. For the nightly look of a module that keeps something for a run | `05_vision` |
 | `register({ publish, remove })` | Adds a later module, see below. Each part can be given alone | `05_vision`, `06_usage`, `10_review`, `15_quality` |
