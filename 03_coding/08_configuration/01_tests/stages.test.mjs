@@ -267,6 +267,40 @@ for (const [name, edit, expected] of WRONG) {
   });
 }
 
+test('BR-CFG-02, DIS-07: the template of the journeys has one chunk for the plan and one that stands for every journey', () => {
+  const place = 'Template journeys';
+  const needed = `${place}: it needs exactly two chunks, and only the second one has for_each: journey`;
+  const found = (change) => {
+    const library = structuredClone(deliveredLibrary);
+    change(library.templates.find(({ id }) => id === 'journeys').chunks, library);
+    return mistakesIn(library, NOW);
+  };
+  assert.deepEqual(
+    found(() => {}),
+    [],
+  );
+  assert.deepEqual(
+    found((chunks) => chunks.reverse()),
+    [needed],
+  );
+  assert.deepEqual(
+    found((chunks) => chunks.pop()),
+    [needed],
+  );
+  assert.deepEqual(
+    found((chunks) => {
+      delete chunks[1].for_each;
+    }),
+    [needed],
+  );
+  assert.deepEqual(
+    found((_chunks, { templates }) => {
+      templates.find(({ id }) => id === 'vision').chunks[0].for_each = 'journey';
+    }),
+    ['Template vision: no chunk of it can have for_each'],
+  );
+});
+
 test('BR-CFG-02: questions and templates with a completely wrong form are named, and nothing fails', () => {
   for (const wrong of [
     7,
@@ -511,7 +545,7 @@ test('RULE-CFG-13, RULE-CFG-14: the command brings version 2 into an installatio
   assert.equal(preview.code, 0, preview.stderr);
   assert.match(
     preview.stdout,
-    /New +Questions Vision canvas\n +Template Expectations\n +Template Vision\nUnchanged +106 items/,
+    /New +Questions Vision canvas\n +Template Expectations\n +Template Journeys and screens\n +Template Vision\nUnchanged +106 items/,
   );
   assert.equal((await command(env, 'library.mjs', '--import')).code, 1); // without a reason
   const done = await command(env, 'library.mjs', '--import', '--reason', REASON);

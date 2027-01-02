@@ -13,6 +13,7 @@ const [LIST, FIRST] = ['/expectations', '/expectations/EXP-001'];
 /** One good request for each route that is built. EXP-001 has NT-0001 to confirm, and NT-0002, a new feature. EXP-002 is a draft. */
 const ROUTES = {
   readExpectations: { method: 'GET', path: LIST, feature: 'run.read', status: 200 },
+  readRequirements: { method: 'GET', path: '/requirements?kind=business', feature: 'run.read', status: 200 },
   saveExpectations: { method: 'POST', path: LIST, body: () => SAVE, status: 201 },
   takeOverExpectations: { method: 'POST', path: `${LIST}/take-over`, body: () => ({ from: 'RUN-001' }), status: 409 },
   readTranslationPrompt: { method: 'GET', path: `${LIST}/prompt`, status: 200 },

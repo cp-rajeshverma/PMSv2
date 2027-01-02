@@ -1,5 +1,6 @@
 // The prompts, filled with what is saved now (BR-VIS-08). Pure functions.
 // content, set: see answers.mjs. template: of the library. project: of describe in 01_project.
+import { sectionsIn } from '../../../../00_foundation/02_code/packages/chunk-text.mjs';
 import { fill, hashOf, projectText, rulesText } from '../../../../00_foundation/02_code/packages/prompt.mjs';
 import { tableText } from '../../../../00_foundation/02_code/packages/tables.mjs';
 import { isInVolumes, isLeftOut, questionsOf } from './answers.mjs';
@@ -9,9 +10,6 @@ const LEFT_OUT = 'Does not apply';
 const NOT_ANSWERED = 'Not answered';
 const NONE = 'None';
 
-/** [{ number: '5', title }] of one chunk. */
-export const sectionsIn = ({ first = 1, sections }) =>
-  sections.map((title, index) => ({ number: String(first + index), title }));
 /** The same of the whole document. */
 export const sectionsOf = (template) => template.chunks.flatMap(sectionsIn);
 const namesOf = (sections) => sections.map(({ number, title }) => `${number} ${title}`).join(', ');

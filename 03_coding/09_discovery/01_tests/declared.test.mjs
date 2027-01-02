@@ -51,13 +51,18 @@ const TRIES = {
   requirement_confirm: ({ agreed }) => agreed([business('One.')]),
   feature_confirm: (place) => swapped(place, 'confirm'),
   feature_decline: (place) => swapped(place, 'decline'),
+  chunk_answers_save: async ({ agreed, ask, good }) => {
+    await agreed([business('One.')]);
+    const body = { version: 0, answers: [{ question: 'Who?', answer: 'We' }] };
+    await good(ask('PUT', '/journeys/PLAN/answers', { body }));
+  },
 };
 
 test('BR-ACT-01, BR-DIS-17: each declared action has a try, and gives one entry in the stage. Only decisions are for RAM', async (t) => {
   const declared = [];
-  const nothing = { declareFeatures() {}, onCustomerChange() {}, register() {} };
+  const nothing = { declareFeatures() {}, onCustomerChange() {}, register() {}, onNamesChange() {} };
   const activity = { declare: (list) => declared.push(...list) };
-  discoveryService({ activity, access: nothing, projects: nothing, runs: nothing });
+  discoveryService({ activity, access: nothing, projects: nothing, runs: nothing, vision: nothing });
   assert.deepEqual(declared.map(({ action }) => action).sort(), Object.keys(TRIES).sort());
   for (const [action, act] of Object.entries(TRIES)) {
     const place = await discoveryOf(t);
@@ -132,7 +137,7 @@ test('S06-4: what people write, prompts and answers are in no line of the server
 /** Two projects of AISMITH, each with rows in every table. */
 async function filled(t) {
   const place = await discoveryOf(t);
-  const { create, approve, person, started, agreed, say, translate, add, database } = place;
+  const { create, approve, person, started, agreed, say, translate, add, database, ask, good } = place;
   await agreed([business('Leave.'), technical('Folders.')]);
   await say(['Two']);
   await translate([
@@ -142,6 +147,8 @@ async function filled(t) {
   await translate([item('EXP-003', [])], [question('EXP-003')]);
   create({ code: 'OTHER', title: 'Other', customer: 'AISMITH' }, person(meera, 'Platform admin'));
   approve('OTHER');
+  const body = { version: 0, answers: [{ question: 'Who?', answer: 'We' }] };
+  await good(ask('PUT', '/journeys/PLAN/answers', { body }));
   await started('There', null, { by: meera, code: 'OTHER' });
   const [org_id, other] = [2, { id: 2 }];
   const { id: project_id } = database.get("SELECT id FROM project WHERE code = 'OTHER'");
@@ -160,6 +167,7 @@ async function filled(t) {
   });
   add('expectation_requirement_map', { org_id, expectation_id: 77, requirement_id: 77, relation: 'brings' });
   add('requirement_number', { org_id, project_id });
+  add('discovery_draft', { org_id, project_id, run_id: other.id, chunk: 'PLAN' });
   return { ...place, project_id };
 }
 const isOther = (row, project_id) =>
@@ -224,6 +232,7 @@ test('S04-2: every night the rows that point to nothing are named', async (t) =>
   for (const [table, column] of [
     ...['project_id', 'run_id'].map((part) => ['expectation_list', part]),
     ['requirement_number', 'project_id'],
+    ...['project_id', 'run_id'].map((part) => ['discovery_draft', part]),
     ['expectation', 'run_id'],
     ...['run_id', 'confirmed_by', 'replaces_id'].map((part) => ['requirement', part]),
     ['expectation_text', 'expectation_id'],
@@ -236,7 +245,7 @@ test('S04-2: every night the rows that point to nothing are named', async (t) =>
     assert.deepEqual(found(update, `UPDATE ${table} SET is_active = 0 WHERE id = 1`), [], table);
   }
   assert.deepEqual(found("UPDATE run SET deleted_at = 'x' WHERE id = 2"), [
-    ...['expectation.run_id 1', 'expectation_list.run_id 1', 'requirement.run_id 1'],
+    ...['discovery_draft.run_id 1', 'expectation.run_id 1', 'expectation_list.run_id 1', 'requirement.run_id 1'],
   ]);
 });
 
@@ -318,6 +327,8 @@ test('S07-1, S07-2: a run of the largest size is read and changed in time, with 
   for (const read of ['findList', 'expectationsOf', 'answersOf', 'requirementsOf', 'mapsOf', 'lastRequirementChange'])
     store[read](listening, 1);
   store.findNumbers(listening, 1);
+  store.draftsOf(listening, 1);
+  store.findDraft(listening, 1, 'PLAN');
   store.earlierList(listening, { project: 1, number: 2 });
   for (const [sql, values] of asked) {
     const steps = database.all(`EXPLAIN QUERY PLAN ${sql}`, values).map(({ detail }) => detail);

@@ -74,7 +74,8 @@ export const choicePageTests = (siteOf) => {
         assert.deepEqual(await groups(), ['Suggested for this project', 'For any project']);
         await type('title', 'Shop Orders');
         await type('description', 'Customers of the shop put things into a cart.');
-        await until("document.querySelector('[data-use]') !== null");
+        // The title alone already gives a suggestion, a moment before.
+        await until("document.querySelector('[data-domains]').textContent.includes('cart')");
         assert.equal(
           await textIn('[data-domains]'),
           'Suggested: Retail and e-commerce (primary). The text mentions "shop", "cart".Use suggestion',

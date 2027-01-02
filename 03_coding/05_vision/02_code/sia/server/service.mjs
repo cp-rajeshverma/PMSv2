@@ -39,13 +39,25 @@ export function visionService({
     page: { type: 'vision', address: ({ code, run, chunk }) => `#/projects/${code}/runs/${run}/vision/${chunk}` },
   });
   const reading = readingOf({ database, access, projects, runs, library });
+  const listeners = [];
+  const namesChanged = (transaction, change) => {
+    for (const listener of listeners) listener(transaction, change);
+  };
   return {
     readVision: reading.readVision,
     ...saving({ now, activity, access, projects, runs, reading }), // saveAnswers, takeOverAnswers, addLaterAnswers
     // readPrompt, checkAnswer. For 08_configuration: prompts
     ...asking({ database, now, access, projects, runs, library, usage, isAnswerOf, reading, newMark }),
-    ...chunks({ database, now, access, projects, runs, library, reading }), // readVisionChunk, saveVisionChunk
+    ...chunks({ database, now, access, projects, runs, library, reading, namesChanged }), // readVisionChunk, saveVisionChunk
     ...contexts({ database, runs, reading }), // visionContext, for later stages too
+
+    /**
+     * For a later stage: listener(transaction, { code, run, parts: of goals, users, features and technical_givens }) is called inside
+     * the change in which an id or a name of them changes in a saved chunk (RULE-DIS-43).
+     */
+    onNamesChange(listener) {
+      listeners.push(listener);
+    },
 
     /** Of figures that are typed and not saved. given: { growth, figures: the normal figure of each row, or null }. */
     calculateFiveYears(code, run, { growth, figures }) {

@@ -258,6 +258,40 @@ export const setNumbers = (transaction, { project, expectation, business, techni
     [{ project, expectation, business, technical, at, by }],
   );
 
+/* ---- What the plan, a journey or a mockup was made with, and answers about it ---- */
+export const draftsOf = (database, run) =>
+  database.all('SELECT * FROM discovery_draft WHERE run_id = ? ORDER BY chunk', [run]);
+export const findDraft = (database, run, chunk) =>
+  database.get('SELECT * FROM discovery_draft WHERE run_id = ? AND chunk = ?', [run, chunk]);
+
+/** Before anything was answered or saved. Its answers have version 0, as a page sees them that saw none. */
+export const addDraft = (transaction, { org, project, run, chunk, at, by }) =>
+  transaction.run(
+    `INSERT INTO discovery_draft (org_id, project_id, run_id, chunk, version, created_at, created_by, changed_at, changed_by)
+     VALUES (:org, :project, :run, :chunk, 0, :at, :by, :at, :by)`,
+    [{ org, project, run, chunk, at, by }],
+  );
+
+/**
+ * marks: JSON. of: whose template it was. The answers and their version stay. Once there are answers, who changed the row and when is about
+ * them: who saved the text is known by the run module.
+ */
+export const setDraft = (transaction, { run, chunk, marks, template, of, at, by }) =>
+  transaction.run(
+    `UPDATE discovery_draft SET input_marks = :marks, template_revision = :template, template_of = :of,
+       changed_at = iif(version = 0, :at, changed_at), changed_by = iif(version = 0, :by, changed_by)
+     WHERE run_id = :run AND chunk = :chunk`,
+    [{ run, chunk, marks, template, of, at, by }],
+  );
+
+/** answers: JSON, all of them. */
+export const setAnswers = (transaction, { run, chunk, answers, at, by }) =>
+  transaction.run(
+    `UPDATE discovery_draft SET answers = :answers, version = version + 1, changed_at = :at, changed_by = :by
+     WHERE run_id = :run AND chunk = :chunk`,
+    [{ run, chunk, answers, at, by }],
+  );
+
 /* ---- All rows of a run or of a project ---- */
 /** Everything that this module keeps for a run. The numbers stay (RULE-DIS-04). */
 export function removeRun(transaction, run) {
@@ -277,6 +311,7 @@ export function removeRun(transaction, run) {
   transaction.run('DELETE FROM requirement WHERE run_id = ?', ofRun);
   transaction.run('DELETE FROM expectation WHERE run_id = ?', ofRun);
   transaction.run('DELETE FROM expectation_list WHERE run_id = ?', ofRun);
+  transaction.run('DELETE FROM discovery_draft WHERE run_id = ?', ofRun);
 }
 
 /** Every row of a project. Only org_id: the other columns say who entered what. */
@@ -284,6 +319,7 @@ export function changeOrganization(transaction, { project, org }) {
   const values = [{ project, org }];
   transaction.run('UPDATE expectation_list SET org_id = :org WHERE project_id = :project', values);
   transaction.run('UPDATE requirement_number SET org_id = :org WHERE project_id = :project', values);
+  transaction.run('UPDATE discovery_draft SET org_id = :org WHERE project_id = :project', values);
   transaction.run(
     `UPDATE expectation SET org_id = :org
      WHERE run_id IN (SELECT run_id FROM expectation_list WHERE project_id = :project)`,
@@ -329,6 +365,8 @@ export const idsOfOthers = (database) =>
          FROM expectation_requirement_map WHERE is_active = 1
        UNION ALL SELECT 'requirement_number', org_id, project_id, NULL, NULL, created_by, changed_by
          FROM requirement_number WHERE is_active = 1
+       UNION ALL SELECT 'discovery_draft', org_id, project_id, run_id, NULL, created_by, changed_by FROM discovery_draft
+         WHERE is_active = 1
      ), ids AS (
        SELECT name, 'org_id' AS part, org_id AS id FROM used
        UNION ALL SELECT name, 'project_id', project_id FROM used

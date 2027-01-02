@@ -118,6 +118,7 @@ const AT = { created_at: '2026-12-27T09:00:00Z', changed_at: '2026-12-27T09:00:0
 const rowsOf = ({ org, project, run, n }) => ({
   document: { id: n, org_id: org, run_id: run, code: 'SDC-BRD', stage: 2, type: 'brd', title: 'BRD', position: 1 },
   document_chunk: { id: n, org_id: org, document_id: n, code: 'A', title: 'Part', position: 1 },
+  document_outline: { id: n, org_id: org, document_id: n, revision: 1, chunks: '[]' },
   chunk_text: { id: n, org_id: org, chunk_id: n, revision: 1, text: 'x', same_mark: 'x', built_with: '{}' },
   document_file: { id: n, org_id: org, run_id: run, document_id: n, revision: 1, output_folder: 'd:\\x', path: 'a.md' },
   open_question: { id: n, org_id: org, run_id: run, document_id: n, number: 1, chunk: 'A', section: '4', text: 'Who?' },
@@ -214,6 +215,7 @@ test('S04-2: every night the rows of runs that point to nothing are named', asyn
     ['run_configuration', 'run_id'],
     ['document', 'run_id'],
     ['document_chunk', 'document_id'],
+    ['document_outline', 'document_id'],
     ['chunk_text', 'chunk_id'],
     ['open_question', 'run_id'],
     ['open_question', 'document_id'],

@@ -81,7 +81,7 @@ export const hasDocument = (database, run) =>
 export const chunksWithText = (database, run) =>
   database.all(
     `SELECT d.id AS document_id, c.code, c.title, c.status, c.status_reason, t.revision, t.changed_at AS saved_at, t.text
-     FROM document d JOIN document_chunk c ON c.document_id = d.id
+     FROM document d JOIN document_chunk c ON c.document_id = d.id AND c.is_active = 1
      LEFT JOIN chunk_text t ON t.chunk_id = c.id
        AND t.revision = (SELECT max(revision) FROM chunk_text WHERE chunk_id = c.id)
      WHERE d.run_id = ? ORDER BY c.document_id, c.position`,
@@ -95,7 +95,8 @@ export const chunksWithText = (database, run) =>
 export const lastChunkChange = (database, run) =>
   database.get(
     `SELECT c.changed_at, c.changed_by FROM document_chunk c JOIN document d ON d.id = c.document_id
-     WHERE d.run_id = ? AND c.status <> 'not_started' ORDER BY c.changed_at DESC, c.changed_by IS NULL, c.id DESC LIMIT 1`,
+     WHERE d.run_id = ? AND c.is_active = 1 AND c.status <> 'not_started'
+     ORDER BY c.changed_at DESC, c.changed_by IS NULL, c.id DESC LIMIT 1`,
     [run],
   );
 

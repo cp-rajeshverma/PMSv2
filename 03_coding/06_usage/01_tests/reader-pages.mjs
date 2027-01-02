@@ -29,6 +29,7 @@ export const readerPageTests = ({ siteOf }) => {
           'Runs',
           'Vision canvas',
           'Expectations',
+          'Journeys and screens',
           'Calls by SIA',
           'Compliance packs',
           'Your account',

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { move } from '../../00_foundation/01_tests/folder.mjs';
 import { laterModules } from '../02_code/sia/server/later-modules.mjs';
 import { publishParts } from '../02_code/sia/server/publish-parts.mjs';
-import { NOT_ACTIVE, publishesOf } from './publishing.mjs';
+import { NOT_ACTIVE, OWN_PARTS as OWN, publishesOf } from './publishing.mjs';
 
 const SCHEMA = {
   type: 'object',
@@ -13,7 +13,6 @@ const SCHEMA = {
   properties: { notes: { type: 'array', items: { type: 'string' } } },
 };
 /** What the run module adds itself, and 06_usage for a project without usage. */
-const OWN = { 'open-questions': { questions: [] }, usage: { entries: [], other_runs: null } };
 const NOTICE = 'RAM has no new notes, because they could not be read.';
 const part = (more) => ({ name: 'notes', schema: SCHEMA, freeze: () => ({ notes: ['frozen'] }), ...more });
 const slow = (complete, more) => part({ complete, notice: NOTICE, ...more });

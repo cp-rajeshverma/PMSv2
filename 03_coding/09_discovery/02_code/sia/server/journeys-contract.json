@@ -1,0 +1,922 @@
+{
+  "source": "02_design/09_discovery/02_contracts/api-journeys.yaml",
+  "operations": {
+    "readJourneys": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/runs/:run/journeys",
+      "feature": "run.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "readJourneyChunk": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/runs/:run/journeys/:chunk",
+      "feature": "run.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run",
+          "chunk"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "chunk": {
+            "type": "string",
+            "pattern": "^(PLAN|UJ-[0-9]{2})$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "saveJourneyChunk": {
+      "method": "PUT",
+      "address": "/api/v1/projects/:code/runs/:run/journeys/:chunk",
+      "feature": "journey.save",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run",
+          "chunk"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "chunk": {
+            "type": "string",
+            "pattern": "^(PLAN|UJ-[0-9]{2})$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "as",
+          "seen",
+          "text",
+          "made_from",
+          "open_questions"
+        ],
+        "properties": {
+          "as": {
+            "enum": [
+              "update",
+              "revision"
+            ],
+            "description": "The button: Save, or Save as revision"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "revision",
+                  "version"
+                ],
+                "properties": {
+                  "revision": {
+                    "type": "string",
+                    "pattern": "^r0\\.[1-9][0-9]*$"
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "The version the page saw (AD-9)"
+                  }
+                }
+              }
+            ],
+            "description": "Null: the run did not have this document yet"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60000,
+            "x-text": "Write a text of up to 60,000 characters."
+          },
+          "made_from": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "What a prompt was made from. The page hands it back with the answer",
+            "required": [
+              "inputs",
+              "template",
+              "template_of",
+              "configuration"
+            ],
+            "properties": {
+              "inputs": {
+                "type": "object",
+                "maxProperties": 1100,
+                "propertyNames": {
+                  "pattern": "^(EXP-[0-9]{3,4}|(NT|T)-[0-9]{4}|vision|users|features|plan|summary|answers)$"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "description": "A hash for each thing that the prompt used"
+              },
+              "template": {
+                "type": "string",
+                "pattern": "^r0\\.[1-9][0-9]*$"
+              },
+              "template_of": {
+                "enum": [
+                  "platform",
+                  "project"
+                ]
+              },
+              "configuration": {
+                "type": "object",
+                "minProperties": 1,
+                "maxProperties": 5,
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "description": "Marks of the run module"
+              },
+              "at": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$",
+                "description": "When SIA made the prompt. Only for counting: that of a saved text has none"
+              }
+            }
+          },
+          "open_questions": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "section",
+                "question",
+                "answer"
+              ],
+              "properties": {
+                "section": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "description": "Number of a section, or empty for a mockup"
+                },
+                "question": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                },
+                "answer": {
+                  "type": "string",
+                  "maxLength": 1000,
+                  "description": "Used for now"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "readJourneyPrompt": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/runs/:run/journeys/:chunk/prompt",
+      "feature": "journey.save",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run",
+          "chunk"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "chunk": {
+            "type": "string",
+            "pattern": "^(PLAN|UJ-[0-9]{2})$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "checkJourneyAnswer": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/runs/:run/journeys/:chunk/check",
+      "feature": "journey.save",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run",
+          "chunk"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "chunk": {
+            "type": "string",
+            "pattern": "^(PLAN|UJ-[0-9]{2})$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "content",
+          "made_from"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "answer",
+              "text"
+            ],
+            "description": "answer: with its beginning and end. text: corrected by hand"
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200000,
+            "x-text": "Paste the answer first. It can have up to 200,000 characters."
+          },
+          "made_from": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "What a prompt was made from. The page hands it back with the answer",
+            "required": [
+              "inputs",
+              "template",
+              "template_of",
+              "configuration"
+            ],
+            "properties": {
+              "inputs": {
+                "type": "object",
+                "maxProperties": 1100,
+                "propertyNames": {
+                  "pattern": "^(EXP-[0-9]{3,4}|(NT|T)-[0-9]{4}|vision|users|features|plan|summary|answers)$"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "description": "A hash for each thing that the prompt used"
+              },
+              "template": {
+                "type": "string",
+                "pattern": "^r0\\.[1-9][0-9]*$"
+              },
+              "template_of": {
+                "enum": [
+                  "platform",
+                  "project"
+                ]
+              },
+              "configuration": {
+                "type": "object",
+                "minProperties": 1,
+                "maxProperties": 5,
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "description": "Marks of the run module"
+              },
+              "at": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$",
+                "description": "When SIA made the prompt. Only for counting: that of a saved text has none"
+              }
+            }
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9.-]{0,79}$",
+                "x-text": "Enter the name that the provider uses in its API, for example claude-opus-5-6."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Which model gave the answer. Null or missing: not stated"
+          },
+          "call": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^CALL-[0-9]{4,}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The own call of SIA that gave the answer. Null or missing: pasted"
+          }
+        }
+      }
+    },
+    "saveChunkAnswers": {
+      "method": "PUT",
+      "address": "/api/v1/projects/:code/runs/:run/journeys/:chunk/answers",
+      "feature": "journey.save",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run",
+          "chunk"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "chunk": {
+            "type": "string",
+            "pattern": "^(PLAN|UJ-[0-9]{2}|SCR-[0-9]{2,3})$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "answers"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Of the answers, as the page saw it. 0: there were none"
+          },
+          "answers": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "question",
+                "answer"
+              ],
+              "properties": {
+                "question": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                },
+                "answer": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000,
+                  "x-text": "Write an answer of up to 2,000 characters."
+                }
+              }
+            },
+            "description": "All of them. One that is left out is removed"
+          }
+        }
+      }
+    },
+    "readMockup": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/runs/:run/mockups/:screen",
+      "feature": "run.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run",
+          "screen"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "screen": {
+            "type": "string",
+            "pattern": "^SCR-[0-9]{2,3}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "saveMockup": {
+      "method": "PUT",
+      "address": "/api/v1/projects/:code/runs/:run/mockups/:screen",
+      "feature": "journey.save",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run",
+          "screen"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "screen": {
+            "type": "string",
+            "pattern": "^SCR-[0-9]{2,3}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "as",
+          "seen",
+          "text",
+          "made_from",
+          "open_questions"
+        ],
+        "properties": {
+          "as": {
+            "enum": [
+              "update",
+              "revision"
+            ],
+            "description": "The button: Save, or Save as revision"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "revision",
+                  "version"
+                ],
+                "properties": {
+                  "revision": {
+                    "type": "string",
+                    "pattern": "^r0\\.[1-9][0-9]*$"
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "The version the page saw (AD-9)"
+                  }
+                }
+              }
+            ],
+            "description": "Null: the run did not have this document yet"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60000,
+            "x-text": "Write a text of up to 60,000 characters."
+          },
+          "made_from": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "What a prompt was made from. The page hands it back with the answer",
+            "required": [
+              "inputs",
+              "template",
+              "template_of",
+              "configuration"
+            ],
+            "properties": {
+              "inputs": {
+                "type": "object",
+                "maxProperties": 1100,
+                "propertyNames": {
+                  "pattern": "^(EXP-[0-9]{3,4}|(NT|T)-[0-9]{4}|vision|users|features|plan|summary|answers)$"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "description": "A hash for each thing that the prompt used"
+              },
+              "template": {
+                "type": "string",
+                "pattern": "^r0\\.[1-9][0-9]*$"
+              },
+              "template_of": {
+                "enum": [
+                  "platform",
+                  "project"
+                ]
+              },
+              "configuration": {
+                "type": "object",
+                "minProperties": 1,
+                "maxProperties": 5,
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "description": "Marks of the run module"
+              },
+              "at": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$",
+                "description": "When SIA made the prompt. Only for counting: that of a saved text has none"
+              }
+            }
+          },
+          "open_questions": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "section",
+                "question",
+                "answer"
+              ],
+              "properties": {
+                "section": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "description": "Number of a section, or empty for a mockup"
+                },
+                "question": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                },
+                "answer": {
+                  "type": "string",
+                  "maxLength": 1000,
+                  "description": "Used for now"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "readMockupPrompt": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/runs/:run/mockups/:screen/prompt",
+      "feature": "journey.save",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run",
+          "screen"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "screen": {
+            "type": "string",
+            "pattern": "^SCR-[0-9]{2,3}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      }
+    },
+    "checkMockupAnswer": {
+      "method": "POST",
+      "address": "/api/v1/projects/:code/runs/:run/mockups/:screen/check",
+      "feature": "journey.save",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run",
+          "screen"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "screen": {
+            "type": "string",
+            "pattern": "^SCR-[0-9]{2,3}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "content",
+          "made_from"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "answer",
+              "text"
+            ],
+            "description": "answer: with its beginning and end. text: corrected by hand"
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200000,
+            "x-text": "Paste the answer first. It can have up to 200,000 characters."
+          },
+          "made_from": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "What a prompt was made from. The page hands it back with the answer",
+            "required": [
+              "inputs",
+              "template",
+              "template_of",
+              "configuration"
+            ],
+            "properties": {
+              "inputs": {
+                "type": "object",
+                "maxProperties": 1100,
+                "propertyNames": {
+                  "pattern": "^(EXP-[0-9]{3,4}|(NT|T)-[0-9]{4}|vision|users|features|plan|summary|answers)$"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "description": "A hash for each thing that the prompt used"
+              },
+              "template": {
+                "type": "string",
+                "pattern": "^r0\\.[1-9][0-9]*$"
+              },
+              "template_of": {
+                "enum": [
+                  "platform",
+                  "project"
+                ]
+              },
+              "configuration": {
+                "type": "object",
+                "minProperties": 1,
+                "maxProperties": 5,
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "description": "Marks of the run module"
+              },
+              "at": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$",
+                "description": "When SIA made the prompt. Only for counting: that of a saved text has none"
+              }
+            }
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9.-]{0,79}$",
+                "x-text": "Enter the name that the provider uses in its API, for example claude-opus-5-6."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Which model gave the answer. Null or missing: not stated"
+          },
+          "call": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^CALL-[0-9]{4,}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The own call of SIA that gave the answer. Null or missing: pasted"
+          }
+        }
+      }
+    },
+    "readMockupPage": {
+      "method": "GET",
+      "address": "/api/v1/projects/:code/runs/:run/mockups/:screen/page",
+      "feature": "run.read",
+      "status": 200,
+      "path": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "run",
+          "screen"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,6}$",
+            "description": "Code of a project"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^RUN-[0-9]{3,}$"
+          },
+          "screen": {
+            "type": "string",
+            "pattern": "^SCR-[0-9]{2,3}$"
+          }
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "preview": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{32}$"
+          },
+          "theme": {
+            "enum": [
+              "light",
+              "dark"
+            ],
+            "default": "light"
+          },
+          "palette": {
+            "enum": [
+              "blue",
+              "teal",
+              "plum",
+              "slate"
+            ],
+            "default": "blue"
+          }
+        }
+      }
+    }
+  }
+}

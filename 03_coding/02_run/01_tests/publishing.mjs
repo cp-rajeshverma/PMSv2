@@ -11,6 +11,11 @@ export const [WRITE, CHECK] = ['run_publish', 'run_publish_check'];
 const contract = resolve(import.meta.dirname, '../../../02_design/02_run/02_contracts/published-run.schema.json');
 /** As the design has it, and not the copy next to the code. */
 export const SCHEMAS = { 1: JSON.parse(readFileSync(contract, 'utf8')) };
+/** What the modules of SIA put into every publish, also when nothing is there (RULE-DIS-24 of 09_discovery). */
+export const OWN_PARTS = {
+  ...{ 'open-questions': { questions: [] }, usage: { entries: [], other_runs: null } },
+  requirements: { to_confirm: 0, packs: ['business', 'technical'].map((kind) => ({ kind, requirements: [] })) },
+};
 export const LATER = 'RAM may show a later publish than SIA knows. Publish again.';
 export const NOT_ACTIVE = 'This run is not active. Its documents can be read, not changed.';
 

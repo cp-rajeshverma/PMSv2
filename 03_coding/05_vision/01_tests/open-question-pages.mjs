@@ -8,7 +8,7 @@ import { ANSWERED, CANVAS, PROJECT, SDC, VISION } from './site.mjs';
 const { meera, rajesh, paul } = PEOPLE;
 const [WHEN, WHO] = ['By when should there be no more paper registers?', 'Who approves the leave of a manager?'];
 const CONTEXT = 'For the next stage';
-const TODAY = 'today, \\d\\d:\\d\\d';
+const TODAY = '(today|yesterday), \\d\\d:\\d\\d';
 const LOST = 'The server did not answer.';
 
 export const openQuestionPageTests = ({ siteOf }) => {

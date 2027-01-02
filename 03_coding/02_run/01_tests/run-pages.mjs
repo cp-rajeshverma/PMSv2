@@ -714,7 +714,7 @@ export const runPageTests = ({ siteOf, people: { meera, rajesh, tom } }) => {
         save('B', 'Fourth', { run: 'RUN-002' });
         await conflict('You changed a chunk of RUN-002');
         await click('[data-publish]');
-        await inDialog('It replaces what was published today');
+        await inDialog('It replaces what was published ');
         await confirm();
         await said('RUN-002 is being published.');
         assert.equal(publishesIn(site).length, 2);

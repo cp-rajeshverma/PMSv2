@@ -1,11 +1,12 @@
-// Reads and writes the rows of documents, chunks and texts, and decides nothing.
+// Reads and writes the rows of documents, chunks and texts, and decides nothing. A chunk that left its document is switched off,
+// and only the functions for the list of chunks see it.
 
 /** Of every given run that has a document: { run_id, documents, chunks, validated }. One query for a whole list. */
 export const countChunks = (database, runs) =>
   database.all(
     `SELECT d.run_id, count(DISTINCT d.id) AS documents, count(*) AS chunks,
        count(*) FILTER (WHERE c.status = 'validated') AS validated
-     FROM document d JOIN document_chunk c ON c.document_id = d.id
+     FROM document d JOIN document_chunk c ON c.document_id = d.id AND c.is_active = 1
      WHERE d.run_id IN (SELECT value FROM json_each(?)) GROUP BY d.run_id`,
     [JSON.stringify(runs)],
   );
@@ -20,7 +21,7 @@ export const listDocuments = (database, run) =>
 export const listChunks = (database, run) =>
   database.all(
     `SELECT c.document_id, c.code, c.title, c.status, c.status_reason FROM document_chunk c
-     JOIN document d ON d.id = c.document_id WHERE d.run_id = ? ORDER BY c.document_id, c.position`,
+     JOIN document d ON d.id = c.document_id WHERE d.run_id = ? AND c.is_active = 1 ORDER BY c.document_id, c.position`,
     [run],
   );
 
@@ -28,7 +29,8 @@ export const listChunks = (database, run) =>
 export const chunkStates = (database, run, document) =>
   database.all(
     `SELECT c.code, c.status, c.status_reason, c.version, d.revision FROM document d
-     JOIN document_chunk c ON c.document_id = d.id WHERE d.run_id = ? AND d.code = ? ORDER BY c.position`,
+     JOIN document_chunk c ON c.document_id = d.id WHERE d.run_id = ? AND d.code = ? AND c.is_active = 1
+     ORDER BY c.position`,
     [run, document],
   );
 
@@ -50,7 +52,7 @@ export const findChunk = (database, { run, document, chunk }) =>
      FROM document d JOIN document_chunk c ON c.document_id = d.id
      LEFT JOIN chunk_text t ON t.chunk_id = c.id
        AND t.revision = (SELECT max(revision) FROM chunk_text WHERE chunk_id = c.id)
-     WHERE d.run_id = ? AND d.code = ? AND c.code = ?`,
+     WHERE d.run_id = ? AND d.code = ? AND c.code = ? AND c.is_active = 1`,
     [run, document, chunk],
   );
 
@@ -108,3 +110,56 @@ export const setChunk = (transaction, { id, status, reason, at, by }) =>
 /** Only this counter: the version of a run, and who changed it, are about switching it on and off. */
 export const countChange = (transaction, run) =>
   transaction.run('UPDATE run SET changes = changes + 1 WHERE id = ?', [run]);
+
+/* ---- The list of chunks of a document, when it can change (RULE-DIS-26) ---- */
+/** Every chunk of a document, also those that left it. document: its id. */
+export const allChunks = (database, document) =>
+  database.all(
+    'SELECT id, code, title, position, status, is_active FROM document_chunk WHERE document_id = ? ORDER BY position, id',
+    [document],
+  );
+
+/** Whether the current revision has a text that never changes any more. */
+export const hasLocked = (database, document) =>
+  database.get(
+    `SELECT 1 AS found FROM document_chunk c JOIN chunk_text t ON t.chunk_id = c.id
+       AND t.revision = (SELECT max(revision) FROM chunk_text WHERE chunk_id = c.id)
+     WHERE c.document_id = ? AND c.is_active = 1 AND t.is_locked = 1 LIMIT 1`,
+    [document],
+  ) !== undefined;
+
+/**
+ * Only where it stands. Its version and who changed it last stay, so nobody who works on it is disturbed, and a repeat is still known.
+ * Who changed the list is in document_outline.
+ */
+export const placeChunk = (transaction, { id, title, position }) =>
+  transaction.run('UPDATE document_chunk SET title = :title, position = :position WHERE id = :id', [
+    { id, title, position },
+  ]);
+
+/** isActive: 0 when it leaves the document, 1 when it comes back. */
+export const switchChunk = (transaction, { id, title, position, isActive, at, by }) =>
+  transaction.run(
+    `UPDATE document_chunk SET title = :title, position = :position, is_active = :isActive, version = version + 1,
+       changed_at = :at, changed_by = :by
+     WHERE id = :id`,
+    [{ id, title, position, isActive, at, by }],
+  );
+
+export const hasOutline = (database, document) =>
+  database.get('SELECT 1 AS found FROM document_outline WHERE document_id = ? LIMIT 1', [document]) !== undefined;
+
+/** chunks: JSON. */
+export const addOutline = (transaction, { org, document, revision, chunks, at, by }) =>
+  transaction.run(
+    `INSERT INTO document_outline (org_id, document_id, revision, chunks, created_at, created_by, changed_at, changed_by)
+     VALUES (:org, :document, :revision, :chunks, :at, :by, :at, :by)`,
+    [{ org, document, revision, chunks, at, by }],
+  );
+
+export const updateOutline = (transaction, { document, revision, chunks, at, by }) =>
+  transaction.run(
+    `UPDATE document_outline SET chunks = :chunks, changed_at = :at, changed_by = :by
+     WHERE document_id = :document AND revision = :revision`,
+    [{ document, revision, chunks, at, by }],
+  );

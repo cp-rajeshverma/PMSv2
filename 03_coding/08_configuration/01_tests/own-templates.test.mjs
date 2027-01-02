@@ -34,7 +34,8 @@ test('BR-CFG-23, CFG-02, RULE-CFG-52: an own template begins with that of the pl
     (await good(own.templates())).data.map((one) => [one.is_own, one.has_draft, one.revision]),
     [
       [false, true, 'r0.1'],
-      [false, false, 'r0.1'], // the one of the other stage
+      [false, false, 'r0.1'], // those of the other stage
+      [false, false, 'r0.1'],
     ],
   );
   const { data } = await good(own.useTemplate({ version: 2, reason: REASON }));
@@ -50,6 +51,7 @@ test('BR-CFG-23, CFG-02, RULE-CFG-52: an own template begins with that of the pl
     (await good(own.templates())).data.map((one) => [one.is_own, one.has_draft]),
     [
       [true, false],
+      [false, false],
       [false, false],
     ],
   );

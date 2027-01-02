@@ -9,7 +9,7 @@ import { html, show } from '../../../../00_foundation/02_code/packages/browser/h
 import { isUnclear, textOfRefusal } from '../../../../02_run/02_code/sia/browser/pages.mjs';
 import { apiOf, apiOfRun, readAll, whole } from './places.mjs';
 import { problemsOf, withDialog } from './typed.mjs';
-import { affectedText, openQuestion, toConfirm } from './words.mjs';
+import { affectedText, earlierOf, openQuestion, toConfirm } from './words.mjs';
 
 const LONGEST = 2000;
 const NEXT = 'next'; // the card after this one, or the list
@@ -97,13 +97,14 @@ const headers = (key) => ({ 'request-key': key });
 const marked = (requirement) =>
   html`<p class="above"><span class="mono">${requirement.id}</span> <span data-text>${requirement.text}</span></p>`;
 /** What each requirement means once it is confirmed. */
-function effectOf({ relation, requirement, today, affects }) {
+function effectOf(link) {
+  const { relation, requirement, today, affects } = link;
   const what = {
     covers: `It is there already. ${requirement.id} is only connected with this expectation.`,
     ends: `${requirement.id} does not count any more. It stays readable.`,
     brings: today && `It replaces ${today.id}, which stays readable.`,
   }[relation];
-  const text = [what, affectedText(affects)].filter(Boolean).join(' ');
+  const text = [what, affectedText(affects, earlierOf(link))].filter(Boolean).join(' ');
   return html`${marked(requirement)}${text && html`<p class="small muted">${text}</p>`}`;
 }
 

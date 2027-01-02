@@ -74,7 +74,7 @@ export function runService({
     register: later.register, // for modules that are built later
     ...deleting({ database, now, activity, access, projects, published, switching, later, files: removal }), // deleteRun
     whyNoDeletion: published.whyNoDeletion, // only for tests
-    ...saves, // for the stages: requireActive, change, configurationMarks, chunkStates, readChunk, saveChunk, setStatus
+    ...saves, // for the stages: requireActive, change, configurationMarks, chunkStates, readChunk, saveChunk, setStatus, setChunks ...
     ...questions, // listQuestions, updateQuestion. For the stages: addQuestions, questionsOf
 
     /**

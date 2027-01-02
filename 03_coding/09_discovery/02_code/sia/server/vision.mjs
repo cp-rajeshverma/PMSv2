@@ -12,20 +12,23 @@ const NOT_YET = 'Not known yet: this part of the vision is not written.';
 const namesIn = (parts, name) => new Map((parts.get(name)?.rows ?? []).map(([id, title]) => [id, title]));
 
 /**
- * { users, features: each a Map from id to name, tables: [{ title, columns, rows, none: what stands there without rows }] }.
+ * { users, features: each a Map from id to name, userTable: { columns, rows } of who they are, tables: [{ title, columns, rows, none: what stands there without rows }] }.
  * hasFeatures: whether it can be translated.
  */
 export function visionOf({ parts: list }) {
   const parts = new Map(list.map((one) => [one.part, one]));
   const [users, features] = [namesIn(parts, 'users'), namesIn(parts, 'features')];
+  const ofUsers = parts.get('users') ?? { columns: [], rows: [] };
+  const first = (cells) => cells.slice(0, COLUMNS.users);
   return {
     ...{ users, features, hasFeatures: users.size > 0 && features.size > 0 },
+    userTable: { columns: first(ofUsers.columns), rows: ofUsers.rows.map(first) },
     tables: Object.entries(COLUMNS).flatMap(([name, count]) => {
       const part = parts.get(name);
       if (!part) return [];
-      const first = (cells) => cells.slice(0, count);
+      const shown = (cells) => cells.slice(0, count);
       const none = part.status === 'not_started' ? NOT_YET : 'None';
-      return [{ title: part.title, columns: first(part.columns), rows: part.rows.map(first), none }];
+      return [{ title: part.title, columns: shown(part.columns), rows: part.rows.map(shown), none }];
     }),
   };
 }

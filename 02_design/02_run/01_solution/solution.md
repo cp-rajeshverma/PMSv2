@@ -46,7 +46,9 @@ flowchart LR
 | `readChunk(code, run, document, chunk)` | Text, status, reason, version of the chunk and revision of the document. Also of an inactive run. `null` when the run does not have the document yet | Every stage |
 | `configurationMarks(code)` | The marks of the configuration of now. The stage keeps them with a prompt and hands them back with the text | Every stage |
 | `change(work)` | The transaction in which a stage saves, together with something of its own, see [Repeats](#repeats-and-archived-projects) | Every stage |
-| `saveChunk(transaction, person, code, {...})` | Saves a text. The first save of a document brings its code, type, title, stage, position and complete chunk list, which the stage owns, see [Saving a chunk](#saving-a-chunk) | Every stage |
+| `saveChunk(transaction, person, code, {...})` | Saves a text. The first save of a document brings its code, type, title, stage, position and complete chunk list, which the stage owns, see [Saving a chunk](#saving-a-chunk). With `chunks` the list of the document changes, see [A list of chunks that changes](#a-list-of-chunks-that-changes) | Every stage |
+| `setChunks(transaction, code, {...})` | The same for a document whose list another document decides, in the change in which that one is saved | `09_discovery` |
+| `chunksAfter(code, run, document, chunks)` | For a page before a save: which chunks another list would bring, take away or bring back, and whether it starts the next revision | `09_discovery` |
 | `setStatus(transaction, person, code, {...})` | Changes the status and counts the change. "Validated" locks the text. See [Status of a chunk](#status-of-a-chunk) | `10_review`, stages |
 | `placeOf(code, run)` | `{ id, number, org_id, project_id, why, notices }`. `why`: why nothing can be saved into this run now, or undefined. `notices`: those of its page about the project and the active run. Also of an inactive run | `05_vision` |
 | `hasRun(id)` | Whether there is a run with this id that is not deleted. For the nightly look of a module that keeps something for a run | `05_vision` |
@@ -77,6 +79,7 @@ erDiagram
   run ||--o{ document : contains
   document ||--|{ document_chunk : "is split into"
   document_chunk ||--o{ chunk_text : "has text in revisions"
+  document ||--o{ document_outline : "had these chunks"
   document ||--o{ document_file : "is written as"
   run ||--o{ run_publish : "was published by"
 ```
@@ -206,6 +209,17 @@ After that, a job writes the file `runs/<run>/<document>-<revision>.md`. If the 
 **How writing ended** is kept in `document_file`: written, waiting, or `problem` with `failed` or `changed_by_hand`. The card of the document says so in words, and nothing when the file is written. The page does not ask again by itself. The next save of the document tries again, and so does a job every night at 04:00 for every file of an existing run that is not written, or is missing. The database stays the truth, so nothing is lost meanwhile.
 
 The server can stop between writing the file and saving its hash. So the job saves the new hash as `next_hash` before it writes, and moves it to `hash` after. When it finds a `next_hash` of an earlier attempt, it first looks which of the two the file has. Otherwise SIA would take its own file for a change by hand.
+
+### A list of chunks that changes
+
+Built with `09_discovery`, where the journeys follow from their plan. Its design says [what happens to each chunk](../../09_discovery/01_solution/solution.md#journeys-as-chunks), and its [tables.sql](../../09_discovery/01_solution/tables.sql) has `document_outline`.
+
+- **A chunk that leaves** gets `is_active` 0. Only the functions for the list see it. Every other query reads active chunks only.
+- **Earlier revisions** are made from the newest row of `document_outline` up to that revision. A document without a row has a fixed list, and a stage that wants to change it is told that this is a mistake.
+- **Something validated** makes another list start the next revision, whichever button was used. A title or a place is a difference too.
+- **Another place alone** keeps the version of a chunk, so nobody who works on it gets a conflict.
+- **A chunk that comes back** with a text needs regeneration, with a reason and an entry. One that needed it before keeps its first reason.
+- **`setChunks` writes no entry of its own.** The entry of the save that caused it is in the same change, and without one the change is taken back (AD-8).
 
 ### Status of a chunk
 
@@ -445,6 +459,8 @@ Changed on 29 December 2026 with story 26: [activating and deactivating](#activa
 Changed on 29 December 2026 with story 25: [starting](#starting), the day and the packs in the [configuration](#configuration), and the time of the nightly look. In the contract: 404 for starting a run, as every other route of a project has it.
 
 Changed on 30 December 2026 with the design of `05_vision`, as approved by Rajesh Verma: the run module holds the [open questions](../../05_vision/01_solution/solution.md#open-questions-as-records) of all documents, and what `05_vision` [adds here](../../05_vision/01_solution/solution.md#what-changes-in-02_run). In the contract: `page` of a chunk and `questions` of a document, both not in every answer, and a second contract, `questions.yaml`. Story 36 built `placeOf`, `hasRun` and `remove`. Story 38 built the rest, and `chunkStates` and `built_with` of `readChunk` in addition.
+
+Changed on 2 January 2027 with story 54: [a list of chunks that changes](#a-list-of-chunks-that-changes), as approved with the design of `09_discovery`.
 
 ## Open questions
 

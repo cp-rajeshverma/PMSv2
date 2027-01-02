@@ -38,7 +38,12 @@ import {
   PACKS,
   TEMPLATES,
 } from '../../../../08_configuration/02_code/sia/browser/pages.mjs';
-import { expectationsHome, isExpectations } from '../../../../09_discovery/02_code/sia/browser/pages.mjs';
+import {
+  expectationsHome,
+  isExpectations,
+  isJourneys,
+  journeysHome,
+} from '../../../../09_discovery/02_code/sia/browser/pages.mjs';
 import { goHome, openFrame, refreshNavigation } from '../../packages/browser/frame.mjs';
 import { html } from '../../packages/browser/html.mjs';
 import { laterPage } from '../../packages/browser/load.mjs';
@@ -60,6 +65,15 @@ const discoveryPages = (title, pageOf) =>
   laterPage(
     { title, crumbs: [title] },
     () => import('../../../../09_discovery/02_code/sia/browser/later.mjs'),
+    (all) => {
+      all.useAnswerWays(answerWays);
+      return pageOf(all);
+    },
+  );
+const journeyPages = (title, pageOf) =>
+  laterPage(
+    { title, crumbs: [title] },
+    () => import('../../../../09_discovery/02_code/sia/browser/journeys/later.mjs'),
     (all) => {
       all.useAnswerWays(answerWays);
       return pageOf(all);
@@ -146,6 +160,7 @@ async function open(account) {
             items: [
               { href: visionHome(), label: 'Vision canvas', isHere: isVision },
               { href: expectationsHome(), label: 'Expectations', isHere: isExpectations },
+              { href: journeysHome(), label: 'Journeys and screens', isHere: isJourneys },
             ],
           },
         ]
@@ -203,6 +218,22 @@ async function open(account) {
       [
         /^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/expectations\/(?:translate|next)$/,
         (...found) => discoveryPages('Translate expectations', (all) => all.translatePage(...found)),
+      ],
+      [
+        /^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/expectations\/packs$/,
+        (...found) => discoveryPages('Requirement packs', (all) => all.packsPage(...found)),
+      ],
+      [
+        /^\/projects\/([A-Z]{3,6})\/journeys$/,
+        (code) => journeyPages('Journeys and screens', (all) => all.activeJourneysPage(code)),
+      ],
+      [
+        /^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/journeys$/,
+        (...found) => journeyPages('Journeys and screens', (all) => all.journeysPage(...found)),
+      ],
+      [
+        /^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/journeys\/(PLAN|UJ-\d\d)$/,
+        (...found) => journeyPages(found[2] === 'PLAN' ? 'Plan' : found[2], (all) => all.journeyPage(...found)),
       ],
       [
         /^\/projects\/([A-Z]{3,6})\/usage(?:\/(.*))?$/,

@@ -9,6 +9,7 @@ import { partsOf } from './configuration.mjs';
 import contract from './contract.json' with { type: 'json' };
 import * as documentStore from './document-store.mjs';
 import { revisionText } from './documents.mjs';
+import { CAME_BACK, keepList, lookAtList, writeList } from './outline.mjs';
 import * as store from './store.mjs';
 
 const { document: DOCUMENT, chunk: CHUNK } = contract.operations.compareChunk.path.properties;
@@ -98,17 +99,27 @@ function readReason(given, isNeeded) {
   return reason;
 }
 
+const wrongPart = (code, part) => new Error(`The definition of the document ${code} has a wrong part: ${part}`);
+const isLine = (text) => typeof text === 'string' && !problemOf(text, LONGEST_TITLE);
+
 /** The list of a stage. It is written by us and not by a person, so something wrong is a mistake in the code. */
 function checkDefinition(code, { type, title, stage, position, chunks } = {}) {
   const refuse = (part) => {
-    throw new Error(`The definition of the document ${code} has a wrong part: ${part}`);
+    throw wrongPart(code, part);
   };
-  const isLine = (text) => typeof text === 'string' && !problemOf(text, LONGEST_TITLE);
   if (!new RegExp(DOCUMENT.pattern).test(code)) refuse('code');
   if (!isLine(type)) refuse('type');
   if (!isLine(title)) refuse('title');
   if (!Number.isInteger(stage) || stage < 0 || stage > LAST_STAGE) refuse('stage');
   if (!Number.isSafeInteger(position) || position < 1) refuse('position');
+  checkChunks(code, chunks);
+}
+
+/** chunks: [{ code, title }]. */
+function checkChunks(code, chunks) {
+  const refuse = (part) => {
+    throw wrongPart(code, part);
+  };
   if (!Array.isArray(chunks) || chunks.length === 0) refuse('chunks');
   for (const chunk of chunks) {
     if (!new RegExp(CHUNK.pattern).test(chunk.code)) refuse('code of a chunk');
@@ -211,7 +222,9 @@ export function saving({ database, now, activity, access, projects, files }) {
     return JSON.stringify(Object.fromEntries(marks));
   };
 
-  const addDocument = (transaction, run, code, definition, stamp) => {
+  /** list: the chunks that it begins with when the list can change, or undefined. */
+  const addDocument = (transaction, run, code, given, list, stamp) => {
+    const definition = list ? { ...given, chunks: list } : given;
     checkDefinition(code, definition);
     const { type, title, stage, position, chunks } = definition;
     const values = { ...stamp, run: run.id, code, type, title, stage, position };
@@ -221,6 +234,14 @@ export function saving({ database, now, activity, access, projects, files }) {
         ...stamp,
         ...{ document, code: chunk.code, title: chunk.title, position: index + 1 },
       });
+    if (list) keepList(transaction, { ...stamp, document, revision: 1, chunks });
+  };
+
+  /** What another list does to a document that is there, see outline.mjs. document: { id, code }. */
+  const lookAt = (source, { id, code }, chunks) => {
+    checkChunks(code, chunks);
+    if (!documentStore.hasOutline(source, id)) throw new Error(`The document ${code} has a fixed list of chunks`);
+    return lookAtList(source, id, chunks);
   };
 
   /** Everything that a change of a chunk has in common. changed: what the entry shows. */
@@ -238,6 +259,29 @@ export function saving({ database, now, activity, access, projects, files }) {
       ],
       ...entry,
     });
+  };
+
+  /**
+   * A chunk that came back has the text of then, so it needs regeneration. One that needed it already keeps its first reason. look:
+   * of lookAt.
+   */
+  const markReturned = (transaction, { run, document, look, at }) => {
+    for (const { chunk } of look.changes.filter(({ change }) => change === 'comes_back')) {
+      const row = documentStore.findChunk(transaction, { run: run.id, document, chunk });
+      if (row.status === 'needs_regeneration') continue;
+      const kind = STATUSES.needs_regeneration;
+      finish(transaction, {
+        ...{ run, row, person: null, status: 'needs_regeneration', reason: CAME_BACK, stamp: { at, by: null } },
+        entry: entryOf(kind, row, 'needs_regeneration'),
+      });
+    }
+  };
+  const entryOf = (kind, row, status) => {
+    const name = nameOfChunk(row);
+    return {
+      ...{ action: kind.action, text: kind.text(name), ramText: kind.ramText(name, row.status, status) },
+      ramItem: { kind: 'document', code: row.document_code },
+    };
   };
 
   /** Of a page that reads, so in every state. */
@@ -295,28 +339,43 @@ export function saving({ database, now, activity, access, projects, files }) {
     },
 
     /**
+     * Ends the change when this person made exactly this save before, as the last one, and only the answer was lost (S03-4). For a stage
+     * that checks a text against something that can change meanwhile: first it asks this. given: as for saveChunk.
+     */
+    endRepeat(transaction, person, code, { run: shown, document, chunk, text, as, seen, built_with }) {
+      const { id } = requireActive(code, shown);
+      const row = documentStore.findChunk(transaction, { run: id, document, chunk });
+      const save = { text: readText(text), as, seen, builtWith: readMarks(code, built_with) };
+      if (row && isLastSave(row, save, person)) throw new SavedAlready(stateOf(row));
+    },
+
+    /**
      * Saves the text of one chunk, inside "change", and gives its new state as readChunk does. person: { id, name, role:
      * the one that allows it, which the stage has looked up in the same change }. given: { run: the one that the page
      * shows, document, chunk: codes, text, as: update or revision, seen: { revision, version } or null when there was no
      * document, built_with: of configurationMarks, definition: for the first save of a document { type, title, stage,
-     * position, chunks: [{ code, title }] } }.
+     * position, chunks: [{ code, title }] }, chunks: only for a document whose list can change, in every save that decides it: the
+     * list [{ code, title }] that the document has from this save on (RULE-DIS-26). When it differs and something is validated,
+     * the save starts the next revision, whichever button was used }.
      */
     saveChunk(
       transaction,
       person,
       code,
-      { run: shown, document, chunk, text: given, as, seen, built_with, definition },
+      { run: shown, document, chunk, text: given, as, seen, built_with, definition, chunks },
     ) {
       if (!Object.hasOwn(SAVES, as)) throw new Error(`A chunk cannot be saved as "${as}"`);
       if (seen === undefined) throw new Error('A save says what the page saw, or null when there was no document');
       checkStage(transaction, person, shown);
       const run = requireActive(code, shown);
+      if (chunks && !chunks.some((one) => one.code === chunk))
+        throw new Error(`The list of ${document} is wrong: the saved chunk is not in it`);
       const text = readText(given);
       const builtWith = readMarks(code, built_with);
       const stamp = { org: run.project.org_id, at: timeText(now()), by: person.id };
       const place = { run: run.id, document, chunk };
       const isNew = seen === null && !documentStore.hasDocument(transaction, run.id, document);
-      if (isNew) addDocument(transaction, run, document, definition, stamp);
+      if (isNew) addDocument(transaction, run, document, definition, chunks, stamp);
       const row = documentStore.findChunk(transaction, place);
       if (!row) throw notThere();
 
@@ -325,9 +384,11 @@ export function saving({ database, now, activity, access, projects, files }) {
       if ((seen === null && !isNew) || row.version !== from.version || revisionText(row.revision) !== from.revision)
         throw conflict(row, seen, person);
 
+      const look = !isNew && chunks ? lookAt(transaction, { id: row.document_id, code: document }, chunks) : undefined;
       // A new document starts with r0.1, whichever button was used.
-      const startsNext = !isNew && (as === 'revision' || isLocked(row));
+      const startsNext = !isNew && (as === 'revision' || isLocked(row) || look?.startsRevision === true);
       const revision = writeText(transaction, row, { text, builtWith, startsNext }, stamp);
+      if (look?.isOther) writeList(transaction, { ...stamp, document: row.document_id, revision, chunks, look });
       files.saved(transaction, { document: row.document_id, revision, at: stamp.at });
       const [before, after] = [revisionText(row.revision), revisionText(revision)];
       const where = startsNext ? `as the new revision ${after}` : `in ${after}`;
@@ -336,7 +397,44 @@ export function saving({ database, now, activity, access, projects, files }) {
         entry: { action: SAVES[as], text: `saved ${nameOfChunk(row)} ${where}` },
         changed: startsNext ? [{ field: REVISION, before, after }] : [],
       });
+      if (look) markReturned(transaction, { run, document, look, at: stamp.at });
       return stateOf(documentStore.findChunk(transaction, place));
+    },
+
+    /**
+     * For a page, before a save: what another list of chunks would do to a document, { changes: [{ chunk, change: new, comes_back or
+     * leaves, hasText }], startsRevision }. Without the document everything is new.
+     */
+    chunksAfter(code, run, document, chunks) {
+      const found = documentStore.findDocument(database, runWith(code, run).id, document);
+      if (!found)
+        return {
+          changes: chunks.map((one) => ({ chunk: one.code, change: 'new', hasText: false })),
+          startsRevision: false,
+        };
+      const { changes, startsRevision } = lookAt(database, { id: found.id, code: document }, chunks);
+      return { changes, startsRevision };
+    },
+
+    /**
+     * The same as "chunks" of saveChunk, for a document whose list another one decides: in the change in which that one is saved.
+     * Nothing happens when the run does not have the document yet, or has this list. SIA does it, and the entry of the save says
+     * why. given: { run: the one that the page shows, document: its code, chunks }.
+     */
+    setChunks(transaction, code, { run: shown, document, chunks }) {
+      if (shown === undefined) throw new Error('A stage names the run that its page shows');
+      const run = requireActive(code, shown);
+      const found = documentStore.findDocument(transaction, run.id, document);
+      if (!found) return;
+      const look = lookAt(transaction, { id: found.id, code: document }, chunks);
+      if (!look.isOther) return;
+      const stamp = { org: run.project.org_id, at: timeText(now()), by: null };
+      const revision = found.revision + (look.startsRevision ? 1 : 0);
+      if (look.startsRevision) documentStore.startRevision(transaction, { ...stamp, document: found.id, revision });
+      writeList(transaction, { ...stamp, document: found.id, revision, chunks, look });
+      documentStore.countChange(transaction, run.id);
+      files.saved(transaction, { document: found.id, revision, at: stamp.at });
+      markReturned(transaction, { run, document, look, at: stamp.at });
     },
 
     /**
@@ -369,14 +467,7 @@ export function saving({ database, now, activity, access, projects, files }) {
       const stamp = { at: timeText(now()), by: person?.id ?? null };
       // What was validated is exactly this text. The next save starts another revision (GEN-06).
       if (status === 'validated') documentStore.lockText(transaction, row.text_id);
-      const name = nameOfChunk(row);
-      finish(transaction, {
-        ...{ run, row, person, status, reason, stamp },
-        entry: {
-          ...{ action: kind.action, text: kind.text(name), ramText: kind.ramText(name, row.status, status) },
-          ramItem: { kind: 'document', code: row.document_code },
-        },
-      });
+      finish(transaction, { ...{ run, row, person, status, reason, stamp }, entry: entryOf(kind, row, status) });
       return stateOf(documentStore.findChunk(transaction, place));
     },
   };

@@ -160,8 +160,10 @@ test('AD-3, S07-5: scripts are small, without source maps and comments, and the 
     const text = readFileSync(join(parentPath, name), 'utf8');
     // The build itself refuses a page with more than 200 KB. The vision canvas brought this script above 100.
     assert.ok(text.length < 200_000 && !/sourceMapping|\/\*/.test(text), name);
-    // Only parts beside it.
-    const imports = [...text.matchAll(/\b(?:from|import)\s*\(?\s*"([^"]+)"/g)].map(([, from]) => from);
+    // Only parts beside it. Words for people can end with "from" too, so it counts only behind "import" or "export".
+    const IMPORT = /\b(?:(?:import|export)\b[^"'`;()]*\bfrom|import\s*\(?)\s*"([^"]+)"/g;
+    const imports = [...text.matchAll(IMPORT)].map(([, from]) => from);
+    assert.ok(imports.length > 0 || !/^(?:application|later)-/.test(name), name); // otherwise this looks for nothing
     assert.ok(
       imports.every((from) => /^\.\/(?:chunk|later)-\w{8}\.js$/.test(from)),
       `${name} ${imports}`,

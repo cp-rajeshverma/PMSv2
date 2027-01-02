@@ -56,8 +56,8 @@ function sentenceOf(links) {
   );
 }
 
-/** base: of beginning. reading: of read.mjs. */
-export function confirming({ database, base, reading }) {
+/** base: of beginning. reading: of read.mjs. requirementsChanged(transaction, work, links): inside the change, see service.mjs. */
+export function confirming({ database, base, reading, requirementsChanged }) {
   const { begin, changedBy, expectationIn, requirementIn, touch } = base;
   /** work(transaction), which can find that this person did the same before. */
   const change = (work) => {
@@ -85,7 +85,8 @@ export function confirming({ database, base, reading }) {
       refuse('RULE-DIS-11', 'Two of these requirements say the same. Change the wording of one, or explain it again.');
   };
   /** What a confirmation does. links: of one expectation, all of them in force or waiting. behalf: a name, or ''. */
-  const carryOut = (transaction, { stamp, person }, links, behalf) => {
+  const carryOut = (transaction, work, links, behalf) => {
+    const { stamp, person } = work;
     const who = { ...stamp, role: person.role, behalf };
     for (const { map, requirement, target } of links) {
       if (map.relation === 'brings') {
@@ -96,6 +97,7 @@ export function confirming({ database, base, reading }) {
       store.confirmMap(transaction, { ...who, id: map.id });
       if (map.relation === 'ends') store.setState(transaction, { ...stamp, id: requirement.id, state: 'ended' });
     }
+    if (links.some(({ map }) => map.relation !== 'covers')) requirementsChanged(transaction, work, links);
   };
   const raise = (transaction, { stamp }, { row }, more = {}) =>
     store.updateExpectation(transaction, {

@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sdlcpipe/published-run/requirements/1",
+  "title": "Requirement packs, a part of the published run",
+  "description": "Under parts.requirements of the published run. In every publish, also when it is empty. Only requirements in force. Expectations are not in it, because they are words of people that were not meant for readers outside of the project.",
+  "type": "object",
+  "required": [
+    "to_confirm",
+    "packs"
+  ],
+  "properties": {
+    "to_confirm": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Requirements that waited for an answer when it was published"
+    },
+    "packs": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "Business, then technical",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "requirements"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "business",
+              "technical"
+            ]
+          },
+          "requirements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "text",
+                "place",
+                "feature",
+                "user",
+                "replaces",
+                "confirmed_at",
+                "confirmed_by",
+                "confirmed_role"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "pattern": "^(NT|T)-[0-9]{4}$"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "place": {
+                  "enum": [
+                    "feature",
+                    "application",
+                    "new_feature",
+                    "none"
+                  ]
+                },
+                "feature": {
+                  "type": "string",
+                  "description": "Id of the feature in the vision, or empty"
+                },
+                "user": {
+                  "type": "string",
+                  "description": "Id of the user in the vision, or empty"
+                },
+                "replaces": {
+                  "type": "string",
+                  "description": "The earlier requirement, or empty"
+                },
+                "confirmed_at": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"
+                },
+                "confirmed_by": {
+                  "type": "string"
+                },
+                "confirmed_role": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

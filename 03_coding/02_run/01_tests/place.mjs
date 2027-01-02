@@ -36,7 +36,7 @@ const [fitsComparison, fitsChunkPair] = ['ComparisonAnswer', 'ChunkPairAnswer'].
 
 /** Every table of this capability. */
 export const TABLES = [
-  ...['run', 'run_configuration', 'document', 'document_chunk', 'chunk_text', 'open_question'],
+  ...['run', 'run_configuration', 'document', 'document_chunk', 'document_outline', 'chunk_text', 'open_question'],
   ...['document_file', 'run_publish'],
 ];
 

@@ -65,6 +65,9 @@ export function deleteRun(transaction, { run, at, by }) {
     [run],
   );
   transaction.run('DELETE FROM document_chunk WHERE document_id IN (SELECT id FROM document WHERE run_id = ?)', [run]);
+  transaction.run('DELETE FROM document_outline WHERE document_id IN (SELECT id FROM document WHERE run_id = ?)', [
+    run,
+  ]);
   transaction.run('DELETE FROM open_question WHERE run_id = ?', [run]);
   transaction.run('DELETE FROM document WHERE run_id = ?', [run]);
   transaction.run('DELETE FROM run_configuration WHERE run_id = ?', [run]);
@@ -106,6 +109,11 @@ export function changeOrganization(transaction, { project, org }) {
     values,
   );
   transaction.run(
+    `UPDATE document_outline SET org_id = :org WHERE document_id IN (
+       SELECT d.id FROM document d JOIN run r ON r.id = d.run_id WHERE r.project_id = :project)`,
+    values,
+  );
+  transaction.run(
     `UPDATE chunk_text SET org_id = :org WHERE chunk_id IN (
        SELECT c.id FROM document_chunk c JOIN document d ON d.id = c.document_id JOIN run r ON r.id = d.run_id
        WHERE r.project_id = :project)`,
@@ -128,6 +136,8 @@ export const idsOfOthers = (database) =>
        UNION ALL SELECT 'document', org_id, created_by, changed_by, count(*) FROM document WHERE is_active = 1
          GROUP BY org_id, created_by, changed_by
        UNION ALL SELECT 'document_chunk', org_id, created_by, changed_by, count(*) FROM document_chunk WHERE is_active = 1
+         GROUP BY org_id, created_by, changed_by
+       UNION ALL SELECT 'document_outline', org_id, created_by, changed_by, count(*) FROM document_outline WHERE is_active = 1
          GROUP BY org_id, created_by, changed_by
        UNION ALL SELECT 'chunk_text', org_id, created_by, changed_by, count(*) FROM chunk_text WHERE is_active = 1
          GROUP BY org_id, created_by, changed_by
@@ -160,6 +170,8 @@ export const lostRows = (database) =>
        UNION ALL SELECT 'document', 'run_id' FROM document
          WHERE is_active = 1 AND run_id NOT IN (SELECT id FROM run)
        UNION ALL SELECT 'document_chunk', 'document_id' FROM document_chunk
+         WHERE is_active = 1 AND document_id NOT IN (SELECT id FROM document)
+       UNION ALL SELECT 'document_outline', 'document_id' FROM document_outline
          WHERE is_active = 1 AND document_id NOT IN (SELECT id FROM document)
        UNION ALL SELECT 'chunk_text', 'chunk_id' FROM chunk_text
          WHERE is_active = 1 AND chunk_id NOT IN (SELECT id FROM document_chunk)

@@ -1,7 +1,9 @@
 // Prompts and answers (BR-VIS-05, BR-VIS-07, BR-VIS-08): the prompt that a person copies, and the answer that comes back.
 // This module sends nothing (RULE-VIS-27), and neither the prompt nor the answer is stored or logged here. What a pasted answer
 // used is counted. 08_configuration asks a model with the same prompt.
+
 import { cleanDraft, readDraft } from '../../../../00_foundation/02_code/packages/answer.mjs';
+import { sectionsIn } from '../../../../00_foundation/02_code/packages/chunk-text.mjs';
 import { timeText } from '../../../../00_foundation/02_code/packages/database.mjs';
 import {
   basisOf,
@@ -19,7 +21,7 @@ import { checkDraft, definitionOf, documentOf, draftIn, inputsNow, whyNoDraft } 
 import { SAVE_FEATURE } from './features.mjs';
 import { chunkOf } from './named.mjs';
 import { changesSince } from './outdated.mjs';
-import { chunkPrompt, inputsOfMissing, missingPrompt, sectionsIn, sectionsOf } from './prompts.mjs';
+import { chunkPrompt, inputsOfMissing, missingPrompt, sectionsOf } from './prompts.mjs';
 import { contentIn, NOT_LOADED, neededToAsk, VISION } from './read.mjs';
 import { readMissing } from './read-missing.mjs';
 import * as store from './store.mjs';

@@ -23,17 +23,20 @@ const ajv = new Ajv({ strict: false });
 for (const [id, file] of Object.entries(CONTRACTS)) {
   const text = Object.entries(CONTRACTS).reduce(
     (all, [name, path]) => all.replaceAll(`../../${path.slice(DESIGN.length)}`, `https://x/${name}`),
-    JSON.stringify(documents.get(file)).replaceAll('"api-journeys.yaml#', '"https://x/journeys#'),
+    JSON.stringify(documents.get(file))
+      .replaceAll('"api-journeys.yaml#', '"https://x/journeys#')
+      .replaceAll('"api-expectations.yaml#', '"https://x/discovery#'),
   );
   ajv.addSchema({ $id: `https://x/${id}`, ...JSON.parse(text) });
 }
-const schemaOf = (name, contract = 'discovery') =>
+/** A check against one schema of a contract. */
+export const fitsOf = (name, contract = 'discovery') =>
   ajv.compile({ $ref: `https://x/${contract}#/components/schemas/${name}` });
 const FITS = {
-  list: schemaOf('ExpectationsAnswer'),
-  prompt: schemaOf('PromptAnswer'),
-  check: schemaOf('CheckedTranslation'),
-  error: schemaOf('Error', 'common'),
+  list: fitsOf('ExpectationsAnswer'),
+  prompt: fitsOf('PromptAnswer'),
+  check: fitsOf('CheckedTranslation'),
+  error: fitsOf('Error', 'common'),
 };
 
 /** An example of the contract, for example readExpectations-empty. */
@@ -43,7 +46,7 @@ export const example = (name) =>
 /** Every table of this capability. */
 export const TABLES = [
   ...['expectation_list', 'expectation', 'expectation_text', 'expectation_answer', 'requirement'],
-  ...['expectation_requirement_map', 'requirement_number'],
+  ...['expectation_requirement_map', 'requirement_number', 'discovery_draft'],
 ];
 export const { meera, rajesh, elena, paul, tom } = PEOPLE;
 
@@ -198,7 +201,7 @@ export async function discoveryOf(t, { hasVision = true, ...given } = {}) {
     return [status, body.code, body.message, body.fields];
   };
   const ownEntries = () =>
-    entries().filter(({ action }) => /^(?:expectation|requirement|feature)_(?!update$)/.test(action));
+    entries().filter(({ action }) => /^(?:expectation|requirement|feature|chunk_answers)_(?!update$)/.test(action));
   const own = {
     ...{ ask, readList, open, one, post, takeOver, readPrompt, checkIt, saveIt, answer, confirm, word, decide, good },
     ...{ say, madeFrom, translate, shownIn, yes, agreed, withOwner, ownRows: rows, everything, refused, ownEntries },

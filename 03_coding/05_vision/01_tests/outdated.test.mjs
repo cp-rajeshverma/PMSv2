@@ -235,3 +235,25 @@ test('RULE-RUN-12, RULE-VIS-06: a changed configuration and taking over answers 
   await takeOver('RUN-001', { run: 'RUN-002' });
   assert.deepEqual([await outdated(), await outdated({ run: 'RUN-002' })], [{}, {}]);
 });
+
+test('RULE-DIS-43: a later stage hears inside the change when an id or a name changes, and nothing for another word or a first text', async (t) => {
+  const place = await draftsOf(t, { drafted: ['B'] });
+  const heard = [];
+  place.vision.onNamesChange((transaction, change) => {
+    assert.ok(transaction);
+    heard.push(change);
+  });
+  await place.draft('C');
+  const text = place.runs.readChunk('SDC', 'RUN-001', 'SDC-VISION-001', 'C').text;
+  await place.draft('C', { text: text.replace('Everybody in the company', 'All people') });
+  assert.deepEqual(heard, []);
+  await place.draft('C', { text: text.replace('| PER-01 | Employee |', '| PER-01 | Colleague |') });
+  assert.deepEqual(heard, [{ code: 'SDC', run: 'RUN-001', parts: ['users'] }]);
+  place.vision.onNamesChange(() => {
+    throw new Error('the later stage is broken');
+  });
+  const before = place.everything();
+  const form = await place.chunkForm('C', { text });
+  assert.equal((await place.putChunk('C', form)).status, 500);
+  assert.deepEqual(place.everything(), before);
+});
