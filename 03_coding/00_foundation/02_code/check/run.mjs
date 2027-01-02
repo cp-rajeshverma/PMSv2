@@ -49,7 +49,10 @@ const chosen = process.argv.includes('--changed')
   : { run: ['*/01_tests/**/*.browser-test.mjs'], lines: [] };
 console.log(chosen.lines.join('\n'));
 
-const tests = run('--test', '--test-timeout=30000', '*/01_tests/**/*.test.mjs');
+/**
+ * Only for a test that hangs. Some tests start SIA several times: alone that takes 5 seconds, and beside all the others up to 34.
+ */
+const tests = run('--test', '--test-timeout=90000', '*/01_tests/**/*.test.mjs');
 const parts = {
   'Versions of Node.js and packages': () => versions({ root, running: process.version }),
   'Format and lint': () =>

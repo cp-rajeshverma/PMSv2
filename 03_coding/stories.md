@@ -221,6 +221,21 @@ No feature. Agreed by Rajesh Verma on 1 January 2027, to be done before the next
 - **After the corrections** the files of all failed tests were repeated, and passed. No run of everything was green in one go.
 - **So `--faster` was 4 minutes faster here,** for the first time. Three of its failures need a slow moment of the computer, against one without it. It stays a trial.
 
+**With session 4 of `09_discovery`, 2 January 2027:** four mistakes put in on purpose, in a copy outside the repository: walking through a journey skips a step, "Today" shows the proposed text, a project admin may confirm a new feature, and a mockup may have a script. The first two are in pages. Then `check:changed` in both ways, one after the other.
+
+| | With `--faster` | Without |
+|---|---|---|
+| Whole check | 12 min 46 s | 12 min 57 s |
+| Browser tests alone, 22 files | 7 min 55 s | 8 min 44 s |
+| Browser results, with their groups | 266, 18 failed | 266, 18 failed |
+| The four mistakes | All found | All found, by the same tests |
+| Failed beside them | One test without a browser, by its limit of 30 seconds | None |
+
+- **Both ways find the same mistakes,** also those in pages. This part of the proof is there.
+- **Still open** are the time of each step alone, and several full checks in a row with `--faster` that are green. So it stays a trial, until Rajesh Verma decides.
+
+**The full check that completes `09_discovery`, 2 January 2027, without `--faster`:** 32 min 30 s. All 50 browser test files passed in Edge and Chrome. Of 1,945 tests without a browser one reached its limit of 30 seconds, so the check ended with 1. It starts five programs, which takes 5 seconds alone and 27 to 30 beside all others. In the repeat another one of this kind did. So the limit for a test without a browser is 90 seconds now. It is only for a test that hangs. After that all 1,945 passed, in 4 min 54 s. The browser tests were not repeated, because nothing that they use was changed.
+
 ## After the foundation
 
 The order inside a capability is in its design. The capabilities after these follow the build order in the [feature list](../docs/feature-list.md#capabilities).
