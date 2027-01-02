@@ -10,9 +10,16 @@ import {
   readOpenQuestions,
   startOpenQuestions,
 } from '../../../../../02_run/02_code/sia/browser/pages.mjs';
-import { crumbsOf, expectationsAddress, journeyAddress, packsAddress, JOURNEYS as TITLE } from '../places.mjs';
+import {
+  crumbsOf,
+  expectationsAddress,
+  journeyAddress,
+  packsAddress,
+  JOURNEYS as TITLE,
+  walkAddress,
+} from '../places.mjs';
 import { countInForce, noticesOfJourneys, readJourneys } from './read.mjs';
-import { nextStep, PLAN } from './values.mjs';
+import { isMockup, nextStep, PLAN } from './values.mjs';
 
 const QUESTIONS_TITLE = '5. ';
 const NO_QUESTIONS = { questions: [], can: { update: { ok: false } }, more: false };
@@ -24,17 +31,20 @@ export const journeysPage = (code, run) =>
     async load() {
       askApproved(); // somebody else can have archived the project
       const answer = await readJourneys(code, run);
-      const { code: document, revision } = answer.data.documents.journeys;
+      const { revision } = answer.data.documents.journeys;
       const [inForce, list] = await Promise.all([
         countInForce(code, run),
         // Before the plan is saved there is no document, and so no question.
-        revision ? readOpenQuestions(code, run, document) : NO_QUESTIONS,
+        revision ? readOpenQuestions(code, run, documentsOf(answer)) : NO_QUESTIONS,
       ]);
       return { answer, inForce, list };
     },
     page: (loaded) => openedPage({ code, run }, loaded),
     failed: notFound(code, 'run'),
   });
+
+/** Both documents of the stage: a question can be about a mockup too. */
+const documentsOf = ({ data: { documents } }) => [documents.journeys.code, documents.mockups.code];
 
 function openedPage(place, { answer, inForce, list }) {
   const { code, run } = place;
@@ -50,13 +60,13 @@ function openedPage(place, { answer, inForce, list }) {
         ? nothingToPlan(place)
         : html`${planCard(place, answer, inForce)}${
             revision !== null &&
-            html`${journeysCard(place, answer)}${screensCard(place, data)}${withoutCard(place, data)}${openQuestionsPart(QUESTIONS_TITLE, list)}`
+            html`${journeysCard(place, answer)}${screensCard(place, answer)}${withoutCard(place, data)}${openQuestionsPart(QUESTIONS_TITLE, list)}`
           }`
     }`,
     after(view, showPage) {
       if (list.questions.length > 0)
         startOpenQuestions(view, {
-          ...{ code, run, document, title: QUESTIONS_TITLE, list },
+          ...{ code, run, document: documentsOf(answer), title: QUESTIONS_TITLE, list },
           reload: () => showPage(journeysPage(code, run)),
         });
     },
@@ -70,11 +80,12 @@ export const nothingToPlan = ({ code, run }) =>
 
 /* ---- The next step ---- */
 /** One button on the whole page. It stands in the card of what has to be drafted next. */
-function nextButton({ code, run }, { data, can }, isOfPlan) {
+function nextButton({ code, run }, { data, can }, card) {
   const next = nextStep(data);
-  if (!next || (next.chunk === PLAN) !== isOfPlan) return undefined;
+  const cardOf = (chunk) => (chunk === PLAN ? 'plan' : isMockup(chunk) ? 'screens' : 'journeys');
+  if (!next || cardOf(next.chunk) !== card) return undefined;
   if (!can.draft.ok) return html`<p class="small muted under" data-why>${can.draft.why}</p>`;
-  const name = isOfPlan ? 'the plan' : next.chunk;
+  const name = { plan: 'the plan', journeys: next.chunk, screens: `the mockup of ${next.chunk}` }[card];
   return html`<div class="row under"><a class="btn primary" data-next href="${journeyAddress(code, run, next.chunk)}">Draft ${name}${next.isAgain && ' again'}</a></div>`;
 }
 
@@ -100,7 +111,7 @@ function planCard(place, answer, inForce) {
   }</h2><p class="above">Which journeys and screens there are, made from ${count(inForce, 'confirmed business requirement')}.</p>
     <div class="chunks"><a class="chunk" href="${journeyAddress(code, run, PLAN)}"><b>Plan</b><span class="small muted">${size}</span>${badge(plan.status)}</a></div>${
       plan.reason && html`<p class="small under" data-reason>${plan.reason}</p>`
-    }${nextButton(place, answer, true)}</section>`;
+    }${nextButton(place, answer, 'plan')}</section>`;
 }
 
 const journeysCard = (place, answer) => {
@@ -111,24 +122,36 @@ const journeysCard = (place, answer) => {
     answer.data.journeys.map(
       (one) => html`<tr data-journey="${one.id}"><td class="mono"><a href="${address(one.id)}">${one.id}</a></td>
         <td class="words">${one.name}${reasonOf(one)}</td><td>${one.who}</td><td>${idsOf(one.requirements)}</td>
-        <td class="num">${one.steps.length > 0 ? one.steps.length : html`<span class="muted">None yet</span>`}</td>
+        <td class="num">${
+          one.steps.length > 0
+            ? html`${one.steps.length}<br><a data-walk href="${walkAddress(place.code, place.run, one.id)}">Walk through<span class="sr"> ${one.id}</span></a>`
+            : html`<span class="muted">None yet</span>`
+        }</td>
         <td>${idsOf(one.screens)}</td><td class="oneline">${badge(one.status)}</td></tr>`,
     ),
-  )}<p class="small muted under">Each journey is one chunk. It is drafted and checked alone.</p>${nextButton(place, answer, false)}</section>`;
+  )}<p class="small muted under">Each journey is one chunk. It is drafted and checked alone.</p>${nextButton(place, answer, 'journeys')}</section>`;
 };
 const idsOf = (ids) => ids.map((id) => html`<div class="mono">${id}</div>`);
 
-/** The pages of the mockups come with their own story, so their status is only said. */
-const screensCard = ({ code, run }, { screens }) =>
-  html`<section class="card" data-card="screens"><h2>3. Screens and mockups</h2>${tableOf(
+const screensCard = (place, answer) => {
+  const { code, run } = place;
+  const { screens, documents } = answer.data;
+  const { code: document, revision } = documents.mockups;
+  return html`<section class="card" data-card="screens"><h2>3. Screens and mockups${
+    revision !== null &&
+    html` <a class="small" href="${documentAddress(code, run, document)}">Read<span class="sr"> the texts of all mockups</span></a>`
+  }</h2>${tableOf(
     'Screens',
     ['Id', 'Screen', 'Described in', 'Mockup'],
     screens.map(
-      (one) => html`<tr data-screen="${one.id}"><td class="mono">${one.id}</td><td class="words">${one.name}</td>
+      (
+        one,
+      ) => html`<tr data-screen="${one.id}"><td class="mono"><a href="${journeyAddress(code, run, one.id)}">${one.id}</a></td><td class="words">${one.name}</td>
       <td class="mono"><a href="${journeyAddress(code, run, one.described_in)}">${one.described_in}</a></td>
       <td>${badge(one.mockup.status)}${reasonOf(one.mockup)}</td></tr>`,
     ),
-  )}${screens.length > 0 && html`<h3 class="above">What is on each screen</h3>${screens.map(summaryOf)}`}</section>`;
+  )}${nextButton(place, answer, 'screens')}${screens.length > 0 && html`<h3 class="above">What is on each screen</h3>${screens.map(summaryOf)}`}</section>`;
+};
 
 /** RULE-DIS-31, RULE-DIS-32: described once, and what other journeys need in addition. */
 const summaryOf = ({ id, name, described_in: home, summary, additions }) =>

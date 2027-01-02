@@ -40,7 +40,8 @@ const continued = new Set();
  * And only when it needs them: whyNotYet(state): why the save pair is off. read(answer, text): what else is kept of a check
  * of this text. note(state, data): above the save pair. beforeSave(work, { answer: of a check right before, next: the state with it,
  * as: the button }): gives false when nothing is to be sent yet, and shows why.
- * above(loaded), belowCheck(state): parts of its own, and start(work): makes them work.
+ * above(loaded), belowCheck(state), shown(state, loaded): parts of its own, the last one before the questions, and start(work): makes them work.
+ * foldedAs: the words behind which the text is folded, when people seldom look at it.
  * problem: what the server said to an action. The page shows it above everything as it is now. isChanged: it said that something
  * has changed. state: what the page before had, see drafted.mjs. Without it the one of the store counts.
  */
@@ -85,7 +86,7 @@ function openedPage(page, state) {
         isOpen
           ? html`${promptCard(prompt, packsOf(of, prompt.data))}${answerCard(state.pasted, prompt)}`
           : of.instead(loaded, prompt?.refused)
-      }${!isOpen && state.pasted !== '' && KEPT}${state.checks && checkCard(page, state, steps, isOpen)}${questionsCard(state, can, steps)}${textCard(page, state, steps)}`
+      }${!isOpen && state.pasted !== '' && KEPT}${state.checks && checkCard(page, state, steps, isOpen)}${of.shown?.(state, loaded)}${questionsCard(state, can, steps)}${textCard(page, state, steps)}`
     }`,
     after(view, showPage) {
       const work = workOf(view, showPage, page, state);

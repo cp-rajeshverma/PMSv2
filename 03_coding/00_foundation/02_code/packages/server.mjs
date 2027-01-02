@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import fastify from 'fastify';
-import { addApis, guard, routeOf } from './api.mjs';
+import { addApis, guard, hasPages, routeOf, sendPageProblem } from './api.mjs';
 import contract from './contract.json' with { type: 'json' };
 import { inputCheck, notFound, unreadable, wrongInput } from './input.mjs';
 import { addPages, sendProblem } from './pages.mjs';
@@ -40,6 +40,7 @@ export function createServer({
   const answerError = (error, request, reply) => {
     const { status, code, message, more } = refusalFor(error, request, log);
     protect(reply); // for some errors no hook runs
+    if (sendPageProblem(request, reply, { status, message })) return reply;
     if (sendProblem({ pages, request, reply, status })) return reply;
     return reply.code(status).send({ code, message, ...more, request: request.id });
   };
@@ -123,7 +124,7 @@ export function createServer({
   };
   server.route({ ...routeOf(contract.operations.getHealth), handler: answerHealth });
   addApis(server, { apis, features, database, now, webServer, log });
-  if (pages) addPages(server, { pages, check });
+  if (pages) addPages(server, { pages, check, hasFrames: hasPages(apis) });
   return server;
 }
 

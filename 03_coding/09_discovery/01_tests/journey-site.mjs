@@ -110,7 +110,16 @@ export const question = (section, text, recommended, why = '') => ({ section, qu
 /** What a model answers. */
 export const answerTo = (chunk, questions = [], text = TEXTS[chunk]()) => textAnswer(text, questions);
 
-/** What colleagues do with plan and journeys. place: of siteOf. */
+/* ---- One mockup ---- */
+/** Everything that the UX summaries of firstText and secondText name. more: behind it. */
+export const mockupCode = (title = 'My requests', more = '') => `<h1>${title}</h1>
+<label>Year <select><option>2027</option></select></label>
+<label>Day <input type="date" value="2027-02-08"></label>
+<div class="row"><button class="main">Go on</button></div>${more}`;
+export const mockupText = (code = mockupCode()) => `The screen with invented data.\n\n\`\`\`html\n${code}\n\`\`\`\n`;
+export const mockupAnswer = (code, questions = []) => textAnswer(mockupText(code), questions);
+
+/** What colleagues do with plan, journeys and mockups. place: of siteOf. */
 const toolsOf = (place) => {
   const { sendAs, expectAs, translateAs, confirmAs, expectationsNow, runs, person } = place;
   const call = async (by, method, path, { body, run = 'RUN-002', part = 'journeys' } = {}) => {
@@ -129,9 +138,18 @@ const toolsOf = (place) => {
     const open_questions = open.map(([section, one, answer]) => ({ section, question: one, answer }));
     return (await call(by, 'PUT', `/${chunk}`, { body: { as, seen, text, made_from, open_questions } })).data;
   };
+  const mockupNow = (screen) => call(rajesh, 'GET', `/${screen}`, { part: 'mockups' });
+  /** Somebody saves a mockup. */
+  const mockupAs = async (by, screen, code) => {
+    const { seen } = (await mockupNow(screen)).data;
+    const { made_from } = (await call(by, 'GET', `/${screen}/prompt`, { part: 'mockups' })).data;
+    const body = { as: 'update', seen, text: mockupText(code), made_from, open_questions: [] };
+    return (await call(by, 'PUT', `/${screen}`, { part: 'mockups', body })).data;
+  };
   /** answers: [[question, answer]], all that there are then. */
   const answersAs = async (by, chunk, answers) => {
-    const { answers_version: version } = (await chunkNow(chunk)).data;
+    const now = chunk.startsWith('SCR-') ? mockupNow : chunkNow;
+    const { answers_version: version } = (await now(chunk)).data;
     const body = { version, answers: answers.map(([one, answer]) => ({ question: one, answer })) };
     return (await call(by, 'PUT', `/${chunk}/answers`, { body })).data;
   };
@@ -151,7 +169,7 @@ const toolsOf = (place) => {
     const given = { run: 'RUN-002', document: DOCUMENT, chunk, status: 'validated', version };
     runs.change((transaction) => runs.setStatus(transaction, person(meera, 'Platform admin'), 'SDC', given));
   };
-  return { journeysNow, journeyNow: chunkNow, packNow, draftAs, answersAs, agree, validateChunk };
+  return { journeysNow, journeyNow: chunkNow, packNow, draftAs, answersAs, agree, validateChunk, mockupNow, mockupAs };
 };
 
 /**

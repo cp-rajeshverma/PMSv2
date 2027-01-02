@@ -3,10 +3,13 @@
 import { beginning } from './begin.mjs';
 import { CONFIRM_ACTIONS, confirming } from './confirm.mjs';
 import contract from './contract.json' with { type: 'json' };
+import { DRAFT_ACTIONS } from './drafting.mjs';
 import { FEATURES } from './features.mjs';
 import { journeyReading } from './journey-read.mjs';
-import { JOURNEY_ACTIONS, journeys } from './journeys.mjs';
+import { journeys } from './journeys.mjs';
 import journeyContract from './journeys-contract.json' with { type: 'json' };
+import { JOURNEY_KIND, MOCKUP_KIND } from './kinds.mjs';
+import { mockups } from './mockups.mjs';
 import { changesOf, marking } from './outdated.mjs';
 import { packs as packsOf } from './packs.mjs';
 import { reading as readingOf } from './read.mjs';
@@ -14,16 +17,19 @@ import { SAVE_ACTIONS, saving } from './save.mjs';
 import * as store from './store.mjs';
 import { TRANSLATE_ACTIONS, translating } from './translate.mjs';
 
+/** The page of a part of both documents. */
+const pageOfChunk = ({ code, run, chunk }) => `#/projects/${code}/runs/${run}/journeys/${chunk}`;
+
 /**
  * projects, access, runs, vision: the services of 01_project, 04_user-access, 02_run and 05_vision. library: { template,
  * hadTemplate, rulesFor, draftOf, mayTry } of 08_configuration, and usage: { countAnswer, modelChoices, requireOffered } of 06_usage.
  * isAnswerOf(person, code, call, content): of 08_configuration, whether a text is the answer of this call. newMark(): 16 random
- * characters (S02-8).
+ * characters, newKey(): 32, for the preview of a mockup (S02-8).
  */
 export function discoveryService(given) {
-  const { database, now, activity, access, projects, runs, vision, library, usage, newMark } = given;
+  const { database, now, activity, access, projects, runs, vision, library, usage, newMark, newKey } = given;
   const { isAnswerOf = () => false } = given;
-  activity.declare([...SAVE_ACTIONS, ...TRANSLATE_ACTIONS, ...CONFIRM_ACTIONS, ...JOURNEY_ACTIONS]);
+  activity.declare([...SAVE_ACTIONS, ...TRANSLATE_ACTIONS, ...CONFIRM_ACTIONS, ...DRAFT_ACTIONS]);
   access.declareFeatures(FEATURES);
   projects.onCustomerChange((transaction, { project }) => {
     store.changeOrganization(transaction, { project: project.id, org: project.org_id });
@@ -32,13 +38,14 @@ export function discoveryService(given) {
   const packs = packsOf({ database, access, runs, reading });
   runs.register({
     publish: packs.publish,
-    page: { type: 'journeys', address: ({ code, run, chunk }) => `#/projects/${code}/runs/${run}/journeys/${chunk}` },
+    page: { type: 'journeys', address: pageOfChunk },
     remove: (transaction, { run }) => store.removeRun(transaction, run),
     lastChange(run) {
       const last = store.lastRequirementChange(database, run);
       return last && { at: last.changed_at, by: last.changed_by, text: 'a requirement' };
     },
   });
+  runs.register({ page: { type: 'mockups', address: pageOfChunk } });
   const marks = marking({ runs });
   const read = journeyReading({ database, runs, library, reading });
   vision.onNamesChange((transaction, { code, run, parts }) => {
@@ -55,6 +62,7 @@ export function discoveryService(given) {
   };
   const base = beginning({ now, access, projects, runs, activity });
   const { readExpectations } = reading;
+  const forDrafts = { database, now, access, projects, runs, library, usage, isAnswerOf, newMark, base, read };
   return {
     readExpectations,
     ...saving({ base, reading }), // saveExpectations, takeOverExpectations
@@ -66,12 +74,13 @@ export function discoveryService(given) {
     readRequirements: packs.readRequirements,
     requirementPacks: packs.requirementPacks, // for stages 2 and 3
     readJourneys: read.readJourneys,
-    readJourneyChunk: read.readJourneyChunk,
+    readJourneyChunk: (person, code, run, name) => read.readChunk(person, code, run, name, JOURNEY_KIND),
     journeysOf: read.journeysOf, // for stages 2 and 3
-    // readJourneyPrompt, checkJourneyAnswer, saveJourneyChunk, saveChunkAnswers. For 08_configuration: journeyPrompts
-    ...journeys({
-      ...{ database, now, access, projects, runs, library, usage, isAnswerOf, newMark, base, read, marks },
-    }),
+    readMockup: (person, code, run, name) => read.readChunk(person, code, run, name, MOCKUP_KIND),
+    // readJourneyPrompt, checkJourneyAnswer, saveJourneyChunk, saveJourneyAnswers. For 08_configuration: journeyPrompts
+    ...journeys({ ...forDrafts, marks }),
+    // readMockupPrompt, checkMockupAnswer, saveMockup, saveMockupAnswers, readMockupPage, mockupProblem, mockupPrompts
+    ...mockups({ ...forDrafts, newKey }),
 
     /**
      * For stage 2: listener(transaction, { code, run, confirmed: codes, replaced: [{ from, to }], ended: codes }) is called inside the change in
@@ -126,7 +135,8 @@ export const discoveryApi = (discovery) => ({
   },
 });
 
-/** The routes of journeys and mockups, from the second contract of this module. The mockups are not built yet. */
+const isScreen = (chunk) => chunk.startsWith('SCR-');
+/** The routes of journeys and mockups, from the second contract of this module. */
 export const journeyApi = (discovery) => ({
   contract: journeyContract,
   handlers: {
@@ -137,7 +147,19 @@ export const journeyApi = (discovery) => ({
       discovery.checkJourneyAnswer(person, path.code, path.run, path.chunk, body),
     saveJourneyChunk: ({ person, path, body }) =>
       discovery.saveJourneyChunk(person, path.code, path.run, path.chunk, body),
-    saveChunkAnswers: ({ person, path, body }) =>
-      discovery.saveChunkAnswers(person, path.code, path.run, path.chunk, body),
+    saveChunkAnswers: ({ person, path: { code, run, chunk }, body }) =>
+      isScreen(chunk)
+        ? discovery.saveMockupAnswers(person, code, run, chunk, body)
+        : discovery.saveJourneyAnswers(person, code, run, chunk, body),
+    readMockup: ({ person, path }) => discovery.readMockup(person, path.code, path.run, path.screen),
+    readMockupPrompt: ({ path }) => discovery.readMockupPrompt(path.code, path.run, path.screen),
+    checkMockupAnswer: ({ person, path, body }) =>
+      discovery.checkMockupAnswer(person, path.code, path.run, path.screen, body),
+    saveMockup: ({ person, path, body }) => discovery.saveMockup(person, path.code, path.run, path.screen, body),
+    readMockupPage: {
+      answer: ({ person, path, query, askedFor }) =>
+        discovery.readMockupPage(person, path.code, path.run, path.screen, query, askedFor),
+      problem: (about) => discovery.mockupProblem(about),
+    },
   },
 });

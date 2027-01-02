@@ -153,6 +153,7 @@ paths:
       operationId: readMockupPage
       summary: The mockup as a page, only for a frame. Nothing in it can run, be loaded or be sent (RULE-DIS-35)
       x-feature: run.read
+      x-page: true
       parameters:
         - { name: preview, in: query, description: 'Key of a checked text that is not saved. Left out: the saved one', schema: { type: string, pattern: '^[A-Za-z0-9_-]{32}$' } }
         - { name: theme, in: query, schema: { enum: [light, dark], default: light } }
@@ -162,6 +163,7 @@ paths:
           description: >-
             The only answer that is no JSON: text/html with the headers of the solution, "Showing a mockup safely". It has
             no example here, because no schema can check it. Its tests compare the headers word by word.
+        '400': { description: 'A wrong form of the key, the theme or the palette. A page too' }
         '401': { description: 'Nobody is signed in. Every error of this route is a small page with the same headers, which says what is wrong' }
         '404': { description: 'No mockup that this person may see, or a preview that is over. A page too' }
         '422': { description: 'Not asked for by a frame. A page too' }

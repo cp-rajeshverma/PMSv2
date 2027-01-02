@@ -285,7 +285,7 @@ test('RULE-DIS-05, S03-4: answers about a part are never lost: a conflict names 
   const empty = await refused(() => putAnswers('PLAN', { version: 1, answers: [{ question: '–', answer: ' ' }] }));
   assert.deepEqual([empty[0], Object.keys(empty[3])], [400, ['answers.0.question', 'answers.0.answer']]);
   assert.equal((await refused(() => putAnswers('UJ-07', { version: 0, answers: [] })))[0], 404);
-  assert.equal((await refused(() => putAnswers('SCR-01', { version: 0, answers: [] })))[0], 404); // with the mockups
+  assert.equal((await refused(() => putAnswers('SCR-77', { version: 0, answers: [] })))[0], 404);
 });
 
 test('RULE-DIS-05: an answer to other words is refused: answers about the part changed since the prompt', async (t) => {

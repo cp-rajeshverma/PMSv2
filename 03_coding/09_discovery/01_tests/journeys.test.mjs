@@ -295,10 +295,15 @@ test('BR-DIS-07, BR-DIS-10: later stages get the journeys with what is missing a
   assert.deepEqual(noticesNow(), ['There is no plan of the journeys yet.']);
   await plan();
   await keep('UJ-01', journeyText());
-  assert.deepEqual(noticesNow(), ['UJ-02 has no text yet.']);
+  assert.deepEqual(noticesNow(), ['UJ-02 has no text yet.', 'SCR-01, SCR-02 and SCR-03 have no mockup yet.']);
   await agreed([AUDIT]);
   const missing = '1 confirmed requirement is in no journey yet: NT-0003. Draft the plan again.';
-  assert.deepEqual(noticesNow(), ['PLAN needs regeneration.', 'UJ-02 has no text yet.', missing]);
+  assert.deepEqual(noticesNow(), [
+    'PLAN needs regeneration.',
+    'UJ-02 has no text yet.',
+    'SCR-01, SCR-02 and SCR-03 have no mockup yet.',
+    missing,
+  ]);
   const { data } = await all();
   assert.deepEqual([data.not_planned, data.notices.at(-1).text], [['NT-0003'], missing]);
   await started('Attempt 2', 'RUN-001');

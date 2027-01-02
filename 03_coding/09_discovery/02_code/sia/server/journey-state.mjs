@@ -1,7 +1,7 @@
 // The plan and the journeys of a run as they are saved, with what they are made from. Their texts belong to the run module (ADR-007): this
 // file asks for them, and each is read when it is needed and only once. Nothing here writes.
 import { requirementCode } from './codes.mjs';
-import { readJourney, readPlan } from './journey-texts.mjs';
+import { describedIn, readJourney, readPlan, screenOf } from './journey-texts.mjs';
 import { inForce } from './state.mjs';
 import * as store from './store.mjs';
 
@@ -74,6 +74,10 @@ export const chunksOfPlan = (template, { journeys }) => [
   ...journeys.map(({ id, name }) => ({ code: id, title: name })),
 ];
 export const chunksOfMockups = ({ screens }) => screens.map(({ id, name }) => ({ code: id, title: name }));
+export const definitionOfMockups = (template, plan) => ({
+  ...{ type: 'mockups', title: template.name, stage: template.stage, position: 2 },
+  chunks: chunksOfMockups(plan),
+});
 
 /** texts: of textsOf. More for a page: the requirements in force and the vision of now. source: the database or a transaction. */
 export function stateWith(texts, { source, run, vision }) {
@@ -96,6 +100,22 @@ export function partOf(state, name) {
   if (!journey) return undefined;
   const requirements = journey.requirements.flatMap((code) => state.byCode.get(code) ?? []);
   return { name, isPlan: false, journey, title: journey.name, requirements, answers };
+}
+
+/**
+ * RULE-DIS-33: the same for the mockup of one screen: { name, screen: its row in the plan, describing: the journey that describes it, summary,
+ * additions: of screenOf, title, requirements: of every journey that uses it, answers }.
+ */
+export function screenPartOf(state, name) {
+  const { plan, readOf } = state;
+  const screen = plan.screens.find(({ id }) => id === name);
+  if (!screen) return undefined;
+  const codes = plan.journeys.filter(({ screens }) => screens.includes(name)).flatMap((one) => one.requirements);
+  return {
+    ...{ name, screen, title: screen.name, describing: describedIn(plan).get(name), ...screenOf(plan, name, readOf) },
+    requirements: [...new Set(codes)].sort().flatMap((code) => state.byCode.get(code) ?? []),
+    answers: state.answersOf(name),
+  };
 }
 
 /** "PER-01 Employee", with the name that the vision has now. */

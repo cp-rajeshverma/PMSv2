@@ -65,8 +65,9 @@ export function sendProblem({ pages, request, reply, status }) {
   return true;
 }
 
-/** check: as for every other route, see guard. */
-export function addPages(server, { pages, check }) {
+/** check: as for every other route, see guard. hasFrames: whether the application shows pages of this server in a frame. */
+export function addPages(server, { pages, check, hasFrames = false }) {
+  const inside = hasFrames ? { ...HEADERS, 'content-security-policy': `${POLICY}; frame-src 'self'` } : HEADERS;
   const everything = { type: 'object', properties: {} }; // an address in an email can have additions that mean nothing here
   const route = (url, feature, handler) =>
     server.route({
@@ -94,7 +95,9 @@ export function addPages(server, { pages, check }) {
   };
 
   route('/', 'everyone', async ({ headers }, reply) =>
-    reply.headers(HEADERS).send((await isSignedIn(headers.cookie)) ? pages.application : pages.signIn),
+    (await isSignedIn(headers.cookie))
+      ? reply.headers(inside).send(pages.application)
+      : reply.headers(HEADERS).send(pages.signIn),
   );
   // Links that work once lead here, also for somebody who is signed in.
   route('/link', 'everyone', async (_request, reply) => reply.headers(HEADERS).send(pages.signIn));

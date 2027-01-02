@@ -75,17 +75,25 @@ function wrongSections(parts, sections, { what, chunkOf = new Map() }) {
 const isEmpty = (lines) => !lines.some((line) => !/^\s*#/.test(line) && saysSomething(line));
 
 /** given: the template of this chunk. */
-function leftFromTemplate(text, given) {
+export function leftFromTemplate(text, given) {
   const left = once(given.match(/<[^<>\n]+>/g) ?? []).filter((place) => text.includes(place));
   return left.length === 0 ? [] : [`Something from the template was not replaced: ${someOf(left.map(short))}.`];
 }
 
-function assumedIn(text) {
+export function assumedIn(text) {
   const count = [...text.matchAll(/\(assumed\)/gi)].length;
   if (count === 0) return [];
   return [
     `${count === 1 ? 'One thing is' : `${count} things are`} marked with "(assumed)". Read ${count === 1 ? 'it' : 'them'} with care.`,
   ];
+}
+
+/** undefined: it is not too long. */
+export function tooLong(text) {
+  const { length } = [...text.trimEnd()]; // the line break at the end is of SIA
+  return length > LONGEST
+    ? `The text has ${length.toLocaleString('en-US')} characters. It can have up to 60,000.`
+    : undefined;
 }
 
 /**
@@ -96,7 +104,6 @@ export function blockingIn({ text, parts, sections, ...about }) {
   const wrong = wrongSections(parts, sections, about);
   const there = sections.map(({ number }) => headingsOf(parts, number)[0]);
   const empty = sections.filter((_, index) => there[index] && isEmpty(linesUnder(parts, there[index])));
-  const length = [...text.trimEnd()].length; // the line break at the end is of SIA
   const dividing = dividingLineIn(text.split('\n'));
   const blocking = [
     dividing && `The line "${dividing}" does not belong into the text. Take it out.`,
@@ -105,7 +112,7 @@ export function blockingIn({ text, parts, sections, ...about }) {
     ...wrong,
     empty.length > 0 &&
       `${sectionsText(empty.map(({ number }) => number))} ${empty.length === 1 ? 'has' : 'have'} no text. Write it, or "Not applicable:" with the reason.`,
-    length > LONGEST && `The text has ${length.toLocaleString('en-US')} characters. It can have up to 60,000.`,
+    tooLong(text),
   ].filter(Boolean);
   return { blocking, wrong };
 }

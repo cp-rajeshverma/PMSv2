@@ -1,13 +1,14 @@
 // The template of the journeys on its page, and "SIA asks a model" (BR-CFG-20, RULE-CFG-50, BR-CFG-13, RULE-CFG-20).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { mockupAnswer, mockupsOf } from './mockups.mjs';
 import { paul, rajesh, tom } from './place.mjs';
 import { journeyText, planningOf, planText, textAnswer } from './planning.mjs';
 
-const TEMPLATE = '/projects/SDC/templates/journeys';
-/** SDC has an own template with a changed draft: the answers of a customer are only for that. The plan is saved. */
-async function trialOf(t) {
-  const place = await planningOf(t);
+/** SDC has an own template with a changed draft: the answers of a customer are only for that. The plan is saved. id: of the template. */
+async function trialOf(t, { id = 'journeys', placeOf = planningOf } = {}) {
+  const TEMPLATE = `/projects/SDC/templates/${id}`;
+  const place = await placeOf(t);
   const { send, cookies, good, plan } = place;
   await plan();
   let count = 0;
@@ -44,10 +45,29 @@ test('RULE-CFG-50, DIS-07: a draft of the template is tried with the plan and wi
   }
 });
 
+test('RULE-CFG-50, DIS-08: a draft of the template of the mockups is tried with one screen, and nothing is saved or shown', async (t) => {
+  const { tried, check, good, everything, mockupPrompt, draftRows } = await trialOf(t, {
+    id: 'mockups',
+    placeOf: mockupsOf,
+  });
+  const { data } = await good(tried('SCR-02'));
+  assert.equal(data.prompt, 'mockups/SCR-02-own-trial');
+  assert.ok(data.text.includes('Be short.') && !(await good(mockupPrompt('SCR-02'))).data.text.includes('Be short.'));
+  const before = [everything().length, JSON.stringify(draftRows())];
+  const bad = await good(check('SCR-02', mockupAnswer('<script>x</script>'), data.made_from));
+  assert.deepEqual([bad.data.tried, bad.data.checks[0].result], [true, 'blocking']);
+  const fine = await good(check('SCR-02', mockupAnswer(), data.made_from));
+  assert.deepEqual([fine.data.tried, fine.data.checks[0].result], [true, 'passed'], JSON.stringify(fine.data));
+  assert.deepEqual([everything().length, JSON.stringify(draftRows())], before);
+  for (const prompt of ['PLAN', 'UJ-01', 'SCR-09']) assert.equal((await tried(prompt)).status, 404, prompt);
+  assert.equal((await tried('SCREEN')).status, 400);
+});
+
 test('RULE-CFG-50: only a journey that the run has can be tried, and only by who changes the template', async (t) => {
   const { tried } = await trialOf(t);
   assert.equal((await tried('UJ-07')).status, 404);
-  for (const prompt of ['JOURNEY', 'UJ-1', 'SCR-01']) assert.equal((await tried(prompt)).status, 400, prompt);
+  assert.equal((await tried('SCR-01')).status, 404); // a screen belongs to the template of the mockups
+  for (const prompt of ['JOURNEY', 'UJ-1', 'SCREEN', 'SCR-1']) assert.equal((await tried(prompt)).status, 400, prompt);
   assert.equal((await tried('PLAN', {})).status, 200);
   const other = await trialOf(t);
   assert.equal(
@@ -101,6 +121,22 @@ test('BR-CFG-13, RULE-CFG-20, RULE-CFG-30: a model gets exactly the prompt of th
   assert.throws(() => prompts.promptFor(person(tom), { ...where, prompt: 'UJ-09' }), { status: 404 });
 });
 
+test('BR-CFG-13, RULE-CFG-20, RULE-DIS-40: a model gets the prompt of a mockup as the page has it, and is chosen by "SCREEN"', async (t) => {
+  const { discovery, good, mockupPrompt, person } = await mockupsOf(t);
+  const { mockupPrompts: prompts } = discovery;
+  const where = { code: 'SDC', run: 'RUN-001', prompt: 'SCR-02' };
+  const { data } = await good(mockupPrompt('SCR-02'));
+  const made = prompts.promptFor(person(tom), where);
+  assert.deepEqual([made.text, made.made_from, made.kind, made.chunk], [data.text, data.made_from, 'draft', 'SCREEN']);
+  assert.deepEqual(made.about, {
+    ...{ stage: 1, use_case: 'Mockups', type: 'Draft', subtype: 'Chunk SCR-02', text: 'Mockups chunk SCR-02 drafted' },
+  });
+  assert.deepEqual([prompts.name, prompts.chunks()], ['mockups', ['SCREEN']]);
+  assert.equal(prompts.titleOf('SCR-02-trial'), 'the mockup SCR-02, with a draft of its template');
+  assert.throws(() => prompts.promptFor(person(paul), where), { status: 403 });
+  assert.throws(() => prompts.promptFor(person(tom), { ...where, prompt: 'UJ-01' }), { status: 404 });
+});
+
 test('RULE-CFG-20: a stage with several templates is one choice for a rule, with the chunks of all of them', async (t) => {
   const { send, cookies, good } = await planningOf(t);
   const { data } = await good(send('GET', '/model-configuration', { cookie: cookies[1] }));
@@ -108,7 +144,7 @@ test('RULE-CFG-20: a stage with several templates is one choice for a rule, with
     data.choices.stages.map(({ stage, chunks }) => [stage, chunks]),
     [
       [0, ['A', 'B', 'C', 'D', 'E']],
-      [1, ['PLAN', 'JOURNEY']],
+      [1, ['PLAN', 'JOURNEY', 'SCREEN']],
     ],
   );
 });

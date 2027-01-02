@@ -96,16 +96,13 @@ const tests = [
       assert.match(await text('.head p'), new RegExp(`^${DOCUMENT} r0\\.1 · RUN-002$`));
       assert.match(await text('[data-card=plan] .chunk'), /2 journeys, 3 screens ?✎Draft$/);
       assert.deepEqual(await texts('[data-journey="UJ-01"] td'), [
-        ...['UJ-01', 'Apply for leave', 'PER-01 Employee', 'NT-0001', '2', 'SCR-01SCR-02', '✎Draft'],
+        ...['UJ-01', 'Apply for leave', 'PER-01 Employee', 'NT-0001', '2Walk through UJ-01', 'SCR-01SCR-02', '✎Draft'],
       ]);
-      assert.deepEqual(await inPage('[data-screen] a', HREF), [
-        `${JOURNEYS}/UJ-01`,
-        `${JOURNEYS}/UJ-01`,
-        `${JOURNEYS}/UJ-02`,
-      ]);
-      // The mockups come later: their status is said, and nothing leads to a page that is not there.
+      assert.deepEqual(
+        await inPage('[data-screen] a', HREF),
+        ['SCR-01', 'UJ-01', 'SCR-02', 'UJ-01', 'SCR-03', 'UJ-02'].map((chunk) => `${JOURNEYS}/${chunk}`),
+      );
       assert.match((await texts('[data-screen="SCR-01"] td')).at(-1), /^○Not started/);
-      assert.deepEqual(await inPage('[data-card=screens] a', 'one.textContent'), ['UJ-01', 'UJ-01', 'UJ-02']);
       await press('[data-summary="SCR-01"] summary');
       assert.match(
         await text('[data-summary="SCR-01"]'),
@@ -115,7 +112,7 @@ const tests = [
         await text('[data-card=without] tbody tr'),
         new RegExp(`^NT-0003 ?${KNOWN} ?Happens in the background`),
       );
-      assert.equal(await has('[data-next]'), false);
+      assert.deepEqual(await texts('[data-next]'), ['Draft the mockup of SCR-01']); // RULE-DIS-25
       const { data } = await journeysNow();
       assert.deepEqual([data.plan.status, ...data.journeys.map(({ status }) => status)], ['draft', 'draft', 'draft']);
       assert.deepEqual([await stored(), problems], [[], []]);
@@ -466,7 +463,7 @@ const tests = [
       assert.deepEqual(await sentTo('/prompt', 'GET'), []);
 
       const templates = library.templates.filter(({ id }) => id !== 'journeys');
-      const earlier = await site(t, { at: 'PLAN', earlierLibrary: { ...library, version: 3, templates } });
+      const earlier = await site(t, { at: 'PLAN', earlierLibrary: { ...library, version: 4, templates } });
       assert.match(await earlier.text('#view'), /platform admin/);
       assert.deepEqual([await earlier.has('#prompt'), (await earlier.pair())[1]], [false, true]);
       await earlier.goOn(JOURNEYS, OVERVIEW);

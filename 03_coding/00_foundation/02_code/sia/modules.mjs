@@ -9,6 +9,7 @@ import { libraryService, modelSender, modelService } from '../../../08_configura
 import { discoveryService } from '../../../09_discovery/02_code/sia/server/service.mjs';
 
 const randomMark = () => randomBytes(12).toString('base64url');
+const randomKey = () => randomBytes(24).toString('base64url');
 
 /**
  * The modules of SIA, with the features of all of them declared but not saved. For the server and for
@@ -53,7 +54,7 @@ export function modulesOf({
       overviewOf: (ids) => projects.overviewOf(ids),
       describe: (code) => projects.describe(code),
     },
-    stages: () => [vision.prompts, discovery.prompts, discovery.journeyPrompts],
+    stages: () => [vision.prompts, discovery.prompts, discovery.journeyPrompts, discovery.mockupPrompts],
   });
   projects = projectService({
     ...{ database, now, activity, access, folders, exchange, jobs },
@@ -77,7 +78,7 @@ export function modulesOf({
     isAnswerOf: (...given) => models.isAnswerOf(...given),
   });
   const discovery = discoveryService({
-    ...{ database, now, activity, access, projects, runs, vision, newMark },
+    ...{ database, now, activity, access, projects, runs, vision, newMark, newKey: randomKey },
     usage: { countAnswer, modelChoices, requireOffered },
     library: {
       ...{ template: library.template, hadTemplate: library.hadTemplate, rulesFor: library.rulesFor },
@@ -87,7 +88,7 @@ export function modulesOf({
   });
   models = modelService({
     ...{ database, now, activity, access, projects, runs, usage, sender, jobs, log, pause },
-    stages: () => [vision.prompts, discovery.prompts, discovery.journeyPrompts],
+    stages: () => [vision.prompts, discovery.prompts, discovery.journeyPrompts, discovery.mockupPrompts],
   });
   return { access, projects, library, runs, usage, vision, discovery, models };
 }

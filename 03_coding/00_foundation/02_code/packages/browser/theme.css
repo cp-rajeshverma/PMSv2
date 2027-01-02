@@ -48,6 +48,28 @@ td.words {
 textarea.tall {
   min-height: 260px;
 }
+/* The frame with a mockup. Nothing inside can say how high it is, so it has one height and scrolls. */
+.mockup {
+  margin-top: var(--s2);
+  overflow: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+}
+.mockup iframe {
+  display: block;
+  width: 100%;
+  height: 420px;
+  border: 0;
+}
+.mockup.phone iframe {
+  width: 390px;
+}
+ol.steps {
+  padding-left: var(--s5);
+}
+ol.steps [aria-current] {
+  font-weight: 600;
+}
 .swatch.blue {
   background: var(--blue);
 }

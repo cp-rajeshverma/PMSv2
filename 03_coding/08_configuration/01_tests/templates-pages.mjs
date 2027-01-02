@@ -497,22 +497,22 @@ const tests = [
         'One journey',
       ]);
       assert.match(await promptText(), /Tried for the plan\..*A wish of OCP\./s);
-      assert.equal(await has('#trial-journey'), false);
+      assert.equal(await has('#trial-part'), false);
       await select('trial-prompt', 'JOURNEY');
-      await until("document.querySelector('#trial-journey') !== null");
+      await until("document.querySelector('#trial-part') !== null");
       await isFocused('#trial-prompt');
-      assert.match(await text('#trial-journey-hint'), /^This run has no plan with a journey yet\./);
+      assert.match(await text('#trial-part-hint'), /^This run has no plan with a journey yet\./);
       await choose('Make the prompt');
-      await until("document.querySelector('#trial-journey-hint').className === 'fail'");
-      assert.equal((await wrongAt('trial-journey'))[1], 'Choose one.');
+      await until("document.querySelector('#trial-part-hint').className === 'fail'");
+      assert.equal((await wrongAt('trial-part'))[1], 'Choose one.');
 
       await planInOcp(PLAN);
       await select('trial-run', '');
-      await until("document.querySelector('#trial-journey-hint').textContent === 'First choose a run.'");
+      await until("document.querySelector('#trial-part-hint').textContent === 'First choose a run.'");
       await select('trial-run', 'RUN-001');
-      await until("document.querySelectorAll('#trial-journey option').length === 2");
-      assert.deepEqual(await texts('#trial-journey option'), ['Choose a journey', 'UJ-01, Ask for something']);
-      await select('trial-journey', 'UJ-01');
+      await until("document.querySelectorAll('#trial-part option').length === 2");
+      assert.deepEqual(await texts('#trial-part option'), ['Choose a journey', 'UJ-01, Ask for something']);
+      await select('trial-part', 'UJ-01');
       await lookAt('trying one journey');
       await choose('Make the prompt');
       await isMade();
@@ -526,6 +526,41 @@ const tests = [
       const { data } = await call('GET', '/projects/OCP/runs/RUN-001/journeys/UJ-01');
       assert.deepEqual([data.text, data.status], [null, 'not_started']);
       assert.deepEqual(problems, []);
+    },
+  ],
+  [
+    'RULE-CFG-50, DIS-08: the template of the mockups is tried with one screen of the chosen run, and says which journey comes first',
+    async (t) => {
+      const place = await site(t, {
+        part: `${TEMPLATES}/mockups`,
+        title: 'Template: Mockups',
+        async before({ answerOcp, expectInOcp, agreeInOcp, planInOcp, savedDraft }) {
+          await answerOcp();
+          await expectInOcp();
+          await agreeInOcp();
+          await planInOcp(PLAN);
+          await savedDraft('/templates/mockups', (content) => {
+            instructionsOf(content, 'SCREEN').instructions += ' Tried for a screen.';
+          });
+        },
+      });
+      const { texts, text, select, until, choose, lookAt, problems } = place;
+      await until("document.querySelector('#trial-project') !== null");
+      await select('trial-project', 'OCP');
+      await until("document.querySelector('#trial-run option[value=RUN-001]') !== null");
+      await select('trial-run', 'RUN-001');
+      await select('trial-prompt', 'SCREEN');
+      await until("document.querySelectorAll('#trial-part option').length > 1");
+      assert.deepEqual((await texts('#trial-part option')).slice(0, 2), ['Choose a screen', 'SCR-01, One request']);
+      await select('trial-part', 'SCR-01');
+      await lookAt('trying one screen');
+      await choose('Make the prompt');
+      await until("document.querySelector('[data-trial-form] [data-notice]').textContent !== ''");
+      assert.match(await text('[data-trial-form] [data-notice]'), /^UJ-01 describes SCR-01 and has no text yet\./);
+      assert.ok(
+        problems.every((one) => one.includes('status of 422')),
+        problems.join(),
+      );
     },
   ],
   [

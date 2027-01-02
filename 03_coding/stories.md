@@ -2,7 +2,7 @@
 title: "Stories of the coding lane"
 status: final
 created: 2026-12-27
-updated: 2027-01-01
+updated: 2027-01-02
 ---
 
 # Stories of the coding lane
@@ -157,8 +157,8 @@ A real call needs a key and costs money. Session 2 makes one only after Rajesh V
 | 53 | Expectations, translation, cards with "Is this what you meant?", today and proposed side by side, the decision of the product owner, taking over, menu and address of the active run. Unsaved text, conflict, no active run, a role that only reads, a vision without features. Pages | The same, for the pages | Done, `b3254ae` |
 | 54 | First in `02_run` the list of chunks that can change: `chunks` in `saveChunk`, `setChunks`, `document_outline`, and `is_active` in every query of chunks. With a test that removes the file of an earlier revision and lets the nightly job write it again. Then requirement packs with their part of a publish, plan, journeys, all checks, "Needs regeneration" from requirements, plan and vision, answers to questions about a chunk, `requirementPacks`, `journeysOf` and `onRequirementChange` for later stages. In `05_vision`: `onNamesChange`. Library version 4: the template `journeys`. Server | DIS-06, DIS-07, BR-DIS-02, 05, 07 to 10, 13, 14, RULE-DIS-14, 22 to 32, 38 to 43, 45 | Done, `2a36ea5`, after the review `f338578` |
 | 55 | Requirement packs, overview of journeys and screens, plan, journey, what saving the plan changes, the affected journeys on the card of a change. Pages | The same, for the pages | Done, `2a36ea5`, after the review `f338578` |
-| 56 | First the two walls, each tested without the other, in both browsers: what a mockup may have, and `readMockupPage` with its headers. In the foundation: an answer that is a page, and `frame-src` only in SIA. Then the prompt, checks, preview, "Needs regeneration" of mockups, library version 5 with the template `mockups`, and the time of a publish with 100 mockups, also in RAM. Then the page of a mockup and the walk through. Server and pages | DIS-08, BR-DIS-02, 11 to 14, RULE-DIS-25, 33 to 40, 42, 44, 45 | – |
-| 57 | Key flow from a wish to the walk through, with a product owner as a second person, a refused mockup, and a changed requirement that is followed through. Every requirement and rule with its test. `09_discovery` joins the complete capabilities in `00_foundation/02_code/check/requirements.mjs`. Full check | S09-2, S09-3, S10-2 | – |
+| 56 | First the two walls, each tested without the other, in both browsers: what a mockup may have, and `readMockupPage` with its headers. In the foundation: an answer that is a page, and `frame-src` only in SIA. Then the prompt, checks, preview, "Needs regeneration" of mockups, library version 5 with the template `mockups`, and the time of a publish with 100 mockups, also in RAM. Then the page of a mockup and the walk through. Server and pages | DIS-08, BR-DIS-02, 11 to 14, RULE-DIS-25, 33 to 40, 42, 44, 45 | Done, `c179059` |
+| 57 | Key flow from a wish to the walk through, with a product owner as a second person, a refused mockup, and a changed requirement that is followed through. Every requirement and rule with its test. `09_discovery` joins the complete capabilities in `00_foundation/02_code/check/requirements.mjs`. Full check | S09-2, S09-3, S10-2 | Done, `c179059` |
 
 **Order**, as Rajesh Verma planned the sessions on 1 January 2027. Session 1 made the documents:
 
@@ -220,6 +220,21 @@ No feature. Agreed by Rajesh Verma on 1 January 2027, to be done before the next
 - **Without it** one test of `08_configuration` in Edge was faster than the page.
 - **After the corrections** the files of all failed tests were repeated, and passed. No run of everything was green in one go.
 - **So `--faster` was 4 minutes faster here,** for the first time. Three of its failures need a slow moment of the computer, against one without it. It stays a trial.
+
+**With session 4 of `09_discovery`, 2 January 2027:** four mistakes put in on purpose, in a copy outside the repository: walking through a journey skips a step, "Today" shows the proposed text, a project admin may confirm a new feature, and a mockup may have a script. The first two are in pages. Then `check:changed` in both ways, one after the other.
+
+| | With `--faster` | Without |
+|---|---|---|
+| Whole check | 12 min 46 s | 12 min 57 s |
+| Browser tests alone, 22 files | 7 min 55 s | 8 min 44 s |
+| Browser results, with their groups | 266, 18 failed | 266, 18 failed |
+| The four mistakes | All found | All found, by the same tests |
+| Failed beside them | One test without a browser, by its limit of 30 seconds | None |
+
+- **Both ways find the same mistakes,** also those in pages. This part of the proof is there.
+- **Still open** are the time of each step alone, and several full checks in a row with `--faster` that are green. So it stays a trial, until Rajesh Verma decides.
+
+**The full check that completes `09_discovery`, 2 January 2027, without `--faster`:** 32 min 30 s. All 50 browser test files passed in Edge and Chrome. Of 1,945 tests without a browser one reached its limit of 30 seconds, so the check ended with 1. It starts five programs, which takes 5 seconds alone and 27 to 30 beside all others. In the repeat another one of this kind did. So the limit for a test without a browser is 90 seconds now. It is only for a test that hangs. After that all 1,945 passed, in 4 min 54 s. The browser tests were not repeated, because nothing that they use was changed.
 
 ## After the foundation
 
@@ -669,6 +684,22 @@ Decided while stories 54 and 55 were built, on 2 January 2027, and reported to R
 | 55 | A requirement pack shows 50 requirements at a time |
 | 55 | In "Models and routing" the prompts of a stage are one entry |
 
+Decided while stories 56 and 57 were built, on 2 January 2027, and reported to Rajesh Verma with them. Details are in the [design](../02_design/09_discovery/01_solution/solution.md).
+
+| Story | Decided |
+|---|---|
+| 56 | Names of the prompts: `mockups/SCR-01`, tried `mockups/SCR-01-trial`, and `SCREEN` in "Models and routing". Approved by Rajesh Verma before a contract was changed, with `x-page` for `readMockupPage` and the changes in the contracts of `08_configuration`. No SQL was needed |
+| 56 | An answer about other answers is refused. Another UX summary since the prompt is only a warning, because "Needs regeneration" marks the mockup for it. So the first mockup of a screen can be saved as a draft although its UX summary changed meanwhile: the check says it before, and its page afterwards |
+| 56 | One style has all eight looks, and so one hash. The design had eight |
+| 56 | The prompt asks for a code block with four backticks, because a mockup has one inside |
+| 56 | What plan, journeys and mockups do in the same way moved from `journeys.mjs` into `drafting.mjs`. Its tests stayed and prove it |
+| 56 | The same checked text keeps its key for the preview, so two tabs do not disturb each other |
+| 56 | "Show the code" is open when something in it has to be corrected. After a change the page says that its frame shows another text |
+| 56 | The overview has "Walk through" beside each journey with steps, and its open questions are those of both documents |
+| 56 | The value of a tick box does not count as a field that somebody sees, and a label counts only for the field that a browser connects with it. Found by the review |
+| 56 | Trying a template shows only the checks of a mockup and not the mockup, as the contract has it |
+| 57 | Ravi, the product owner, gets the account in the database of the test, because nobody can be invited yet |
+
 ## Open points
 
 | Point | Decide with |
@@ -703,6 +734,8 @@ Decided while stories 54 and 55 were built, on 2 January 2027, and reported to R
 | A real call to the provider. It was agreed on 1 January 2027, but no key was set, so nothing was sent. Everything was tested against a server of the tests. How to make it is in the [README](README.md#keys-of-model-providers) | When Rajesh Verma has entered a key |
 | A save in the second of two tabs took longer than 20 seconds once, in Chrome, on 2 January 2027, with three browser files at a time. It passed in the two later runs | When it happens again |
 | A repeated save of a chunk of the vision is checked before SIA sees that it is a repeat. When something else changed meanwhile, the answer says that nothing was saved, although it was. Plan and journeys look for the repeat first | With the next change of saving in `05_vision` |
+| Two people who open the pages of two different screens before any mockup is saved: the second save is refused once, because the first one made the document. The text stays, and a second "Save" works. The rule belongs to `02_run` and holds for every document | When somebody is disturbed by it |
+| The frame of a mockup was not tried in Firefox | With the tests in Firefox (S11-8) |
 
 ## Approval
 

@@ -7,12 +7,17 @@ import { say } from '../../../../00_foundation/02_code/packages/browser/message.
 import { badge } from '../../../../00_foundation/02_code/packages/browser/status.mjs';
 import { approvedProjects } from '../../../../01_project/02_code/sia/browser/pages.mjs';
 import { answerWays } from './answer-ways.mjs';
-import { journeysToTry, needsJourney, promptsOf } from './template-values.mjs';
+import { partOfPrompt, partsToTry, promptsOf } from './template-values.mjs';
 
 const numbers = new Intl.NumberFormat('en-US');
 /** What was chosen last, so it is there again after the next change of the draft. */
-const last = { project: '', run: '', prompt: '', journey: '' };
-const FIELDS = { project: 'trial-project', run: 'trial-run', prompt: 'trial-prompt', journey: 'trial-journey' };
+const last = { project: '', run: '', prompt: '', part: '' };
+const FIELDS = { project: 'trial-project', run: 'trial-run', prompt: 'trial-prompt', part: 'trial-part' };
+/** What a person chooses when the prompt is made for one of many, by partOfPrompt. */
+const PARTS = {
+  journey: { label: 'Journey', none: 'Choose a journey' },
+  screen: { label: 'Screen', none: 'Choose a screen' },
+};
 
 /**
  * data: of readTemplate. Without a draft, or with mistakes in it, there is nothing to try. code: of the project whose own template
@@ -28,8 +33,8 @@ export function trialCard({ draft }, code) {
     }</section>`;
 }
 
-/** journeys: of the chosen run, when the chosen prompt is made for one of them. */
-const formOf = (data, runs, journeys, own) =>
+/** parts: the journeys or screens of the chosen run, when the chosen prompt is made for one of them. */
+const formOf = (data, runs, parts, own) =>
   html`${noticePlace}<form novalidate><div class="two">${
     !own &&
     choice({
@@ -46,10 +51,10 @@ const formOf = (data, runs, journeys, own) =>
     ...{ name: FIELDS.prompt, label: 'Prompt', none: 'Choose a prompt', value: last.prompt },
     options: promptsOf(data),
   })}${
-    journeys &&
+    parts &&
     choice({
-      ...{ name: FIELDS.journey, label: 'Journey', none: 'Choose a journey', value: last.journey },
-      ...{ options: journeys.list, hint: journeys.hint },
+      ...{ name: FIELDS.part, ...PARTS[parts.part], value: last.part },
+      ...{ options: parts.list, hint: parts.hint },
     })
   }</div><button>Make the prompt</button></form>`;
 
@@ -63,12 +68,12 @@ async function runsOf(code) {
   }
 }
 /** What the plan of a run has, also of one that is not active. */
-async function journeysOf(code, run) {
-  if (!code || !run) return { list: [], hint: 'First choose a run.' };
+async function partsOf(part, code, run) {
+  if (!code || !run) return { part, list: [], hint: 'First choose a run.' };
   try {
-    return journeysToTry(await ask(`/projects/${code}/runs/${run}/journeys`));
+    return { part, ...partsToTry(part, await ask(`/projects/${code}/runs/${run}/journeys`)) };
   } catch ({ message }) {
-    return { list: [], hint: message };
+    return { part, list: [], hint: message };
   }
 }
 
@@ -83,25 +88,25 @@ export function startTrial(view, data, page) {
   const place = view.querySelector('[data-trial]');
   const { version } = data.draft;
   let runs = { list: [], hint: own ? 'The runs are loading.' : 'First choose a project.' };
-  let journeys; // only for a prompt that needs one
+  let parts; // only for a prompt that is made for one of them
   if (!promptsOf(data).some(({ id }) => id === last.prompt)) last.prompt = ''; // it was of another template
-  if (own && last.project !== own) Object.assign(last, { project: own, run: '', journey: '' });
+  if (own && last.project !== own) Object.assign(last, { project: own, run: '', part: '' });
 
   /** Also after it went well, because a form that was sent stays closed. */
   const showForm = () => {
-    show(above, formOf(data, runs, journeys, own));
+    show(above, formOf(data, runs, parts, own));
     const projects = above.querySelector(`#${FIELDS.project}`); // not there for an own template
     for (const name of ['run', 'prompt'])
       above.querySelector(`#${FIELDS[name]}`).onchange = async ({ target }) => {
         last[name] = target.value;
-        if (!journeys && !needsJourney(data, last.prompt)) return; // the form stays as it is
-        await readJourneys();
+        if (!parts && partOfPrompt(data, last.prompt) === null) return; // the form stays as it is
+        await readParts();
         above.querySelector(`#${FIELDS[name]}`)?.focus();
       };
-    const list = above.querySelector(`#${FIELDS.journey}`);
+    const list = above.querySelector(`#${FIELDS.part}`);
     if (list)
       list.onchange = () => {
-        last.journey = list.value;
+        last.part = list.value;
       };
     if (projects)
       projects.onchange = async () => {
@@ -124,25 +129,24 @@ export function startTrial(view, data, page) {
     const found = await runsOf(code);
     if (!above.isConnected || last.project !== code) return; // another one was chosen meanwhile
     runs = found;
-    await readJourneys();
+    await readParts();
   };
-  /** Shows the form again, with the journeys of the chosen run when the prompt is made for one of them. */
-  const readJourneys = async () => {
+  /** Shows the form again, with the journeys or screens of the chosen run when the prompt is made for one of them. */
+  const readParts = async () => {
     const { project, run, prompt } = last;
     const isOfRun = runs.list.some((one) => one.run === run); // otherwise it was of another project
-    const found = needsJourney(data, prompt) ? await journeysOf(project, isOfRun && run) : undefined;
+    const part = partOfPrompt(data, prompt);
+    const found = part ? await partsOf(part, project, isOfRun && run) : undefined;
     if (!above.isConnected || last.project !== project) return; // another one was chosen meanwhile
-    if (last.run !== run || last.prompt !== prompt) return readJourneys(); // for what is chosen now
-    journeys = found;
-    if (journeys && !journeys.list.some(({ id }) => id === last.journey)) last.journey = '';
+    if (last.run !== run || last.prompt !== prompt) return readParts(); // for what is chosen now
+    parts = found;
+    if (parts && !parts.list.some(({ id }) => id === last.part)) last.part = '';
     showForm();
   };
   const make = async (values) => {
-    const { journey, ...given } = Object.fromEntries(
-      Object.entries(FIELDS).map(([name, field]) => [name, values[field]]),
-    );
+    const { part, ...given } = Object.fromEntries(Object.entries(FIELDS).map(([name, field]) => [name, values[field]]));
     if (own) given.project = own;
-    if (journey) given.prompt = journey; // the prompt of one journey has its id
+    if (part) given.prompt = part; // the prompt of one journey or screen has its id
     let made;
     try {
       made = (await ask(`${api}/trial`, { version, ...given })).data;

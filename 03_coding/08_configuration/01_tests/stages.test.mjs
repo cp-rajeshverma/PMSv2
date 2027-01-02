@@ -55,7 +55,7 @@ test('BR-CFG-02, DIS-02: a stage whose answer is a list has no chunks and no pro
       `${place}, draft: "=== SIA ITEMS ===", "=== SIA QUESTIONS ===", "=== SIA END ===" have to be there once, each in a line of its own and in this order`,
     ],
     [(one) => Object.assign(one, { id: 'others' }), 'Template others: no stage makes a prompt with it'],
-    [(one) => Object.assign(one, { answer: 'x' }), `${place}, answer: "x" is not one of text, items`],
+    [(one) => Object.assign(one, { answer: 'x' }), `${place}, answer: "x" is not one of text, items, mockup`],
   ])
     assert.ok(edited(edit).includes(wanted), `${wanted}\n${edited(edit).join('\n')}`);
   // The vision needs both.
@@ -299,6 +299,38 @@ test('BR-CFG-02, DIS-07: the template of the journeys has one chunk for the plan
     }),
     ['Template vision: no chunk of it can have for_each'],
   );
+});
+
+test('BR-CFG-02, DIS-08: the template of the mockups has one chunk without sections, which stands for every screen', () => {
+  const place = 'Template mockups';
+  const needed = `${place}: it needs exactly one chunk, and it has for_each: screen`;
+  const found = (change, id = 'mockups') => {
+    const library = structuredClone(deliveredLibrary);
+    change(library.templates.find((one) => one.id === id));
+    return mistakesIn(library, NOW);
+  };
+  for (const [change, wanted, id] of [
+    [() => {}, []],
+    [({ chunks }) => Object.assign(chunks[0], { for_each: 'journey' }), [needed]],
+    [({ chunks }) => delete chunks[0].for_each, [needed]],
+    [({ chunks }) => chunks.push({ ...chunks[0], code: 'OTHER' }), [needed]],
+    [
+      ({ chunks }) => Object.assign(chunks[0], { sections: ['A'], text: '## 1. A' }),
+      [`${place}, chunk SCREEN, sections: a mockup has none`],
+    ],
+    [(one) => Object.assign(one, { chunks: [] }), [`${place}, chunks: is an empty list`, needed]],
+    [
+      (one) => Object.assign(one, { draft: one.draft.replace('{{ALLOWED}}', '') }),
+      [`${place}, draft: {{ALLOWED}} is missing`],
+    ],
+    // Every other chunk needs its sections, although the schema lets them be empty.
+    [
+      ({ chunks }) => Object.assign(chunks[0], { sections: [], text: 'x' }),
+      ['Template journeys, chunk PLAN, sections: is an empty list'],
+      'journeys',
+    ],
+  ])
+    assert.deepEqual(found(change, id), wanted);
 });
 
 test('BR-CFG-02: questions and templates with a completely wrong form are named, and nothing fails', () => {
@@ -545,7 +577,7 @@ test('RULE-CFG-13, RULE-CFG-14: the command brings version 2 into an installatio
   assert.equal(preview.code, 0, preview.stderr);
   assert.match(
     preview.stdout,
-    /New +Questions Vision canvas\n +Template Expectations\n +Template Journeys and screens\n +Template Vision\nUnchanged +106 items/,
+    /New +Questions Vision canvas\n +Template Expectations\n +Template Journeys and screens\n +Template Mockups\n +Template Vision\nUnchanged +106 items/,
   );
   assert.equal((await command(env, 'library.mjs', '--import')).code, 1); // without a reason
   const done = await command(env, 'library.mjs', '--import', '--reason', REASON);

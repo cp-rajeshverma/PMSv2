@@ -22,9 +22,18 @@ const PLACEHOLDERS = {
       ...['PACK_RULES', 'INSTRUCTIONS', 'TEMPLATE'],
     ],
   },
+  mockups: {
+    draft: [
+      ...['MARK', 'PROJECT', 'THIS_ONE', 'REQUIREMENTS', 'ANSWERS', 'OPEN_QUESTIONS', 'PACK_RULES', 'INSTRUCTIONS'],
+      ...['TEMPLATE', 'ALLOWED'],
+    ],
+  },
 };
-/** The stages that have one chunk for the whole, and behind it one that stands for each of many: [the value of for_each]. */
-const FOR_EACH = { journeys: 'journey' };
+/**
+ * The stages whose last chunk stands for each of many: { each: the value of for_each, hasWhole: whether one chunk for the whole stands before
+ * it }.
+ */
+const FOR_EACH = { journeys: { each: 'journey', hasWhole: true }, mockups: { each: 'screen', hasWhole: false } };
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 // The form can be wrong too, and the schema says it.
@@ -85,6 +94,7 @@ function wrongTemplate(template) {
           .map((code) => `${here}, earlier: "${code}" is no chunk before this one`),
         ...unknownPlaceholders(chunk.text, known.text ?? [], `${here}, text`),
         ...unknownPlaceholders(chunk.instructions, known.instructions ?? [], `${here}, instructions`),
+        ...wrongCount(chunk, template.answer === 'mockup', here),
         ...wrongHeadings(chunk, here),
       ];
     }),
@@ -102,13 +112,25 @@ function wrongParts({ missing, answer, chunks }, known, place) {
   ].filter(Boolean);
 }
 
-/** The stage finds its two chunks by this, whatever their codes are. each: of FOR_EACH, or undefined. */
-function wrongForEach(chunks, each, place) {
+/** A mockup is one code block. Every other chunk has sections, and the checks of an answer look for them. */
+function wrongCount({ sections }, isMockup, place) {
+  if (!Array.isArray(sections) || (sections.length === 0) === isMockup) return [];
+  return [`${place}, sections: ${isMockup ? 'a mockup has none' : 'is an empty list'}`];
+}
+
+/** The stage finds its chunks by this, whatever their codes are. wanted: of FOR_EACH, or undefined. */
+function wrongForEach(chunks, wanted, place) {
   const found = chunks.map(({ for_each: one }) => one);
-  if (each === undefined)
+  if (wanted === undefined)
     return found.some((one) => one !== undefined) ? [`${place}: no chunk of it can have for_each`] : [];
-  if (found.length === 2 && found[0] === undefined && found[1] === each) return [];
-  return [`${place}: it needs exactly two chunks, and only the second one has for_each: ${each}`];
+  const { each, hasWhole } = wanted;
+  const right = hasWhole ? [undefined, each] : [each];
+  if (found.length === right.length && found.every((one, index) => one === right[index])) return [];
+  return [
+    hasWhole
+      ? `${place}: it needs exactly two chunks, and only the second one has for_each: ${each}`
+      : `${place}: it needs exactly one chunk, and it has for_each: ${each}`,
+  ];
 }
 
 /** How an answer is divided. The stages read it, see answer.mjs of the foundation. */
@@ -116,7 +138,7 @@ const dividingOf = (field, isList) =>
   field === 'missing' ? [QUESTIONS, END] : [isList ? ITEMS : TEXT, QUESTIONS, END];
 const DIVIDING = [TEXT, ITEMS, QUESTIONS, END];
 /** What comes from the library and not from people. Everything else that is filled in is information about a project. */
-const OWN_TEXTS = ['MARK', 'SECTIONS', 'INSTRUCTIONS', 'SECTION_LIST'];
+const OWN_TEXTS = ['MARK', 'SECTIONS', 'INSTRUCTIONS', 'SECTION_LIST', 'ALLOWED'];
 const MARK_LINE = '{{MARK}}';
 
 /**

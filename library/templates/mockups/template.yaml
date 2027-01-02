@@ -1,0 +1,16 @@
+# Mockups, stage 1. SCREEN stands for every screen of the plan: each of them is a chunk with its own code, such as SCR-01. It has no
+# sections, because a mockup is one sentence and one code block. What a mockup may have is a part of SIA, not of this file.
+id: mockups
+name: Mockups
+stage: 1
+artifact: ux
+answer: mockup
+chunks:
+  - code: SCREEN
+    title: One screen
+    for_each: screen
+    sections: []
+    instructions: >-
+      Make the mockup of the one screen that the information names under THIS SCREEN. Show its usual state, with data in it, and not
+      an empty or a loading page. Put what a person needs first at the top, and its most important action last. Use the words of the
+      people who will work with it.

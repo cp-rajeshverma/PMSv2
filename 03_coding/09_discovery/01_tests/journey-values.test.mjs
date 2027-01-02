@@ -93,8 +93,16 @@ test('RULE-DIS-25: the plan comes first, also when it does not have every requir
   assert.deepEqual(nextStep(whole), { chunk: 'UJ-02', isAgain: false });
   const marked = whole.journeys.map((one) => ({ ...one, status: 'needs_regeneration' }));
   assert.deepEqual(nextStep({ ...whole, journeys: marked }), { chunk: 'UJ-01', isAgain: true });
-  const done = whole.journeys.map((one) => ({ ...one, status: 'validated' }));
-  assert.equal(nextStep({ ...whole, journeys: done }), undefined);
+  // Then the mockups, one after the other, as soon as the journey that describes the screen has a text (RULE-DIS-25).
+  const done = { ...whole, journeys: whole.journeys.map((one) => ({ ...one, status: 'validated' })) };
+  const withMockups = (...list) => ({
+    ...done,
+    screens: list.map(([id, status, summary = {}]) => ({ id, summary, mockup: { status } })),
+  });
+  const all = withMockups(['SCR-01', 'draft'], ['SCR-02', 'not_started'], ['SCR-03', 'not_started']);
+  assert.deepEqual(nextStep(all), { chunk: 'SCR-02', isAgain: false });
+  assert.deepEqual(nextStep(withMockups(['SCR-01', 'needs_regeneration'])), { chunk: 'SCR-01', isAgain: true });
+  assert.equal(nextStep(withMockups(['SCR-01', 'validated'], ['SCR-02', 'not_started', null])), undefined);
   assert.deepEqual(nextStep({ plan: { status: 'not_started' }, journeys: [], not_planned: ['NT-0001'] }), {
     ...{ chunk: 'PLAN', isAgain: false },
   });

@@ -55,6 +55,14 @@ test('BR-VIS-10, RULE-VIS-25: the file of the current revision ends with its que
   assert.equal(await said(), 'written');
 });
 
+test('BR-VIS-10, GEN-05: a question of a part without sections, such as a mockup, names none', async (t) => {
+  const { save, runJobs, read: readFile } = await filesOf(t);
+  save('A', 'One', { questions: [{ ...WHO, section: '' }] });
+  await runJobs();
+  assert.match(readFile(), /### OQ-001: Who approves\?\n\n- \*\*State:\*\* Open\n- \*\*Answer used for now:/);
+  assert.ok(!readFile().split('## Open questions')[1].includes('§'));
+});
+
 test('BR-VIS-10: only the file of the current revision has questions, and an earlier one stays as it was written', async (t) => {
   const { save, runJobs, read: readFile, changeQuestion, night } = await filesOf(t);
   save('A', 'One', { questions: [WHO] });

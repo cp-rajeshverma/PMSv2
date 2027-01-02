@@ -50,7 +50,6 @@ export function merged({ base, mine, now }) {
 }
 
 /* ---- Trying a draft ---- */
-const JOURNEY = 'journey'; // a chunk that stands for every journey of a run
 /** What can be tried, [{ id, name }]. data: of readTemplate. A template without chunks has one prompt, for what comes next. */
 export const promptsOf = ({ sections, draft }) =>
   sections.length === 0
@@ -58,21 +57,19 @@ export const promptsOf = ({ sections, draft }) =>
     : [
         ...sections.map(({ chunk, title, for_each: each }) => ({
           id: chunk,
-          name: each === JOURNEY ? title : `Chunk ${chunk}, ${title}`,
+          name: each === null ? `Chunk ${chunk}, ${title}` : title,
         })),
         ...(draft.content.missing === null ? [] : [{ id: 'missing', name: 'What is missing' }]),
       ];
-/** Whether this prompt is made for one journey of the run, so that the person has to choose one (RULE-CFG-50). */
-export const needsJourney = ({ sections }, prompt) =>
-  sections.some(({ chunk, for_each: each }) => chunk === prompt && each === JOURNEY);
-/** answer: of readJourneys. { list: [{ id, name }], hint: what a person has to know, or undefined }. */
-export function journeysToTry({ data: { journeys } }) {
+/** Of what this prompt is made for one, journey or screen, so that the person has to choose it (RULE-CFG-50), or null. */
+export const partOfPrompt = ({ sections }, prompt) => sections.find(({ chunk }) => chunk === prompt)?.for_each ?? null;
+/** part: of partOfPrompt. answer: of readJourneys. { list: [{ id, name }], hint: what a person has to know, or undefined }. */
+export function partsToTry(part, { data: { journeys, screens } }) {
+  const found = part === 'screen' ? screens : journeys;
+  const other = part === 'screen' ? '' : ', or try the prompt of the plan';
   return {
-    list: journeys.map(({ id, name }) => ({ id, name: `${id}, ${name}` })),
-    hint:
-      journeys.length === 0
-        ? 'This run has no plan with a journey yet. Save a plan in it first, or try the prompt of the plan.'
-        : undefined,
+    list: found.map(({ id, name }) => ({ id, name: `${id}, ${name}` })),
+    hint: found.length === 0 ? `This run has no plan with a ${part} yet. Save a plan in it first${other}.` : undefined,
   };
 }
 

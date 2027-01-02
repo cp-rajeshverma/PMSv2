@@ -11,7 +11,7 @@ const questionText = ({ number, section, text, answer, blocks, owner, state }) =
     `### ${questionCode(number)}: ${text}`,
     [
       point('State', isAnswered ? 'Answered' : 'Open'),
-      point('Section', `§${section}`),
+      ...(section ? [point('Section', `§${section}`)] : []), // a mockup has none
       point(isAnswered ? 'Answer' : 'Answer used for now', answer || 'None yet'),
       point('Blocks', blocks || 'Not said yet'),
       point('Who answers', owner || 'Nobody yet'),

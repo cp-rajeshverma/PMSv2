@@ -916,7 +916,8 @@
             "default": "blue"
           }
         }
-      }
+      },
+      "page": true
     }
   }
 }

@@ -167,8 +167,11 @@ async function startBrowser(file) {
     const problems = []; // what the browser refused or could not do
     tabs.push(sessionId);
     let shown = 0; // how many pages the browser has shown
+    const inside = new Set(); // the sessions of frames that have a program of their own, see insideFrames
     listeners.set(sessionId, (method, params) => {
       time.on(method, params, sessionId);
+      if (method === 'Target.attachedToTarget') inside.add(params.sessionId);
+      if (method === 'Target.detachedFromTarget') inside.delete(params.sessionId);
       if (method === 'Page.frameNavigated') shown += 1;
       if (method === 'Runtime.exceptionThrown')
         problems.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text);
@@ -178,7 +181,28 @@ async function startBrowser(file) {
     await send('Page.addScriptToEvaluateOnNewDocument', { source: MORE_TIME });
     // Otherwise only one page of the browser has the focus.
     await send('Emulation.setFocusEmulationEnabled', { enabled: true });
-    return pageOf(send, problems, { time, lost, shown: () => shown });
+    /** The HTML of every frame of the page, also of one whose scripts are off and that the page cannot look into. */
+    const insideFrames = async () => {
+      await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true });
+      const htmlOf = async (session) => {
+        const ask = (method, params) => call(method, params, session);
+        const { root } = await ask('DOM.getDocument', { depth: -1, pierce: true });
+        const documents = [];
+        const look = (node) => {
+          if (node.contentDocument) documents.push(node.contentDocument);
+          for (const one of [...(node.children ?? []), node.contentDocument].filter(Boolean)) look(one);
+        };
+        if (session === sessionId) look(root);
+        else documents.push(root);
+        return Promise.all(
+          documents.map(
+            async ({ nodeId }) => (await ask('DOM.getOuterHTML', { nodeId }).catch(() => ({}))).outerHTML ?? '',
+          ),
+        );
+      };
+      return (await Promise.all([sessionId, ...inside].map((one) => htmlOf(one).catch(() => [])))).flat();
+    };
+    return { ...pageOf(send, problems, { time, lost, shown: () => shown }), insideFrames };
   }
 }
 
@@ -234,6 +258,12 @@ function pageOf(send, problems, { time, lost, shown }) {
   return {
     ...{ read, until, problems },
     goTo,
+    /** The same for a page whose scripts are off: nothing can be asked there. */
+    async show(address) {
+      const before = shown();
+      await send('Page.navigate', { url: address });
+      await wait(() => shown() > before, `Never shown: ${address}.`);
+    },
     /** Goes to an address and waits for its title. */
     async open(address) {
       await goTo(address);
@@ -245,6 +275,12 @@ function pageOf(send, problems, { time, lost, shown }) {
       const event = { key, code: key, windowsVirtualKeyCode: codes[key], ...(key === 'Enter' ? { text: '\r' } : {}) };
       await send('Input.dispatchKeyEvent', { type: 'keyDown', ...event });
       await send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
+    },
+    /** One click of the mouse at this place of the window, also into a frame. */
+    async clickAt(x, y) {
+      const event = { x, y, button: 'left', clickCount: 1 };
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...event });
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...event });
     },
     /** Types into the field with this name, in place of what is there. */
     async type(name, text) {

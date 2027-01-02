@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import contract from '../02_code/sia/server/journeys-contract.json' with { type: 'json' };
 import { journeyApi } from '../02_code/sia/server/service.mjs';
+import { mockupAnswer, mockupsOf, mockupText } from './mockups.mjs';
 import { elena, meera, paul, rajesh, tom } from './place.mjs';
 import { asked, journeyText, planningOf, planText, textAnswer } from './planning.mjs';
 
 const WRITERS = [
   ...['product_owner', 'business_analyst', 'experience_designer', 'team_member', 'project_admin'], // RULE-DIS-46
 ];
-/** One good request for each route that is built. UJ-01 is saved. */
+/** One good request for each route. Plan, journeys and the mockup SCR-01 are saved. */
 const ROUTES = {
   readJourneys: { method: 'GET', path: '/journeys', feature: 'run.read' },
   readJourneyChunk: { method: 'GET', path: '/journeys/UJ-01', feature: 'run.read' },
@@ -23,19 +24,30 @@ const ROUTES = {
     ...{ method: 'PUT', path: '/journeys/UJ-01/answers' },
     body: () => ({ version: 0, answers: [{ question: 'Who?', answer: 'We' }] }),
   },
+  readMockup: { method: 'GET', path: '/mockups/SCR-01', feature: 'run.read' },
+  readMockupPrompt: { method: 'GET', path: '/mockups/SCR-01/prompt' },
+  checkMockupAnswer: {
+    ...{ method: 'POST', path: '/mockups/SCR-01/check' },
+    body: (_body, { made_from }) => ({ kind: 'answer', content: mockupAnswer(), made_from }),
+  },
+  saveMockup: { method: 'PUT', path: '/mockups/SCR-01', body: (_body, ofMockup) => ofMockup },
+  readMockupPage: { isPage: true, feature: 'run.read' },
 };
 
 async function rightsOf(t) {
-  const place = await planningOf(t);
-  await place.plan();
-  await place.keep('UJ-01', journeyText());
+  const place = await mockupsOf(t);
+  await place.keepMockup('SCR-01');
   const body = await place.bodyFor('UJ-01', journeyText());
-  const go = ({ method, path, body: make }, given) =>
-    place.ask(method, path, { ...(make ? { body: make(body) } : {}), ...given });
+  const ofMockup = await place.mockupBody('SCR-01');
+  const go = async ({ method, path, body: make, isPage }, given = {}) => {
+    if (!isPage) return place.ask(method, path, { ...(make ? { body: make(body, ofMockup) } : {}), ...given });
+    const { statusCode } = await place.page('SCR-01', '', 'cookie' in given ? { by: null } : given);
+    return { status: statusCode, body: {} };
+  };
   return { ...place, go };
 }
 
-test('S05-3, BR-DIS-16: every route of journeys that is built is tested here, and names its feature', () => {
+test('S05-3, BR-DIS-16: every route of journeys and mockups is tested here, and names its feature', () => {
   assert.deepEqual(Object.keys(journeyApi({}).handlers).sort(), Object.keys(ROUTES).sort());
   for (const [name, { feature = 'journey.save' }] of Object.entries(ROUTES))
     assert.equal(contract.operations[name].feature, feature, name);
@@ -78,7 +90,7 @@ test('RULE-ACC-10: a role that was taken away while the request was on its way c
   change((transaction) => transaction.run('UPDATE user_role_map SET is_active = 0 WHERE user_id = ?', [tom]));
   for (const work of [
     () => discovery.saveJourneyChunk(by, 'SDC', 'RUN-001', 'UJ-01', body),
-    () => discovery.saveChunkAnswers(by, 'SDC', 'RUN-001', 'UJ-01', ROUTES.saveChunkAnswers.body()),
+    () => discovery.saveJourneyAnswers(by, 'SDC', 'RUN-001', 'UJ-01', ROUTES.saveChunkAnswers.body()),
   ]) {
     const before = everything();
     assert.throws(work, { status: 403, code: 'not_allowed' });
@@ -112,6 +124,22 @@ test('BR-DIS-17: who drafted, what was marked and who answered has an entry with
       ['SIA', null, 1, 'stage_1', `set ${chunk('PLAN')} to Needs regeneration`],
     ],
   );
+});
+
+test('S06-4: a mockup, its prompt and its preview are in no line of the server log, and in no entry', async (t) => {
+  const place = await mockupsOf(t);
+  const { look, keepMockup, page, refused, putMockup, mockupBody, lines, database } = place;
+  const code = '<h1>Secret</h1>';
+  const { data } = await look('SCR-02', code);
+  await page('SCR-02', `?preview=${data.preview}`);
+  await page('SCR-02', `?preview=${'x'.repeat(32)}`);
+  await keepMockup('SCR-02', mockupText(code), {
+    questions: [{ section: '', question: 'Secret?', answer: 'Secret' }],
+  });
+  await refused(async () => putMockup('SCR-02', await mockupBody('SCR-02', mockupText(`${code}<script>`))));
+  const all = lines.join('\n');
+  assert.ok(all.includes('/mockups/:screen/page') && !all.includes('Secret') && !all.includes(data.preview));
+  assert.ok(!JSON.stringify(database.all('SELECT * FROM activity')).includes('Secret'));
 });
 
 test('S06-4: texts of journeys, answers, prompts and questions are in no line of the server log, and in no entry', async (t) => {

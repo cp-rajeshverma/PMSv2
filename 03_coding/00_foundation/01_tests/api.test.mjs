@@ -664,3 +664,77 @@ test('a web server in front that is not in the settings is named once in the log
   assert.equal(await warnings(undefined, {}), 0);
   assert.equal(await warnings('127.0.0.1', forwarded), 0);
 });
+
+/* ---- An answer that is a page ---- */
+const PAGE_HEADERS = { 'content-security-policy': "sandbox; default-src 'none'", 'x-extra': 'yes' };
+/** getAccount as if its contract had x-page. */
+const withPage = (answer) => {
+  const contractOf = only({ ...contract.operations, getAccount: { ...contract.operations.getAccount, page: true } });
+  const problem = ({ status, message, query }) => ({
+    html: `<p>${status} ${message} ${JSON.stringify(query)}</p>`,
+    headers: PAGE_HEADERS,
+  });
+  return { apis: [{ contract: contractOf, handlers: { getAccount: { answer, problem } } }] };
+};
+
+test('BR-DIS-12, S05-6: a page has the headers that its module gives, in place of the usual ones, and knows who asks for it', async (t) => {
+  const given = [];
+  const { server } = await place(
+    t,
+    {},
+    withPage((input) => {
+      given.push(input);
+      return { html: '<p>x</p>', headers: PAGE_HEADERS };
+    }),
+  );
+  const answer = await server.inject({ url: '/api/v1/account', headers: { 'sec-fetch-dest': 'iframe' } });
+  assert.deepEqual([answer.statusCode, answer.body], [200, '<p>x</p>']);
+  assert.equal(answer.headers['content-type'], 'text/html; charset=utf-8');
+  assert.equal(answer.headers['content-security-policy'], PAGE_HEADERS['content-security-policy']);
+  assert.deepEqual([answer.headers['x-extra'], answer.headers['cache-control']], ['yes', 'no-store']);
+  assert.equal(answer.headers['x-content-type-options'], 'nosniff');
+  assert.deepEqual([given[0].askedFor, given[0].person], ['iframe', NINA]);
+  await server.inject('/api/v1/account');
+  assert.equal(given[1].askedFor, undefined);
+});
+
+test('BR-DIS-12: every error of such a route is a page with the same headers, whatever went wrong and whoever asks', async (t) => {
+  const fails = (error) =>
+    withPage(() => {
+      throw error;
+    });
+  const refusal = new Refusal(404, 'not_found', 'Nothing is here.');
+  const nobody = () => {
+    throw new Refusal(401, 'not_signed_in', 'Sign in to continue.');
+  };
+  for (const [changes, url, status, says] of [
+    [fails(refusal), '/account', 404, 'Nothing is here.'],
+    [fails(new Error('The disk is full')), '/account', 500, 'Something went wrong on the server.'],
+    [{ ...fails(refusal), check: nobody }, '/account', 401, 'Sign in to continue.'],
+    [fails(refusal), '/account?theme=dark', 400, 'Some fields are not filled in correctly.'],
+  ]) {
+    const { server } = await place(t, {}, changes);
+    for (const accept of ['text/html', '*/*']) {
+      const { statusCode, headers, body } = await server.inject({ url: `/api/v1${url}`, headers: { accept } });
+      assert.equal(statusCode, status);
+      assert.ok(body.startsWith(`<p>${status} ${says}`), body);
+      assert.ok(!body.includes('disk'));
+      assert.equal(headers['content-security-policy'], PAGE_HEADERS['content-security-policy']);
+      assert.equal(headers['content-type'], 'text/html; charset=utf-8');
+      assert.equal(headers['x-content-type-options'], 'nosniff');
+    }
+  }
+});
+
+test('S05-6: only a route that its contract marks can answer with a page', async (t) => {
+  const page = { html: '<p>x</p>', headers: {} };
+  const { start, send } = await place(t, { getAccount: () => '<p>x</p>' });
+  assertError(await send('GET', '/account'), 500, 'failed');
+  const handlers = { getAccount: { answer: () => page, problem: () => page } };
+  assert.throws(() => start({ apis: [{ contract, handlers }] }), /getAccount.*page/);
+  const marked = withPage(() => page).apis[0].contract;
+  assert.throws(
+    () => start({ apis: [{ contract: marked, handlers: { getAccount: () => page } }] }),
+    /getAccount.*page/,
+  );
+});

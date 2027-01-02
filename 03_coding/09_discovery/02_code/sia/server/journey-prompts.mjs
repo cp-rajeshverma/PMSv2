@@ -3,6 +3,7 @@
 import { fill, hashOf, projectText, rulesText } from '../../../../00_foundation/02_code/packages/prompt.mjs';
 import { tableText } from '../../../../00_foundation/02_code/packages/tables.mjs';
 import { describedIn, rolesOf, screenOf } from './journey-texts.mjs';
+import { allowedText } from './mockup-text.mjs';
 import { inputsOfRequirements, quoted, requirementsText } from './prompts.mjs';
 
 const NONE = 'None';
@@ -44,6 +45,26 @@ function screenText({ id, name }, journey, summary) {
     `States: ${summary.states || 'Not stated'}`,
   ].join('\n');
 }
+/** The same as its journey has it, for its mockup, with what other journeys add (RULE-DIS-33). */
+const summaryText = (title, summary) =>
+  [
+    ...[`### ${title}`, summary.purpose],
+    ...(summary.fields.length > 0
+      ? ['**Fields**', tableText({ columns: ['Field', 'Control', 'Needed', 'Comes from'], rows: fieldRows(summary) })]
+      : []),
+    ...(summary.actions.length > 0
+      ? ['**Actions**', tableText({ columns: ['Action', 'Who', 'Leads to'], rows: actionRows(summary) })]
+      : []),
+    `**States:** ${summary.states || 'Not stated'}`,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+const thisScreenText = ({ screen: { id, name }, summary, additions }) =>
+  [
+    summaryText(`${id} ${name}`, summary),
+    ...additions.map((one) => summaryText(`${id} In addition, for ${one.journey}`, one)),
+  ].join('\n\n');
+
 /** The screens of this journey that an earlier one describes. */
 function otherScreensText({ plan, journey, readOf }) {
   if (!journey) return NONE;
@@ -84,10 +105,16 @@ const questionsText = (questions) =>
 /**
  * As "inputs" in the contract. The saved plan is no input of its own next prompt: saving it would make it look outdated at once, and who
  * was faster is seen by its version. parts: { plan: readPlan of the saved one, planText: or null, journey: its row there, or undefined for the
- * plan, requirements: rows that this part gets, vision: of vision.mjs, answers, readOf: see screenMark }.
+ * plan, requirements: rows that this part gets, vision: of vision.mjs, answers, readOf: see screenMark }. For a mockup: see screenPartOf.
  */
 export function inputsOfPart(parts) {
-  const { plan, journey, requirements, vision, answers, readOf } = parts;
+  const { plan, journey, screen, requirements, vision, answers, readOf } = parts;
+  if (screen)
+    return Object.fromEntries([
+      ...inputsOfRequirements(requirements),
+      ['summary', screenMark(plan, screen.id, readOf)],
+      ...(answers.length > 0 ? [['answers', hashOf(JSON.stringify(answers))]] : []),
+    ]);
   // Only what is said about them. Their names, and which journey says it, are of the plan and belong to its mark.
   const saidOf = (id) => ({ ...screenOf(plan, id, readOf).summary, journey: undefined });
   const others = journey ? rolesOf(plan, journey).adds.map((id) => [id, saidOf(id)]) : [];
@@ -115,6 +142,21 @@ export const journeyPrompt = ({ template, chunk, project, questions, rules, mark
     PACK_RULES: rulesText(rules),
     INSTRUCTIONS: chunk.instructions,
     TEMPLATE: chunk.text.trimEnd(),
+  });
+
+/** The prompt of one mockup. ALLOWED: what the check lets through, so both can never differ. The others: see journeyPrompt. */
+export const mockupPrompt = ({ template, chunk, project, questions, rules, mark, ...parts }) =>
+  fill(template.draft, {
+    MARK: mark,
+    PROJECT: projectText(project),
+    THIS_ONE: thisScreenText(parts),
+    REQUIREMENTS: requirementsText(parts.requirements),
+    ANSWERS: answersText(parts.answers),
+    OPEN_QUESTIONS: questionsText(questions),
+    PACK_RULES: rulesText(rules),
+    INSTRUCTIONS: chunk.instructions,
+    TEMPLATE: chunk.text.trimEnd(),
+    ALLOWED: allowedText,
   });
 
 const isRequirement = (id) => /^(?:NT|T)-/.test(id);

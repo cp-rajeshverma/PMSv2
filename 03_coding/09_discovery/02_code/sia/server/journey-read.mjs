@@ -5,31 +5,25 @@ import { Refusal } from '../../../../00_foundation/02_code/packages/refusal.mjs'
 import { revisionText, someOf } from '../../../../00_foundation/02_code/packages/words.mjs';
 import { requirementCode } from './codes.mjs';
 import { JOURNEY_FEATURE } from './features.mjs';
-import { whyPlanFirst } from './journey-checks.mjs';
 import { inputsOfPart, warningsOfChange } from './journey-prompts.mjs';
 import {
-  chunkFor,
   journeysDocument,
   mockupsDocument,
   OUTDATED,
   PLAN,
-  partOf,
   personText,
   stateWith,
   statusIn,
   textsOf,
 } from './journey-state.mjs';
 import { describedIn, screenOf } from './journey-texts.mjs';
+import { JOURNEY_KIND, MOCKUP_KIND } from './kinds.mjs';
 import { allowed } from './read.mjs';
 import { codesWith, countOf } from './words.mjs';
 
-/** The id of the template in the library, and the name of the stage for 08_configuration. */
-export const JOURNEYS = 'journeys';
-export const NOT_LOADED = 'The prompts for journeys are not loaded yet.';
-const NOT_LOADED_NOTICE = {
-  ...{ kind: 'warn', text: `${NOT_LOADED} A platform admin imports the library first.` },
-};
-const NOTHING = 'No business requirement is confirmed yet. Journeys are planned from them.';
+const notLoadedNotice = ({ notLoaded }) => ({
+  ...{ kind: 'warn', text: `${notLoaded} A platform admin imports the library first.` },
+});
 const NEW = { status: 'not_started', reason: '', text: null, built_with: null };
 export const notThere = () => new Refusal(404, 'not_found', 'This chunk does not exist, or you cannot open it.');
 
@@ -38,18 +32,12 @@ export const changedSince = (state, part, { inputs }) => changedIn(inputs, input
 
 /** database, runs, library: see service.mjs. reading: of read.mjs, with visionNow and whyNot. */
 export function journeyReading({ database, runs, library, reading }) {
-  const templateOf = (project) => library.template(JOURNEYS, project) ?? undefined;
+  /** kind: of kinds.mjs. */
+  const templateOf = ({ id }, project) => library.template(id, project) ?? undefined;
 
   /** Everything that is saved now. place: of placeOf. source: the database or a transaction. */
   const stateOf = (code, run, place, source = database) =>
     stateWith(textsOf(runs, code, run), { source, run: place.id, vision: reading.visionNow(code, run) });
-
-  /** RULE-DIS-25, RULE-DIS-28: why a part cannot be drafted or saved now, as [code, text], or undefined. */
-  const whyNoPart = (state, { isPlan, journey }) => {
-    if (isPlan) return state.business.length === 0 ? ['RULE-DIS-14', NOTHING] : undefined;
-    const why = whyPlanFirst(journey, { inForce: state.byCode, users: state.vision.users });
-    return why && ['RULE-DIS-28', why];
-  };
 
   const notPlanned = ({ plan, business, hasText }) => {
     if (!hasText(PLAN)) return [];
@@ -103,18 +91,19 @@ export function journeyReading({ database, runs, library, reading }) {
         ];
 
   /** What a text was made from and is another one by now. While it needs regeneration, its reason says that already. */
-  const noticesOfText = (state, part, madeFrom, status, template) => {
+  const noticesOfText = (kind, state, part, { madeFrom, status, template }) => {
     if (madeFrom === null || status === OUTDATED) return [];
     const ids = changedSince(state, part, madeFrom);
-    const warnings = [...warningsOfChange(ids), ...changedTemplate(madeFrom, template)];
     const isAnswered = ids.includes('answers');
+    const words = kind.words.filter(({ id }) => id !== 'answers' && ids.includes(id));
     return [
-      ...warnings.map((what) => `${what} changed since the prompt of this text was made.`),
-      ids.includes('summary') &&
-        'What an earlier journey says about a screen changed since the prompt of this text was made.',
+      ...[
+        ...warningsOfChange(ids),
+        ...changedTemplate(madeFrom, template),
+        ...words.map(({ what }) => what(part.name)),
+      ],
     ]
-      .filter(Boolean)
-      .map((text) => ({ kind: 'warn', text }))
+      .map((what) => ({ kind: 'warn', text: `${what} changed since the prompt of this text was made.` }))
       .concat(
         isAnswered
           ? [{ kind: 'info', text: 'The next prompt has other answers than the one this text was made with.' }]
@@ -123,31 +112,38 @@ export function journeyReading({ database, runs, library, reading }) {
   };
 
   return {
-    ...{ templateOf, stateOf, whyNoPart },
+    ...{ templateOf, stateOf },
 
     readJourneys(person, code, run) {
       const place = runs.placeOf(code, run); // also says that there is no such run
       const state = stateOf(code, run, place);
       const data = shownJourneys(state, code, run);
-      const template = templateOf(place.project_id);
-      const why = reading.whyNot(person, place, JOURNEY_FEATURE) ?? (template ? undefined : NOT_LOADED);
+      const template = templateOf(JOURNEY_KIND, place.project_id);
+      const why = reading.whyNot(person, place, JOURNEY_FEATURE) ?? (template ? undefined : JOURNEY_KIND.notLoaded);
       return {
         data: {
           ...data,
-          notices: [...place.notices, ...(template ? [] : [NOT_LOADED_NOTICE]), ...notPlannedNotices(data.not_planned)],
+          notices: [
+            ...place.notices,
+            ...[JOURNEY_KIND, MOCKUP_KIND]
+              .filter((kind) => !templateOf(kind, place.project_id))
+              .slice(0, 1) // an import brings both
+              .map(notLoadedNotice),
+            ...notPlannedNotices(data.not_planned),
+          ],
         },
-        can: { draft: allowed(why ?? whyNoPart(state, { isPlan: true })?.[1]) },
+        can: { draft: allowed(why ?? JOURNEY_KIND.whyNoPart(state, { isPlan: true })?.[1]) },
       };
     },
 
-    /** The plan or one journey. */
-    readJourneyChunk(person, code, run, name) {
+    /** The plan, one journey or one mockup. kind: of kinds.mjs. */
+    readChunk(person, code, run, name, kind) {
       const place = runs.placeOf(code, run);
       const state = stateOf(code, run, place);
-      const part = partOf(state, name);
+      const part = kind.partOf(state, name);
       if (!part) throw notThere();
-      const template = templateOf(place.project_id);
-      const document = journeysDocument(code);
+      const template = templateOf(kind, place.project_id);
+      const document = kind.document(code);
       const saved = runs.readChunk(code, run, document, name);
       const { status, reason, text, built_with } = saved ?? NEW;
       const row = state.drafts.get(name);
@@ -159,21 +155,23 @@ export function journeyReading({ database, runs, library, reading }) {
             }
           : null;
       const why =
-        reading.whyNot(person, place, JOURNEY_FEATURE) ?? (template ? whyNoPart(state, part)?.[1] : NOT_LOADED);
-      const codes = [PLAN, ...state.plan.journeys.map(({ id }) => id)];
-      const planStatus = statusIn(state.states, PLAN).status;
+        reading.whyNot(person, place, JOURNEY_FEATURE) ??
+        (template ? kind.whyNoPart(state, part)?.[1] : kind.notLoaded);
+      const codes = kind.codesOf(state);
+      const before = kind.beforeOf(state, part);
       return {
         data: {
-          ...{ run, document, chunk: name, status, reason, text },
-          name: part.title ?? (template ? chunkFor(template, PLAN).title : 'Journeys and screens'),
+          ...{ run, document, chunk: name, name: kind.nameOf(part, template), status, reason, text },
           seen: saved && { revision: saved.revision, version: saved.version },
           ...{ made_from, saves: savesOf(saved), answers: part.answers, answers_version: row?.version ?? 0 },
-          before: part.isPlan || planStatus === 'validated' ? null : { chunk: PLAN, status: planStatus },
+          before: before?.status === 'validated' ? null : before,
           next: codes[codes.indexOf(name) + 1] ?? null,
-          leads_to: [],
+          leads_to: kind.leadsTo(part),
           notices: [
             ...place.notices,
-            ...(template ? noticesOfText(state, part, made_from, status, template) : [NOT_LOADED_NOTICE]),
+            ...(template
+              ? noticesOfText(kind, state, part, { madeFrom: made_from, status, template })
+              : [notLoadedNotice(kind)]),
           ],
         },
         can: { prompt: allowed(why), save: allowed(why) },
@@ -191,11 +189,14 @@ export function journeyReading({ database, runs, library, reading }) {
       const outdated = [
         ...(data.plan.status === OUTDATED ? [PLAN] : []),
         ...data.journeys.filter(({ status }) => status === OUTDATED).map(({ id }) => id),
+        ...data.screens.filter(({ mockup }) => mockup.status === OUTDATED).map(({ id }) => id),
       ];
+      const unseen = data.screens.filter(({ mockup }) => mockup.status === 'not_started').map(({ id }) => id);
       const notices = [
         data.plan.status === 'not_started' && 'There is no plan of the journeys yet.',
         outdated.length > 0 && `${codesWith(outdated, 'needs', 'need')} regeneration.`,
         empty.length > 0 && `${codesWith(empty, 'has', 'have')} no text yet.`,
+        unseen.length > 0 && `${codesWith(unseen, 'has', 'have')} no mockup yet.`,
       ].filter(Boolean);
       return {
         ...data,

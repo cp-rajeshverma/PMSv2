@@ -10,8 +10,9 @@ export const PACKS = 'Requirement packs';
 export const packsAddress = (code, run) => `${expectationsAddress(code, run)}/packs`;
 export const JOURNEYS = 'Journeys and screens';
 export const journeysAddress = (code, run) => `${runAddress(code, run)}/journeys`;
-/** chunk: PLAN or the id of a journey. */
+/** chunk: PLAN, or the id of a journey or of a screen, whose page is its mockup. */
 export const journeyAddress = (code, run, chunk) => `${journeysAddress(code, run)}/${chunk}`;
+export const walkAddress = (code, run, journey) => `${journeyAddress(code, run, journey)}/walk`;
 /** Of 05_vision: its chunks, and what they say about users and features. */
 export const visionAddress = (code, run) => `${runAddress(code, run)}/vision`;
 
