@@ -169,6 +169,11 @@ form[aria-busy="true"] .primary {
   overflow-wrap: anywhere;
 }
 
+/* A line can hold what a person wrote, for example why a chunk was sent back */
+.list li {
+  overflow-wrap: anywhere;
+}
+
 /* A comment of a review: its line breaks have a meaning */
 [data-comment] {
   white-space: pre-wrap;

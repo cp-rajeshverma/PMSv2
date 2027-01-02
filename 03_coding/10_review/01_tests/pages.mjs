@@ -44,10 +44,10 @@ const tests = [
       // What is typed is not what would be sent.
       const saved = await read("document.querySelector('#text').value");
       await type('text', `${saved}x`);
-      assert.deepEqual([await isOff('[data-send]'), await text('#send-why')], [true, 'Save the text first.']);
+      assert.deepEqual([await isOff('[data-send-review]'), await text('#send-why')], [true, 'Save the text first.']);
       await type('text', saved);
-      assert.equal(await isOff('[data-send]'), false);
-      await press('[data-send]');
+      assert.equal(await isOff('[data-send-review]'), false);
+      await press('[data-send-review]');
       await said('Sent for review. Product owner has to decide.');
       await becomes('In review');
       await ready();
@@ -87,7 +87,7 @@ const tests = [
       await said('Chunk C saved in r0.1.');
       await atChunk('D');
       assert.match(await card(), /^Review ?It can be sent for review once it has a text\.$/);
-      assert.equal(await has('[data-send]'), false);
+      assert.equal(await has('[data-send-review]'), false);
       await openReview(VISION, 'C', REVIEW_C);
       assert.match(await text('[data-not-in-review]'), /It comes here once somebody sends it for review\./);
       await goOn(SECTION, TITLE);
@@ -156,7 +156,11 @@ const tests = [
       assert.match(await text('#role-hint'), /It has validated this chunk, so it can only be sent back\.$/);
       await goOn(`${RUN}/vision/C`, CHUNK_C);
       assert.match(await card(), /Validated by Elena Rossi, product owner\. ?See who decided$/);
+      const validated = await read("document.querySelector('#text').value");
+      await type('text', `${validated}x`);
       assert.match(await text('#why'), /validated and locked/);
+      await type('text', validated);
+      assert.equal(await text('#why'), 'Nothing has changed.');
       await openReview(VISION, 'C', REVIEW_C);
       await type('comment', 'A feature is missing.');
       await decide('sent_back');
@@ -271,7 +275,7 @@ const tests = [
       breakText();
       await goOn(`${RUN}/vision/C`, CHUNK_C);
       assert.match(await card(), /Nobody can send it while a check fails\. Section 9 is missing\./);
-      assert.equal(await isOff('[data-send]'), true);
+      assert.equal(await isOff('[data-send-review]'), true);
 
       // The library is not loaded: the same page with the answer that the contract has for it.
       await saveChunkAs(rajesh, 'C');
@@ -360,7 +364,7 @@ const tests = [
       await place.becomes('Validated');
       assert.match(await role('product_owner'), /Validated Elena Rossi, product owner, .*, entered by Paul Weber\.$/);
       await goOn(`${RUN}/vision/B`, CHUNK_B);
-      assert.equal(await place.isOff('[data-send]'), true); // an architect writes no draft
+      assert.equal(await place.isOff('[data-send-review]'), true); // an architect writes no draft
       assert.match(await card(), /Your role cannot send a chunk for review\. Ask a project admin\.$/);
     },
   ],

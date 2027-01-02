@@ -43,7 +43,7 @@ export function startReview(work) {
   };
   let isSending = false;
   place.onclick = async ({ target }) => {
-    if (!target.closest('[data-send]') || isSending) return;
+    if (!target.closest('[data-send-review]') || isSending) return;
     isSending = true;
     try {
       await ways.send(page.loaded.review);

@@ -93,10 +93,10 @@ export const meanwhilePageTests = (site) => [
       await place.saveChunkAs(rajesh, 'C');
       await goOn(`${RUN}/vision/C`, CHUNK_C);
       await rule('lose', 'POST', '/send-for-review$');
-      await press('[data-send]');
+      await press('[data-send-review]');
       await until("document.querySelector('[data-not-sent]')?.textContent.includes('did not answer')");
       await forget();
-      await press('[data-send]');
+      await press('[data-send-review]');
       await said('Sent for review.');
       await becomes('In review');
       assert.equal((await reviewNow(VISION, 'C')).status, 'in_review');

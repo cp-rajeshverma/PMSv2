@@ -17,7 +17,7 @@ const INSIDE = {
     const names = review.data.roles.map(({ name }) => name);
     const why = whyNotSent(review, isUnsaved);
     return html`<p>${rolesText(names)} ${has(names)} to validate it. It counts only then.</p>
-      <div class="row under"><button type="button" data-send${why && html` disabled aria-describedby="send-why"`}>Send for review</button>${
+      <div class="row under"><button type="button" data-send-review${why && html` disabled aria-describedby="send-why"`}>Send for review</button>${
         why && html`<span class="small muted" id="send-why">${why}</span>`
       }</div>`;
   },
