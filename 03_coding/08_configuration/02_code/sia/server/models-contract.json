@@ -732,7 +732,7 @@
           "prompt": {
             "type": "string",
             "pattern": "^[a-z][a-z-]{1,30}/[A-Za-z0-9-]{1,20}$",
-            "description": "Stage and prompt: vision/B, vision/missing, expectations/next, journeys/PLAN, journeys/UJ-01"
+            "description": "Stage and prompt: vision/B, vision/missing, expectations/next, journeys/PLAN, journeys/UJ-01, mockups/SCR-01"
           }
         }
       }
@@ -784,7 +784,7 @@
           "prompt": {
             "type": "string",
             "pattern": "^[a-z][a-z-]{1,30}/[A-Za-z0-9-]{1,20}$",
-            "description": "Stage and prompt: vision/B, vision/missing, expectations/next, journeys/PLAN, journeys/UJ-01"
+            "description": "Stage and prompt: vision/B, vision/missing, expectations/next, journeys/PLAN, journeys/UJ-01, mockups/SCR-01"
           },
           "model": {
             "type": "string",

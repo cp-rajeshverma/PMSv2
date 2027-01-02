@@ -908,7 +908,7 @@
           },
           "prompt": {
             "type": "string",
-            "pattern": "^([A-Z]|missing|next|PLAN|UJ-[0-9]{2})$"
+            "pattern": "^([A-Z]|missing|next|PLAN|UJ-[0-9]{2}|SCR-[0-9]{2,3})$"
           }
         }
       }
@@ -966,7 +966,7 @@
           },
           "prompt": {
             "type": "string",
-            "pattern": "^([A-Z]|missing|next|PLAN|UJ-[0-9]{2})$"
+            "pattern": "^([A-Z]|missing|next|PLAN|UJ-[0-9]{2}|SCR-[0-9]{2,3})$"
           },
           "content": {
             "type": "string",
@@ -2077,7 +2077,7 @@
           },
           "prompt": {
             "type": "string",
-            "pattern": "^([A-Z]|missing|next|PLAN|UJ-[0-9]{2})$"
+            "pattern": "^([A-Z]|missing|next|PLAN|UJ-[0-9]{2}|SCR-[0-9]{2,3})$"
           }
         }
       }
@@ -2141,7 +2141,7 @@
           },
           "prompt": {
             "type": "string",
-            "pattern": "^([A-Z]|missing|next|PLAN|UJ-[0-9]{2})$"
+            "pattern": "^([A-Z]|missing|next|PLAN|UJ-[0-9]{2}|SCR-[0-9]{2,3})$"
           },
           "content": {
             "type": "string",

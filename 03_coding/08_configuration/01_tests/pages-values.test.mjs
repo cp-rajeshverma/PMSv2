@@ -24,10 +24,10 @@ import {
 import { differentParts, mergedParts, revisionAfter } from '../02_code/sia/browser/parts.mjs';
 import { STAGES } from '../02_code/sia/browser/stage-names.mjs';
 import {
-  journeysToTry,
   merged as mergedTemplate,
-  needsJourney,
   partOf,
+  partOfPrompt,
+  partsToTry,
   promptsOf,
   shortText,
   differences as templateDifferences,
@@ -218,7 +218,7 @@ test('S11-2: revisions go up by one, and a table shows the first words', () => {
   assert.deepEqual([shortText('a\n b'), shortText('abcdef', 3)], ['a b', 'abc…']);
 });
 
-test('RULE-CFG-50: every prompt of a template can be tried, and the one that stands for all journeys needs one of them', () => {
+test('RULE-CFG-50: every prompt of a template can be tried, and the one that stands for all journeys or screens needs one of them', () => {
   const DESIGN = resolve(import.meta.dirname, '../../../02_design');
   const example = (capability, name) =>
     JSON.parse(readFileSync(resolve(DESIGN, capability, '02_contracts/examples', `${name}.json`), 'utf8'));
@@ -233,25 +233,31 @@ test('RULE-CFG-50: every prompt of a template can be tried, and the one that sta
     { id: 'JOURNEY', name: 'One journey' },
   ]);
   assert.deepEqual(
-    ['PLAN', 'JOURNEY', ''].map((prompt) => needsJourney(journeys, prompt)),
-    [false, true, false],
+    ['PLAN', 'JOURNEY', ''].map((prompt) => partOfPrompt(journeys, prompt)),
+    [null, 'journey', null],
   );
+  const mockups = draftOfTemplate('readTemplate-mockups');
+  assert.deepEqual(promptsOf(mockups), [{ id: 'SCREEN', name: 'One screen' }]);
+  assert.equal(partOfPrompt(mockups, 'SCREEN'), 'screen');
   const vision = draftOfTemplate('readTemplate');
   assert.ok(promptsOf(vision).some(({ id }) => id === 'missing'));
-  assert.ok(promptsOf(vision).every(({ id }) => !needsJourney(vision, id)));
+  assert.ok(promptsOf(vision).every(({ id }) => partOfPrompt(vision, id) === null));
   assert.deepEqual(
     promptsOf(draftOfTemplate('readTemplate-expectations')).map(({ id }) => id),
     ['next'],
   );
   const answer = example('09_discovery', 'readJourneys');
-  assert.deepEqual(journeysToTry(answer), {
+  assert.deepEqual(partsToTry('journey', answer), {
     list: [
       { id: 'UJ-01', name: 'UJ-01, Apply for leave' },
       { id: 'UJ-02', name: 'UJ-02, Decide about a request' },
     ],
     hint: undefined,
   });
-  const none = journeysToTry({ data: { ...answer.data, journeys: [] } });
+  assert.deepEqual(partsToTry('screen', answer).list[1], { id: 'SCR-02', name: 'SCR-02, New request' });
+  const nothing = { data: { ...answer.data, journeys: [], screens: [] } };
+  assert.match(partsToTry('screen', nothing).hint, /^This run has no plan with a screen yet\./);
+  const none = partsToTry('journey', nothing);
   assert.deepEqual(none.list, []);
   assert.match(none.hint, /^This run has no plan with a journey yet\./);
 });

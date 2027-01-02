@@ -154,7 +154,8 @@
           "name": "Discovery & UX",
           "chunks": [
             "PLAN",
-            "JOURNEY"
+            "JOURNEY",
+            "SCREEN"
           ]
         }
       ]

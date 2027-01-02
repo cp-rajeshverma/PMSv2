@@ -171,7 +171,7 @@ components:
     Id: { type: string, pattern: '^[a-z0-9][a-z0-9-]{0,39}$', description: 'Of a model with its use: drafting. Made by SIA, never changes' }
     KeyName: { type: string, pattern: '^SIA_KEY_[A-Z0-9_]{1,40}$', x-text: 'Enter a name that begins with SIA_KEY_, in capital letters. Never enter the key itself.' }
     Kind: { enum: [questions, draft], description: 'Questions: what is missing. Draft: the text of a chunk, or the requirements for expectations' }
-    PromptName: { type: string, pattern: '^[a-z][a-z-]{1,30}/[A-Za-z0-9-]{1,20}$', description: 'Stage and prompt: vision/B, vision/missing, expectations/next, journeys/PLAN, journeys/UJ-01' }
+    PromptName: { type: string, pattern: '^[a-z][a-z-]{1,30}/[A-Za-z0-9-]{1,20}$', description: 'Stage and prompt: vision/B, vision/missing, expectations/next, journeys/PLAN, journeys/UJ-01, mockups/SCR-01' }
     CallCode: { type: string, pattern: '^CALL-[0-9]{4,}$' }
     Characters: { type: integer, minimum: 1, maximum: 4000000, x-text: 'Enter a whole number of characters, for example 400000.' }
     ModelInUse:

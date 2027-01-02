@@ -161,7 +161,7 @@
           "stage": { "type": "integer", "minimum": 0, "maximum": 8 },
           "artifact": { "enum": ["vision", "ux", "brd", "design", "stories"] },
           "missing": { "$ref": "#/$defs/lines", "description": "Prompt that asks for what is missing, from missing.md. Left out: this stage never asks" },
-          "answer": { "enum": ["text", "items"], "description": "Form of an answer to draft. Left out: text. items: a list, and then there are no chunks" },
+          "answer": { "enum": ["text", "items", "mockup"], "description": "Form of an answer to draft. Left out: text. items: a list, and then there are no chunks. mockup: the code of a mockup, and then its chunk has no sections" },
           "draft": { "$ref": "#/$defs/lines", "description": "Prompt for a chunk, or for the list, from draft.md" },
           "chunks": {
             "type": "array", "maxItems": 50,
@@ -172,9 +172,9 @@
               "properties": {
                 "code": { "$ref": "#/$defs/chunk" },
                 "title": { "$ref": "#/$defs/name" },
-                "for_each": { "const": "journey", "description": "This chunk stands for each journey of a run. Its own code is never that of a saved chunk" },
+                "for_each": { "enum": ["journey", "screen"], "description": "This chunk stands for each journey or each screen of a run. Its own code is never that of a saved chunk" },
                 "first": { "type": "integer", "minimum": 1, "maximum": 99, "description": "Number of the first section. Left out: 1" },
-                "sections": { "type": "array", "minItems": 1, "maxItems": 20, "items": { "$ref": "#/$defs/name" } },
+                "sections": { "type": "array", "maxItems": 20, "description": "Empty only with the answer mockup", "items": { "$ref": "#/$defs/name" } },
                 "instructions": { "type": "string", "minLength": 1, "maxLength": 2000 },
                 "earlier": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/chunk" } },
                 "tables": {
