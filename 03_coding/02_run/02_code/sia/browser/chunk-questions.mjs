@@ -23,7 +23,7 @@ export const questionsCard = ({ questions }, can, step) =>
 const questionOf = ({ section, question, why, answer, what }, index) =>
   html`${field({
     ...{ name: answerField(index), label: question, type: 'lines', value: answer, autocomplete: 'off' },
-    hint: [`§${section}`, why].filter(Boolean).join('. '),
+    hint: [section && `§${section}`, why].filter(Boolean).join('. '),
   })}<fieldset class="plain above"><legend>What happens with it<span class="sr">: ${question}</span></legend>${Object.entries(
     ENDS,
   ).map(

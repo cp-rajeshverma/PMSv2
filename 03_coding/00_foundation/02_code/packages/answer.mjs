@@ -48,7 +48,8 @@ export function hasPlainHeadings(lines, sections) {
 
 /**
  * The answer to the prompt of a chunk: { text, questions, warnings }, or { problem }. When only the questions cannot be
- * read, the text still counts. sections: [{ number, title }] of the chunk.
+ * read, the text still counts. sections: [{ number, title }] of the chunk. Without any the text is one code block with a sentence, whose
+ * frame belongs to it, and a question has no section.
  */
 export function readDraft(content, sections) {
   const lines = cleanDraft(content).split('\n');
@@ -59,15 +60,16 @@ export function readDraft(content, sections) {
   const numbers = sections.map(({ number }) => number);
   const list = lines.slice(middle + 1, end).filter((line) => !isFrame(line));
   const { questions, warnings, isUnreadable } = questionsIn(list.join('\n'), ({ section }) => ({
-    section: sectionIn(section, numbers, numbers[0]),
+    section: sectionIn(section, numbers, numbers[0] ?? ''),
   }));
   return {
-    text: withoutFrame(lines.slice(start + 1, middle)),
+    text: (sections.length > 0 ? withoutFrame : ownLines)(lines.slice(start + 1, middle)),
     questions,
     warnings: isUnreadable ? [NOT_READ] : warnings,
   };
 }
 
+const ownLines = (lines) => cleanDraft(lines.join('\n'));
 /** Some assistants put a frame around the text too. */
 function withoutFrame(lines) {
   const inner = cleanDraft(lines.join('\n')).trimEnd().split('\n');

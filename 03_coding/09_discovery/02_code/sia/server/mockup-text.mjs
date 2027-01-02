@@ -29,6 +29,19 @@ export const ALLOWED = {
   classes: ['main', 'hint', 'tick', 'row', 'two', 'card', 'tag', 'notice', 'ok', 'warn', 'bad', 'picture'],
   types: ['text', 'number', 'date', 'time', 'email', 'tel', 'search', 'checkbox', 'radio'],
 };
+/** For the prompt. */
+export const allowedText = [
+  ['Elements', ALLOWED.elements],
+  ['Attributes', ALLOWED.attributes],
+  ['Classes', ALLOWED.classes],
+  ['Types of "input"', ALLOWED.types],
+  ['Type of "button"', ['button']],
+]
+  .map(([name, list]) => `${name}: ${list.join(' ')}`)
+  .concat(
+    'What the classes look like: main (the most important button), hint (small and grey), tick (label of a tick box), row (side by side), two (two columns), card, tag, notice (a message, also with ok, warn or bad), picture (a grey place for a picture)',
+  )
+  .join('\n');
 const WITHOUT_END = ['br', 'hr', 'input'];
 const WITHOUT_VALUE = ['checked', 'selected', 'disabled', 'open'];
 const NUMBERS = ['rows', 'size', 'colspan', 'rowspan'];
@@ -317,12 +330,12 @@ function hasWords(all, wanted) {
 
 /**
  * text: of a chunk. Gives { code: or undefined, problems: in words, says(name): whether a person reads these words somewhere, unnamed:
- * [{ element, line }] of the fields without a label, seen: every text in it }.
+ * [{ element, line }] of the fields without a label, seen: every text in it, isCut: its end could not be read }.
  */
 export function mockupIn(text) {
   const { code, problem } = blockOf(text);
   if (problem) return { code, problems: [problem], says: () => false, unnamed: [], seen: '' };
-  const { elements, words, problems } = readCode(code);
+  const { elements, words, problems, isCut = false } = readCode(code);
   if (withoutHidden(code.replaceAll('\t', ' ')) !== code.replaceAll('\t', ' ')) problems.unshift(HIDDEN);
   const values = elements.flatMap(({ attributes }) =>
     ['value', 'placeholder', 'aria-label'].map((name) => attributes.get(name)).filter((value) => value !== undefined),
@@ -347,6 +360,6 @@ export function mockupIn(text) {
     unnamed: elements
       .filter((one) => FIELDS.includes(one.name) && !isNamed(one))
       .map(({ name, line }) => ({ element: name, line })),
-    seen,
+    ...{ seen, isCut },
   };
 }

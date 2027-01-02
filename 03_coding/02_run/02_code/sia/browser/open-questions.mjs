@@ -28,7 +28,7 @@ export const questionsTable = (
     canChange && html`<th scope="col"><span class="sr">Actions</span></th>`
   }</tr></thead><tbody>${questions.map(
     ({ question, chunk, section, text, answer, blocks, owner, state }) => html`<tr data-question="${question}">
-    <td class="mono">${question}</td><td>${text}<br><span class="small muted">Chunk ${chunk}, §${section}</span></td>
+    <td class="mono">${question}</td><td>${text}<br><span class="small muted">Chunk ${chunk}${section && `, §${section}`}</span></td>
     <td data-answer>${state === 'answered' && html`${badge('completed', 'Answered')}<br>`}${orMissing(answer, 'No answer yet')}</td>
     <td>${orMissing(blocks, 'Not said yet')}</td><td>${orMissing(owner, 'No owner yet')}</td>${
       canChange &&
