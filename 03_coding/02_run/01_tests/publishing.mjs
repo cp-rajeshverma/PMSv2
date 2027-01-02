@@ -15,6 +15,7 @@ export const SCHEMAS = { 1: JSON.parse(readFileSync(contract, 'utf8')) };
 export const OWN_PARTS = {
   ...{ 'open-questions': { questions: [] }, usage: { entries: [], other_runs: null } },
   requirements: { to_confirm: 0, packs: ['business', 'technical'].map((kind) => ({ kind, requirements: [] })) },
+  reviews: { reviews: [], waiting: [] },
 };
 export const LATER = 'RAM may show a later publish than SIA knows. Publish again.';
 export const NOT_ACTIVE = 'This run is not active. Its documents can be read, not changed.';

@@ -70,6 +70,11 @@ export function discoveryService(given) {
     ...translating({
       ...{ database, now, access, projects, runs, library, usage, isAnswerOf, newMark, base, reading },
     }),
+    /**
+     * For 10_review (RULE-REV-22): the requirements that wait for a person, each once: { mine, all, first: [{ id, text, is_new_feature,
+     * is_mine }] }. mine: this person may confirm or decline it by their role. first: 20 of them, mine before the others.
+     */
+    waitingOf: reading.waitingOf,
     ...confirming({ database, base, reading, requirementsChanged }), // confirmExpectation, decideFeature, changeRequirement, answerExpectation
     readRequirements: packs.readRequirements,
     requirementPacks: packs.requirementPacks, // for stages 2 and 3
@@ -77,9 +82,9 @@ export function discoveryService(given) {
     readJourneyChunk: (person, code, run, name) => read.readChunk(person, code, run, name, JOURNEY_KIND),
     journeysOf: read.journeysOf, // for stages 2 and 3
     readMockup: (person, code, run, name) => read.readChunk(person, code, run, name, MOCKUP_KIND),
-    // readJourneyPrompt, checkJourneyAnswer, saveJourneyChunk, saveJourneyAnswers. For 08_configuration: journeyPrompts
+    // readJourneyPrompt, checkJourneyAnswer, saveJourneyChunk, saveJourneyAnswers. For 08_configuration: journeyPrompts. For 10_review: journeysForReview
     ...journeys({ ...forDrafts, marks }),
-    // readMockupPrompt, checkMockupAnswer, saveMockup, saveMockupAnswers, readMockupPage, mockupProblem, mockupPrompts
+    // readMockupPrompt, checkMockupAnswer, saveMockup, saveMockupAnswers, readMockupPage, mockupProblem, mockupPrompts, mockupsForReview
     ...mockups({ ...forDrafts, newKey }),
 
     /**

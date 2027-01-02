@@ -135,6 +135,8 @@ const stateOf = (row) => ({
   ...{ revision: revisionText(row.revision), version: row.version, status: row.status },
   ...{ reason: row.status_reason, text: row.text, locked: isLocked(row) },
   built_with: row.built_with === null ? null : JSON.parse(row.built_with),
+  ...{ saved_at: row.saved_at, saved_by: row.saved_by },
+  text_revision: row.text_revision === null ? null : revisionText(row.text_revision),
 });
 
 /**
@@ -276,12 +278,23 @@ export function saving({ database, now, activity, access, projects, files }) {
       });
     }
   };
-  const entryOf = (kind, row, status) => {
+  /** ending: the last words of both sentences, { text, ramText }, or undefined. */
+  const entryOf = (kind, row, status, ending) => {
     const name = nameOfChunk(row);
+    const said = [kind.text(name), ending?.text].filter(Boolean).join(' ');
+    const ramSaid = [kind.ramText(name, row.status, status), ending?.ramText].filter(Boolean).join(' ');
     return {
-      ...{ action: kind.action, text: kind.text(name), ramText: kind.ramText(name, row.status, status) },
+      ...{ action: kind.action, text: said, ramText: ramSaid },
       ramItem: { kind: 'document', code: row.document_code },
     };
+  };
+
+  /** Only with one of these statuses something can be done with a chunk. */
+  const refuseStatus = (row, from) => {
+    if (row.status === 'not_started') throw new Refusal(422, 'wrong_status', 'This chunk has no text yet.');
+    if (from.includes(row.status)) return;
+    const why = `This is not possible for a chunk with the status "${STATUS_NAMES[row.status]}".`;
+    throw new Refusal(422, 'wrong_status', why);
   };
 
   /** Of a page that reads, so in every state. */
@@ -328,7 +341,8 @@ export function saving({ database, now, activity, access, projects, files }) {
     /**
      * For the page of a stage: { revision, version, status, reason, text, locked: whether the next save starts another
      * revision, built_with: the marks that the text was saved with }, also of an inactive run. text, built_with: null when
-     * there is none yet. Null when the run does not have the document yet. The page hands revision and version back as "seen".
+     * there is none yet. Null when the run does not have the document yet. The page hands revision and version back as "seen". More
+     * about the text, and null without one: saved_at, saved_by: an id, text_revision: in which it was saved.
      */
     readChunk(code, run, document, chunk) {
       const found = runWith(code, run);
@@ -438,12 +452,29 @@ export function saving({ database, now, activity, access, projects, files }) {
     },
 
     /**
+     * For a decision about a chunk that leaves its status as it is, inside a change. Gives the chunk as readChunk does, with the type,
+     * title and stage of its document, and run: { id, number, run, project }. Or refuses as setStatus does. person: as for
+     * saveChunk. given: { run: the one that the page shows, document, chunk: codes, version: of the chunk that the page saw,
+     * from: the statuses in which it is possible }.
+     */
+    requireChunk(transaction, person, code, { run: shown, document, chunk, version, from }) {
+      if (shown === undefined) throw new Error('A stage names the run that its page shows');
+      const run = requireActive(code, shown);
+      const row = documentStore.findChunk(transaction, { run: run.id, document, chunk });
+      if (!row) throw notThere();
+      if (row.version !== version) throw conflict(row, { version }, person);
+      refuseStatus(row, from);
+      return { ...stateOf(row), type: row.document_type, title: row.document_title, stage: row.stage, run };
+    },
+
+    /**
      * Sets the status of a chunk that has a text, inside "change", and gives its new state as readChunk does. person: as
      * for saveChunk, and null for needs_regeneration, which SIA sets by itself. given: { run: the one that the page shows,
      * document, chunk: codes, status: in_review, validated, rework or needs_regeneration, reason: needed for the last two,
-     * version: of the chunk that the page saw }.
+     * version: of the chunk that the page saw, ending: the last words of the two sentences about it, for example
+     * { text: 'as product owner', ramText: 'by the product owner' }, or left out }.
      */
-    setStatus(transaction, person, code, { run: shown, document, chunk, status, reason: given = '', version }) {
+    setStatus(transaction, person, code, { run: shown, document, chunk, status, reason: given = '', version, ending }) {
       const kind = Object.hasOwn(STATUSES, status) ? STATUSES[status] : undefined;
       if (!kind) throw new Error(`The status "${status}" cannot be set`);
       const { isSetBySia = false, needsReason = false } = kind;
@@ -458,16 +489,15 @@ export function saving({ database, now, activity, access, projects, files }) {
       const isLastChange = row.version === version + 1 && person !== null && row.changed_by === person.id;
       if (isLastChange && row.status === status && row.status_reason === reason) throw new SavedAlready(stateOf(row));
       if (row.version !== version) throw conflict(row, { version }, person);
-      if (row.status === 'not_started') throw new Refusal(422, 'wrong_status', 'This chunk has no text yet.');
-      if (!kind.from.includes(row.status)) {
-        const why = `This is not possible for a chunk with the status "${STATUS_NAMES[row.status]}".`;
-        throw new Refusal(422, 'wrong_status', why);
-      }
+      refuseStatus(row, kind.from);
 
       const stamp = { at: timeText(now()), by: person?.id ?? null };
       // What was validated is exactly this text. The next save starts another revision (GEN-06).
       if (status === 'validated') documentStore.lockText(transaction, row.text_id);
-      finish(transaction, { ...{ run, row, person, status, reason, stamp }, entry: entryOf(kind, row, status) });
+      finish(transaction, {
+        ...{ run, row, person, status, reason, stamp },
+        entry: entryOf(kind, row, status, ending),
+      });
       return stateOf(documentStore.findChunk(transaction, place));
     },
   };

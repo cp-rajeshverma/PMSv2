@@ -133,3 +133,89 @@ test('RULE-RUN-19: a later module learns the status of every run, also of a dele
     { number: 2, status: 'active' },
   ]);
 });
+
+test('S07-3: a module that looks at a whole run gets every document with its chunks, and a page only in the active run', async (t) => {
+  const place = await switchesOf(t, 1);
+  const { runs, started, get } = place;
+  const { save, set } = stageOf(place);
+  assert.deepEqual([runs.documentsIn('SDC', 'RUN-001'), runs.activeRun('SDC')], [[], 'RUN-001']);
+  save('A', 'Brief', {
+    document: 'SDC-BRD-PROJECT',
+    definition: definitionOf({ type: 'brd', title: 'BRD', stage: 2 }),
+  });
+  save('B', 'Goals');
+  set('B', 'needs_regeneration', { by: null, reason: 'Users changed.' });
+  const [vision, brd] = runs.documentsIn('SDC', 'RUN-001');
+  assert.deepEqual([brd.code, brd.type, brd.stage], ['SDC-BRD-PROJECT', 'brd', 2]);
+  const { chunks, ...about } = vision;
+  assert.deepEqual(about, { code: DOCUMENT, type: 'vision', title: 'Vision', stage: 0, revision: 'r0.1' });
+  const page = '#/projects/SDC/runs/RUN-001/vision/B';
+  const wanted = {
+    code: 'B',
+    title: '§5–§7',
+    status: 'needs_regeneration',
+    reason: 'Users changed.',
+    version: 3,
+    page,
+  };
+  assert.deepEqual(chunks[1], wanted);
+  assert.ok(brd.chunks.every((chunk) => !('page' in chunk))); // its stage has none yet
+  // The page of the run says the same.
+  const shown = (await get('/RUN-001')).body.data.documents[0].chunks[1];
+  const { version: _version, ...same } = wanted;
+  assert.deepEqual(shown, same);
+  await started('Attempt 2', 'RUN-001');
+  assert.ok(runs.documentsIn('SDC', 'RUN-001').every((one) => one.chunks.every((chunk) => !('page' in chunk))));
+  assert.deepEqual([runs.activeRun('SDC'), runs.documentsIn('SDC', 'RUN-002')], ['RUN-002', []]);
+  assert.throws(() => runs.documentsIn('SDC', 'RUN-009'), { status: 404 });
+});
+
+test('BR-RUN-05: a decision that leaves the status as it is gets the chunk, or the refusal that a status would give', async (t) => {
+  const place = await switchesOf(t, 1);
+  const { runs, person, database, started } = place;
+  const { save, set } = stageOf(place);
+  save('A', 'One');
+  const { version } = runs.readChunk('SDC', 'RUN-001', DOCUMENT, 'A');
+  const where = { run: 'RUN-001', document: DOCUMENT, chunk: 'A', version, from: ['draft'] };
+  const inChange = (given) => {
+    let result;
+    database.housekeeping((transaction) => {
+      result = runs.requireChunk(transaction, person(3), 'SDC', { ...where, ...given });
+    });
+    return result;
+  };
+  const { run, ...chunk } = inChange();
+  assert.deepEqual(chunk, {
+    ...runs.readChunk('SDC', 'RUN-001', DOCUMENT, 'A'),
+    type: 'vision',
+    title: 'Vision',
+    stage: 0,
+  });
+  assert.deepEqual([run.number, run.run, run.project.code], [1, 'RUN-001', 'SDC']);
+  assert.throws(() => inChange({ version: 1 }), {
+    status: 409,
+    message: /^Rajesh V changed this chunk in the meantime/,
+  });
+  assert.throws(() => inChange({ chunk: 'B', version: 1 }), { status: 422, message: 'This chunk has no text yet.' });
+  assert.throws(() => inChange({ chunk: 'Z' }), { status: 404 });
+  assert.throws(() => inChange({ run: undefined }), /names the run/);
+  const later = set('A', 'in_review').version;
+  assert.throws(() => inChange({ version: later }), { status: 422, message: /with the status "In review"/ });
+  await started('Attempt 2', 'RUN-001');
+  assert.throws(() => inChange({ version: later }), { code: 'RULE-RUN-07' });
+});
+
+test('RULE-ACT-19: who sets a status can end both sentences about it', async (t) => {
+  const place = await switchesOf(t, 1);
+  const { runs, person, entries } = place;
+  const { save } = stageOf(place);
+  const { version } = save('A', 'One');
+  const given = { run: 'RUN-001', document: DOCUMENT, chunk: 'A', status: 'validated', version };
+  const ending = { text: 'as product owner', ramText: 'by the product owner' };
+  runs.change((transaction) => runs.setStatus(transaction, person(2), 'SDC', { ...given, ending }));
+  const { text, ram_text } = entries().at(-1);
+  assert.deepEqual(
+    [text, ram_text],
+    ['validated Vision chunk A as product owner', 'Vision chunk A was validated by the product owner'],
+  );
+});

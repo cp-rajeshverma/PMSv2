@@ -6,11 +6,12 @@ import { visionApi } from '../../../05_vision/02_code/sia/server/service.mjs';
 import { usageApi } from '../../../06_usage/02_code/sia/server/service.mjs';
 import { libraryApi, modelApi } from '../../../08_configuration/02_code/sia/server/service.mjs';
 import { discoveryApi, journeyApi } from '../../../09_discovery/02_code/sia/server/service.mjs';
+import { reviewApi } from '../../../10_review/02_code/sia/server/service.mjs';
 import { runApplication } from '../packages/application.mjs';
 import { modulesOf } from './modules.mjs';
 
 await runApplication('sia', (parts) => {
-  const { access, projects, library, runs, usage, vision, discovery, models } = modulesOf(parts);
+  const { access, projects, library, runs, usage, vision, discovery, models, review } = modulesOf(parts);
   const { check } = access;
   const pages = join(import.meta.dirname, 'pages');
   const apis = [
@@ -19,6 +20,7 @@ await runApplication('sia', (parts) => {
       visionApi(vision),
       discoveryApi(discovery),
       journeyApi(discovery),
+      reviewApi(review),
       usageApi(usage),
       modelApi(models),
       libraryApi(library),
@@ -35,6 +37,7 @@ await runApplication('sia', (parts) => {
     ...runs.lostRows(),
     ...vision.lostRows(),
     ...discovery.lostRows(),
+    ...review.lostRows(),
     ...usage.lostRows(),
     ...models.lostRows(),
   ];

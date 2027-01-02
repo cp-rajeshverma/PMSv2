@@ -24,6 +24,7 @@ const TRANSLATED = 'It has been translated. Write another expectation for what i
 const ALL_CONFIRMED = 'Everything is confirmed.';
 const DECLINED = 'It was declined.';
 const NOT_TRANSLATED = 'It is not translated yet.';
+const MOST_WAITING = 20;
 const ALONE = 'A new feature is confirmed alone.';
 const NOT_NEW = 'This is no new feature.';
 /** Why nothing can be done with a requirement in one of these states. */
@@ -160,6 +161,27 @@ export function reading({ database, access, runs, vision, library }) {
 
   return {
     ...{ visionNow, templateOf, whyNot, whyNothing, blockedText, shownRequirement },
+
+    /** See service.mjs. One whose earlier requirement is gone cannot be confirmed: it waits until somebody explains it again. */
+    waitingOf(person, code, run) {
+      const { id, project_id, org_id } = runs.placeOf(code, run);
+      const project = { id: project_id, org_id };
+      const [mayConfirm, mayDecide] = [CONFIRM_FEATURE, DECIDE_FEATURE].map((feature) =>
+        access.mayUse(person.id, feature, project),
+      );
+      const found = new Map();
+      for (const link of stateOf(database, id).expectations.flatMap(({ links }) => links)) {
+        if (!link.waits) continue;
+        const name = requirementCode(link.requirement);
+        const isMine = (link.isNew ? mayDecide : mayConfirm) && !lostTarget(link);
+        const is_mine = isMine || found.get(name)?.is_mine === true;
+        found.set(name, { id: name, text: link.requirement.text, is_new_feature: link.isNew, is_mine });
+      }
+      const all = [...found.values()];
+      const mine = all.filter(({ is_mine }) => is_mine);
+      const first = [...mine, ...all.filter(({ is_mine }) => !is_mine)].slice(0, MOST_WAITING);
+      return { mine: mine.length, all: all.length, first };
+    },
 
     /** The answer of readExpectations, also inside the change that saved something. */
     readExpectations(person, code, run, { limit = 500 } = {}) {

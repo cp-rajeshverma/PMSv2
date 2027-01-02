@@ -64,7 +64,7 @@ export function runService({
   });
   later.register({ publish }); // the part "open-questions"
   return {
-    ...reading, // listRuns, getRun, placeOf. For later modules: statusesOf
+    ...reading, // listRuns, getRun, placeOf. For later modules: statusesOf, documentsIn, activeRun
     ...documentReading({ database, projects, questionsOf: questions.questionsOf }), // readDocument
     ...comparing({ database, projects, published, later }), // compareRuns, compareChunk
     ...starting({ now, activity, access, projects, switching, reading, partsNow }), // startRun
@@ -74,7 +74,7 @@ export function runService({
     register: later.register, // for modules that are built later
     ...deleting({ database, now, activity, access, projects, published, switching, later, files: removal }), // deleteRun
     whyNoDeletion: published.whyNoDeletion, // only for tests
-    ...saves, // for the stages: requireActive, change, configurationMarks, chunkStates, readChunk, saveChunk, setStatus, setChunks ...
+    ...saves, // for the stages: requireActive, change, configurationMarks, chunkStates, readChunk, saveChunk, requireChunk, setStatus, setChunks ...
     ...questions, // listQuestions, updateQuestion. For the stages: addQuestions, questionsOf
 
     /**
@@ -85,6 +85,9 @@ export function runService({
 
     /** For the nightly look of a module that keeps something for a run: whether there is one with this id. */
     hasRun: (id) => store.findRunById(database, id)?.deleted_at === null,
+
+    /** For a module that keeps only the id of a run, when its project gets another customer: the ids of all its runs. project: its id. */
+    idsOfRuns: (project) => store.idsOfRuns(database, project),
 
     /** For a module that keeps the id of a run: its number. */
     numberOf: (id) => store.findRunById(database, id).number,

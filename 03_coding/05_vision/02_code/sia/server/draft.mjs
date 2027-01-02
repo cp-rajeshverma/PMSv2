@@ -68,11 +68,11 @@ export const changesSincePrompt = (draft, chunk, made_from) => [
   ...changedTemplate(made_from, draft.template),
 ];
 
-/** The checks of a text against everything that is saved now. warnings: of reading the answer. */
-export function checkDraft(draft, chunk, { text, made_from, warnings = [] }) {
+/** The checks of a text against everything that is saved now. warnings: of reading the answer. isSaved: it is the saved text, and nobody has a prompt before them. */
+export function checkDraft(draft, chunk, { text, made_from, warnings = [], isSaved = false }) {
   const earlier = draft.earlierOf(chunk);
   const changes = changesSincePrompt(draft, chunk, made_from).map(
-    (what) => `${what} changed since this prompt was made.`,
+    (what) => `${what} changed since ${isSaved ? 'the prompt of this text' : 'this prompt'} was made.`,
   );
   return checksOf({ text, template: draft.template, chunk, content: draft.content, earlier, changes, warnings });
 }

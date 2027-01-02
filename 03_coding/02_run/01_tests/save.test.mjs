@@ -26,6 +26,7 @@ test('BR-RUN-01: the first save makes the document with all its chunks, and only
   assert.deepEqual(state, {
     ...{ revision: 'r0.1', version: 2, status: 'draft', reason: '', text: 'Goals' },
     ...{ locked: false, built_with: runs.configurationMarks('SDC') },
+    ...{ saved_at: '2026-12-27T10:00:00Z', saved_by: rajesh, text_revision: 'r0.1' },
   });
   const at = '2026-12-27T10:00:00Z';
   const stamp = { org_id: 2, is_active: 1, created_at: at, created_by: rajesh, changed_at: at, changed_by: rajesh };
@@ -171,6 +172,7 @@ test('GEN-06: a validated text is locked and never changes, so the next save sta
   assert.deepEqual(save('A', 'Two'), {
     ...{ revision: 'r0.2', version: 5, status: 'draft', reason: '', text: 'Two' },
     ...{ locked: false, built_with: runs.configurationMarks('SDC') },
+    ...{ saved_at: '2026-12-27T10:00:00Z', saved_by: rajesh, text_revision: 'r0.2' },
   });
   assert.deepEqual(rows('chunk_text')[0], first);
   assert.equal(save('A', 'Three').revision, 'r0.2');

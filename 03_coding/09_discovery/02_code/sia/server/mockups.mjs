@@ -46,7 +46,7 @@ function previews({ now, newKey }) {
 export function mockups(given) {
   const { runs, now, newKey } = given;
   const kept = previews({ now, newKey });
-  const { readPrompt, checkAnswer, save, saveAnswers, prompts } = drafting(given, {
+  const { readPrompt, checkAnswer, save, saveAnswers, checksOf, prompts } = drafting(given, {
     ...MOCKUP_KIND,
     codes: [SCREEN],
     codeOf: () => SCREEN,
@@ -68,6 +68,7 @@ export function mockups(given) {
     saveMockup: save,
     saveMockupAnswers: saveAnswers,
     mockupPrompts: prompts,
+    mockupsForReview: { type: 'mockups', rolesOf: () => ['product_owner', 'experience_designer'], checksOf }, // RULE-REV-04
 
     /**
      * The mockup as a page, for a frame (RULE-DIS-35): { html, headers }. askedFor: what the browser wants it for. preview: the key of a text

@@ -14,6 +14,7 @@ import { signingIn } from './sign-in.mjs';
 import { lostProjects, lostRows, rolesThatCount, rolesWith } from './store.mjs';
 
 const SIGNED_IN = 'signed_in';
+const REVIEWER_ROLES = ROLES.filter(({ isReviewer }) => isReviewer).map(({ code, name }) => ({ role: code, name }));
 const ROLES_IN_PROJECT = ROLES.filter(({ scope }) => scope === 'project').map(({ code }) => code);
 
 /**
@@ -50,12 +51,14 @@ export function accessService({
     // signIn, signOut, checkToken, signUp, resetPassword, changePassword, signOutElsewhere, getAccount
     ...signingIn(own),
     ...ownAccount(own),
-    // roleWith, mayUse, namesWith, seesCost, projectsOf, mayHaveCustomer, addProjectAdmin, organizationNamed, ownerId, nameOfUser, nameOfOrganization
+    // roleWith, mayUse, namesWith, reviewRoles, namesWithRole, seesCost, projectsOf, mayHaveCustomer, addProjectAdmin, organizationNamed, ownerId, nameOfUser, nameOfOrganization
     ...forProjects({ ...own, features, projectsOfCustomer }),
     /** The id of the own organization, or undefined before the first person. */
     ownOrganization: () => ownOrganization(database, organization)?.id,
     /** The codes of all roles that somebody can have in a project, for a feature that everybody there has. */
     rolesInProject: ROLES_IN_PROJECT,
+    /** Those who can decide about a chunk (RULE-REV-04): [{ role: the code, name }]. */
+    reviewerRoles: REVIEWER_ROLES,
     /** At each start and every night. What has ended is of no use any more, and a part of it is about people (S04-9). */
     removeOld(transaction) {
       sessions.removeEnded(transaction);
