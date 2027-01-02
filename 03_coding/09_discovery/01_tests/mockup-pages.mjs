@@ -52,7 +52,15 @@ async function site(t, given) {
     await goOn(`${JOURNEYS}/${screen}`, title);
     await until("document.querySelector('.skel') === null");
   };
-  return { ...place, source, framed, openMockup };
+  /** Goes on without saving what was read or typed. */
+  const leaveTo = async (hash, title) => {
+    await place.goTo(hash);
+    await until("document.querySelector('dialog') !== null");
+    await place.confirm();
+    await place.titled(title);
+    await place.ready();
+  };
+  return { ...place, source, framed, openMockup, leaveTo };
 }
 
 const tests = [
@@ -326,7 +334,7 @@ const tests = [
     'GEN-03, RULE-DIS-40: SIA asks a model for a mockup with its name, and the link of a call leads to its page',
     async (t) => {
       const place = await site(t);
-      const { openMockup, sender, byModel, press, isRead, calls, framed, text, goOn } = place;
+      const { openMockup, sender, byModel, press, isRead, calls, framed, text, goOn, titled } = place;
       await openMockup('SCR-02');
       assert.equal(await text('[data-packs]'), 'Compliance packs: no rule for mockups');
       sender.plan(answered(mockupAnswer(mockupCode('Of a model'))));
@@ -338,7 +346,8 @@ const tests = [
         calls().map(({ prompt_name: name }) => name),
         ['mockups/SCR-02'],
       );
-      await goOn(`${PROJECT}/runs`, 'Runs');
+      await press('[data-save=update]');
+      await titled('Mockup SCR-03: Swap a day');
       await goOn(`${PROJECT}/runs/RUN-002/mockups/SCR-02`, SCR2);
     },
   ],
@@ -404,6 +413,7 @@ const tests = [
         rule,
         until,
         click,
+        leaveTo,
       } = place;
       await goOn(`${PROJECT}/runs/RUN-002`, 'RUN-002');
       assert.deepEqual(
@@ -418,10 +428,13 @@ const tests = [
       await openMockup('SCR-02');
       await readAnswer(mockupAnswer(mockupCode('For an hour')));
       await framed('For an hour');
-      later(61);
+      later(31); // in two steps, because a session ends after one hour without use
+      await press('[data-show-again]');
+      await framed('For an hour');
+      later(31);
       await press('[data-show-again]');
       await framed('This preview is over. Check the text again.');
-      await goOn(`${PROJECT}/runs`, 'Runs');
+      await leaveTo(`${PROJECT}/runs`, 'Runs');
       await rule('fail', 'GET', '/journeys$');
       await goTo(`${JOURNEYS}/UJ-01/walk`);
       await until(
@@ -442,7 +455,7 @@ const tests = [
           await answersAs(rajesh, 'SCR-01', [[long, long]]);
         },
       });
-      const { lookAt, read, openMockup, readAnswer, goOn, press, text } = place;
+      const { lookAt, read, openMockup, readAnswer, goOn, press, text, leaveTo } = place;
       await openMockup('SCR-01');
       await read("for (const one of document.querySelectorAll('details')) one.open = true");
       await lookAt('a saved mockup');
@@ -450,7 +463,7 @@ const tests = [
       await lookAt('a mockup that is not saved, with warnings and a question');
       await readAnswer(mockupAnswer(SCRIPT));
       await lookAt('a mockup that is refused');
-      await openMockup('SCR-02');
+      await leaveTo(`${JOURNEYS}/SCR-02`, SCR2);
       await lookAt('no mockup yet');
       await goOn(`${JOURNEYS}/UJ-01/walk`, WALK);
       await lookAt('walking through, with a mockup');

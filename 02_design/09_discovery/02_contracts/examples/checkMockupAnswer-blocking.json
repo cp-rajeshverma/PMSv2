@@ -4,7 +4,7 @@
     "checks": [
       {
         "result": "blocking",
-        "text": "Line 6 has the element \"script\". A mockup only shows. Take it out, or ask again."
+        "text": "Line 6 of the code has the element \"script\". A mockup only shows. Take it out, or ask again."
       },
       {
         "result": "passed",

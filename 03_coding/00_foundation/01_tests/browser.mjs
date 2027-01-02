@@ -258,6 +258,12 @@ function pageOf(send, problems, { time, lost, shown }) {
   return {
     ...{ read, until, problems },
     goTo,
+    /** The same for a page whose scripts are off: nothing can be asked there. */
+    async show(address) {
+      const before = shown();
+      await send('Page.navigate', { url: address });
+      await wait(() => shown() > before, `Never shown: ${address}.`);
+    },
     /** Goes to an address and waits for its title. */
     async open(address) {
       await goTo(address);

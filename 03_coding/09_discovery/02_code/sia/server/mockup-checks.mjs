@@ -24,6 +24,14 @@ const missingText = (names, what) =>
   names.length > 0 &&
   `The ${what}${names.length === 1 ? '' : 's'} ${someOf(names.map(quoted))} of the UX summary ${names.length === 1 ? 'is' : 'are'} not there.`;
 
+/** "All 3 fields and 2 actions of the UX summary are there." */
+function thereText(fields, actions) {
+  const counted = Object.entries({ field: fields, action: actions }).filter(([, count]) => count > 0);
+  const isMore = counted.some(([, count]) => count > 1);
+  const names = counted.map(([name, count]) => countOf(count, name)).join(' and ');
+  return `${isMore ? 'All ' : ''}${names} of the UX summary ${fields + actions === 1 ? 'is' : 'are'} there.`;
+}
+
 /**
  * given: { text: of cleanDraft, chunk: of the template, summary, additions: of screenOf, isOther, changes, warnings, own: see checksOfPlan }.
  * Gives { checks, isHarmless: whether the first wall lets it through, so that it can be looked at }.
@@ -80,7 +88,7 @@ export function checksOfMockup({
     isRead &&
       noField.length + noAction.length === 0 &&
       fields.length + actions.length > 0 &&
-      `All ${countOf(fields.length, 'field')} and ${countOf(actions.length, 'action')} of the UX summary are there.`,
+      thereText(fields.length, actions.length),
   ].filter(Boolean);
   return {
     checks: asChecks({ blocking, warning, passed }),

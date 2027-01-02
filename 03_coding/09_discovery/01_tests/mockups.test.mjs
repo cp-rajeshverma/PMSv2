@@ -126,6 +126,13 @@ test('RULE-DIS-36, RULE-DIS-37: a field or an action that is missing, a field wi
   ]);
   const named = await look('SCR-02', `${good}<p>Made with ChatGPT (assumed)</p>`);
   assert.equal(named.warning.length, 2);
+  // In words also for one of each, and when there is no field.
+  await keep('UJ-01', journeyWith());
+  const one = await look('SCR-02', CODE);
+  assert.equal(one.passed[1], '1 field and 1 action of the UX summary are there.');
+  await keep('UJ-01', journeyWith({ fields: null }));
+  assert.equal((await look('SCR-02', CODE)).passed[1], '1 action of the UX summary is there.');
+  await keep('UJ-01', journeyWith({ fields: FIELDS, actions: ONE_ACTION }));
   // With a mistake in the code, what could be read is still judged.
   const both = await look('SCR-02', `${good}<script>x</script>`);
   assert.deepEqual([both.blocking.length, both.passed.length], [1, 1]);

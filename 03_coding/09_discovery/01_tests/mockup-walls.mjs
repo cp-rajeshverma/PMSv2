@@ -89,13 +89,14 @@ const tests = [
   [
     'RULE-DIS-35: it holds also when somebody opens the address without a frame, and a click on a form or a link out of the frame does nothing',
     async (t) => {
-      const { open, read, outside, inside, attacks, goTo, clickAt, size } = await attacked(t);
+      const { open, read, outside, inside, attacks, show, clickAt, size } = await attacked(t);
       const numberOf = (part) => attacks.findIndex((code) => code.includes(part));
       for (const part of ['/script', '/refresh', '/end', '/import.css', '/picture.png', '/toggle']) {
-        await goTo(`${inside.address}/one/wall/${numberOf(part)}`);
+        await show(`${inside.address}/one/wall/${numberOf(part)}`);
         await sleep(300);
       }
       assert.deepEqual(outside.asked, []);
+      await show(`${inside.address}/frames/wall`); // a page that a test can ask something
       await size(1000, 700);
       await open(`${inside.address}/frames/wall`);
       // Only one frame, which has the whole window.

@@ -148,7 +148,8 @@ const toolsOf = (place) => {
   };
   /** answers: [[question, answer]], all that there are then. */
   const answersAs = async (by, chunk, answers) => {
-    const { answers_version: version } = (await chunkNow(chunk)).data;
+    const now = chunk.startsWith('SCR-') ? mockupNow : chunkNow;
+    const { answers_version: version } = (await now(chunk)).data;
     const body = { version, answers: answers.map(([one, answer]) => ({ question: one, answer })) };
     return (await call(by, 'PUT', `/${chunk}/answers`, { body })).data;
   };
