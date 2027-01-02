@@ -52,42 +52,24 @@ import { leaving } from '../../packages/browser/unsaved.mjs';
 /** Pages that come when somebody opens one, so that the first script stays small (S07-5). pageOf(module): one of them. */
 const usagePages = (title, pageOf) =>
   laterPage({ title, crumbs: [title] }, () => import('../../../../06_usage/02_code/sia/browser/later.mjs'), pageOf);
+/** With the ways to an answer of an AI tool, which 08_configuration has. */
+const withWays = (title, load, pageOf) =>
+  laterPage({ title, crumbs: [title] }, load, (all) => {
+    all.useAnswerWays(answerWays);
+    return pageOf(all);
+  });
 const visionPages = (title, pageOf) =>
-  laterPage(
-    { title, crumbs: [title] },
-    () => import('../../../../05_vision/02_code/sia/browser/later.mjs'),
-    (all) => {
-      all.useAnswerWays(answerWays);
-      return pageOf(all);
-    },
-  );
+  laterPage({ title, crumbs: [title] }, () => import('../../../../05_vision/02_code/sia/browser/later.mjs'), pageOf);
+const visionChunkPages = (title, pageOf) =>
+  withWays(title, () => import('../../../../05_vision/02_code/sia/browser/chunks/later.mjs'), pageOf);
 const discoveryPages = (title, pageOf) =>
-  laterPage(
-    { title, crumbs: [title] },
-    () => import('../../../../09_discovery/02_code/sia/browser/later.mjs'),
-    (all) => {
-      all.useAnswerWays(answerWays);
-      return pageOf(all);
-    },
-  );
+  laterPage({ title, crumbs: [title] }, () => import('../../../../09_discovery/02_code/sia/browser/later.mjs'), pageOf);
+const translatePages = (title, pageOf) =>
+  withWays(title, () => import('../../../../09_discovery/02_code/sia/browser/translate/later.mjs'), pageOf);
 const journeyPages = (title, pageOf) =>
-  laterPage(
-    { title, crumbs: [title] },
-    () => import('../../../../09_discovery/02_code/sia/browser/journeys/later.mjs'),
-    (all) => {
-      all.useAnswerWays(answerWays);
-      return pageOf(all);
-    },
-  );
+  withWays(title, () => import('../../../../09_discovery/02_code/sia/browser/journeys/later.mjs'), pageOf);
 const mockupPages = (title, pageOf) =>
-  laterPage(
-    { title, crumbs: [title] },
-    () => import('../../../../09_discovery/02_code/sia/browser/mockups/later.mjs'),
-    (all) => {
-      all.useAnswerWays(answerWays);
-      return pageOf(all);
-    },
-  );
+  withWays(title, () => import('../../../../09_discovery/02_code/sia/browser/mockups/later.mjs'), pageOf);
 const modelPages = (title, pageOf) =>
   laterPage(
     { title, crumbs: [title] },
@@ -205,15 +187,15 @@ async function open(account) {
       ],
       [
         /^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/vision\/missing$/,
-        (...found) => visionPages('Ask me what is missing', (all) => all.missingPage(...found)),
+        (...found) => visionChunkPages('Ask me what is missing', (all) => all.missingPage(...found)),
       ],
       [
         /^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/vision\/([A-E])$/,
-        (...found) => visionPages(`Chunk ${found[2]}`, (all) => all.chunkPage(...found)),
+        (...found) => visionChunkPages(`Chunk ${found[2]}`, (all) => all.chunkPage(...found)),
       ],
       [
         /^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/vision\/context$/,
-        (...found) => visionPages('For the next stage', (all) => all.contextPage(...found)),
+        (...found) => visionChunkPages('For the next stage', (all) => all.contextPage(...found)),
       ],
       [
         /^\/projects\/([A-Z]{3,6})\/expectations$/,
@@ -226,7 +208,7 @@ async function open(account) {
       // "next" is how a call names the prompt, so the link to a call that still runs leads here too.
       [
         /^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/expectations\/(?:translate|next)$/,
-        (...found) => discoveryPages('Translate expectations', (all) => all.translatePage(...found)),
+        (...found) => translatePages('Translate expectations', (all) => all.translatePage(...found)),
       ],
       [
         /^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/expectations\/packs$/,

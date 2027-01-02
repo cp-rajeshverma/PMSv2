@@ -238,6 +238,7 @@ Comments are not in it. The one for sending back is the reason of the chunk in t
 | `04_user-access`, BRD | BR-ACC-04 gets the exception that Rajesh Verma decided on 2 January 2027 | Done with this document |
 | `05_vision`, `09_discovery`, service | The object for reviews with roles and checks. `09_discovery` also `waitingOf` | 59 |
 | `05_vision`, pages | Its later part is divided into two: questions, and chunks. See below | 60, first |
+| `09_discovery`, pages | Translating becomes a part of its own, for the same reason | 60, first |
 | `09_discovery`, pages | The frame of a mockup is offered to this module | 60 |
 | `03_activity-log` | The list of recorded actions. "Approve a document" leaves it, because nobody does it (RULE-REV-23) | Done with this document |
 | Foundation, `packages/browser/` | Showing a text as a document | 60 |
@@ -248,7 +249,7 @@ Comments are not in it. The one for sending back is the reason of the chunk in t
 
 ### What the comparison with the code found
 
-- **The pages are almost full.** The largest page of SIA has 196,393 of 200,000 bytes (S07-5), measured on 2 January 2027 with the build. It is the one of the vision. The card and the entry of the navigation would not fit. So story 60 begins with dividing the later part of `05_vision`, without another behaviour, as `09_discovery` has three.
+- **The pages are almost full.** The largest page of SIA has 196,393 of 200,000 bytes (S07-5), measured on 2 January 2027 with the build. It is the one of the expectations. The one of the vision is next, with 193,573. The card and the entry of the navigation would not fit. So story 60 begins with dividing both later parts, without another behaviour. After that the largest page had 186,992 bytes.
 - **`setStatus` allows "Validated" from Draft.** The tests of `02_run` use it. This module validates only what is in review (RULE-REV-10), so nothing has to change there.
 - **The lock, the reason of "Rework" and the notice about the chunk before** exist and work: `locked`, `reason` and `before` are in the answers of both stages. They have been tested with a validation that only the tests could set.
 - **`setStatus` counts as the one action of a person in a change.** Each decision calls it once at most, so this fits.
