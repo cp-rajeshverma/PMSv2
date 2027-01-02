@@ -60,7 +60,7 @@ export const answerPageTests = ({ siteOf }) => {
         assert.match(await text('[data-answered]'), /^The last answer came from Claude Opus 5\.6\./);
         await site.decide(0, 'out');
         await site.save('Chunk B saved in r0.1.');
-        await until(`document.querySelector('h1').textContent.startsWith('Chunk C')`);
+        await until(`document.querySelector('h1').textContent.startsWith('Chunk C:')`);
         assert.equal(await read("document.querySelector('[data-way=model]').getAttribute('aria-pressed')"), 'true'); // remembered
         await goOn(`${PROJECT}/usage`, 'Usage');
         const [entry] = await site.entries();
