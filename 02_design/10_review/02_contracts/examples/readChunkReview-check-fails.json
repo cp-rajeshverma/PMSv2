@@ -1,0 +1,61 @@
+{
+  "data": {
+    "run": "RUN-003",
+    "document": "SDC-UXJ-001",
+    "type": "journeys",
+    "chunk": "PLAN",
+    "title": "Journeys and screens chunk PLAN",
+    "name": "Journeys and screens",
+    "revision": "r0.1",
+    "version": 6,
+    "status": "in_review",
+    "reason": "",
+    "text": "## 1. Journeys\n\n| Id | Journey | Who | Requirements | Screens |\n| --- | --- | --- | --- | --- |\n| UJ-01 | Apply for leave | PER-01 | NT-0001 | SCR-01 |\n\n## 2. Screens\n\n| Id | Screen | What it is for |\n| --- | --- | --- |\n| SCR-01 | Calendar | See free days |\n\n## 3. Requirements without a journey\n\n| Requirement | Why |\n| --- | --- |",
+    "page": "#/projects/SDC/runs/RUN-003/journeys/PLAN",
+    "saved": {
+      "at": "2027-01-02T09:38:00Z",
+      "by": "Rajesh Verma",
+      "is_me": false
+    },
+    "sent": {
+      "at": "2027-01-02T09:40:00Z",
+      "by": "Rajesh Verma"
+    },
+    "checks": [
+      {
+        "result": "blocking",
+        "text": "NT-0004 is in no journey and has no reason. Add it to a journey, or to section 3."
+      }
+    ],
+    "roles": [
+      {
+        "role": "product_owner",
+        "name": "Product owner",
+        "is_mine": true,
+        "people": [
+          "Ravi Menon"
+        ],
+        "review": null
+      }
+    ],
+    "earlier": [],
+    "questions": [],
+    "notices": []
+  },
+  "can": {
+    "send": {
+      "ok": false,
+      "why": "Only a draft can be sent for review."
+    },
+    "validate": {
+      "ok": false,
+      "why": "Nobody can validate it while a check fails. NT-0004 is in no journey and has no reason. Add it to a journey, or to section 3."
+    },
+    "send_back": {
+      "ok": true
+    },
+    "enter_for_others": {
+      "ok": true
+    }
+  }
+}

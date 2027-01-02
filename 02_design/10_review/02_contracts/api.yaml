@@ -1,0 +1,306 @@
+openapi: 3.1.0
+x-only: sia
+info:
+  title: SIA, reviews
+  version: 0.1.0
+  description: >-
+    Contract of the capability 10_review. The text of a chunk and its status belong to 02_run. Saving a text makes the chunk a
+    draft again, so nothing here takes a chunk back. Requirements are confirmed with the contract of 09_discovery.
+    An example of every answer is in `examples/`. Every route needs a signed-in person. A run of a project that this person may
+    not see answers 404 on every route.
+servers:
+  - url: /api/v1
+security:
+  - session: []
+paths:
+  /projects/{code}/waiting-reviews:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+    get:
+      operationId: readWaiting
+      summary: How many decisions wait in the active run, for the navigation
+      x-feature: run.read
+      responses:
+        '200': { description: The two numbers, content: { application/json: { schema: { $ref: '#/components/schemas/WaitingAnswer' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /projects/{code}/runs/{run}/review:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+      - { $ref: '#/components/parameters/Run' }
+    get:
+      operationId: readSectionReview
+      summary: What waits for a decision, and what is not ready for one. Also of an inactive run
+      x-feature: run.read
+      responses:
+        '200': { description: Everything that waits, content: { application/json: { schema: { $ref: '#/components/schemas/SectionReviewAnswer' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /projects/{code}/runs/{run}/reviews:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+      - { $ref: '#/components/parameters/Run' }
+    get:
+      operationId: listReviews
+      summary: The decisions of a run, the newest first. Also of an inactive run
+      x-feature: run.read
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
+        - { name: before, in: query, description: 'Only decisions that are older than the one with this number', schema: { type: integer, minimum: 1 } }
+      responses:
+        '200': { description: The decisions, content: { application/json: { schema: { $ref: '#/components/schemas/ReviewListAnswer' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /projects/{code}/runs/{run}/documents/{document}/chunks/{chunk}/review:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+      - { $ref: '#/components/parameters/Run' }
+      - { $ref: '#/components/parameters/Document' }
+      - { $ref: '#/components/parameters/Chunk' }
+    get:
+      operationId: readChunkReview
+      summary: One chunk with its text, what SIA checks now, and who decided. Also of an inactive run
+      x-feature: run.read
+      responses:
+        '200': { $ref: '#/components/responses/ChunkReview' }
+        '404': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: reviewChunk
+      summary: Validate the chunk or send it back, for one role. A repeat by the same person gets the saved state
+      x-feature: chunk.review
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Review' } } } }
+      responses:
+        '200': { $ref: '#/components/responses/ChunkReview' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /projects/{code}/runs/{run}/documents/{document}/chunks/{chunk}/send-for-review:
+    parameters:
+      - { $ref: '#/components/parameters/Code' }
+      - { $ref: '#/components/parameters/Run' }
+      - { $ref: '#/components/parameters/Document' }
+      - { $ref: '#/components/parameters/Chunk' }
+    post:
+      operationId: sendForReview
+      summary: A draft is ready to be read. Checks it first. A repeat by the same person gets the saved state
+      x-feature: chunk.send_for_review
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SendForReview' } } } }
+      responses:
+        '200': { $ref: '#/components/responses/ChunkReview' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: __Host-sia_session }
+  parameters:
+    Code: { name: code, in: path, required: true, schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Code' } }
+    Run: { name: run, in: path, required: true, schema: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/RunCode' } }
+    Document: { name: document, in: path, required: true, schema: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/DocumentCode' } }
+    Chunk: { name: chunk, in: path, required: true, schema: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/ChunkCode' } }
+  responses:
+    ChunkReview: { description: The chunk and its decisions as they are now, content: { application/json: { schema: { $ref: '#/components/schemas/ChunkReviewAnswer' } } } }
+    Error: { description: 'What is wrong, in plain words', content: { application/json: { schema: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Error' } } } }
+  schemas:
+    RoleCode: { enum: [sponsor, product_owner, business_analyst, stakeholder, module_sme, architect, dev_lead, dba, experience_designer, qa], description: The ten reviewer roles of 04_user-access }
+    Decision: { enum: [validated, sent_back] }
+    Count: { type: integer, minimum: 0 }
+    SendForReview:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version', description: Of the chunk that the page saw }
+    Review:
+      type: object
+      additionalProperties: false
+      required: [version, role, decision, comment, decided_by]
+      properties:
+        version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version', description: Of the chunk that the page saw }
+        role: { $ref: '#/components/schemas/RoleCode', description: The one for which it is decided }
+        decision: { $ref: '#/components/schemas/Decision' }
+        comment: { type: string, maxLength: 1000, x-text: 'Write a comment of up to 1,000 characters.', description: Needed for sent_back }
+        decided_by: { type: string, maxLength: 60, x-text: 'Write a name of up to 60 characters.', description: 'Name of somebody else who decided. Empty: the person who sends this, who then needs this role' }
+    WaitingAnswer:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [run, mine, all]
+          properties:
+            run: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/RunOrNone', description: 'The active run. Null when there is none, and then both numbers are 0' }
+            mine: { $ref: '#/components/schemas/Count' }
+            all: { $ref: '#/components/schemas/Count' }
+    Waiting:
+      type: object
+      additionalProperties: false
+      required: [mine, all]
+      properties:
+        mine: { $ref: '#/components/schemas/Count' }
+        all: { $ref: '#/components/schemas/Count' }
+    Sent:
+      type: object
+      additionalProperties: false
+      required: [at, by]
+      properties:
+        at: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
+        by: { type: string }
+    Role:
+      type: object
+      additionalProperties: false
+      required: [role, name, is_mine, people]
+      properties:
+        role: { $ref: '#/components/schemas/RoleCode' }
+        name: { type: string, description: 'For people: Product owner' }
+        is_mine: { type: boolean, description: The person who asks has this role in the project }
+        people: { type: array, items: { type: string }, description: 'Who has it in this project. Empty: nobody' }
+    ReviewEntry:
+      type: object
+      additionalProperties: false
+      required: [number, document, chunk, title, revision, role, decision, decided_by, entered_by, is_own_text, comment, at]
+      properties:
+        number: { type: integer, minimum: 1, description: For "before" of listReviews }
+        document: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/DocumentCode' }
+        chunk: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/ChunkCode' }
+        title: { type: string, description: 'Of the chunk, for people: Vision chunk C' }
+        revision: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Revision' }
+        role: { type: string, description: 'Name of the role: Product owner' }
+        decision: { $ref: '#/components/schemas/Decision' }
+        decided_by: { type: string }
+        entered_by: { type: string, description: 'Empty when it is the person who decided' }
+        is_own_text: { type: boolean, description: The person who entered it had also saved the text }
+        comment: { type: string }
+        at: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
+    SectionReviewAnswer:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [run, reviews, requirements, chunks, not_ready, documents, progress, notices]
+          properties:
+            run: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/RunCode' }
+            reviews: { $ref: '#/components/schemas/Waiting', description: Roles without a decision }
+            requirements: { $ref: '#/components/schemas/Waiting', description: 'Requirements to confirm, which belong to 09_discovery' }
+            chunks:
+              type: array
+              description: 'In review. Those that wait for the person who asks come first, then the ones that wait longest'
+              items:
+                type: object
+                additionalProperties: false
+                required: [document, chunk, title, name, revision, sent, waits_for, is_mine]
+                properties:
+                  document: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/DocumentCode' }
+                  chunk: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/ChunkCode' }
+                  title: { type: string, description: 'Vision chunk C' }
+                  name: { type: string, description: 'What the chunk is about: §8–§9' }
+                  revision: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Revision' }
+                  sent: { $ref: '#/components/schemas/Sent' }
+                  waits_for: { type: array, minItems: 1, items: { $ref: '#/components/schemas/Role' } }
+                  is_mine: { type: boolean, description: It waits for a role of the person who asks }
+            not_ready:
+              type: array
+              description: With a text, and neither in review nor validated
+              items:
+                type: object
+                additionalProperties: false
+                required: [document, chunk, title, status, reason]
+                properties:
+                  document: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/DocumentCode' }
+                  chunk: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/ChunkCode' }
+                  title: { type: string }
+                  status: { enum: [draft, rework, needs_regeneration] }
+                  reason: { type: string, description: 'The comment after sending back, or why it needs regeneration. Empty for a draft' }
+                  page: { type: string, description: 'Address of the page of this chunk, from "#/" on. Only of the active run' }
+            documents:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [document, title, status]
+                properties:
+                  document: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/DocumentCode' }
+                  title: { type: string }
+                  status: { enum: [draft, in_review, approved], description: Follows from the chunks (RULE-REV-23) }
+            progress: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/Progress' }
+            notices: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/Notices' }
+    ReviewListAnswer:
+      type: object
+      additionalProperties: false
+      required: [data, more]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/ReviewEntry' } }
+        more: { type: boolean }
+    ChunkReviewAnswer:
+      type: object
+      additionalProperties: false
+      required: [data, can]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [run, document, type, chunk, title, name, revision, version, status, reason, text, saved, sent, checks, roles, earlier, questions, notices]
+          properties:
+            run: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/RunCode' }
+            document: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/DocumentCode' }
+            type: { type: string, description: 'Of the document: vision, journeys, mockups. A mockup is shown in its frame' }
+            chunk: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/ChunkCode' }
+            title: { type: string, description: 'Vision chunk C' }
+            name: { type: string, description: 'What the chunk is about: §8–§9' }
+            revision: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Revision' }
+            version: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Version', description: Of the chunk. The page hands it back }
+            status: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/ChunkStatus' }
+            reason: { type: string }
+            text: { type: [string, 'null'], description: Null when nothing was saved yet }
+            page: { type: string, description: 'Address of the page of this chunk, from "#/" on. Only of the active run' }
+            saved: { anyOf: [{ type: 'null' }, { $ref: '#/components/schemas/Saved' }], description: Who saved this text last }
+            sent: { anyOf: [{ type: 'null' }, { $ref: '#/components/schemas/Sent' }], description: 'Of the request that counts. Null while none does' }
+            checks:
+              type: array
+              description: 'Made now, blocking problems first. Empty without a text, and when the checks cannot be made'
+              items:
+                type: object
+                additionalProperties: false
+                required: [result, text]
+                properties: { result: { enum: [blocking, warning, passed] }, text: { type: string } }
+            roles:
+              type: array
+              minItems: 1
+              description: 'Those that have to decide: of the request that counts, and before that as the stage names them now'
+              items:
+                type: object
+                additionalProperties: false
+                required: [role, name, is_mine, people, review]
+                properties:
+                  role: { $ref: '#/components/schemas/RoleCode' }
+                  name: { type: string }
+                  is_mine: { type: boolean }
+                  people: { type: array, items: { type: string } }
+                  review: { anyOf: [{ type: 'null' }, { $ref: '#/components/schemas/ReviewEntry' }], description: The decision that counts now }
+            earlier: { type: array, maxItems: 100, items: { $ref: '#/components/schemas/ReviewEntry' }, description: 'Decisions about this chunk that do not count any more, the newest first' }
+            questions: { type: array, items: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/Question' }, description: Open questions of this chunk }
+            notices: { $ref: '../../02_run/02_contracts/api.yaml#/components/schemas/Notices' }
+        can:
+          type: object
+          additionalProperties: false
+          required: [send, validate, send_back, enter_for_others]
+          properties:
+            send: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
+            validate: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed', description: 'For a role that has not decided. Off while a check fails' }
+            send_back: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed' }
+            enter_for_others: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Allowed', description: RULE-REV-07. For everybody with a reviewer role }
+    Saved:
+      type: object
+      additionalProperties: false
+      required: [at, by, is_me]
+      properties:
+        at: { $ref: '../../00_foundation/05_contracts/common.yaml#/components/schemas/Time' }
+        by: { type: string }
+        is_me: { type: boolean }

@@ -1,0 +1,61 @@
+{
+  "data": [
+    {
+      "number": 5,
+      "document": "SDC-MOCKUP-001",
+      "chunk": "SCR-01",
+      "title": "Mockups chunk SCR-01",
+      "revision": "r0.1",
+      "role": "Experience designer",
+      "decision": "validated",
+      "decided_by": "Nina Park",
+      "entered_by": "Ravi Menon",
+      "is_own_text": false,
+      "comment": "Seen together on the screen.",
+      "at": "2027-01-02T10:20:00Z"
+    },
+    {
+      "number": 4,
+      "document": "SDC-MOCKUP-001",
+      "chunk": "SCR-01",
+      "title": "Mockups chunk SCR-01",
+      "revision": "r0.1",
+      "role": "Product owner",
+      "decision": "validated",
+      "decided_by": "Ravi Menon",
+      "entered_by": "",
+      "is_own_text": false,
+      "comment": "",
+      "at": "2027-01-02T10:05:00Z"
+    },
+    {
+      "number": 3,
+      "document": "SDC-VISION-001",
+      "chunk": "C",
+      "title": "Vision chunk C",
+      "revision": "r0.1",
+      "role": "Product owner",
+      "decision": "sent_back",
+      "decided_by": "Ravi Menon",
+      "entered_by": "",
+      "is_own_text": false,
+      "comment": "The feature for swapping days is missing.",
+      "at": "2027-01-02T09:12:00Z"
+    },
+    {
+      "number": 1,
+      "document": "SDC-VISION-001",
+      "chunk": "A",
+      "title": "Vision chunk A",
+      "revision": "r0.1",
+      "role": "Product owner",
+      "decision": "validated",
+      "decided_by": "Ravi Menon",
+      "entered_by": "",
+      "is_own_text": false,
+      "comment": "",
+      "at": "2027-01-02T08:40:00Z"
+    }
+  ],
+  "more": false
+}

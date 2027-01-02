@@ -1,0 +1,52 @@
+{
+  "reviews": [
+    {
+      "document": "SDC-VISION-001",
+      "chunk": "A",
+      "revision": "r0.1",
+      "role": "Product owner",
+      "decision": "validated",
+      "decided_by": "Ravi Menon",
+      "entered_by": "",
+      "at": "2027-01-02T08:40:00Z"
+    },
+    {
+      "document": "SDC-VISION-001",
+      "chunk": "C",
+      "revision": "r0.1",
+      "role": "Product owner",
+      "decision": "sent_back",
+      "decided_by": "Ravi Menon",
+      "entered_by": "",
+      "at": "2027-01-02T09:12:00Z"
+    },
+    {
+      "document": "SDC-MOCKUP-001",
+      "chunk": "SCR-01",
+      "revision": "r0.1",
+      "role": "Product owner",
+      "decision": "validated",
+      "decided_by": "Ravi Menon",
+      "entered_by": "",
+      "at": "2027-01-02T10:05:00Z"
+    },
+    {
+      "document": "SDC-MOCKUP-001",
+      "chunk": "SCR-01",
+      "revision": "r0.1",
+      "role": "Experience designer",
+      "decision": "validated",
+      "decided_by": "Nina Park",
+      "entered_by": "Ravi Menon",
+      "at": "2027-01-02T10:20:00Z"
+    }
+  ],
+  "waiting": [
+    {
+      "document": "SDC-VISION-001",
+      "chunk": "C",
+      "role": "Product owner",
+      "since": "2027-01-02T09:40:00Z"
+    }
+  ]
+}

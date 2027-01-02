@@ -331,6 +331,7 @@ Activity and usage keep the number of a run as text, so they stay when the run i
 | History of a project, a part of the published run | SIA | RAM | Approved | `02_design/03_activity-log/02_contracts/` |
 | Go or no-go decision | RAM | SIA | To be written | `02_design/15_quality/02_contracts/` |
 | Requirement packs of a project, a part of the published run | SIA | RAM | Approved with its pull request | `02_design/09_discovery/02_contracts/` |
+| Reviews of a run, a part of the published run | SIA | RAM | Approved with its pull request | `02_design/10_review/02_contracts/` |
 | Usage of a project, a part of the published run | SIA | RAM | Approved | `02_design/06_usage/02_contracts/` |
 | Library, delivered with SIA and not exchanged. So it has no sequence number and no project code | The platform | SIA | Approved | `02_design/08_configuration/02_contracts/` |
 | Parts shared by all APIs | – | All APIs | Approved | `02_design/00_foundation/05_contracts/common.yaml` |
@@ -389,6 +390,8 @@ Changed on 30 December 2026, as approved by Rajesh Verma with the design of `05_
 Changed on 31 December 2026, as decided by Rajesh Verma, with the design of the rest of `08_configuration`: keys and money in the boundaries for AI models, the package for calls, models no longer in AD-14, and what an import may overwrite.
 
 Changed on 1 January 2027 with the design of `09_discovery`, approved with its pull request: how a mockup is shown, and the contract of requirement packs.
+
+Changed on 2 January 2027 with the design of `10_review`, approved with its pull request: the contract of reviews.
 
 ## Approval
 

@@ -170,6 +170,23 @@ A real call needs a key and costs money. Session 2 makes one only after Rajesh V
 
 **Story 51 meanwhile:** when it is merged, sessions 2 to 4 run `check:changed` with `-- --faster` and write down time, number and names of the tests. Session 4 compares both ways, with mistakes put in on purpose, one of them in a page. Until Rajesh Verma accepts story 51, the full check that completes the capability runs without `--faster`.
 
+## Review
+
+`10_review`, for SIA. It follows the [order of building](../02_design/10_review/01_solution/solution.md#order-of-building). Every story that changes something also serves BR-REV-10 and BR-REV-11. Pages are tested in Edge and Chrome, wide and on a phone, in light and dark.
+
+| No. | Story | Needed for | State |
+|---|---|---|---|
+| 59 | In `02_run`: `documentsIn`, `requireChunk`, who saved a text in `readChunk`, and words for the sentence of `setStatus`. In `04_user-access`: `reviewRoles`, `namesWithRole`. In `05_vision` and `09_discovery`: roles and checks of a chunk, and `waitingOf`. Then tables, sending, deciding for one role and for somebody else, what waits, the list of decisions, the part of a publish, `lastChange`. Another customer, deleting and the nightly look for the new tables. Server | REV-01 to REV-05, BR-REV-01 to 06, 08 to 12, RULE-REV-01 to 24, RULE-RUN-07, RULE-RUN-19, BR-ACC-04 | Open |
+| 60 | First the later part of the pages of `05_vision` in two, without another behaviour, because 196,393 of 200,000 bytes are used (S07-5). Then showing a text as a document, the number "2 of 4" in the navigation, Section review, the review of a chunk with its form, and the card on the page of every chunk. In `02_run`: a text that was sent back can be saved as it is. Pages | The same, for the pages, and BR-REV-07 | Open |
+| 61 | Key flow from a draft over a comment to a validated chunk, with a product owner as a second person, and a decision that is entered for an experience designer without an account. Every requirement and rule with its test. `10_review` joins the complete capabilities in `00_foundation/02_code/check/requirements.mjs`. Full check | S09-2, S09-3, S10-2 | Open |
+
+**Order**, as planned on 2 January 2027. Session 1 made the documents:
+
+| Session | Stories | Side by side | At the end a person can |
+|---|---|---|---|
+| 2 | 59 and 60 | One is server, the other is pages. The contract and its examples are the border. Dividing the pages of the vision comes first | Send a chunk for review, validate it or send it back, and see what waits |
+| 3 | 61 | No | Use the complete capability |
+
 ## Faster full check
 
 No feature. Agreed by Rajesh Verma on 1 January 2027, to be done before the next capability, on a branch of its own. Only the tools that run the tests change: the same tests run in Edge and Chrome, and no standard changes.
@@ -700,6 +717,16 @@ Decided while stories 56 and 57 were built, on 2 January 2027, and reported to R
 | 56 | Trying a template shows only the checks of a mockup and not the mockup, as the contract has it |
 | 57 | Ravi, the product owner, gets the account in the database of the test, because nobody can be invited yet |
 
+On 2 January 2027, with the design of `10_review`. Details are in its [design](../02_design/10_review/01_solution/solution.md).
+
+| Story | Agreed |
+|---|---|
+| 59 | Whoever has a reviewer role in the project may enter the decision of another role, and names who decided. An admin without one may not. Decided by Rajesh Verma, and later the two entities, the six operations and the changes in other modules |
+| 59 | The stage names the roles that decide: product owner for vision, plan and journeys, product owner and experience designer for mockups |
+| 59 | Only a chunk in review can be validated. A new text needs all decisions again |
+| 59 | The checks of the stage are repeated with each sending and each validation |
+| 60 | A text is shown as a document, with a small function of our own and no package |
+
 ## Open points
 
 | Point | Decide with |
@@ -731,6 +758,7 @@ Decided while stories 56 and 57 were built, on 2 January 2027, and reported to R
 | The usage of an archived project can be opened only with its address. "All projects" has no links | When somebody misses it |
 | The computer sometimes becomes five times slower for a minute, without a visible program that causes it. On 31 December 2026 two page tests of `05_vision` that open a second tab failed because of it, in two runs: a request took longer than the 15 seconds after which a page gives up. Repeated 12 times each they passed, with this code and with that before it. The tests now give a request more time, the application does not | When it happens again |
 | Twice a browser of the tests stopped answering, in several files at the same moment, and the same files passed in the next run. The cause was not found. A third time, on 31 December 2026, the computer was in standby, the browsers were gone, and the check waited for 13 hours. Since story 44 every open question to a browser fails when its connection closes, so a check ends. The computer still has to stay awake during it: a result from a time in standby says nothing. On 1 January 2027 it happened in a full check, awake and on mains power: two files of `05_vision`, one in each browser, stood still at the same moment, and passed when they were repeated | When it happens again |
+| Nobody can get a reviewer role on a page yet, so a real team cannot use reviews | Step 2 of user access |
 | A real call to the provider. It was agreed on 1 January 2027, but no key was set, so nothing was sent. Everything was tested against a server of the tests. How to make it is in the [README](README.md#keys-of-model-providers) | When Rajesh Verma has entered a key |
 | A save in the second of two tabs took longer than 20 seconds once, in Chrome, on 2 January 2027, with three browser files at a time. It passed in the two later runs | When it happens again |
 | A repeated save of a chunk of the vision is checked before SIA sees that it is a repeat. When something else changed meanwhile, the answer says that nothing was saved, although it was. Plan and journeys look for the repeat first | With the next change of saving in `05_vision` |

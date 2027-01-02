@@ -1,0 +1,80 @@
+{
+  "data": {
+    "run": "RUN-003",
+    "document": "SDC-MOCKUP-001",
+    "type": "mockups",
+    "chunk": "SCR-01",
+    "title": "Mockups chunk SCR-01",
+    "name": "Calendar",
+    "revision": "r0.1",
+    "version": 3,
+    "status": "in_review",
+    "reason": "",
+    "text": "The calendar of one employee.\n\n```html\n<h1>Calendar</h1>\n<p class=\"hint\">12 days left</p>\n<p><button class=\"main\">Apply for leave</button></p>\n```",
+    "page": "#/projects/SDC/runs/RUN-003/journeys/SCR-01",
+    "saved": {
+      "at": "2027-01-02T09:50:00Z",
+      "by": "Rajesh Verma",
+      "is_me": false
+    },
+    "sent": {
+      "at": "2027-01-02T09:55:00Z",
+      "by": "Rajesh Verma"
+    },
+    "checks": [
+      {
+        "result": "passed",
+        "text": "The action is there."
+      }
+    ],
+    "roles": [
+      {
+        "role": "product_owner",
+        "name": "Product owner",
+        "is_mine": true,
+        "people": [
+          "Ravi Menon"
+        ],
+        "review": {
+          "number": 4,
+          "document": "SDC-MOCKUP-001",
+          "chunk": "SCR-01",
+          "title": "Mockups chunk SCR-01",
+          "revision": "r0.1",
+          "role": "Product owner",
+          "decision": "validated",
+          "decided_by": "Ravi Menon",
+          "entered_by": "",
+          "is_own_text": false,
+          "comment": "",
+          "at": "2027-01-02T10:05:00Z"
+        }
+      },
+      {
+        "role": "experience_designer",
+        "name": "Experience designer",
+        "is_mine": false,
+        "people": [],
+        "review": null
+      }
+    ],
+    "earlier": [],
+    "questions": [],
+    "notices": []
+  },
+  "can": {
+    "send": {
+      "ok": false,
+      "why": "Only a draft can be sent for review."
+    },
+    "validate": {
+      "ok": true
+    },
+    "send_back": {
+      "ok": true
+    },
+    "enter_for_others": {
+      "ok": true
+    }
+  }
+}

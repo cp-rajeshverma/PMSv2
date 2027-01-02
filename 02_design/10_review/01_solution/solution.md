@@ -2,7 +2,7 @@
 title: "Review solution"
 template: solution-design
 capability: 10_review
-status: draft
+status: final
 created: 2027-01-02
 updated: 2027-01-02
 sources:
@@ -18,6 +18,12 @@ sources:
 # Review solution
 
 How SIA builds what the [review BRD](../../../01_mockup/10_review/02_brd/BRD.md) asks for. The [architecture](../../00_foundation/01_architecture/architecture.md) and the [standards](../../00_foundation/03_standards/README.md) apply. This document says only what they leave open. It was compared with the code as of 2 January 2027.
+
+| Part | File |
+|---|---|
+| Entities | [tables.sql](tables.sql). Only entities, see [ADR-010](../../00_foundation/04_adr/ADR-010-database-holds-entities-only.md) |
+| API | [api.yaml](../02_contracts/api.yaml), with an example of every answer in `examples/` |
+| Reviews for RAM | [reviews.schema.json](../02_contracts/reviews.schema.json), [example](../02_contracts/examples/reviews.json) |
 
 ## Parts
 
@@ -283,7 +289,7 @@ Each operation has to stay below 200 ms (S07-1), with 2,000 chunks in a run, 200
 
 ## Decisions
 
-Decided by Rajesh Verma on 2 January 2027: a reviewer may enter the decision of another role and names who decided. An admin without a reviewer role may not.
+Decided by Rajesh Verma on 2 January 2027: a reviewer may enter the decision of another role and names who decided. An admin without a reviewer role may not. After that also the two entities, the six operations with the part of a publish, and the changes in other modules.
 
 Decided with this design, and reported with its pull request:
 
@@ -298,3 +304,9 @@ Decided with this design, and reported with its pull request:
 ## Open questions
 
 They are in the [BRD](../../../01_mockup/10_review/02_brd/BRD.md#open-questions).
+
+## Approval
+
+| Role | Name | Decision | Date |
+|---|---|---|---|
+| Owner of the MVP scope | Rajesh Verma | Entities, operations and the changes in other modules approved. The design itself is approved with its pull request | 2 Jan 2027 |

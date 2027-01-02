@@ -1,0 +1,5 @@
+{
+  "code": "RULE-REV-13",
+  "message": "Nothing was validated, because a check fails. NT-0004 is in no journey and has no reason. Add it to a journey, or to section 3.",
+  "request": "req-4711"
+}
