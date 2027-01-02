@@ -175,8 +175,8 @@ This list grows with each capability. A capability is finished only when its act
 | | Ask a model for a draft or for what is missing | – |
 | | Raise or change an open question | – |
 | | Answer an open question | Status change |
-| | Send for review, approve a document, complete a stage; "Needs regeneration", set by SIA | Status change |
-| | Validate, send back | Review |
+| | Send for review, complete a stage; "Needs regeneration", set by SIA | Status change |
+| | Validate or send back a chunk, one entry for the decision of each role, also when a reviewer enters it for somebody else | Review |
 | | Record a decision or ADR, continue with a caveat | Decision |
 | People and roles | Become project admin by creating a project, invite, accept, send again, change a role, take away access, send a password link, set a new password, block, unblock, name or remove a platform admin or an initiator, finish onboarding, wait after wrong passwords | – |
 | Templates, packs and models | Create, save, save as revision, switch on or off | – |
@@ -263,3 +263,4 @@ None.
 | Owner of the MVP scope | Rajesh Verma | Recorded actions: load and import the library | 29 Dec 2026 |
 | Owner of the MVP scope | Rajesh Verma | Recorded actions of `06_usage`, approved with its pull request | 30 Dec 2026 |
 | Owner of the MVP scope | Rajesh Verma | Recorded actions of `09_discovery`, approved with its pull request | 1 Jan 2027 |
+| Owner of the MVP scope | Rajesh Verma | Recorded actions of `10_review`, approved with its pull request | 2 Jan 2027 |

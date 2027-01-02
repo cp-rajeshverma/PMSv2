@@ -39,7 +39,7 @@ A step is one click. Where a stage in the menu is still closed, it takes one mor
 | 3 | Menu, stage 1: **Journeys and screens** | "Before anything is built, we see how people will work. Every screen says which wish it comes from." |
 | 4 | Menu, stage 2: **BRD** | "The document is written in small parts. SIA shows at once that 2 of the 10 confirmed requirements are not covered yet." |
 | 5 | **Go on with chunk B** | "Every document in SIA is made in the same five steps: prompt, answer, check, questions, save. A person stays in charge." |
-| 6 | Menu, Work: **Section review** | "Nothing counts before people have read it. Four decisions are waiting, and each one is kept with name, role and date." |
+| 6 | Menu, Work: **Section review** | "Nothing counts before people have read it. Four decisions are waiting, two of them for me, and each one is kept with name, role and date." |
 | 7 | Menu, stage 3: **Solution design** | "Now we look ahead to 20 January. Each function names the requirements it fulfils, so a gap is visible before the first line of code." |
 | 8 | Menu, stage 4: **Epics and stories** | "The design becomes 8 small stories. All 16 items of the BRD are in them." |
 | 9 | **Next: Stories in build** | "One story at a time: first a test that fails, then the code. Everybody sees which step each story is in." |
@@ -55,7 +55,7 @@ A step is one click. Where a stage in the menu is still closed, it takes one mor
 | Architects | Stage 3: Architecture, Principles and patterns, ADRs, Standards | Who decides which of the 330 practices apply? |
 | Data protection | Stage 3: Data model | Who answers for how long something is kept? |
 | Developers | Stage 3: API and event contracts, then ST-05 in stage 4 | What do you need from SIA when you begin a story? |
-| Reviewers | Section review: tick the box and validate as business analyst. The number in the menu goes down | Which roles have to read which part? |
+| Reviewers | Section review: open BRD chunk A, read it and validate it as business analyst. The number in the menu goes down | Which roles have to read which part? |
 | Sponsors | Release checklist: record a go | Which points have to be met before you say yes? |
 
 Collect the answers in the [open questions](open-questions.md).

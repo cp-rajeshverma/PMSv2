@@ -21,7 +21,7 @@
     ['25 Dec 2026, 16:05', RAJESH, 'invited Nina Park', PEOPLE, { ...P, about: 'nina-park', diff: [['Role', 'No access', 'Team member'], ['Reviews as', 'Nothing', 'Experience designer']] }],
     ['25 Dec 2026, 11:03', SELF, 'made Omar Haddad wait 15 minutes after 5 wrong passwords', PEOPLE, { about: 'omar-haddad' }],
     ['25 Dec 2026, 10:12', RAJESH_BA, 'saved BRD chunk B in r0.3', S2, { ...R3, doc: BRD }],
-    ['25 Dec 2026, 09:31', TOM, 'sent BRD chunk C back: "Say what happens to open reviews."', S2, { ...R3, doc: BRD, diff: [['Status', 'In review', 'Needs regeneration']] }],
+    ['25 Dec 2026, 09:31', TOM, 'sent BRD chunk C back: "Say what happens to open reviews."', S2, { ...R3, doc: BRD, diff: [['Status', 'In review', 'Rework']] }],
     ['24 Dec 2026, 18:30', RAJESH, 'published the run', RUNS, R3],
     ['24 Dec 2026, 17:40', RAVI, 'validated journey UJ-02', S1, { ...R3, doc: UXJ, diff: [['Status', 'In review', 'Validated']] }],
     ['24 Dec 2026, 17:22', RAVI, 'validated journey UJ-01', S1, { ...R3, doc: UXJ, diff: [['Status', 'In review', 'Validated']] }],

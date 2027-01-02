@@ -27,7 +27,7 @@
   /* A mockup gets the style of SIA and nothing else. In SIA the server sends it with a policy of its own, see the solution */
   const styleOf = () => { const t = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return `body{margin:16px;font:14px/1.5 ${t('--font')};background:${t('--panel')};color:${t('--ink')}}h1{font-size:20px;margin:0 0 12px}label{display:block;margin:0 0 10px;font-weight:600}input,select{display:block;font:inherit;padding:6px 8px;border:1px solid ${t('--line-strong')};border-radius:6px;background:${t('--panel')};color:${t('--ink')};max-width:100%;box-sizing:border-box}.tick{font-weight:400}.tick input{display:inline}button{font:inherit;padding:6px 12px;border:1px solid ${t('--line-strong')};border-radius:8px;background:${t('--panel')};color:${t('--ink')}}button.main{background:${t('--accent')};color:${t('--accent-ink')}}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid ${t('--line')}}fieldset{border:1px solid ${t('--line')};border-radius:8px;margin:0 0 12px}.hint{color:${t('--muted')};margin:-4px 0 12px}`; };
 
-  window.DiscoveryScreens = function ({ usage, calls, common, retry, runs, activity, render, sample, current }) {
+  window.DiscoveryScreens = function ({ review, usage, calls, common, retry, runs, activity, render, sample, current }) {
     const { table, card, checks, id, line, small, wrong } = Early;
     const need = x => Early.NEEDS.find(n => n.id === x);
     const inForce = () => Early.NEEDS.filter(n => !n.open && !n.gone && !n.declined);
@@ -192,6 +192,7 @@
         ${isScreen && has ? card(`The mockup`, `<div class="row" style="margin-bottom:12px">${width()}<button class="quiet" data-skipless onclick="this.closest('.card').querySelector('iframe').srcdoc += ' '">Show it again</button></div>${frameOf(item, item.name)}<h3 style="margin:16px 0 8px">Where the actions lead</h3>${Early.list(item.actions.map(([a, to]) => `${esc(a)}: <a href="#/journeys/${to}">${to} ${esc(screen(to).name)}</a>`))}`) : ''}
         ${has || read ? `<section class="card">${isScreen ? '<details><summary>Show the code</summary>' : '<h2>Text</h2>'}<div class="field" style="margin-top:8px"><label for="txt">${isScreen ? 'Code of the mockup' : 'Text'}</label><textarea id="txt" class="mono" style="min-height:260px" ${off ? 'readonly' : ''} aria-describedby="txth">${esc(words)}</textarea><span class="hint" id="txth">Correct small things here. SIA checks the text again when you save.</span></div>${off ? '' : '<button id="checktext">Check the text</button>'}${isScreen ? '</details>' : ''}</section>` : ''}
         ${code === 'PLAN' && read && !block ? note('info', 'Saving changes the journeys.', 'UJ-01 will need regeneration. UJ-02 stays as it is.') : ''}
+        ${review.card({ doc: isScreen ? MOCK : DOC, chunk: code, status: status[code], why: off, unsaved: text[code] && Shell.isDirty() })}
         ${saveBar({ rev: 'r0.2', locked, blocked })}`;
       return page;
     }
@@ -199,6 +200,7 @@
       calm(v); fill(v); widthEvents(v);
       promptEvents(v, code, () => { step[code] = true; if (code === 'SCR-03') screen(code).body = '<h1>Archive this project?</h1><p>Its records stay. Its run is deactivated, and it leaves the list.</p><p><button class="main">Archive project</button> <button>Cancel</button></p>'; render(); toast('Answer read. Nothing blocking.'); });
       on(v, '#checktext', () => { step[code] = true; render(); });
+      review.startCard(v, { doc: code.startsWith('SCR') ? MOCK : DOC, chunk: code, title: code === 'PLAN' ? 'Journeys and screens' : (screen(code) || journey(code)).name, text: v.querySelector('#txt')?.value, set: to => { status[code] = to; } });
       const t = v.querySelector('#txt'); if (t) t.oninput = () => { text[code] = t.value; setDirty(true); if (why(st) || st === 'Blocking problem') return; v.querySelectorAll('[data-save]').forEach(b => { b.disabled = false; }); };
       on(v, '[data-save]', b => { if (st === 'Save failed') return v.querySelector('[role=alert]').scrollIntoView({ block: 'center' }); status[code] = 'Draft'; step[code] = false; setDirty(false); log(`saved ${code.startsWith('SCR') ? 'Mockups' : 'Journeys and screens'} chunk ${code} in ${b.dataset.save}`); location.hash = '#/journeys'; toast(`${code} saved in ${b.dataset.save}. Not published yet.`); });
     }
