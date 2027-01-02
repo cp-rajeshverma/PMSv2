@@ -79,6 +79,15 @@ const journeyPages = (title, pageOf) =>
       return pageOf(all);
     },
   );
+const mockupPages = (title, pageOf) =>
+  laterPage(
+    { title, crumbs: [title] },
+    () => import('../../../../09_discovery/02_code/sia/browser/mockups/later.mjs'),
+    (all) => {
+      all.useAnswerWays(answerWays);
+      return pageOf(all);
+    },
+  );
 const modelPages = (title, pageOf) =>
   laterPage(
     { title, crumbs: [title] },
@@ -234,6 +243,15 @@ async function open(account) {
       [
         /^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/journeys\/(PLAN|UJ-\d\d)$/,
         (...found) => journeyPages(found[2] === 'PLAN' ? 'Plan' : found[2], (all) => all.journeyPage(...found)),
+      ],
+      // "mockups" is how a call names the prompt, so the link to a call that still runs leads here too.
+      [
+        /^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/(?:journeys|mockups)\/(SCR-\d{2,3})$/,
+        (...found) => mockupPages(found[2], (all) => all.mockupPage(...found)),
+      ],
+      [
+        /^\/projects\/([A-Z]{3,6})\/runs\/(RUN-\d{3,})\/journeys\/(UJ-\d\d)\/walk$/,
+        (...found) => mockupPages('Walk through', (all) => all.walkPage(...found)),
       ],
       [
         /^\/projects\/([A-Z]{3,6})\/usage(?:\/(.*))?$/,

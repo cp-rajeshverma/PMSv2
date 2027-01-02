@@ -7,7 +7,7 @@ export const PLAN = 'PLAN';
 const MOST_ANSWERS = 10; // as in the contract, for one chunk
 
 /* ---- What a save does to other chunks ---- */
-const isMockup = (chunk) => chunk.startsWith('SCR-');
+export const isMockup = (chunk) => chunk.startsWith('SCR-');
 const startsLarge = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 const marked = (chunk) => {
   if (chunk === PLAN) return 'the plan';
@@ -64,10 +64,12 @@ export function leavingText(names) {
 /* ---- The next step ---- */
 const WAITS = [NO_TEXT, 'needs_regeneration', 'rework'];
 /** data: of readJourneys. { chunk, isAgain }: what has to be drafted next, or undefined. The plan comes first (RULE-DIS-25). */
-export function nextStep({ plan, journeys, not_planned: lost }) {
+export function nextStep({ plan, journeys, screens = [], not_planned: lost }) {
   if (WAITS.includes(plan.status) || lost.length > 0) return { chunk: PLAN, isAgain: plan.status !== NO_TEXT };
   const next = journeys.find(({ status }) => WAITS.includes(status));
-  return next && { chunk: next.id, isAgain: next.status !== NO_TEXT };
+  if (next) return { chunk: next.id, isAgain: next.status !== NO_TEXT };
+  const unseen = screens.find(({ summary, mockup }) => summary !== null && WAITS.includes(mockup.status));
+  return unseen && { chunk: unseen.id, isAgain: unseen.mockup.status !== NO_TEXT };
 }
 
 /* ---- A pasted answer ---- */

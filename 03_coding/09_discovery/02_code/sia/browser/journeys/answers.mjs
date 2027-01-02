@@ -20,32 +20,37 @@ const readAgain = async (work, api) => {
   return now;
 };
 
-/** For the questions that came back, see chunk-page.mjs. answers: [{ question, answer, name: of its field }]. */
-export const addAnswersTo = (api) => async (work, answers, isShown) => {
-  const { state, keep } = work;
-  const added = answers.map(({ question, answer }) => ({ question, answer: answer.trim() }));
-  const version = state.isSent ? work.data.answers_version : state.version;
-  const sending = answersToSend({ version, sending: state.sending }, work.data.answers, added);
-  const wrong = problemOfCount(sending.answers);
-  if (wrong) throw new Error(wrong);
-  Object.assign(state, { isSent: true, sending });
-  keep(); // the page can be closed before the answer is there
-  try {
-    await ask(`${api}/answers`, sending, 'PUT');
-  } catch (error) {
-    if (isUnclear(error) || isNobody(error)) throw error; // the same can be sent again
-    Object.assign(state, newSending());
-    const fields = fieldsOf(error.fields, sending, answers);
-    if (Object.keys(fields).length > 0) error.fields = fields;
-    error.message = textOfRefusal(error);
-    const now = await readAgain(work, api);
-    if (now) state.version = now.data.answers_version;
-    error.isClosed = now?.can.save.ok === false;
-    if (error.code === 'changed') error.message += ' Your answers are still here, and you can send them again.';
-    if (isShown()) keep(); // otherwise the person can have discarded it
-    throw error;
-  }
-};
+/**
+ * For the questions that came back, see chunk-page.mjs. answers: [{ question, answer, name: of its field }]. api: of the chunk. address: where its
+ * answers are saved. It is the same operation for the plan, a journey and a mockup.
+ */
+export const addAnswersTo =
+  (api, address = `${api}/answers`) =>
+  async (work, answers, isShown) => {
+    const { state, keep } = work;
+    const added = answers.map(({ question, answer }) => ({ question, answer: answer.trim() }));
+    const version = state.isSent ? work.data.answers_version : state.version;
+    const sending = answersToSend({ version, sending: state.sending }, work.data.answers, added);
+    const wrong = problemOfCount(sending.answers);
+    if (wrong) throw new Error(wrong);
+    Object.assign(state, { isSent: true, sending });
+    keep(); // the page can be closed before the answer is there
+    try {
+      await ask(address, sending, 'PUT');
+    } catch (error) {
+      if (isUnclear(error) || isNobody(error)) throw error; // the same can be sent again
+      Object.assign(state, newSending());
+      const fields = fieldsOf(error.fields, sending, answers);
+      if (Object.keys(fields).length > 0) error.fields = fields;
+      error.message = textOfRefusal(error);
+      const now = await readAgain(work, api);
+      if (now) state.version = now.data.answers_version;
+      error.isClosed = now?.can.save.ok === false;
+      if (error.code === 'changed') error.message += ' Your answers are still here, and you can send them again.';
+      if (isShown()) keep(); // otherwise the person can have discarded it
+      throw error;
+    }
+  };
 /** What the message alone cannot do: nothing can be saved any more, and the page says why. */
 export const failedToAdd = (_card, error, { reload }) => error.isClosed && reload(error.message);
 
@@ -63,13 +68,13 @@ export const answeredCard = ({ answer: { data, can } }) =>
         }</li>`,
     )}</ul></details>`;
 
-export function startAnswered(work, api) {
+export function startAnswered(work, api, address = `${api}/answers`) {
   const { view, data } = work;
   const on = (name, act) => {
     for (const button of view.querySelectorAll(`[data-${name}-answer]`))
       button.onclick = () => act(data.answers[Number(button.getAttribute(`data-${name}-answer`))]);
   };
-  on('change', (one) => changeAnswer(work, api, one));
+  on('change', (one) => changeAnswer(work, { api, address }, one));
   on('remove', (one) =>
     askFirst({
       title: 'Remove this answer?',
@@ -77,18 +82,14 @@ export function startAnswered(work, api) {
       content: html`<p class="above"><b>${one.question}</b></p><p class="above">${one.answer}</p><p>The next prompt does not have it any more.</p>`,
       said: 'Answer removed. The prompt is new.',
       send: () =>
-        ask(
-          `${api}/answers`,
-          { version: data.answers_version, answers: data.answers.filter((other) => other !== one) },
-          'PUT',
-        ),
+        ask(address, { version: data.answers_version, answers: data.answers.filter((other) => other !== one) }, 'PUT'),
       reload: work.reload,
     }),
   );
 }
 
 /** The dialog stays when the server says no, because its field is typed text. */
-async function changeAnswer(work, api, { question, answer }) {
+async function changeAnswer(work, { api, address }, { question, answer }) {
   let isOld = false;
   let { answers, answers_version: version } = work.data;
   const isDone = await openDialog({
@@ -105,7 +106,7 @@ async function changeAnswer(work, api, { question, answer }) {
     async send({ reply }) {
       const body = { version, answers: withAnswers(answers, [{ question, answer: reply.trim() }]) };
       try {
-        await ask(`${api}/answers`, body, 'PUT');
+        await ask(address, body, 'PUT');
       } catch (error) {
         if (isNobody(error)) throw error;
         isOld = true;

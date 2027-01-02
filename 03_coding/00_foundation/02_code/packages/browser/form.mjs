@@ -98,6 +98,7 @@ export function startForm(view, { check = () => ({}), send, failed = () => {} })
   const markAll = (wrong) => {
     const found = [...element.elements].filter(({ name }) => name && Object.hasOwn(wrong, name));
     for (const name of new Set(found.map((input) => input.name))) mark(name, wrong[name]);
+    found[0]?.closest('details')?.setAttribute('open', ''); // nothing that is folded can have the focus
     found[0]?.focus();
     return found.length > 0;
   };

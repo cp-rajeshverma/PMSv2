@@ -17,12 +17,22 @@ export function textCard({ of, loaded: { answer } }, state, step) {
   const isFixed = !can.save.ok && !state.draft;
   return html`<div data-form="text"><form novalidate>${
     text !== null &&
-    html`<section class="card" data-card="text"><h2>${step('text')}Text</h2>${textField({ label: of.label(data), text, isFixed })}${
-      can.save.ok &&
-      html`<div class="row"><button type="button" data-check-text>Check the text</button><span class="small muted" role="status" data-checking></span></div>`
-    }</section>`
+    cardOf(
+      of,
+      state,
+      step('text'),
+      html`${textField({ label: of.label(data), text, isFixed })}${
+        can.save.ok &&
+        html`<div class="row"><button type="button" data-check-text>Check the text</button><span class="small muted" role="status" data-checking></span></div>`
+      }`,
+    )
   }${noticePlace}<div data-save-pair>${savePair(of, state, data, can)}</div></form></div>`;
 }
+/** A folded text is open when something in it has to be corrected, or while somebody corrects it. */
+const cardOf = ({ foldedAs }, { isBlocked, isUntouched, draft }, step, inside) =>
+  foldedAs
+    ? html`<details class="card" data-card="text"${(isBlocked || (draft && !isUntouched)) && html` open`}><summary><b>${step}${foldedAs}</b></summary><div class="under">${inside}</div></details>`
+    : html`<section class="card" data-card="text"><h2>${step}Text</h2>${inside}</section>`;
 /** "tall" and "mono": a table of the document is easier to correct when its letters have the same width. */
 const textField = ({ label, text, isFixed }) => html`<div class="field"><label for="text">${label}</label>
   <textarea id="text" name="text" class="mono tall${isFixed && ' fixed'}"${isFixed && html` readonly`} autocomplete="off" spellcheck="true" aria-describedby="text-hint">\n${text}</textarea>

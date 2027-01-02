@@ -11,10 +11,11 @@ import { isUnclear, textOf } from './switch.mjs';
 const MOST = 500; // as in the contract
 const addressOf = (code, run) => `/projects/${code}/runs/${run}/questions`;
 
-/** The questions of one document: { questions, can }. */
+/** document: a code, or several. The questions of them: { questions, can }. */
 export async function readOpenQuestions(code, run, document) {
   const { data, can, more } = await ask(`${addressOf(code, run)}?limit=${MOST}`);
-  return { questions: data.filter((one) => one.document === document), can, more };
+  const codes = [document].flat();
+  return { questions: data.filter((one) => codes.includes(one.document)), can, more };
 }
 
 /** RULE-VIS-25: what nobody has said yet is shown as such. */
