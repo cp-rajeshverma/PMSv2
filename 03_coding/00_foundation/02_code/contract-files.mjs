@@ -152,6 +152,7 @@ export function serverContract(documents, source, app) {
             status: goodStatus(operation),
             ...inputOf(path, parameters),
             ...browserOf(operation, parameters),
+            ...pageOf(operation, method),
             ...mostBytesOf(operation),
             ...(method === 'get' ? {} : { body: bodyOf(whole(operation.requestBody)) }),
           },
@@ -207,6 +208,14 @@ function browserOf({ 'x-browser': browser }, parameters) {
   if (parameters.some((one) => one.name === 'Request-Key'))
     throw new Error('"x-browser" is not possible with a request key');
   return { browser };
+}
+
+/** Marks the answer that is an HTML page and no JSON. Which operation may have it: see check/contracts.mjs. */
+function pageOf({ 'x-page': page }, method) {
+  if (page === undefined) return {};
+  if (page !== true) throw new Error('"x-page" can only be true');
+  if (method !== 'get') throw new Error('"x-page" is only possible with GET');
+  return { page };
 }
 
 /** How large a request may be, where the 1 MB of all others is not enough. */

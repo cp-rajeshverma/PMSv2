@@ -62,11 +62,13 @@ test('AD-3: the server uses no browser code, and a page style has no colour of i
 test('S11-3: a copy of the theme that differs from the mockup is found', (t) => {
   const [mockup, copy] = ['01_mockup/00_foundation/theme/', OURS];
   const both = (text) => ({ 'tokens.css': ':root {}', 'layout.css': text });
-  const place = (from, to) =>
+  const place = (from, to, forServer = '{\n  "css": ":root {}"\n}\n') =>
     folderWith(t, {
       ...Object.fromEntries(Object.entries(both(from)).map(([name, text]) => [mockup + name, text])),
       ...Object.fromEntries(Object.entries(both(to)).map(([name, text]) => [copy + name, text])),
+      [copy.replace('browser/', 'theme-tokens.json')]: forServer,
     });
   assert.deepEqual(outdatedTheme(place('p {}\n.mock { top: 0; }\nb {}', 'p {}\nb {}')), []);
+  assert.match(outdatedTheme(place('p {}', 'p {}', { css: '' })).join(), /S11-3.*theme-tokens\.json.*npm run theme/);
   assert.match(outdatedTheme(place('p {}', 'p { top: 0; }')).join(), /S11-3.*layout\.css.*npm run theme/);
 });

@@ -14,7 +14,7 @@ const CODING = resolve(import.meta.dirname, '../..');
 const IN = 'a=1'; // the cookie of somebody who is signed in
 
 /** The real pages of SIA, on a server where one cookie is signed in. */
-function place(t, { check, folder } = {}) {
+function place(t, { check, folder, apis, features } = {}) {
   const target = folder ?? join(folderWith(t, {}), 'pages');
   if (!folder) buildPages({ coding: CODING, app: 'sia', target });
   const asked = [];
@@ -25,7 +25,7 @@ function place(t, { check, folder } = {}) {
   };
   const server = createServer({
     ...{ log: createLog({ write() {}, now: () => new Date() }), health: {}, address: 'https://sia.example.com' },
-    ...{ check: check ?? isIn, pages: readPages(target) },
+    ...{ check: check ?? isIn, pages: readPages(target), apis, features },
   });
   t.after(() => server.close());
   const get = (url, cookie) => server.inject({ url, headers: cookie ? { cookie } : {} });
@@ -78,6 +78,25 @@ test('S05-7: a page allows only scripts and styles of the application itself, an
     assert.equal(headers['content-type'], 'text/html; charset=utf-8');
     assert.ok(!/<style|style=|\son\w+=|<script>/.test(answer.body));
   }
+});
+
+test('BR-DIS-12, S05-7: only the application, and only where a module shows a page in a frame, may have a frame of its own server', async (t) => {
+  const contract = {
+    source: 'test',
+    operations: {
+      readPage: {
+        ...{ method: 'GET', address: '/api/v1/page', feature: 'signed_in', status: 200, page: true },
+        ...{ path: { type: 'object' }, query: { type: 'object' } },
+      },
+    },
+  };
+  const page = () => ({ html: '', headers: {} });
+  const { get } = place(t, { apis: [{ contract, handlers: { readPage: { answer: page, problem: page } } }] });
+  const policy = async (url, cookie) => (await get(url, cookie)).headers['content-security-policy'];
+  const usual = await policy('/');
+  assert.ok(!usual.includes('frame-src'));
+  assert.equal(await policy('/', IN), `${usual}; frame-src 'self'`);
+  assert.equal(await policy('/link', IN), usual);
 });
 
 test('files may be kept for a year because a new content has a new name, and the application is asked for each time', async (t) => {

@@ -65,6 +65,11 @@ const refused = [
     { [API]: good[API].replace('x-feature: project.read', 'x-feature: project_admin') },
     /S05-1.*getProject/,
   ],
+  [
+    'S05-6: an answer that is a page, which only the mockup may have',
+    { [API]: good[API].replace('x-feature: project.read', 'x-feature: project.read\n      x-page: true') },
+    /S05-6.*getProject.*x-page/,
+  ],
   ['a misspelled word in a schema', { [COMMON]: good[COMMON].replace('required:', 'requierd:') }, /requierd/],
   ['a file that cannot be read', { [API]: 'a: [' }, /api\.yaml/],
 ];

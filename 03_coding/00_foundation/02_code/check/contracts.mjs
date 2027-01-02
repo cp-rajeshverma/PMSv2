@@ -10,6 +10,8 @@ const METHODS = ['get', 'put', 'post', 'delete', 'patch'];
 // An unknown word or format in a schema is a mistake in the contract, not something to skip.
 const STRICT = { strictSchema: true, strictTypes: false, strictTuples: false, strictRequired: false };
 const OPENAPI = ['openapi', 'x-only', 'info', 'servers', 'security', 'paths', 'components'];
+/** Every other answer is JSON. HTML from a person or a model could run as if it were a page of the application (S05-6). */
+const MAY_ANSWER_A_PAGE = ['readMockupPage'];
 const idOf = (file) => `contract:///${file}`;
 
 export function contracts({ root, files }) {
@@ -125,6 +127,9 @@ function expectedExamples(file, document, documents, problems) {
   for (const { path, method, operation } of operationsOf(document)) {
     if (!isFeature(operation['x-feature'])) {
       problems.push(`S05-1 ${file}: ${operation.operationId ?? `${method} ${path}`} names no feature`);
+    }
+    if (operation['x-page'] && !MAY_ANSWER_A_PAGE.includes(operation.operationId)) {
+      problems.push(`S05-6 ${file}: ${operation.operationId} may not have x-page. Only a mockup is shown as a page`);
     }
     for (const status of Object.keys(operation.responses)) {
       const pointer = ['paths', path, method, 'responses', status].map(escapeStep).join('/');

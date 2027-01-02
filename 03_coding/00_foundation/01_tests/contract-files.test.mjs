@@ -97,6 +97,13 @@ test('only an operation that says so gets the cookie', (t) => {
   assert.ok(!('browser' in startRun));
 });
 
+test('only an operation that says so answers with a page', (t) => {
+  const api = good[API].replace('x-feature: run.read', 'x-feature: run.read\n      x-page: true');
+  const { listRuns, startRun } = convert(t, 'sia', api).operations;
+  assert.equal(listRuns.page, true);
+  assert.ok(!('page' in startRun));
+});
+
 const refused = [
   ['a part of the address without a schema', ['name: code, in: path', 'name: other, in: path'], /code/],
   ['an unknown header', ['name: Request-Key', 'name: Other'], /Other/],
@@ -111,6 +118,12 @@ const refused = [
     'a mark for the cookie that is no yes',
     ['x-feature: run.read', "x-feature: run.read\n      x-browser: 'false'"],
     /x-browser/,
+  ],
+  ['a mark for a page that is no yes', ['x-feature: run.read', "x-feature: run.read\n      x-page: 'false'"], /x-page/],
+  [
+    'a page as the answer to a change',
+    ['x-feature: run.start', 'x-feature: run.start\n      x-page: true'],
+    /x-page.*GET/,
   ],
   ['a reference with changes to it', ['description: which', 'maxLength: 3'], /maxLength/],
 ];

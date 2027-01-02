@@ -77,12 +77,15 @@ function refuseOpenRoute({ method, url, config, schema }) {
     throw new Error(`S03-5 the route ${route} has a request key, but no person`);
 }
 
-/** An operation of a contract.json as Fastify wants it, without the handler. */
-export const routeOf = ({ method, address, feature, path, query, body, requestKey, mostBytes }) => ({
+/** An operation of a contract.json as Fastify wants it, without the handler. problem: see addApis, only for a page. */
+export const routeOf = (
+  { method, address, feature, path, query, body, requestKey, mostBytes },
+  problem = undefined,
+) => ({
   method,
   url: address,
   ...(mostBytes ? { bodyLimit: mostBytes } : {}), // all others have 1 MB, as Fastify does it
-  config: { feature },
+  config: { feature, problem },
   schema: {
     params: path,
     querystring: query,
@@ -108,6 +111,8 @@ function refuseUnknownFeature({ source, operations }, features) {
  * A handler gets { person, path, query, body } as plain values and gives the answer. In a route with a request key it
  * also gets "change", in which it makes its change and gives the answer. An operation without a handler is not built yet.
  * Only an operation that its contract marks gets "browser": { cookie, network, setCookie }.
+ * One whose contract has x-page answers with a page. Its handler is { answer(input), problem({ status, message, query }) }, and both
+ * give { html, headers }: every error of this route is such a page too. "askedFor" of its input is what the browser wants it for.
  */
 export function addApis(server, { apis, features, database, now, webServer, log }) {
   const once = database && requestKeys({ database, now });
@@ -123,6 +128,13 @@ export function addApis(server, { apis, features, database, now, webServer, log 
     for (const [name, handler] of Object.entries(handlers)) {
       const operation = contract.operations[name];
       if (!operation) throw new Error(`ADR-005 "${name}" is not in ${contract.source}`);
+      const isPage = typeof handler !== 'function';
+      if (isPage !== Boolean(operation.page))
+        throw new Error(`S05-6 ${name}: a handler for a page and "x-page" in ${contract.source} belong together`);
+      if (isPage) {
+        server.route(pageRoute(operation, handler));
+        continue;
+      }
       server.route({
         ...routeOf(operation),
         handler: async ({ person, params, query, body, headers, raw }, reply) => {
@@ -145,6 +157,29 @@ export function addApis(server, { apis, features, database, now, webServer, log 
     }
   }
 }
+
+const pageRoute = (operation, { answer, problem }) => ({
+  ...routeOf(operation, problem),
+  handler: async ({ person, params, query, headers }, reply) => {
+    const input = { person, path: params, query, askedFor: headers['sec-fetch-dest'] };
+    return sendPage(reply, operation.status, await answer(input));
+  },
+});
+const sendPage = (reply, status, { html, headers }) =>
+  reply
+    .headers({ ...headers, 'content-type': 'text/html; charset=utf-8' })
+    .code(status)
+    .send(html);
+/** An error of a route that answers with a page. Gives false for every other one. */
+export function sendPageProblem(request, reply, { status, message }) {
+  const problem = request.routeOptions?.config?.problem;
+  if (!problem) return false;
+  sendPage(reply, status, problem({ status, message, query: request.query ?? {} }));
+  return true;
+}
+/** Whether a module shows a page in a frame. */
+export const hasPages = (apis) =>
+  apis.some(({ contract, handlers }) => Object.keys(handlers).some((name) => contract.operations[name]?.page));
 
 /** The cookie is as good as a password, so only a few routes see it. */
 const browserOf = ({ headers, raw, reply, webServer }) => ({
