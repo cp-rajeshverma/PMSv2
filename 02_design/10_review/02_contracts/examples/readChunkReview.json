@@ -1,0 +1,79 @@
+{
+  "data": {
+    "run": "RUN-003",
+    "document": "SDC-VISION-001",
+    "type": "vision",
+    "chunk": "C",
+    "title": "Vision chunk C",
+    "name": "§8–§9",
+    "revision": "r0.1",
+    "version": 6,
+    "status": "in_review",
+    "reason": "",
+    "text": "## 8. Users\n\n| Id | User | Main goals | Devices |\n| --- | --- | --- | --- |\n| PER-01 | Employee | Mark attendance, apply for leave | Phone |\n\n## 9. Key features\n\n| Id | Feature | Users | Goals | Priority | Phase |\n| --- | --- | --- | --- | --- | --- |\n| FEAT-01 | Apply for leave | PER-01 | OBJ-01 | Must | First version |\n| FEAT-02 | Swap days | PER-01 | OBJ-01 | Should | First version |",
+    "page": "#/projects/SDC/runs/RUN-003/vision/C",
+    "saved": {
+      "at": "2027-01-02T09:38:00Z",
+      "by": "Rajesh Verma",
+      "is_me": false
+    },
+    "sent": {
+      "at": "2027-01-02T09:40:00Z",
+      "by": "Rajesh Verma"
+    },
+    "checks": [
+      {
+        "result": "warning",
+        "text": "The answers to Q11 changed since the prompt of this text was made."
+      },
+      {
+        "result": "passed",
+        "text": "Sections 8 and 9 are complete."
+      }
+    ],
+    "roles": [
+      {
+        "role": "product_owner",
+        "name": "Product owner",
+        "is_mine": true,
+        "people": [
+          "Ravi Menon"
+        ],
+        "review": null
+      }
+    ],
+    "earlier": [
+      {
+        "number": 3,
+        "document": "SDC-VISION-001",
+        "chunk": "C",
+        "title": "Vision chunk C",
+        "revision": "r0.1",
+        "role": "Product owner",
+        "decision": "sent_back",
+        "decided_by": "Ravi Menon",
+        "entered_by": "",
+        "is_own_text": false,
+        "comment": "The feature for swapping days is missing.",
+        "at": "2027-01-02T09:12:00Z"
+      }
+    ],
+    "questions": [],
+    "notices": []
+  },
+  "can": {
+    "send": {
+      "ok": false,
+      "why": "Only a draft can be sent for review."
+    },
+    "validate": {
+      "ok": true
+    },
+    "send_back": {
+      "ok": true
+    },
+    "enter_for_others": {
+      "ok": true
+    }
+  }
+}

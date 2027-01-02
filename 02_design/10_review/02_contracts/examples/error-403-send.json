@@ -1,0 +1,5 @@
+{
+  "code": "not_allowed",
+  "message": "This needs one of these roles in this project: Sponsor, Product owner, Business analyst, Experience designer, Project admin, Team member. Ask a project admin.",
+  "request": "req-4711"
+}

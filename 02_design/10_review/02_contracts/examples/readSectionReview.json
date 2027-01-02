@@ -1,0 +1,112 @@
+{
+  "data": {
+    "run": "RUN-003",
+    "reviews": {
+      "mine": 1,
+      "all": 2
+    },
+    "requirements": {
+      "mine": 1,
+      "all": 2,
+      "first": [
+        {
+          "id": "NT-0005",
+          "text": "An employee can swap a day with a colleague.",
+          "is_new_feature": true,
+          "is_mine": true
+        },
+        {
+          "id": "NT-0006",
+          "text": "A manager sees who is away this week.",
+          "is_new_feature": false,
+          "is_mine": false
+        }
+      ]
+    },
+    "chunks": [
+      {
+        "document": "SDC-VISION-001",
+        "chunk": "C",
+        "title": "Vision chunk C",
+        "name": "§8–§9",
+        "revision": "r0.1",
+        "sent": {
+          "at": "2027-01-02T09:40:00Z",
+          "by": "Rajesh Verma"
+        },
+        "waits_for": [
+          {
+            "role": "product_owner",
+            "name": "Product owner",
+            "is_mine": true,
+            "people": [
+              "Ravi Menon"
+            ]
+          }
+        ],
+        "is_mine": true
+      },
+      {
+        "document": "SDC-MOCKUP-001",
+        "chunk": "SCR-01",
+        "title": "Mockups chunk SCR-01",
+        "name": "Calendar",
+        "revision": "r0.1",
+        "sent": {
+          "at": "2027-01-02T09:55:00Z",
+          "by": "Rajesh Verma"
+        },
+        "waits_for": [
+          {
+            "role": "experience_designer",
+            "name": "Experience designer",
+            "is_mine": false,
+            "people": []
+          }
+        ],
+        "is_mine": false
+      }
+    ],
+    "not_ready": [
+      {
+        "document": "SDC-VISION-001",
+        "chunk": "D",
+        "title": "Vision chunk D",
+        "status": "draft",
+        "reason": "",
+        "page": "#/projects/SDC/runs/RUN-003/vision/D"
+      },
+      {
+        "document": "SDC-UXJ-001",
+        "chunk": "UJ-01",
+        "title": "Journeys and screens chunk UJ-01",
+        "status": "needs_regeneration",
+        "reason": "NT-0004 replaced NT-0002 after this was drafted.",
+        "page": "#/projects/SDC/runs/RUN-003/journeys/UJ-01"
+      }
+    ],
+    "documents": [
+      {
+        "document": "SDC-VISION-001",
+        "title": "Vision",
+        "status": "in_review"
+      },
+      {
+        "document": "SDC-UXJ-001",
+        "title": "Journeys and screens",
+        "status": "draft"
+      },
+      {
+        "document": "SDC-MOCKUP-001",
+        "title": "Mockups",
+        "status": "in_review"
+      }
+    ],
+    "progress": {
+      "documents": 3,
+      "chunks": 9,
+      "validated": 3
+    },
+    "notices": []
+  }
+}

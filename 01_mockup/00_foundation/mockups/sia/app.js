@@ -37,7 +37,7 @@
 
   const items = list => list.map(([href, label]) => ({ href, label }));
   const nav = st => asInitiator(st) ? [{ label: 'Configuration', items: [{ href: '#/access', label: 'People and roles' }] }] : noProject(st) ? [{ label: 'Configuration', items: [...items(PROJECT), ...items(PLATFORM)] }] : [
-    { label: 'Work', items: items(WORK).filter(i => i.href !== '#/usage' || !Usage.hidden(st)).map(i => i.href === '#/review' && project === SAMPLE ? { ...i, count: early.waiting(), countLabel: 'reviews waiting' } : i) },
+    { label: 'Work', items: items(WORK).filter(i => i.href !== '#/usage' || !Usage.hidden(st)).map(i => i.href === '#/review' && Review.count(st) ? { ...i, count: Review.count(st), countLabel: 'decisions wait for you' } : i) },
     { label: Runs.active() ? `Stages · ${Runs.active().id}` : 'Stages · no active run', items: STAGES.map(([n, name, list, status]) => S(n, name, list, project === SAMPLE ? status : 'Not started')) },
     ...asMember(st) || Usage.hidden(st) ? [] : [{ label: 'Configuration', items: [...items(PROJECT).map(i => asAdmin(st) && Projects.waiting() ? { ...i, count: Projects.waiting(), countLabel: 'projects waiting for approval' } : i), ...items(PLATFORM)] }]
   ];
@@ -77,7 +77,7 @@
     block: [['Blocking', 'FR-PROJECT-03 names NT-0019, which is not a confirmed item. Confirm it in Expectations, or paste a corrected answer.'], ['Warning', 'BR-PROJECT-04 is defined but no requirement uses it.'], ['Passed', 'Section 7 is complete.']]
   };
   function chunkPage({ state: st }) {
-    const page = { crumbs: ['2 Business Requirements', ['BRD', '#/brd'], 'Chunk B'], title: 'Chunk B: Set up a project', intro: `<span class="row">${badge(st === 'Locked revision' ? 'Validated' : early.statusOf('B'))}<span>SIARAM-BRD-PROJECT r0.3 · reviewed by business analyst and module SME</span></span>`, after: chunkEvents };
+    const page = { crumbs: ['2 Business Requirements', ['BRD', '#/brd'], 'Chunk B'], title: 'Chunk B: Set up a project', intro: `<span class="row">${badge(st === 'Locked revision' ? 'Validated' : early.statusOf('B'))}<span>SIARAM-BRD-PROJECT r0.3 · reviewed by business analyst and dev lead</span></span>`, after: v => { chunkEvents(v); Review.startCard(v, { doc: 'SIARAM-BRD-PROJECT', chunk: 'B' }); } };
     page.html = common(st, 'Chunk B');
     if (page.html) return page;
     const block = st === 'Blocking problem', shown = block || step === 'checked';
@@ -98,6 +98,7 @@
         : '<p class="muted small" style="margin-bottom:12px">SIA sends the prompt to the suggested model. The key is read from the server and is never shown here.</p><button class="primary" id="read">Run the prompt</button>'}</section>
       ${shown ? `<section class="card"><h2>3. Check</h2><ul class="checks">${CHECK[block ? 'block' : 'pass'].map(([s, t]) => `<li>${badge(s)}<span>${esc(t)}</span></li>`).join('')}</ul></section>
       <section class="card"><h2>4. Questions that came back</h2><div class="field"><label for="q1">May a project have a second business area?</label><input id="q1" value="Yes, at most one"><span class="hint">Recommended answer. Change it if it is wrong.</span></div><button id="again">Add my answers and ask again</button></section>` : ''}
+      ${Review.card({ doc: 'SIARAM-BRD-PROJECT', chunk: 'B', status: st === 'Locked revision' ? 'Validated' : early.statusOf('B'), why: Runs.active() ? '' : 'No run is active.', fails: 'A check fails: <a href="#/brd">2 confirmed requirements are not covered</a>.' })}
       ${saveBar({ rev: 'r0.3', locked: st === 'Locked revision', blocked: st === 'Locked revision' ? '' : blocked })}`;
     return page;
   }
@@ -139,8 +140,9 @@
     now: () => { const p = Projects.list.find(x => x.name === project); return { profile: `${p.rev}, saved ${p.saved.split(', ')[0]}`, packs: p.packs.join(', ') || 'None', models: 'r0.2' }; } });
   const early = Early.start({ runs: Runs, activity: Activity, ram: RAM, render: () => app.render() });
   const Projects = ProjectScreens({ common: (st, what) => noProject(st) ? '' : common(asMember(st) ? 'No permission' : st, what), retry, noProject, asAdmin, render: () => { syncProject(); app.render(); } });
-  const Vision = VisionScreens({ usage: Usage, calls: Configuration, common, retry, runs: Runs, activity: Activity, sample: SAMPLE, current: () => project, render: () => app.render() });
-  const Discovery = DiscoveryScreens({ usage: Usage, calls: Configuration, common, retry, runs: Runs, activity: Activity, sample: SAMPLE, current: () => project, render: () => app.render() });
+  const Review = ReviewScreens({ common, retry, runs: Runs, activity: Activity, sample: SAMPLE, current: () => project, render: () => app.render() });
+  const Vision = VisionScreens({ review: Review, usage: Usage, calls: Configuration, common, retry, runs: Runs, activity: Activity, sample: SAMPLE, current: () => project, render: () => app.render() });
+  const Discovery = DiscoveryScreens({ review: Review, usage: Usage, calls: Configuration, common, retry, runs: Runs, activity: Activity, sample: SAMPLE, current: () => project, render: () => app.render() });
   const Access = AccessScreens({ activity: Activity, app: 'SIA', other: 'RAM', home: '#/runs', common, retry, render: () => app.render(), projects: () => Projects.list.filter(p => p.status !== 'Archived'), current: () => Projects.list.find(p => p.name === project).code,
     level: st => asAdmin(st) ? 'platform' : asInitiator(st) ? 'initiator' : asMember(st) ? 'member' : 'project' });
   /* An archived project has no active run and leaves the selector, which then shows the first approved project */
@@ -155,7 +157,7 @@
     onProject: name => { project = name; Runs.use(name); },
     account: Access.account, onRender: Access.onRender,
     user: st => asInitiator(st) ? { name: 'Elena Rossi', role: 'Initiator, AISMITH' } : asAdmin(st) ? { name: 'Meera Shah', role: 'Platform admin' } : st === 'As person of a customer' ? { name: 'Elena Rossi', role: 'Team member, AISMITH' } : st === 'As product owner' ? { name: 'Ravi Menon', role: 'Product owner' } : asMember(st) ? { name: 'Tom Berg', role: 'Team member' } : { name: 'Rajesh V', role: 'Project admin' },
-    mockStates: ['Populated', 'Empty', 'Loading', 'Error', 'No permission', 'Blocking problem', 'Locked revision', 'No-go in RAM', 'No approved project', 'As team member', 'As platform admin', 'Folder problem', 'Save failed', 'Unsaved text is back', 'Changed by someone else', 'Publish failed', 'As initiator', 'Session ended', 'Email not sent', 'Wrong password', 'Too many attempts', 'Link expired', 'No active run', 'Cannot save here', 'No vision template', 'As person of a customer', ...Discovery.STATES, ...Configuration.STATES],
-    routes: [...Configuration.routes, ...Access.routes, ...Activity.routes, ...Usage.routes, ...Projects.routes, ...Runs.routes, ...Vision.routes.map(([re, fn]) => [re, given => noProject(given.state) ? laterPage({ ...given, path: '/vision' }) : fn(given)]), ...Discovery.routes.map(([re, fn]) => [re, given => noProject(given.state) ? laterPage({ ...given, path: '/expectations' }) : fn(given)]), [/^\/brd\/B$/, chunkPage], [/^\/[\w-]+$/, laterPage], [early.deeper, laterPage]]
+    mockStates: ['Populated', 'Empty', 'Loading', 'Error', 'No permission', 'Blocking problem', 'Locked revision', 'No-go in RAM', 'No approved project', 'As team member', 'As platform admin', 'Folder problem', 'Save failed', 'Unsaved text is back', 'Changed by someone else', 'Publish failed', 'As initiator', 'Session ended', 'Email not sent', 'Wrong password', 'Too many attempts', 'Link expired', 'No active run', 'Cannot save here', 'No vision template', 'As person of a customer', ...Discovery.STATES, ...Review.STATES, ...Configuration.STATES],
+    routes: [...Configuration.routes, ...Access.routes, ...Activity.routes, ...Usage.routes, ...Projects.routes, ...Runs.routes, ...Vision.routes.map(([re, fn]) => [re, given => noProject(given.state) ? laterPage({ ...given, path: '/vision' }) : fn(given)]), ...Review.routes.map(([re, fn]) => [re, given => noProject(given.state) ? { crumbs: ['Section review'], title: 'Section review', html: unapproved() } : fn(given)]), ...Discovery.routes.map(([re, fn]) => [re, given => noProject(given.state) ? laterPage({ ...given, path: '/expectations' }) : fn(given)]), [/^\/brd\/B$/, chunkPage], [/^\/[\w-]+$/, laterPage], [early.deeper, laterPage]]
   });
 })();

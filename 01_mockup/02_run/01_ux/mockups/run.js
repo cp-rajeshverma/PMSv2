@@ -15,7 +15,7 @@
         conf: { profile: 'r0.1, saved 30 Nov 2026', packs: 'DPDP', models: 'r0.2' },
         docs: [vision('r0.4', [V, V, V, V, V]),
           ['Journeys and screens', 'SIARAM-UXJ-001', 'r0.2', [['UJ-01', 'Set up a project', V], ['UJ-02', 'Archive a project', V]], '#/journeys'],
-          ['BRD', 'SIARAM-BRD-PROJECT', 'r0.3', [['A', '§1–§6', 'In review'], ['B', '§7 Set up a project', 'Draft'], ['C', '§7 Archive a project', 'Needs regeneration'], ['D', '§8–§17', 'Not started']], '#/brd']],
+          ['BRD', 'SIARAM-BRD-PROJECT', 'r0.3', [['A', '§1–§6', 'In review'], ['B', '§7 Set up a project', 'Draft'], ['C', '§7 Archive a project', 'Rework'], ['D', '§8–§17', 'Not started']], '#/brd']],
         text: { 'Vision A': VISION_A, 'Vision B': 'Success: a chunk is drafted, checked and approved within a day.', 'Vision C': 'Business analysts, architects, reviewers, platform admins.', 'Vision D': '50 people, 50 projects, 20 runs for each project.', 'Vision E': 'Risks: model cost, and answers that look right but are not.',
           'Journeys and screens UJ-01': '1. Enter the title. 2. Choose the domain and the packs. 3. Send it for approval.', 'Journeys and screens UJ-02': '1. Select Archive project. 2. Its run is deactivated. 3. Its records stay.',
           'BRD A': 'Scope: setting up, approving and archiving projects.', 'BRD B': 'A project admin can save an idea with only a title and a code.', 'BRD C': 'A project admin can archive a finished project.' } },

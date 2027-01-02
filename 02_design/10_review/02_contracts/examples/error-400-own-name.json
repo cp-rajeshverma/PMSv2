@@ -1,0 +1,8 @@
+{
+  "code": "wrong_input",
+  "message": "Some fields are not filled in correctly.",
+  "fields": {
+    "decided_by": "You do not have this role. Name the person who decided."
+  },
+  "request": "req-4711"
+}

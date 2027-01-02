@@ -108,7 +108,7 @@ Priority: **Must** means the platform cannot be opened to more than one person w
 | BR-ACC-01 | **Only known people:** nobody sees anything of SIA or RAM without an account | Platform admin | ACC-05 | Must | Without a sign-in, every address gives the sign-in page or a refusal |
 | BR-ACC-02 | **Only own projects:** a person sees and finds only projects in which they have a role. A platform admin sees all | Platform admin | ACC-01 | Must | For a project without a role, lists, search, exports and direct links show nothing |
 | BR-ACC-03 | **Actions need a role:** each action is allowed only to the roles named for it | Platform admin | ACC-01 | Must | For every action, each role that may not do it is refused, also when the page is bypassed |
-| BR-ACC-04 | **Reviewer roles:** a person can review as one or more of ten roles, for each project | Project admin | ACC-02 | Must | A review is accepted only from a person with the needed reviewer role in that project |
+| BR-ACC-04 | **Reviewer roles:** a person can review as one or more of ten roles, for each project | Project admin | ACC-02 | Must | A review is accepted only from a person with a reviewer role in that project. When it is not the role that has to decide, the person who decided has to be named too, and both names are shown ([RULE-REV-07](../../10_review/02_brd/BRD.md#business-rules)) |
 | BR-ACC-05 | **Go and no-go:** only a sponsor or product owner of the project decides | Sponsor | ACC-02 | Must | An admin without one of these roles is refused |
 | BR-ACC-06 | **Invitation:** an admin brings in a person with only email, name, company and role | Project admin | ACC-05 | Must | An invited person reaches the project with the link alone, and nothing outside their roles |
 | BR-ACC-07 | **Without email too:** a person can be invited when no email can be sent | Platform admin | ACC-05 | Must | With no mail server, the admin copies the link, and the person can use it |
@@ -255,3 +255,4 @@ None.
 |---|---|---|---|
 | Owner of the MVP scope | Rajesh Verma | Approved | 26 Dec 2026 |
 | Owner of the MVP scope | Rajesh Verma | RULE-ACC-08: the exception for the creator of a project, as decided on 26 December with the design | 28 Dec 2026 |
+| Owner of the MVP scope | Rajesh Verma | BR-ACC-04: a reviewer may enter the decision of another role, with the name of who decided | 2 Jan 2027 |

@@ -1,0 +1,65 @@
+{
+  "data": {
+    "run": "RUN-003",
+    "document": "SDC-VISION-001",
+    "type": "vision",
+    "chunk": "C",
+    "title": "Vision chunk C",
+    "name": "§8–§9",
+    "revision": "r0.1",
+    "version": 6,
+    "status": "in_review",
+    "reason": "",
+    "text": "## 8. Users\n\n| Id | User | Main goals | Devices |\n| --- | --- | --- | --- |\n| PER-01 | Employee | Mark attendance, apply for leave | Phone |",
+    "page": "#/projects/SDC/runs/RUN-003/vision/C",
+    "saved": {
+      "at": "2027-01-02T09:38:00Z",
+      "by": "Rajesh Verma",
+      "is_me": false
+    },
+    "sent": {
+      "at": "2027-01-02T09:40:00Z",
+      "by": "Rajesh Verma"
+    },
+    "checks": [
+      {
+        "result": "blocking",
+        "text": "Section 9 is missing. Add the heading and its text."
+      },
+      {
+        "result": "warning",
+        "text": "The template changed since the prompt of this text was made."
+      }
+    ],
+    "roles": [
+      {
+        "role": "product_owner",
+        "name": "Product owner",
+        "is_mine": true,
+        "people": [
+          "Ravi Menon"
+        ],
+        "review": null
+      }
+    ],
+    "earlier": [],
+    "questions": [],
+    "notices": []
+  },
+  "can": {
+    "send": {
+      "ok": false,
+      "why": "Only a draft can be sent for review."
+    },
+    "validate": {
+      "ok": false,
+      "why": "Nobody can validate it while a check fails. Section 9 is missing. Add the heading and its text."
+    },
+    "send_back": {
+      "ok": true
+    },
+    "enter_for_others": {
+      "ok": true
+    }
+  }
+}

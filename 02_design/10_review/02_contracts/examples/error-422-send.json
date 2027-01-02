@@ -1,0 +1,5 @@
+{
+  "code": "RULE-REV-02",
+  "message": "Nothing was sent, because a check fails. Section 9 is missing. Add the heading and its text.",
+  "request": "req-4711"
+}

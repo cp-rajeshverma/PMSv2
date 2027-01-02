@@ -172,17 +172,13 @@
   const pages = {};
   const add = (address, page) => { pages[address] = page; };
   const app = {}; /* { runs, activity, render, ram } */
-  const start = given => { Object.assign(app, given); return { page, waiting, statusOf, deeper: /^\/(?:brd|adr|solution|planning|changes)\/[\w-]+$/ }; };
+  const start = given => { Object.assign(app, given); return { page, statusOf, deeper: /^\/(?:brd|adr|solution|planning|changes)\/[\w-]+$/ }; };
 
   /* The BRD of the active run, as the run page shows it. So both always say the same */
   const chunkOf = name => app.runs.active()?.docs.find(d => d[1] === 'SIARAM-BRD-PROJECT')?.[3].find(c => c[0] === name);
-  const START = { A: 'In review', B: 'Draft', C: 'Needs regeneration', D: 'Not started' };
+  const START = { A: 'In review', B: 'Draft', C: 'Rework', D: 'Not started' };
   const statusOf = name => chunkOf(name)?.[2] || START[name];
   const setStatus = (name, status) => { const c = chunkOf(name); if (c) c[2] = status; START[name] = status; };
-
-  /* What waits for a person: the roles that have not reviewed chunk A yet, and the requirements to confirm */
-  const due = ['Product owner', 'Business analyst'];
-  const waiting = () => (statusOf('A') === 'In review' ? due.length : 0) + NEEDS.filter(n => n.open).length;
 
   /* An entry made on a page that looks ahead has the day of that page */
   const on = n => DAY[n] ? { at: `${DAY[n]}, 10:30` } : {};
@@ -423,5 +419,5 @@
   }
   const startRam = given => { Object.assign(app, given); return { page: ramPage, stage: (n, st) => Early.stagePage?.(n, st) }; };
 
-  window.Early = { PUBLISHED, MODULES, ARTIFACTS, approvedIn, RUN, CHUNKS, PENDING, QUESTIONS, ANSWERED, ITEMS, REVIEWS, DECISIONS, RISKS, SCORES, formerOf, goal, band, scoreBadge, LATER, RUBRICS, STAGES, METRICS, metricsOf, ACTIONS, dayOf, short, chart, addRam, toSia, dress, ahead, gates, gate, startRam, pct, testsRun, testsPassed, ADRS, BUILD_STEPS, far, TESTS, LOW, CHECKLIST, REPORTED, CHANGE_STEPS, CHANGES, MODULE, WISHES, NEEDS, TECHNICAL, BRD, FUNCTIONS, CALLS, EPICS, STORIES, DEFECTS, DAY, due, sum, table, card, tiles, id, line, checks, list, chunks, small, gap, wrong, on, add, app, start, statusOf, setStatus, waiting, esc };
+  window.Early = { PUBLISHED, MODULES, ARTIFACTS, approvedIn, RUN, CHUNKS, PENDING, QUESTIONS, ANSWERED, ITEMS, REVIEWS, DECISIONS, RISKS, SCORES, formerOf, goal, band, scoreBadge, LATER, RUBRICS, STAGES, METRICS, metricsOf, ACTIONS, dayOf, short, chart, addRam, toSia, dress, ahead, gates, gate, startRam, pct, testsRun, testsPassed, ADRS, BUILD_STEPS, far, TESTS, LOW, CHECKLIST, REPORTED, CHANGE_STEPS, CHANGES, MODULE, WISHES, NEEDS, TECHNICAL, BRD, FUNCTIONS, CALLS, EPICS, STORIES, DEFECTS, DAY, sum, table, card, tiles, id, line, checks, list, chunks, small, gap, wrong, on, add, app, start, statusOf, setStatus, esc };
 })();

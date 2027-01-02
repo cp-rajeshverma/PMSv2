@@ -62,7 +62,8 @@ flowchart LR
 | `declareFeatures(features)` | Makes the features of a module known at start, with their first roles | Every module |
 | `projectsOf(user, feature)` | `all`, or the ids of the projects in which the user has this feature, for lists and selectors. The same answer as `check` gives for each of them. Access has no list of projects itself | `01_project` |
 | `ownerId()`, `nameOfUser(id)`, `nameOfOrganization(id)` | The organization that owns the platform, and the current name for an id | `01_project` |
-| `reviewRoles(user, project)` | The reviewer roles, to decide on a chunk or a gate | `10_review`, `15_quality` |
+| `reviewRoles(user, project)`, with story 59 | The reviewer roles, to decide on a chunk or a gate | `10_review`, `15_quality` |
+| `namesWithRole(role, project)`, with story 59 | The names of those who have this role in the project, for "Product owner (Ravi Menon)" | `10_review` |
 | `seesCost(user, project)`, with story 40 | Yes for the own organization in its projects, and for platform admins | `06_usage` |
 
 Access must know the title and the customer of a project, but it keeps no copy. At start it receives three functions: two find a project, by its code and by its id, and one gives the ids of the projects of a customer. An initiator has no role in a project, so `projectsOf` needs the last one. In SIA the project module offers it, in RAM the import. So neither module depends on the other in a circle.

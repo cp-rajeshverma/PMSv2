@@ -1,0 +1,23 @@
+{
+  "data": {
+    "run": "RUN-004",
+    "reviews": {
+      "mine": 0,
+      "all": 0
+    },
+    "requirements": {
+      "mine": 0,
+      "all": 0,
+      "first": []
+    },
+    "chunks": [],
+    "not_ready": [],
+    "documents": [],
+    "progress": {
+      "documents": 0,
+      "chunks": 0,
+      "validated": 0
+    },
+    "notices": []
+  }
+}

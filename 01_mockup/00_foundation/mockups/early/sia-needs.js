@@ -111,8 +111,8 @@
   function chunk(c) {
     const p = PARTS.find(x => x[0] === c);
     if (!p || c === 'B') return null;
-    const st = statusOf(c), note = c === 'C' ? '<div class="note bad"><div><b>This chunk needs regeneration: it has to be drafted again.</b> Tom Berg, dev lead, sent it back on 25 Dec 2026: "Say what happens to open reviews."</div></div>'
-      : c === 'D' ? '<div class="note"><div><b>This chunk comes last.</b> It sums up chunks A to C.</div></div>' : st === 'In review' ? '<div class="note info"><div><b>This chunk is waiting for a review.</b> It can be read here.</div><a class="btn" href="#/review">Review it</a></div>' : '';
+    const st = statusOf(c), note = c === 'C' ? '<div class="note bad"><div><b>This chunk was sent back.</b> Tom Berg, dev lead, on 25 Dec 2026: "Say what happens to open reviews." Its text stays until somebody saves another one.</div><a class="btn" href="#/review/SIARAM-BRD-PROJECT/C">See the review</a></div>'
+      : c === 'D' ? '<div class="note"><div><b>This chunk comes last.</b> It sums up chunks A to C.</div></div>' : st === 'In review' ? '<div class="note info"><div><b>This chunk is waiting for a review.</b> It can be read here.</div><a class="btn" href="#/review/SIARAM-BRD-PROJECT/A">Review it</a></div>' : '';
     return {
       title: `Chunk ${c}: ${p[2]}`, crumb: `Chunk ${c}`, intro: `${badge(st)} <span class="mono">SIARAM-BRD-PROJECT</span> r0.3 · ${p[1]}`,
       html: `${note}${card('Text', TEXT[c].length ? TEXT[c].map(t => `<p style="white-space:pre-line;margin-bottom:12px">${esc(t)}</p>`).join('') : '<p class="muted">No text yet</p>')}
